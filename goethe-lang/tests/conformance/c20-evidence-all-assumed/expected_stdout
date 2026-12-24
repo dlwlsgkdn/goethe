@@ -1,4 +1,4 @@
-감사 보고: PlaceOrder   진술 해시 245813d6751d   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 137454cd6b07   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
   lifecycle assumed             미달  [없음]
@@ -39,14 +39,18 @@
   축소      없음
   범위의 끝  탐색하지 않음(다시 만든 checked 증거가 없음)
   전수      상태: 탐색하지 않음(다시 만든 checked 증거가 없음)
-  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+  겹침·빈틈  #1·#2: 구문으로(X equals yes와 X equals no)
             #6: 탐색하지 않음(다시 만든 checked 증거가 없음)
   타입 한계  정의 available: 탐색하지 않음(다시 만든 checked 증거가 없음)
             필드 Stock.reserved: 탐색하지 않음(다시 만든 checked 증거가 없음)
   since     정의 available: 근거 PlaceOrder.I1, 확인하지 않음
             사건 StockReserved 의 효과: 근거 lifecycle #1 의 when, 확인하지 않음
             사건 StockReleased 의 효과: 근거 lifecycle #6 의 when, 확인하지 않음
+  impossible  #4: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+            #4: 근거 T1  PaymentTimeout: only after PaymentRequested, at most 1 in total
+            #4: 근거 I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
+            #10: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
 
-  주의  승인이 기록 파일 c20_all_assumed.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 916ff75c4419 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 c20_all_assumed.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 a67a4acb4d85 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 실패. 요구 증거 미달 13건.

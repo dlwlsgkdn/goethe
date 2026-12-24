@@ -297,6 +297,14 @@ def edge_line(e):
         ("" if e["asked"] else ". 이 경계의 질문을 만들지 못함")
 
 
+def reached_text(e):
+    """기능의 조건의 경계 하나(boundary.row_edges 의 항목)의 글. 탐색이 닿지 않은 쪽이 있으면 적는다."""
+    have, lack = ", ".join(map(str, e["values"])), ", ".join(map(str, e["missing"]))
+    if not lack:
+        return f"{e['expr']} 의 값 {have} 에 닿음"
+    return f"{e['expr']} 의 값 {lack} 에 탐색이 닿지 않음" + (f" ({have} 에는 닿음)" if have else "")
+
+
 def print_unit_questions(res):
     noun = {"function": "함수", "decision": "결정표"}[res["unit"]["kind"]]
     name = f"{noun} {res['unit']['name']}"

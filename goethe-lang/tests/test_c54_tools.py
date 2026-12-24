@@ -68,9 +68,6 @@ always
 within
   none
 
-policy
-  none
-
 delegated
   none
 
@@ -701,10 +698,11 @@ event Waved(desk)
         self.assertIn("lifecycle #2 의 조건 'coin less than 10', lifecycle #3 의 조건 'coin at least 10'".replace("lifecycle", "reactions"),
                       [q["target"] for q in res["open"]])
 
-    def test_a_call_written_bare_and_compared(self):
-        """같은 예·아니오 부름을 맨 부름과 equals yes 로 섞어 적은 행도 비지 않았음을 안다(세 번째 독립 검토)."""
-        res = self.tray("  | 1 | Put | not rich(desk: desk) | nothing | Waved() |",
-                        "  | 2 | Put | (rich(desk: desk)) and (coin less than 10) | nothing | Rang() |",
+    def test_a_call_compared_in_two_ways(self):
+        """같은 예·아니오 부름을 not (… equals yes) 와 equals yes 로 섞어 적은 행도 비지 않았음을 안다(세 번째 독립 검토. 그때는 맨
+        부름과 섞은 것이었고, 맨 부름은 바부터 오류다)."""
+        res = self.tray("  | 1 | Put | not (rich(desk: desk) equals yes) | nothing | Waved() |",
+                        "  | 2 | Put | (rich(desk: desk) equals yes) and (coin less than 10) | nothing | Rang() |",
                         "  | 3 | Put | (rich(desk: desk) equals yes) and (coin is one of 10, 50) | desk.paid becomes coin | Waved() |",
                         "  | 4 | Drop | any | nothing | Rang() |",
                         vocab=self.TILL + "define rich(desk) : yes or no\n  is desk.size at least 5\n")
@@ -741,11 +739,11 @@ event Waved(desk)
         self.assertEqual((res["mutants"], counted), (3, 3))
         self.assertEqual([q.get("merged") for q in res["open"]], [2, None])
 
-    def test_table_of_two_branches_keeps_its_mutants(self):
-        """구문으로 짝인 두 갈래의 표에는 경계의 변이를 더하지 않는다(기존 사례의 기대 출력이 그대로다). 갈래를 적은 글이
-        짝이 아니면 더한다."""
+    def test_table_of_two_branches_has_its_mutants(self):
+        """구문으로 짝인 두 갈래의 표에도 경계의 변이를 더한다. 이 단위는 기존 사례의 기대 출력을 그대로 두려고 더하지 않았고,
+        2단계의 바가 넣었다(PR #208 의 남은 질문 1 의 (가), 결정 317)."""
         res = pool(tools(self, "fmt_feature.goethe"), "questions", "fmt_feature.goethe")
-        self.assertNotIn("이웃한 갈래", str(res["open"]) + str(res["excluded"]) + str(res["indistinguishable"]))
+        self.assertIn("이웃한 갈래", str(res["open"]) + str(res["excluded"]) + str(res["indistinguishable"]))
 
 
 class DiffTest(unittest.TestCase):

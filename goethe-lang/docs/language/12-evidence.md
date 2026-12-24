@@ -177,7 +177,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 3e791e82733a   unapproved
+감사 보고: ShareBasket   진술 해시 32803cf9fe98   unapproved
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to pantry_small; tested 227520 cases, basket_service.py@c341a9ba6793]
   A1        monitored           충족  [monitored, log_ok.jsonl]

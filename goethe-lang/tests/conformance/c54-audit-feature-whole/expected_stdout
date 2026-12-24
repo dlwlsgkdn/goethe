@@ -1,4 +1,4 @@
-감사 보고: Gap   진술 해시 8f85017d6a32   unapproved
+감사 보고: Gap   진술 해시 2fa96d269221   unapproved
 
   문장      요구                상태  달성한 증거
   reactions checked             충족  [checked up to sparse]
@@ -21,6 +21,9 @@
   since     reactions #3 의 paid, reactions #3 의 Charged.amount: 타입으로 확인
             reactions #2 의 paid: 부른 함수 LooseBill 의 check 에 기댐
             reactions #2 의 Charged.amount: 부른 함수 Bill 의 check 에 기댐
+  경계      #1 의 조건 'total less than 10': total 의 값 9 에 탐색이 닿지 않음 (10 에는 닿음)
+            #2 의 조건 'total between 10 and 20 inclusive': total 의 값 20, 21 에 탐색이 닿지 않음
+            #3 의 조건 'total at least 30': total 의 값 29 에 탐색이 닿지 않음 (30 에는 닿음)
   부른 단위  함수 Bill (w/bill.goethe)
             결정표 Cut (w/cut.goethe)
             함수 LooseBill (w/loose_bill.goethe)

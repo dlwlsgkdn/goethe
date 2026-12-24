@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>1장. 시작하기 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/01-getting-started.md 의 1–220행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/01-getting-started.md 의 1–217행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -22,7 +22,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/01-getting-started.md:1-220">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/01-getting-started.md:1-217">
 <h1>1장. 시작하기</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 준비</a></li><li><a href="#s2">2. 어휘 파일</a></li><li><a href="#s3">3. 범위 파일</a></li><li><a href="#s4">4. 기능 파일의 첫 두 줄</a></li><li><a href="#s5">5. 기능 파일을 채우기</a></li><li><a href="#s6">6. 일부러 틀려 보기</a></li><li><a href="#s7">7. 이 장의 요약</a></li><li><a href="#s8">8. 해 볼 것</a></li></ol></nav>
 <p>이 장에서는 빈 폴더에서 시작해 파일 세 개를 한 줄씩 짓고, 검사기가 통과라고 답할 때까지 갑니다. 그다음 일부러 몇 군데를 틀리게 고쳐, 검사기가 무엇이라고 답하는지 봅니다. 여기서 쓰는 낱말은 모두 뒤의 장에서 다시 자세히 다룹니다. 이 장에서는 한 바퀴를 돌아보는 데 필요한 만큼만 설명합니다.</p>
@@ -71,7 +71,7 @@ unapproved
   오류  절 'lifecycle' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.
 결과: 실패. 위 오류를 해결해야 합니다.
 </code></pre></div>
-<p>검사기는 어휘와 범위를 찾아 읽고(첫 줄), 기능 파일에 있어야 할 절이 없다고 답했습니다. 출력의 몇 줄은 생략했습니다. 기능 파일에는 정해진 절 여덟 개가 모두 있어야 하고, 적을 것이 없는 절에도 <code lang="en" translate="no">none</code>이라고 적어야 합니다. 적히지 않은 것을 짐작하지 않는다는 규칙(머리말 5절) 때문입니다. 첫 줄의 "대상의 인스턴스 1개"는 범위에 있는 표의 대상의 수이고, 여기서는 꾸러미 하나를 뜻합니다.</p>
+<p>검사기는 어휘와 범위를 찾아 읽고(첫 줄), 기능 파일에 있어야 할 절이 없다고 답했습니다. 출력의 몇 줄은 생략했습니다. 기능 파일에는 정해진 절 일곱 개가 모두 있어야 하고, 적을 것이 없는 절에도 <code lang="en" translate="no">none</code>이라고 적어야 합니다. 적히지 않은 것을 짐작하지 않는다는 규칙(머리말 5절) 때문입니다. 첫 줄의 "대상의 인스턴스 1개"는 범위에 있는 표의 대상의 수이고, 여기서는 꾸러미 하나를 뜻합니다.</p>
 <h2 id="s5"><span class="no">5.</span> 기능 파일을 채우기</h2>
 <p>절을 차례대로 채웁니다. 다 채운 파일은 이렇습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>feature ShareBasket                              uses Pantry  grammar: 2
@@ -97,9 +97,6 @@ always
 within
   none
 
-policy
-  none
-
 delegated
   none
 
@@ -112,7 +109,7 @@ outside
 <li><code lang="en" translate="no">assumes</code>는 환경에 대한 가정입니다. 지금은 없으므로 <code lang="en" translate="no">none</code>입니다(9장).</li>
 <li><code lang="en" translate="no">observes</code>는 이 기능이 받는 사건(<code lang="en" translate="no">received</code>), 내보내는 사건(<code lang="en" translate="no">emitted</code>), 바깥에서 볼 수 있는 상태(<code lang="en" translate="no">state</code>)입니다. 이 기능은 신청(<code lang="en" translate="no">Submit</code>)을 받고, 받을 준비가 되었다는 알림(<code lang="en" translate="no">PickupNotice</code>)을 내보냅니다(5장).</li>
 <li><code lang="en" translate="no">lifecycle</code>은 생애 주기 표입니다. 머리줄은 꾸러미의 <code lang="en" translate="no">state</code> 필드가 상태라는 것과, <code lang="en" translate="no">Draft</code>와 <code lang="en" translate="no">Ready</code>가 오래 머물러도 되는 상태(<code lang="en" translate="no">resting</code>)라는 것을 적습니다. 표의 행 1은 <code lang="en" translate="no">Draft</code>에서 <code lang="en" translate="no">Submit</code>을 받으면 언제나(<code lang="en" translate="no">any</code>) <code lang="en" translate="no">Ready</code>가 되고, 필드를 따로 바꾸지 않으며(<code lang="en" translate="no">does</code> 칸의 <code lang="en" translate="no">nothing</code>), <code lang="en" translate="no">PickupNotice</code>를 내보낸다는 뜻입니다. 행 2는 <code lang="en" translate="no">Ready</code>에서 <code lang="en" translate="no">Submit</code>을 또 받으면 무시한다(<code lang="en" translate="no">ignored</code>)는 뜻입니다. 표 아래 <code lang="en" translate="no">requires checked</code>는 이 표가 검사로 확인되기를 요구한다는 뜻입니다(5장, 12장).</li>
-<li>나머지 다섯 절은 지금 적을 것이 없어 <code lang="en" translate="no">none</code>입니다. 각각 7장, 8장, 10장에서 다룹니다.</li>
+<li>나머지 네 절은 지금 적을 것이 없어 <code lang="en" translate="no">none</code>입니다. 각각 7장, 8장, 10장에서 다룹니다.</li>
 </ul>
 <p>검사기를 다시 돌립니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
@@ -173,7 +170,7 @@ outside
 <ul>
 <li>진술은 어휘(<code lang="en" translate="no">pantry.goethe</code>), 범위(<code lang="en" translate="no">small.world</code>), 기능(<code lang="en" translate="no">share_basket.goethe</code>)의 세 파일이고, 한 폴더에 둡니다.</li>
 <li><code translate="no">python3 $GOETHE check &lt;기능 파일&gt;</code>이 검사기를 돌립니다. 종료 코드 0은 통과, 1은 검사의 실패, 2는 파일을 읽지 못함입니다.</li>
-<li>기능 파일에는 여덟 절이 모두 있어야 하고, 적을 것이 없으면 <code lang="en" translate="no">none</code>이라고 적습니다.</li>
+<li>기능 파일에는 일곱 절이 모두 있어야 하고, 적을 것이 없으면 <code lang="en" translate="no">none</code>이라고 적습니다.</li>
 <li>생애 주기 표에는 상태와 받는 사건의 모든 조합에 행이 있어야 합니다. 빈칸은 오류입니다.</li>
 <li>이 장의 세 파일은 <code lang="en" translate="no">goethe-lang/docs/language/examples/ch01/</code>에 있습니다.</li>
 </ul>
@@ -183,7 +180,7 @@ outside
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="00-preface.html"><span class="dir">앞 쪽</span> 머리말</a><a class="next" rel="next" href="02-vocabulary.html"><span class="dir">다음 쪽</span> 2장. 어휘</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/01-getting-started.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">70ab541d92d2</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/01-getting-started.md</code> 1–217행 (파일의 sha256 <code lang="en" translate="no">89e6c7d4223e</code>)</p>
 </footer>
 </article>
 </main>

@@ -476,7 +476,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0f9be0698b86 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 33d55ee5760e 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
       "who": null,
       "location": {
         "file": "c20_no_requires.approval",
@@ -489,7 +489,7 @@
       "trace": null,
       "params": {
         "path": "c20_no_requires.approval",
-        "hash": "0f9be0698b86"
+        "hash": "33d55ee5760e"
       },
       "repairs": {
         "allowed": [
@@ -513,7 +513,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "a6c0a5355ef4",
+  "spec_hash": "1e91216da1e4",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -1188,7 +1188,8 @@
         "rows": [
           "1",
           "2"
-        ]
+        ],
+        "pair": "yes-no"
       },
       {
         "rows": [
@@ -1235,7 +1236,35 @@
       }
     ],
     "walk_edges": [],
-    "log_edges": []
+    "log_edges": [],
+    "impossible": [
+      {
+        "row": "4",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "T1",
+            "text": "PaymentTimeout: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "I4",
+            "text": "for every order in orders in Draft: (count of PaymentRequested(order)) equals 0"
+          }
+        ]
+      },
+      {
+        "row": "10",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          }
+        ]
+      }
+    ]
   },
   "approved": true,
   "unapproved": null,
@@ -1244,7 +1273,7 @@
     "severity": "warning",
     "label": "주의",
     "kind": null,
-    "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0f9be0698b86 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "message": "승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 33d55ee5760e 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
     "who": null,
     "location": {
       "file": "c20_no_requires.approval",
@@ -1257,7 +1286,7 @@
     "trace": null,
     "params": {
       "path": "c20_no_requires.approval",
-      "hash": "0f9be0698b86"
+      "hash": "33d55ee5760e"
     },
     "repairs": {
       "allowed": [
@@ -1282,7 +1311,7 @@
     "path": "c20_no_requires.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "0f9be0698b86",
+    "current_hash": "33d55ee5760e",
     "bound": false
   }
 }

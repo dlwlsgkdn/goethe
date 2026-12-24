@@ -271,8 +271,8 @@ class ExpectNames(unittest.TestCase):
         self.assertEqual(res["exit"], 2)
         got = [(e["code"], e["kind"], e["location"]["section"], e["location"]["statement"], e["location"]["line"])
                for e in res["errors"]]
-        self.assertEqual(got, [("example-expect", "syntax", "examples", "E2", 40),
-                               ("example-expect", "syntax", "examples", "E3", 42)])
+        self.assertEqual(got, [("example-expect", "syntax", "examples", "E2", 37),
+                               ("example-expect", "syntax", "examples", "E3", 39)])
 
     def test_readable_names_pass(self):
         res = self.check(self.readable())

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>5장. 생애 주기 표 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/05-lifecycle.md 의 1–355행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/05-lifecycle.md 의 1–352행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -22,7 +22,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/05-lifecycle.md:1-355">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/05-lifecycle.md:1-352">
 <h1>5장. 생애 주기 표</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 상태와 사건</a></li><li><a href="#s2">2. 꾸러미의 생애</a></li><li><a href="#s3">3. 기능 파일</a></li><li><a href="#s4">4. 관찰 경계: observes</a></li><li><a href="#s5">5. 표의 모양</a></li><li><a href="#s6">6. 닫힘</a></li><li><a href="#s7">7. 네 가지 끝</a></li><li><a href="#s8">8. when의 갈래</a></li><li><a href="#s9">9. emits</a></li><li><a href="#s10">10. 공허함</a></li><li><a href="#s11">11. 표가 아직 지키지 못하는 것</a></li><li><a href="#s12">12. 정확한 규칙</a></li><li><a href="#s13">13. 이 장의 요약</a></li><li><a href="#s14">14. 해 볼 것</a></li></ol></nav>
 <p>생애 주기 표는 기능의 몸통입니다. 엔티티 하나가 어떤 상태들을 거치고, 각 상태에서 어떤 사건을 받으면 무엇을 하는지를 표 하나로 적습니다. 표에는 상태와 받는 사건의 모든 조합이 빠짐없이 있어야 합니다. 이 성질을 닫힘이라고 부릅니다.</p>
@@ -65,7 +65,7 @@ define line_fits(shelf, line) : yes or no
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes
 
 -- 꾸러미의 줄마다 그 선반에 줄의 수만큼 떼어 둔 것이 남아 있다. 내주거나 물릴 때 떼어 둔 수를 줄이는 근거다(결정 169).
 define line_held(shelf, line) : yes or no
@@ -73,7 +73,7 @@ define line_held(shelf, line) : yes or no
 
 -- 이 꾸러미의 모든 줄이 떼어 둔 채 남아 있다.
 define all_lines_held(basket) : yes or no
-  is for every line in basket.lines: line_held(shelf: shelf of line.item, line: line)
+  is for every line in basket.lines: line_held(shelf: shelf of line.item, line: line) equals yes
 
 -- 받는 사건
 event Submit(basket)
@@ -108,17 +108,17 @@ observes
   state    : Basket.state, Shelf.set_aside, Shelf.given
 
 lifecycle Basket.state                    resting: Draft, Ready, Collected, Cancelled
-  | #  | in        | on             | when                           | next      | does    | emits                                                                                                        |
-  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
-  | 2  | Draft     | Submit         | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |
-  | 3  | Draft     | Cancel         | any                            | Cancelled | nothing | nothing                                                                                                      |
-  | 4  | Draft     | Collect        | any                            | Draft     | nothing | Refused()                                                                                                    |
-  | 5  | Ready     | Collect        | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
-  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
+  | #  | in        | on             | when                                      | next      | does    | emits                                                                                                        |
+  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit         | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |
+  | 3  | Draft     | Cancel         | any                                       | Cancelled | nothing | nothing                                                                                                      |
+  | 4  | Draft     | Collect        | any                                       | Draft     | nothing | Refused()                                                                                                    |
+  | 5  | Ready     | Collect        | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
+  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 7  | Ready     | Submit         | ignored |
   | 8  | Collected | Submit, Cancel | ignored |
-  | 9  | Collected | Collect        | any                            | Collected | nothing | Refused()                                                                                                    |
-  | 10 | Cancelled | Collect        | any                            | Cancelled | nothing | Refused()                                                                                                    |
+  | 9  | Collected | Collect        | any                                       | Collected | nothing | Refused()                                                                                                    |
+  | 10 | Cancelled | Collect        | any                                       | Cancelled | nothing | Refused()                                                                                                    |
   | 11 | Cancelled | Submit, Cancel | ignored |
   requires checked
 
@@ -126,9 +126,6 @@ always
   none
 
 within
-  none
-
-policy
   none
 
 delegated
@@ -206,14 +203,14 @@ outside
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">lifecycle #10: 알 수 없는 결과 'refused'</code></p>
 <h2 id="s8"><span class="no">8.</span> when의 갈래</h2>
 <p><code lang="en" translate="no">when</code> 칸은 그 행이 쓰이는 조건입니다. 조건 없이 늘 쓰이는 행에는 <code lang="en" translate="no">any</code>라고 적습니다. 빈칸으로 두지 않습니다.</p>
-<p>한 칸의 결과가 조건에 따라 갈리면 그 칸을 여섯 칸 행 여럿으로 나눕니다. 이때 조건들은 서로 겹치지 않고 모두 덮어야 합니다. 행 1과 2가 그렇습니다. <code lang="en" translate="no">fits(basket: basket)</code>이면 행 1, <code lang="en" translate="no">not fits(basket: basket)</code>이면 행 2입니다. <code lang="en" translate="no">not</code>은 조건을 뒤집습니다(6장). 어떤 조건 <code lang="en" translate="no">G</code>와 그 부정 <code lang="en" translate="no">not G</code>의 짝이면 두 조건 가운데 정확히 하나만 참입니다.</p>
+<p>한 칸의 결과가 조건에 따라 갈리면 그 칸을 여섯 칸 행 여럿으로 나눕니다. 이때 조건들은 서로 겹치지 않고 모두 덮어야 합니다. 행 1과 2가 그렇습니다. <code lang="en" translate="no">fits(basket: basket) equals yes</code>이면 행 1, <code lang="en" translate="no">fits(basket: basket) equals no</code>이면 행 2입니다(6장 12절). 이렇게 한 부름이 <code lang="en" translate="no">yes</code>인 것과 <code lang="en" translate="no">no</code>인 것의 짝이거나 어떤 조건 <code lang="en" translate="no">G</code>와 그 부정 <code lang="en" translate="no">not (G)</code>의 짝이면 두 조건 가운데 정확히 하나만 참입니다. <code lang="en" translate="no">not</code>은 조건을 뒤집습니다(6장).</p>
 <p>검사기는 이것을 탐색이 도달한 값마다 확인합니다. 한쪽이 <code lang="en" translate="no">any</code>이면 다른 쪽이 참일 때 둘 다 성립해 겹칩니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit         | any                            | Draft     | nothing | Refused()                                                                                                    |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 2  | Draft     | Submit         | any                                       | Draft     | nothing | Refused()                                                                                                    |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">Draft × Submit: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#1, #2)</code></p>
 <p>위의 경우 <code lang="en" translate="no">b1</code>이 처음 신청할 때 두 조건이 모두 참이라, 조건이 정확히 하나만 성립해야 한다는 오류와 몇몇 행이 쓰이지 않는다는 오류가 함께 나옵니다.</p>
 <p>글의 꼴이 <code lang="en" translate="no">G</code>와 <code lang="en" translate="no">not G</code>가 아니어도, 도달한 값마다 정확히 하나만 성립하면 받습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket) and (1 at least 1) | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | (fits(basket: basket) equals yes) and (1 at least 1) | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>한 칸을 셋 이상으로 나눌 수도 있습니다. 검사기는 도달한 값에서만 보므로 범위가 작으면 겹침이나 빈틈을 놓칠 수 있습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 6절). 받은 값을 읽는 갈래는 범위가 연 값에서만 봅니다(범위의 <code lang="en" translate="no">values</code> 줄이 연 값. 그 줄이 없는 예·아니오와 열거 타입은 선언된 전체. 결정 259의 덧붙임). 조건들이 덮지 않는 값에서는 그 사건이 정말 오지 않고 그 근거가 있으면, 같은 칸에 <code translate="no">impossible since &lt;문장&gt;</code> 행 하나를 함께 둡니다(결정 263). 그 값에서 사건이 오면 <code lang="en" translate="no">impossible</code> 이라고 했지만 도달할 수 있다는 오류입니다.</p>
@@ -222,15 +219,15 @@ outside
 <p><code lang="en" translate="no">emits</code> 칸에는 내보낼 사건을 쉼표로 늘어놓습니다. 아무것도 내보내지 않으면 <code lang="en" translate="no">nothing</code>이라고 적습니다.</p>
 <p><code translate="no">&lt;사건&gt; per line</code>은 대상 엔티티의 목록 항목마다 하나씩 내보낸다는 뜻입니다. 행 1의 <code lang="en" translate="no">ItemHeld per line</code>은 꾸러미의 줄마다 <code lang="en" translate="no">ItemHeld</code>를 하나씩 내보냅니다. 위의 시나리오에서 <code lang="en" translate="no">b1</code>은 줄이 둘이라 <code lang="en" translate="no">ItemHeld(b1, beans, 1)</code>과 <code lang="en" translate="no">ItemHeld(b1, rice, 2)</code>를 내보냈습니다. 어휘에서 이 사건의 둘째 인자가 그 줄이었습니다(2장 5절).</p>
 <p><code lang="en" translate="no">per line</code>을 빼면 사건에 줄이 따라가지 않으므로, 효과가 줄을 찾지 못합니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket)           | Ready     | nothing | ItemHeld(line: line), PickupNotice()                                                                         |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | ItemHeld(line: line), PickupNotice()                                                                         |
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">lifecycle #1: 이름 line 은(는) 이 행에서 묶이지 않습니다</code></p>
 <p><code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">emitted</code>에 없는 사건을 내보내면 오류입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 3  | Draft     | Cancel         | any                            | Cancelled | nothing | Thanks()                                                                                                     |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 3  | Draft     | Cancel         | any                                       | Cancelled | nothing | Thanks()                                                                                                     |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">lifecycle #3: observes 에 없는 송신 사건 Thanks</code></p>
 <p><code lang="en" translate="no">next</code> 칸에 어휘에 없는 상태를 적으면 읽을 때의 오류입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket)           | Redy      | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Redy      | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">lifecycle #1: next 칸의 Redy 은(는) 어휘에 없는 상태입니다. next 칸에는 Basket.state 의 상태(Draft, Ready, Collected, Cancelled) 가운데 하나를 씁니다</code></p>
 <h2 id="s10"><span class="no">10.</span> 공허함</h2>
@@ -243,7 +240,7 @@ outside
 <p>공허함이 나오면 둘 중 하나입니다. 조건이 틀렸거나, 범위가 그 경우를 담지 못합니다. 앞의 것이면 조건을 고치고, 뒤의 것이면 범위를 넓혀 달라고 범위를 쓰는 사람에게 청합니다.</p>
 <h2 id="s11"><span class="no">11.</span> 표가 아직 지키지 못하는 것</h2>
 <p>표가 닫혀 있다고 진술이 옳은 것은 아닙니다. 행 6에서 <code lang="en" translate="no">ItemFreed</code>를 내보내는 것을 지워 봅니다. 물린 꾸러미의 물건이 선반에 떼어진 채 남는, 분명히 틀린 진술입니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) | Cancelled | nothing | nothing                                                                                                      |
+<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | nothing                                                                                                      |
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>검사기는 통과라고 답합니다. 표는 칸마다 무엇을 하는지는 적지만, 떼어 둔 수가 어떠해야 하는지는 어디에도 적혀 있지 않기 때문입니다. 이것을 적는 것이 7장의 불변식입니다.</p>
@@ -265,7 +262,7 @@ outside
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="04-feature-file.html"><span class="dir">앞 쪽</span> 4장. 기능 파일의 구조</a><a class="next" rel="next" href="06-conditions.html"><span class="dir">다음 쪽</span> 6장. 조건식</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/05-lifecycle.md</code> 1–355행 (파일의 sha256 <code lang="en" translate="no">3026652fe6d3</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/05-lifecycle.md</code> 1–352행 (파일의 sha256 <code lang="en" translate="no">b87cd7b84550</code>)</p>
 </footer>
 </article>
 </main>

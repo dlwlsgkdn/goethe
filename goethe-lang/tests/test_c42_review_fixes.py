@@ -269,7 +269,7 @@ class YesNoTest(unittest.TestCase):
                 self.assertNotIn("unknown-name", codes(res))
 
     def test_inside_a_define(self):
-        c = self.vend("lit_on(machine: machine)")
+        c = self.vend("lit_on(machine: machine) equals yes")
         c.append("wallet.goethe", "\ndefine lit_on(machine) : yes or no\n  is machine.lit equals yes\n")
         res = c.check("vend.goethe")
         self.assertEqual(res["exit"], 0, res["diagnostics"])
@@ -282,7 +282,7 @@ class YesNoTest(unittest.TestCase):
                 self.assertEqual(d["location"]["statement"], "I1")
 
     def test_bare_path_in_a_define_with_a_yes_or_no_result(self):
-        c = self.vend("lit_on(machine: machine)")
+        c = self.vend("lit_on(machine: machine) equals yes")
         c.append("wallet.goethe", "\ndefine lit_on(machine) : yes or no\n  is machine.lit\n")
         d = errors(c.check("vend.goethe"))[0]
         self.assertEqual(d["code"], "expr-kind")
@@ -496,9 +496,6 @@ always
       requires checked, tested
 
 within
-  none
-
-policy
   none
 
 delegated

@@ -404,7 +404,8 @@ class LanguageGuideTest(unittest.TestCase):
         self.assertIn("`+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 "
                       "묶습니다", self.ch6)
         self.assertIn("| `해석되지 않은 부분이 남음` | `or`, 기호, `if`, 곱셈의 `*` |", self.ch14)
-        self.assertIn("| `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 곱셈은 `times`", self.limits)
+        self.assertIn("| 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 하나는 `either … or`(6장 5절), "
+                      "곱셈은 `times`", self.limits)
 
     def test_what_the_text_says_is_what_the_checker_does(self):
         """글이 적은 꼴을 검사기가 받고, 없다고 적은 기호와 소수는 받지 않는다(5장의 램프 어휘 위에서)."""
@@ -492,7 +493,7 @@ class DecisionsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        self.assertIn("272~311", text.split("\n")[17])      # C-59 가 300~310 을, C-54 마가 311 을 더했다
+        self.assertIn("272~317", text.split("\n")[17])      # C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을 더했다
         section = text[text.index('<a id="d292"></a>'):text.index('<a id="d300"></a>')]
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 6)
         self.assertEqual(section.count("누가: C-58의 지시(프로젝트 세션)"), 2)

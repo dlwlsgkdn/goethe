@@ -1,0 +1,11 @@
+decision BareCells(coin: Coin, mood: Mood) : yes or no     uses Till  grammar: 2
+-- 결과 칸의 맨 부름은 오류다. 머리의 부름 열은 칸에 yes, no, any 를 적으므로 그대로 받는다
+unapproved
+
+table
+  | # | Big(coin: coin) | mood | result          |
+  | 1 | yes             | any  | yes             |
+  | 2 | no              | Calm | Big(coin: coin) |
+  | 3 | no              | Rush | no              |
+always
+  none

@@ -26,7 +26,7 @@ always
 - 필드: `<이름>.<필드>`. `shelf.on_hand`는 그 선반의 `on_hand`입니다.
 - 찾기: `<엔티티의 소문자 이름> of <경로>`. 경로의 값을 이름으로 가진 인스턴스입니다. `shelf of line.item`은 그 줄의 품목(`rice` 따위)을 이름으로 가진 선반입니다. 범위 파일에서 선반의 `item`을 적지 않으면 선반 자신의 이름이 되므로(3장 4절), 그 품목의 선반을 찾게 됩니다.
 
-필드는 변수에 한 번만 붙입니다. 찾은 인스턴스에 바로 필드를 붙일 수는 없습니다.
+필드는 이름에 붙입니다. 찾은 인스턴스에 바로 필드를 붙일 수는 없습니다.
 
 ```
 always
@@ -35,7 +35,7 @@ always
 
 검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
 
-찾은 인스턴스의 필드가 필요하면 그 인스턴스를 정의의 인자로 넘깁니다. 2장의 `line_fits(shelf of line.item, line)`이 그렇게 합니다. 정의 안에서는 인자 `shelf`에 필드를 붙일 수 있습니다. 다른 엔티티를 가리키는 필드(3장 5절의 `shelf.room`)의 값도 이름이라서, `shelf.room.floor`처럼 이으면 알 수 없는 필드라는 오류가 납니다. 그때도 `room of shelf.room`을 정의에 넘깁니다.
+찾은 인스턴스의 필드가 필요하면 그 인스턴스를 정의의 인자로 넘깁니다. 2장의 `line_fits(shelf of line.item, line)`이 그렇게 합니다. 정의 안에서는 인자 `shelf`에 필드를 붙일 수 있습니다. 다른 엔티티를 가리키는 필드(3장 5절의 `shelf.room`) 뒤에는 필드를 한 겹만 더 이을 수 있습니다. `shelf.room.floor`는 그 선반이 있는 방의 `floor`입니다. 두 겹을 잇는 것과 정의의 본문에서 잇는 것은 알 수 없는 필드라는 오류입니다. 그때는 `room of shelf.room`을 정의에 넘깁니다.
 
 식에 쓰는 이름은 영문자, 숫자, `_`로만 씁니다(2장 4절).
 
@@ -95,7 +95,7 @@ always
 
 `A and B`는 둘 다 참이라는 뜻이고, `not A`는 A가 거짓이라는 뜻입니다. `not`은 바로 뒤의 조각 하나에 붙고, `and`보다 단단히 묶입니다. 그래서 `not A and B`는 `(not A) and B`입니다. 묶음을 바꾸려면 괄호를 씁니다.
 
-Goethe에는 `or`가 없습니다.
+둘 가운데 하나를 말할 때는 `either (A) or (B)`로 씁니다. 앞에 `either`를 붙이지 않은 `A or B`는 읽지 못합니다.
 
 ```
 always
@@ -104,16 +104,16 @@ always
 
 검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
 
-"A이거나 B"가 필요하면 `not (not A and not B)`로 씁니다. 둘 다 거짓인 경우가 아니라는 뜻이니 같은 말입니다.
+두 조건은 저마다 괄호로 묶습니다. 둘 다 참이어도 참입니다. 셋 가운데 하나이면 `either (A) or (either (B) or (C))`처럼 겹치고, 다른 조건과 `and`로 이으려면 `either` 전체를 괄호로 묶습니다.
 
 ```
 always
-  I1  for every shelf in shelfs: not (not (shelf.set_aside equals 0) and not (shelf.given equals 0))
+  I1  for every shelf in shelfs: either (shelf.set_aside equals 0) or (shelf.given equals 0)
 ```
 
 검사: 통과합니다(종료 코드 0).
 
-이렇게 쓴 식은 읽기 어렵습니다. 자주 필요하면 어휘에 그 뜻의 정의를 두어 이름으로 부르는 편이 낫습니다(`goethe-lang/docs/guide-ai.md` 5절). 상태를 고르는 "이 상태이거나 저 상태"는 `is one of`가 맡습니다. `or`를 두지 않은 까닭은 설계 문서와 결정 기록에 적혀 있지 않습니다.
+같은 뜻을 `not (not (A) and not (B))`로 적어도 통과하지만 읽기 어려우니 `either`를 씁니다(`goethe-lang/docs/guide-ai.md` 5절). 상태를 고르는 "이 상태이거나 저 상태"는 `is one of`가 맡습니다.
 
 ## 6. 양화
 
@@ -191,7 +191,7 @@ always
 `when` 칸에도 `count of`(10절)를 씁니다. 검사기는 `always`의 문장, `within`의 조건, `expect`, 표의 `when`, `does`, `emits` 칸에 쓴 `count of`의 사건과, 가정, 타이머, 기한이 쓰는 사건을 셉니다. 5장의 표에서 신청을 한 번 거절당한 꾸러미는 다시 받지 않게 고쳐 봅니다.
 
 ```
-  | 1  | Draft     | Submit         | (count of Refused(basket)) at most 0       | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 1  | Draft     | Submit         | (count of Refused(basket)) at most 0      | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
   | 2  | Draft     | Submit         | not ((count of Refused(basket)) at most 0) | Draft     | nothing | Refused()                                                                                                    |
 ```
 
@@ -263,11 +263,11 @@ always
 
 ## 12. 정의 부르기
 
-어휘의 정의는 `<정의>(<식>, <식>)`으로 부릅니다. 결과 타입이 `yes or no`인 정의는 조건으로, 수 타입인 정의는 수로 쓰입니다. 5장의 `when` 칸이 `fits(basket)`을 불렀습니다. 같은 정의를 불변식에서 불러 "준비된 꾸러미는 늘 다 떼어 둘 수 있다"고 적으면 어떻게 될까요?
+어휘의 정의는 `<정의>(<인자>: <식>, <인자>: <식>)`으로 부릅니다. 결과 타입이 수인 정의의 부름은 수로 씁니다. 결과 타입이 `yes or no`인 정의의 부름은 `<부름> equals yes`나 `<부름> equals no`로 적어야 조건이 되고, 견주지 않은 맨 부름은 읽지 못합니다. 5장의 `when` 칸이 `fits(basket: basket) equals yes`와 `equals no`로 그렇게 불렀습니다. 같은 정의를 불변식에서 불러 "준비된 꾸러미는 늘 다 떼어 둘 수 있다"고 적으면 어떻게 될까요?
 
 ```
 always
-  I1  for every basket in baskets in Ready: fits(basket: basket)
+  I1  for every basket in baskets in Ready: fits(basket: basket) equals yes
 ```
 
 검사: 실패합니다(종료 코드 1). `[I1] 불변식이 깨집니다` `시나리오: Submit(b1)`
@@ -298,16 +298,16 @@ always
 | 양방향 함의 | `<곱> exactly when <곱>` | 이어 쓰지 않습니다 |
 | 곱 | `<부정> and <부정>` | |
 | 부정 | `not <부정>` | |
-| 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `between … and … inclusive`, `is one of …` | 하나만 씁니다 |
+| 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `between … and … inclusive`, `is one of …` | 하나만 씁니다. `yes or no`를 내는 부름은 `equals yes`, `equals no`로 견줍니다 |
 | 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다 |
-| 항 | 정수, `( <조건> )`, 이름, `<이름>.<필드>`, `<정의>(<식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | 필드는 한 번만 붙입니다 |
+| 항 | 정수, `( <조건> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
 
-`or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래에도 씁니다.
+둘 가운데 하나는 `either <묶음> or <묶음>`입니다. 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래에도 씁니다.
 
 ## 15. 이 장의 요약
 
 - 비교는 낱말로 적습니다. `between`에는 `inclusive`를 꼭 적습니다.
-- `and`와 `not`이 있고 `or`는 없습니다. `not (not A and not B)`로 씁니다.
+- `and`와 `not`이 있고, 둘 가운데 하나는 `either (A) or (B)`로 씁니다. 맨 `or`는 없습니다.
 - 양화는 유한한 모음 위에서만 돌고, 모음의 이름은 소문자 이름에 `s`를 붙입니다.
 - 함의는 `whenever`(한 방향)와 `exactly when`(양방향)뿐이고, 쓸 수 있는 자리가 정해져 있습니다.
 - `count of`는 사건의 횟수를 탐색에서는 3까지 세고(예시는 실제 횟수로 셉니다), `sum of`는 모음 위의 합입니다. 합은 괄호로 묶어 견줍니다.
@@ -315,4 +315,4 @@ always
 ## 16. 해 볼 것
 
 - 해 볼 것 6-1. "취소된 꾸러미에는 물건을 내준 적이 없다"를 `count of`로 적어 보십시오. 답은 부록 마에 있습니다.
-- 해 볼 것 6-2. "꾸러미가 준비되었거나 받아 갔다"를 `or` 없이 두 가지로 적어 보십시오. 답은 부록 마에 있습니다.
+- 해 볼 것 6-2. "꾸러미가 준비되었거나 받아 갔다"를 두 가지로 적어 보십시오. 답은 부록 마에 있습니다.

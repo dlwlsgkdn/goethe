@@ -292,7 +292,7 @@ class CollectionTest(unittest.TestCase):
              .append("commerce.goethe", "\ndefine has_priority(order) : yes or no\n"
                      "  is for some x in order.priority: 1 at least 0\n")
              .edit("place_order.goethe", "      expect: o1.state equals AwaitingPayment\n",
-                   "      expect: has_priority(order: o1)\n"))
+                   "      expect: has_priority(order: o1) equals yes\n"))
         d = one(self, c.check("place_order.goethe"), "expr-kind")
         self.assertIn("order.priority 은(는) 모음이 아닙니다", d["message"])
         line = read(c.path("commerce.goethe")).splitlines().index("define has_priority(order) : yes or no") + 1
@@ -339,7 +339,7 @@ class DiffReplayTest(unittest.TestCase):
         line = read(c.path("place_order.goethe")).splitlines().index(E9.split("\n")[1]) + 1
         d = one(self, c.check("place_order.goethe"), "expr-kind")
         self.assertEqual((d["location"]["line"], d["location"]["statement"]), (line, "E9"))
-        row5 = ("| 5  | AwaitingPayment | PaymentApproved                                  | any                              "
+        row5 = ("| 5  | AwaitingPayment | PaymentApproved                                  | any                                         "
                 "| Paid            | nothing | OrderConfirmed()                                                             |")
         assert row5 in read(c.path("place_order.goethe"))
         c.write("place_order2.goethe", read(c.path("place_order.goethe")).replace(row5, row5.replace(

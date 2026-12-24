@@ -757,7 +757,7 @@ def evidence_marks(audit):
 
 
 def plain_html(items, fig, glossary=None):
-    """문장이 아닌 줄들(observes 의 received 따위, policy 의 none)의 조판: 들여쓰기를 걷은 원문의 줄."""
+    """문장이 아닌 줄들(observes 의 received 따위)의 조판: 들여쓰기를 걷은 원문의 줄."""
     if not items:
         return ""
     return ('<pre class="stx plain" lang="en" translate="no">'
@@ -882,7 +882,7 @@ def lifecycle_tail(feat, lines):
 
 
 # 기능 파일의 절의 정해진 차례(goethe-lang design.md 의 절 순서). 빠진 절의 점선 머리를 제자리에 두는 데 쓴다(3.4절 표의 2)
-SECTION_ORDER = ("assumes", "observes", "lifecycle", "always", "within", "policy", "delegated", "outside", "examples")
+SECTION_ORDER = ("assumes", "observes", "lifecycle", "always", "within", "delegated", "outside", "examples")
 
 
 def feature_html(feat, lines, fig, result=None, text="", audit=None, glossary=None, states=None):
@@ -891,7 +891,7 @@ def feature_html(feat, lines, fig, result=None, text="", audit=None, glossary=No
 
     머리줄(feature, approved:)은 원문의 줄 그대로, 절은 원문의 차례로 둔다. lifecycle 은 조판된 표(lifecycle_table)와 표가
     아닌 줄(requires 줄. 증거 표시의 꼴)과 접어 둔 격자(grid_html)이고, 표 밖의 절은 조판된 문장(statements_html)이고, 그 밖의
-    절(policy)은 머리와 원문의 줄이다. result 와 text 를 주면 결과가 그 자리에 놓인다(없으면 결과 없이 진술만이다). 탐색의 상태
+    절(observes)은 머리와 원문의 줄이다. result 와 text 를 주면 결과가 그 자리에 놓인다(없으면 결과 없이 진술만이다). 탐색의 상태
     상한은 머리에 한 번, 진술에 없는 절의 점선 머리는 정해진 차례의 제자리에 둔다. 주석은 싣지 않으므로 머리에 "주석 n줄은 원문
     보기에 있습니다"를 적는다(설계 3.2절 조판 원칙 3). id 는 fig 를 앞에 단다."""
     result = result or {}

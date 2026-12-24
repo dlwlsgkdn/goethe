@@ -16,17 +16,17 @@ observes
   timer T1 : PickupExpired: only after PickupNotice, at most 1 in total; if broken: drop, emit Alarm
 
 lifecycle Basket.state                    resting: Draft, Collected, Cancelled
-  | #  | in        | on                            | when                           | next      | does    | emits                                                                                                        |
-  | 1  | Draft     | Submit                        | fits(basket: basket)           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
-  | 2  | Draft     | Submit                        | not fits(basket: basket)       | Draft     | nothing | Refused()                                                                                                    |
-  | 3  | Draft     | Cancel                        | any                            | Cancelled | nothing | nothing                                                                                                      |
+  | #  | in        | on                            | when                                      | next      | does    | emits                                                                                                        |
+  | 1  | Draft     | Submit                        | fits(basket: basket) equals yes           | Ready     | nothing | for every line in basket.lines: ItemHeld(line: line), PickupNotice()                                         |
+  | 2  | Draft     | Submit                        | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |
+  | 3  | Draft     | Cancel                        | any                                       | Cancelled | nothing | nothing                                                                                                      |
   | 4  | Draft     | Collect, PickupExpired        | impossible since A1, T1 |
-  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
-  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
+  | 5  | Ready     | Collect                       | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemFreed(line: line), for every line in basket.lines: ItemGiven(line: line) |
+  | 6  | Ready     | Cancel, PickupExpired         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |
   | 7  | Ready     | Submit                        | ignored |
   | 8  | Collected | Submit, Cancel, PickupExpired | ignored |
   | 9  | Collected | Collect                       | impossible since A1 |
-  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused()                                                                                                    |
+  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused()                                                                                                    |
   | 11 | Cancelled | Submit, Cancel, PickupExpired | ignored |
   requires checked
 
@@ -48,9 +48,6 @@ always
 within
   L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled
       requires checked
-
-policy
-  none
 
 delegated
   none

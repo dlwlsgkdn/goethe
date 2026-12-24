@@ -43,7 +43,7 @@
   "errors": [],
   "warnings": [],
   "feature": "IssueInLine",
-  "spec_hash": "ab0172a1f098",
+  "spec_hash": "56ad33c02210",
   "approval": "unapproved",
   "stale": null,
   "void": null,
@@ -110,7 +110,11 @@
           "2",
           "3"
         ],
-        "by": "explored"
+        "by": "explored",
+        "whole": {
+          "gap": null,
+          "overlap": null
+        }
       }
     ],
     "limits": {
@@ -141,7 +145,19 @@
       }
     ],
     "walk_edges": null,
-    "log_edges": []
+    "log_edges": [],
+    "edges": [
+      {
+        "row": "2",
+        "cond": "kiosk.upcoming less than 3",
+        "expr": "kiosk.upcoming",
+        "values": [
+          2,
+          3
+        ],
+        "missing": []
+      }
+    ]
   },
   "approved": false,
   "unapproved": {
@@ -180,7 +196,7 @@
     "path": "w/life_less_equals.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "514d21077a3d",
+    "current_hash": "59225e5ccf80",
     "bound": false
   }
 }

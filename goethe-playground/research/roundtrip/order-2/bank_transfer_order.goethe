@@ -18,13 +18,13 @@ observes
 
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
   | #  | in              | on                                             | when                            | next            | does    | emits                                                                                       |
-  | 1  | Draft           | Submit                                         | all_lines_fit(order: order)     | AwaitingPayment | nothing | for every orderline in order.lines: StockReserved(orderline: orderline), DepositRequested() |
-  | 2  | Draft           | Submit                                         | not all_lines_fit(order: order) | Draft           | nothing | OrderRejected()                                                                             |
+  | 1  | Draft           | Submit                                         | all_lines_fit(order: order) equals yes     | AwaitingPayment | nothing | for every orderline in order.lines: StockReserved(orderline: orderline), DepositRequested() |
+  | 2  | Draft           | Submit                                         | all_lines_fit(order: order) equals no | Draft           | nothing | OrderRejected()                                                                             |
   | 3  | Draft           | Cancel                                         | any                             | Cancelled       | nothing | nothing                                                                                     |
   | 4  | Draft           | DepositConfirmed, PaymentDeadline, ReminderDue | impossible since A1, T1, T2, I3 |
   | 5  | AwaitingPayment | DepositConfirmed                               | any                             | Paid            | nothing | OrderConfirmed()                                                                            |
-  | 6  | AwaitingPayment | PaymentDeadline                                | all_lines_reserved(order: order) | Cancelled       | nothing | for every orderline in order.lines: StockReleased(orderline: orderline), OrderExpired()     |
-  | 7  | AwaitingPayment | Cancel                                         | all_lines_reserved(order: order) | Cancelled       | nothing | for every orderline in order.lines: StockReleased(orderline: orderline)                     |
+  | 6  | AwaitingPayment | PaymentDeadline                                | all_lines_reserved(order: order) equals yes | Cancelled       | nothing | for every orderline in order.lines: StockReleased(orderline: orderline), OrderExpired()     |
+  | 7  | AwaitingPayment | Cancel                                         | all_lines_reserved(order: order) equals yes | Cancelled       | nothing | for every orderline in order.lines: StockReleased(orderline: orderline)                     |
   | 8  | AwaitingPayment | ReminderDue                                    | any                             | AwaitingPayment | nothing | DepositReminder()                                                                           |
   | 9  | AwaitingPayment | Submit                                         | ignored |
   | 10 | Paid            | Cancel                                         | handled by RefundOrder |
@@ -69,9 +69,6 @@ within
   L2  within 2 days of DepositRequested(order):
       not ((order.state equals AwaitingPayment) and ((count of DepositReminder(order)) equals 0))
       requires checked, monitored
-
-policy
-  none
 
 delegated
   D1  order of StockReserved events for the lines of one Submit: any order

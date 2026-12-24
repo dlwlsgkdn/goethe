@@ -1,4 +1,4 @@
-감사 보고: PlaceOrder   진술 해시 a6c0a5355ef4   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 1e91216da1e4   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
   lifecycle -                   미달  [checked up to small; tested 23812 cases, order_service.py@8d35ea2a6a23]
@@ -40,14 +40,18 @@
   축소      없음
   범위의 끝  없음
   전수      상태 Stock.reserved: 도달한 값 0부터 3까지 1 간격 4개
-  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+  겹침·빈틈  #1·#2: 구문으로(X equals yes와 X equals no)
             #6: 탐색으로(도달한 값에서 조건이 늘 성립)
   타입 한계  정의 available: 도달한 값에서
             필드 Stock.reserved: 도달한 값에서
   since     정의 available: 근거 PlaceOrder.I1, 탐색으로 확인(도달한 값에서)
             사건 StockReserved 의 효과: 근거 lifecycle #1 의 when, 탐색으로 확인(도달한 값에서)
             사건 StockReleased 의 효과: 근거 lifecycle #6 의 when, 탐색으로 확인(도달한 값에서)
+  impossible  #4: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
+            #4: 근거 T1  PaymentTimeout: only after PaymentRequested, at most 1 in total
+            #4: 근거 I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
+            #10: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
 
-  주의  승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0f9be0698b86 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 c20_no_requires.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 33d55ee5760e 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 실패. 요구 증거 미달 14건.

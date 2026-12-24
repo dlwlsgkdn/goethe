@@ -1261,17 +1261,24 @@ class ExprTest(unittest.TestCase):
 
     def test_conversions(self):
         cases = [
-            ("all_fit(order)", "all_fit(order: order)"),
-            ("not all_fit(order)", "not all_fit(order: order)"),
+            # 결과 타입이 yes or no 인 정의의 맨 부름은 새 꼴에서 equals yes, equals no 로 쓴다(결정 260, 2단계의 바)
+            ("all_fit(order)", "all_fit(order: order) equals yes"),
+            ("not all_fit(order)", "all_fit(order: order) equals no"),
+            ("not (all_fit(order))", "not (all_fit(order: order) equals yes)"),
+            ("(all_fit(o1)) and not all_fit(o2)",
+             "(all_fit(order: o1) equals yes) and (all_fit(order: o2) equals no)"),
+            ("whenever all_fit(o1): not all_fit(o2)",
+             "whenever all_fit(order: o1) equals yes: all_fit(order: o2) equals no"),
+            ("available(stock of A.sku) at least 1", "available(stock: stock of A.sku) at least 1"),
             ("not o1.total at most 3", "not (o1.total at most 3)"),
             ("o1.total-1 at least 2", "(o1.total - 1) at least 2"),
             ("count of Charged(o1) at most 1", "(count of Charged(o1)) at most 1"),
             ("o1.total at most 1 and fits(stock of A.sku, A)",
-             "(o1.total at most 1) and fits(stock: stock of A.sku, item: A)"),
+             "(o1.total at most 1) and (fits(stock: stock of A.sku, item: A) equals yes)"),
             ("all_fit(o1) and all_fit(o2) and o1.total equals 0",
-             "all_fit(order: o1) and all_fit(order: o2) and (o1.total equals 0)"),
+             "(all_fit(order: o1) equals yes) and (all_fit(order: o2) equals yes) and (o1.total equals 0)"),
             ("whenever o1.total at least 1 and all_fit(o1): o1.state equals Paid",
-             "whenever ((o1.total at least 1) and all_fit(order: o1)): o1.state equals Paid"),
+             "whenever ((o1.total at least 1) and (all_fit(order: o1) equals yes)): o1.state equals Paid"),
             ("o1.total between 1 and o2.total+1 inclusive", "o1.total between 1 and (o2.total+1) inclusive"),
             ("(o1.total-1) at least 2", "(o1.total - 1) at least 2"),
             ("o1.state is one of Paid, Cancelled", "o1.state is one of Paid, Cancelled"),
@@ -1286,6 +1293,37 @@ class ExprTest(unittest.TestCase):
     def test_unknown_call_is_handed_over(self):
         with self.assertRaises(tool.HandOver):
             self.conv("nosuch(o1)")
+
+
+class PolicyTest(Workdir):
+    """새 꼴에는 policy 절이 없다(2단계의 바). 도구가 none 만 적은 옛 절을 지우고, 그 절의 주석은 남긴다."""
+
+    def test_the_section_and_its_blank_line_are_dropped(self):
+        old = read(os.path.join(self.src, "take.goethe"))
+        self.assertIn("\npolicy\n  none\n\ndelegated\n", old)
+        code, rep = run_json(self.src, "--out", self.out)
+        new = read(os.path.join(self.out, "take.goethe"))
+        self.assertNotIn("policy", new)
+        self.assertIn("within\n  none\n\ndelegated\n", new)
+        self.assertEqual(rep["verification"][0]["errors"], [], rep["verification"])
+
+    def test_comments_in_the_section_stay(self):
+        p = os.path.join(self.src, "take.goethe")
+        write(p, read(p).replace("\npolicy\n  none\n\n", "\npolicy  -- 정책\n  none  -- 아직 없음\n\n-- 맡긴 것\n"))
+        run_json(self.src, "--out", self.out)
+        new = read(os.path.join(self.out, "take.goethe"))
+        self.assertIn("within\n  none\n\n-- 정책\n-- 아직 없음\n\n-- 맡긴 것\ndelegated\n", new)
+
+    def test_lines_between_the_head_and_none(self):
+        """머리와 none 사이의 주석 줄과 빈 줄이 있어도 none 을 남기지 않는다. 앞 절이 표이면 남은 none 을 읽지 못한다."""
+        p = os.path.join(self.src, "take.goethe")
+        old = read(p).replace("\npolicy\n  none\n\n", "\n")
+        for mid, left in (("  -- 정책 없음\n", "\n  -- 정책 없음\n\n"), ("-- 정책 없음\n", "\n-- 정책 없음\n\n"), ("\n", "\n")):
+            with self.subTest(mid=mid):
+                write(p, old.replace("\nalways\n", f"\npolicy\n{mid}  none\n\nalways\n"))
+                rep = run_json(self.src, "--out", self.out)[1]
+                self.assertEqual(rep["verification"][0]["errors"], [], rep["verification"])
+                self.assertIn(f"  requires checked\n{left}always\n", read(os.path.join(self.out, "take.goethe")))
 
 
 class CorpusTest(unittest.TestCase):

@@ -1,0 +1,9 @@
+function Big(coin: Coin) : yes or no          uses Till  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  coin at least 30
+always
+  none

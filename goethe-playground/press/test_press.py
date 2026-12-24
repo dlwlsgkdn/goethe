@@ -349,7 +349,7 @@ class NewVocabularyFrameTest(unittest.TestCase):
         # 없는 lifecycle 머리를 읽지 않으므로(row-form, 종료 2) 뼈대에는 lifecycle 절이 없다. 생애 주기는 검사기의 기본값(어휘의
         # 첫 one of 필드)이 정하고, 절이 없다는 진단(missing-section)은 뼈대의 진단이다(C-37 사. 소유자가 2026-12-12 에 확정, goethe-lang 결정 216)
         heads = [ln for ln in self.sk["text"].split("\n")[2:] if ln and not ln[0].isspace()]
-        self.assertEqual(heads, ["assumes", "observes", "always", "within", "policy", "delegated", "outside", "examples"])
+        self.assertEqual(heads, ["assumes", "observes", "always", "within", "delegated", "outside", "examples"])
         self.assertIn("missing-section", self.sk["codes"])
         self.assertNotIn("resting", self.sk["text"])
         self.assertNotIn("approved:", self.sk["text"])
@@ -1331,7 +1331,7 @@ class NewWritingTest(unittest.TestCase):
         fig = re.search(r'<figure class="plate sheet" id="fig-3-1".*?</figure>', h, re.S)
         self.assertEqual(fig.start(), h.index("\n", at) + 1)
         f = fig.group(0)
-        self.assertIn('<figcaption>도판 3-1 · <code lang="en" translate="no">place_order.goethe</code> 1–81행</figcaption>', f)
+        self.assertIn('<figcaption>도판 3-1 · <code lang="en" translate="no">place_order.goethe</code> 1–78행</figcaption>', f)
         self.assertNotIn('class="verdict"', f)   # 검사기를 돌리지 않는다
         src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe"))
         self.assertEqual(self.pages["ch03.html"].texts["fig-3-1-src"], src)
@@ -1340,9 +1340,9 @@ class NewWritingTest(unittest.TestCase):
         want = {markdown._text(r[1]): markdown._text(r[2]) for r in rows}
         got = re.findall(r'<p class="ask"><span class="lab">읽으면서 물을 것</span> (.*?)</p>', f)
         self.assertEqual([markdown._text(g) for g in got],
-                         [want[s] for s in ("assumes", "observes", "lifecycle", "always", "within", "policy", "delegated",
+                         [want[s] for s in ("assumes", "observes", "lifecycle", "always", "within", "delegated",
                                             "outside", "examples")])
-        for sec in ("assumes", "observes", "always", "within", "policy", "delegated", "outside", "examples"):
+        for sec in ("assumes", "observes", "always", "within", "delegated", "outside", "examples"):
             self.assertRegex(f, rf'<p class="sh" id="fig-3-1-t-h-{sec}"[^>]*>.*?</p><p class="ask">')
         self.assertRegex(f, r'</thead><tbody class="ask"><tr><td></td><td colspan="5" lang="ko"><p class="ask">')
         # 조판은 부록 가의 그것과 같다(id 의 머리만 다르다)
@@ -1876,7 +1876,7 @@ class SheetTest(unittest.TestCase):
     def test_recipe_is_strict(self):
         ex = json.loads(json.dumps(self.recipe["examples"]))
         bad = []
-        e = json.loads(json.dumps(ex)); e[3]["replace"] = "policy\n  nothing"; bad.append(("examples", e, "0번"))
+        e = json.loads(json.dumps(ex)); e[3]["before"] = "delegated\n  nothing"; bad.append(("examples", e, "0번"))
         e = json.loads(json.dumps(ex)); e[0]["before"] = "x"; bad.append(("examples", e, "하나만"))
         e = json.loads(json.dumps(ex)); e[0]["into"] = "log"; bad.append(("examples", e, "into"))
         e = json.loads(json.dumps(ex)); e[0]["line"] = 45; bad.append(("examples", e, "line"))
@@ -2179,9 +2179,9 @@ class GuideTest(unittest.TestCase):
         self.assertIn('<table class="tb">', inner)
         self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 A와", inner)
         self.assertTrue(inner.rstrip().endswith("</ul></li>"))
-        # 그 목록(guide-ai.md 211–258행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
+        # 그 목록(guide-ai.md 208–255행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
         lists = [b for b in self.blocks if b["kind"] == "list"]
-        self.assertEqual([b["line"] for b in lists if b["loose"]], [211])
+        self.assertEqual([b["line"] for b in lists if b["loose"]], [208])
         self.assertEqual(sum(1 for b in lists if not b["loose"]), 7)
 
     def test_markers_are_not_printed(self):
@@ -2208,9 +2208,9 @@ class GuideTest(unittest.TestCase):
             ("- **숨기지 않는다.**", "* **숨기지 않는다.**", 14, "목록"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
-            ("<!-- /generated -->\n\n검사를", "\n검사를", 375, "다시 엽니다"),
-            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 389, "절이 바뀝니다"),
-            ("```python", "```py thon", 286, "언어 표시"),
+            ("<!-- /generated -->\n\n검사를", "\n검사를", 372, "다시 엽니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 386, "절이 바뀝니다"),
+            ("```python", "```py thon", 283, "언어 표시"),
         ]
         for old, new, line, what in cases:
             with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
@@ -2333,7 +2333,7 @@ class LanguageTest(unittest.TestCase):
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
         self.assertEqual(total["fence"], 203)
-        self.assertEqual(total["cell"], 1016)
+        self.assertEqual(total["cell"], 1012)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2967,13 +2967,13 @@ class TypesetTest(unittest.TestCase):
         self.assertEqual(build.source_cells("  | 7  | A | Submit | ignored |   -- 주석 | 둘"), ["7", "A", "Submit", "ignored"])
 
     def test_column_widths_come_from_counted_characters(self):
-        """on / when / next / does / emits 는 16 + 32 + 15 + 7 + 57 자이고 반각 7px, 칸 사이 12px 이다(설계 3.3절. 새 꼴의 7칸 표)."""
+        """on / when / next / does / emits 는 16 + 43 + 15 + 7 + 57 자이고 반각 7px, 칸 사이 12px 이다(설계 3.3절. 새 꼴의 7칸 표)."""
         self.assertEqual(typeset.column_px(self.feat.rows),
-                         {"on": 16 * 7 + 12, "when": 32 * 7 + 12, "next": 15 * 7 + 12, "does": 7 * 7 + 12, "emits": 57 * 7})
-        self.assertIn('<table class="lc wide" lang="en" translate="no" style="width:977px;--tw:937px">', self.table)
-        # 임시: 판면은 사 뒤의 PG 작업에서 정한다. 그때까지 지금 폭(937px)에 맞춘다(goethe-lang 결정 230, PR #180 의 남은 질문 54).
-        # 예전 단언은 판면 612px 에 든다는 것이었다.
-        self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 937)
+                         {"on": 16 * 7 + 12, "when": 43 * 7 + 12, "next": 15 * 7 + 12, "does": 7 * 7 + 12, "emits": 57 * 7})
+        self.assertIn('<table class="lc wide" lang="en" translate="no" style="width:1054px;--tw:1014px">', self.table)
+        # 임시: 판면은 뒤의 PG 작업에서 정한다. 그때까지 지금 폭에 맞춘다(goethe-lang 결정 230, PR #180 의 남은 질문 54). C-54 의 바가
+        # when 칸에 equals yes 를 붙여 937px 가 1014px 가 되었다. 예전 단언은 판면 612px 에 든다는 것이었다.
+        self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 1014)
         self.assertEqual(typeset.width("가a"), 3)
 
     def test_a_long_ending_widens_the_last_column(self):
@@ -3187,8 +3187,8 @@ class PlateTest(unittest.TestCase):
     def test_build_stops_when_the_table_would_change_words(self):
         """칸의 낱말이 바뀌거나, 열의 차례가 바뀌거나, 행이 빠지면 빌드가 멈춘다. 찍힌 HTML 을 견준다."""
         saved_cells, saved_table = typeset.row_cells, typeset.lifecycle_table
-        swap = ('<td>Submit</td><td>not all_lines_fit(order: order)</td><td>Draft</td>',
-                '<td>Submit</td><td>Draft</td><td>not all_lines_fit(order: order)</td>')
+        swap = ('<td>Submit</td><td>all_lines_fit(order: order) equals no</td><td>Draft</td>',
+                '<td>Submit</td><td>Draft</td><td>all_lines_fit(order: order) equals no</td>')
         breakers = [
             ("cells", lambda r: dict(saved_cells(r), when="ALWAYS") if "when" in saved_cells(r) else saved_cells(r)),
             ("table", lambda *a: saved_table(*a).replace(*swap)),
@@ -3616,7 +3616,7 @@ class FeatureTypesetTest(unittest.TestCase):
     def test_names_open_their_definitions_under_the_row(self):
         body = self.chapters["ch06.html"].decode()
         t61 = re.search(r'<table class="lc.*?</table>', body, re.S).group(0)
-        self.assertIn('<td>not <a class="nm" href="#fig-6-1-g-r2-all_lines_fit">all_lines_fit</a>(order: order)</td>', t61)
+        self.assertIn('<td><a class="nm" href="#fig-6-1-g-r2-all_lines_fit">all_lines_fit</a>(order: order) equals no</td>', t61)
         gloss = re.search(r'<tr class="gloss" id="fig-6-1-g-r2-all_lines_fit">.*?</tr>', t61).group(0)
         defs = re.findall(r'<pre class="def"[^>]*data-vline="(\d+)">(.*?)</pre>', gloss)
         # 부른 정의와, 그 정의가 부르는 정의(파서가 읽은 식에서)가 차례로 펴진다. 글은 어휘 파일의 원문이다
@@ -3631,7 +3631,7 @@ class FeatureTypesetTest(unittest.TestCase):
         p = page(body)
         for href in re.findall(r'class="nm" href="#([^"]+)"', body):
             self.assertIn(href, p.texts)
-        self.assertEqual(build.printed_rows(t61)["2"][3], "not all_lines_fit(order: order)")
+        self.assertEqual(build.printed_rows(t61)["2"][3], "all_lines_fit(order: order) equals no")
         # 정의를 부르지 않는 식에는 고리가 없다
         self.assertEqual(typeset.link_names("always", [], "f", "r3"), "always")
         self.assertEqual(typeset.glossed(("call", "nope", []), self.glossary), [])
@@ -3665,13 +3665,12 @@ class FeatureTypesetTest(unittest.TestCase):
 
     def test_feature_typeset_keeps_the_source_order_and_every_line(self):
         build.check_feature_words(self.feat, self.lines, self.full, "시험")
-        # 절은 원문의 차례다. lifecycle 은 표와 requires 줄과 격자, policy 는 머리와 원문의 줄이다
+        # 절은 원문의 차례다. lifecycle 은 표와 requires 줄과 격자다
         order = re.findall(r'id="ft-h-([a-z]+)"|<table class="lc', self.full)
         self.assertEqual([o or "lifecycle" for o in order],
-                         ["assumes", "observes", "lifecycle", "always", "within", "policy", "delegated", "outside", "examples"])
+                         ["assumes", "observes", "lifecycle", "always", "within", "delegated", "outside", "examples"])
         self.assertIn('<p class="req"><span class="ev" lang="en" translate="no" data-line="32">requires checked, tested</span></p>', self.full)
         self.assertIn('<span class="l" data-line="13">received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout\n</span>', self.full)
-        self.assertIn('<span class="l" data-line="68">none\n</span>', self.full)
         self.assertNotIn("조판자 주", self.full)   # 주석이 없는 파일
 
     def test_words_check_stops_on_a_changed_or_lost_word(self):
@@ -4149,8 +4148,8 @@ class SlotKindsTest(unittest.TestCase):
         got = self.apply({"text-e2": {"text": "  E2  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment\n  -- 덧붙인 줄"}})
         lines = self.files["place_order.goethe"].split("\n")
         self.assertEqual(got["place_order.goethe"].split("\n"),
-                         lines[:79] + ["  E2  trace: Submit(o1)", "      expect: o1.state equals AwaitingPayment", "  -- 덧붙인 줄"] + lines[81:])
-        self.assertEqual(self.apply({"text-e2": {"text": "\n".join(lines[79:81])}}), self.files)
+                         lines[:76] + ["  E2  trace: Submit(o1)", "      expect: o1.state equals AwaitingPayment", "  -- 덧붙인 줄"] + lines[78:])
+        self.assertEqual(self.apply({"text-e2": {"text": "\n".join(lines[76:78])}}), self.files)
         self.assertEqual(self.apply({"text-world": {"text": "  stock A: on_hand 4, max_per_line 2"}})["small.world"],
                          self.files["small.world"].replace("stock A: on_hand 3", "stock A: on_hand 4"))
         for sid, bad in (("text-world", {"text": "a\nb"}), ("text-e2", {"text": "a\r\nb"}), ("text-world", {"text": 3})):
@@ -4180,7 +4179,7 @@ class SlotKindsTest(unittest.TestCase):
             [dict(self.by["compose-row11"], template="  | {when} | {when} | {next} | {emits} |")],
             [dict(self.by["text-world"], lines=["a", "b"])],               # 한 줄 칸인데 두 줄
             [w, dict(w)],                                                  # id 가 겹침
-            [self.by["text-e2"], dict(self.by["row11"], line=81, text="x")],   # 원문 입력의 줄에 다른 자리
+            [self.by["text-e2"], dict(self.by["row11"], line=78, text="x")],   # 원문 입력의 줄에 다른 자리
             [w, dict(w, id="w2", at=w["at"] + 3, old="least", choices=["least", "most"])],   # 같은 줄의 자리가 겹침
         ]
         for specs in bad:
@@ -5018,8 +5017,8 @@ class WritingLessonTest(unittest.TestCase):
         self.assertEqual([(s["kind"], s["file"], s["line"], len(s["lines"]), s["multiline"]) for s in w], [("text", "small.world", 3, 10, True)])
         self.assertEqual(w[0]["lines"][1], "  stock B: on_hand 2, max_per_line 1")
         e3 = self.plates["11-8"]["slots"]
-        self.assertEqual([(s["file"], s["line"], s["lines"], s["multiline"]) for s in e3], [("ex8.goethe", 82, [""], True)])
-        self.assertEqual(self.plates["11-8"]["files"]["ex8.goethe"].split("\n")[80], "      expect: (count of RefundRequested(o1)) equals 1")
+        self.assertEqual([(s["file"], s["line"], s["lines"], s["multiline"]) for s in e3], [("ex8.goethe", 79, [""], True)])
+        self.assertEqual(self.plates["11-8"]["files"]["ex8.goethe"].split("\n")[77], "      expect: (count of RefundRequested(o1)) equals 1")
         a1 = self.plates["11-9"]["slots"]
         self.assertEqual([(s["file"], s["line"], s["multiline"]) for s in a1], [("ex9.goethe", 5, False)])
         self.assertEqual(a1[0]["lines"], ["  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total"])
@@ -5226,12 +5225,14 @@ class AuditColumnTest(unittest.TestCase):
         self.assertNotIn("files", self.plate)   # 워커에 보내지 않는다
         # 빈 장부의 미달은 lifecycle, A1, I1~I10, L1 의 13건이다(새 꼴은 I6~I10 을 더했다. 조판 지시서의 expect 와 같다)
         self.assertEqual([s["unmet"] for s in self.plate["stages"]], [13, 5, 2, 0])
-        self.assertEqual([s["exits"] for s in self.plate["stages"]], [[1], [0, 1], [0, 0, 1], [0, 0, 0, 0]])
+        self.assertEqual([s["exits"] for s in self.plate["stages"]], [[1], [0, 1], [0, 0, 1], [0, 0, 0, 1]])   # 승인이 낡음(아래)
         self.assertEqual(self.plate["heads"], ["빈 장부", "check", "test", "monitor"])
         self.assertTrue(self.group["column"])
         self.assertEqual([s["stage"] for s in self.group["samples"]], [0, 1, 2, 3])
         last = self.group["samples"][-1]["expected"]["stdout"]
-        self.assertIn("결과: 통과. 문장 14개 가운데 13개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.", last)
+        # 임시: C-54 의 바가 주문 접수의 진술을 옮겨 승인 기록이 낡았다. 미달은 0건이지만 감사는 승인 때문에 실패한다. 소유자가 다시
+        # 승인하면 마지막 열의 종료 코드는 0, 판정 줄은 "결과: 통과. 문장 14개 가운데 13개가 요구한 증거를 갖췄고, …" 로 돌아간다.
+        self.assertIn("결과: 실패. 승인 뒤에 진술이 바뀌었습니다.", last)
         self.assertIn("결과: 실패. 요구 증거 미달 13건.", self.group["samples"][0]["expected"]["stdout"])
 
     def test_the_column_follows_plate_six_two(self):

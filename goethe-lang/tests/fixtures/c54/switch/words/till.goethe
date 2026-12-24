@@ -1,0 +1,11 @@
+vocabulary Till                               owner: human  grammar: 2
+-- 받는 사건 Put 의 값의 이름 by 와 count 가 문법의 낱말이다. 받지 않는 사건의 값의 이름은 막지 않는다
+type Coin is integer KRW, between 0 and 50 inclusive
+type Clerk is one of Ann, Bo
+
+entity Desk
+  paid : Coin (changes)
+
+event Put(desk, coin: Coin, by: Clerk, count: Coin)
+event Waved(desk, by: Clerk)
+event Idle(desk, count: Coin)

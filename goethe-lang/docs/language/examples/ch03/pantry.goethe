@@ -24,7 +24,7 @@ define line_fits(shelf, line) : yes or no
 
 -- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
 define fits(basket) : yes or no
-  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line)
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes
 
 -- 받는 사건
 event Submit(basket)

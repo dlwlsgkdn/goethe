@@ -94,7 +94,7 @@
       "location": {
         "file": "c03_lint.goethe",
         "role": "feature",
-        "line": 71,
+        "line": 68,
         "section": null,
         "row": null,
         "statement": null
@@ -102,7 +102,7 @@
       "trace": null,
       "params": {
         "file": "c03_lint.goethe",
-        "line": 71,
+        "line": 68,
         "text": "D1  order of StockReserved--events for the lines of one Submit: any order"
       },
       "repairs": {
@@ -241,7 +241,7 @@
       "location": {
         "file": "c03_lint.goethe",
         "role": "feature",
-        "line": 71,
+        "line": 68,
         "section": null,
         "row": null,
         "statement": null
@@ -249,7 +249,7 @@
       "trace": null,
       "params": {
         "file": "c03_lint.goethe",
-        "line": 71,
+        "line": 68,
         "text": "D1  order of StockReserved--events for the lines of one Submit: any order"
       },
       "repairs": {
@@ -499,7 +499,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 78,
+      "line": 75,
       "ok": true,
       "trace": [
         [
@@ -512,7 +512,7 @@
     },
     {
       "id": "E2",
-      "line": 80,
+      "line": 77,
       "ok": true,
       "trace": [
         [

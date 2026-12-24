@@ -3,7 +3,7 @@
 전이 PlaceOrder#1
   조건       (order.state equals Draft)
              and (사건 is Submit)
-             and (all_lines_fit(order: order))
+             and (all_lines_fit(order: order) equals yes)
   갱신 묶음  for every line in order.lines: (stock of line.sku).reserved := (stock of line.sku).reserved + line.quantity  (StockReserved 의 효과)
   내보냄     1. for every line in order.lines: StockReserved(order: order, line: line)
              2. PaymentRequested(order: order)
@@ -12,7 +12,7 @@
 전이 PlaceOrder#2
   조건       (order.state equals Draft)
              and (사건 is Submit)
-             and (not all_lines_fit(order: order))
+             and (all_lines_fit(order: order) equals no)
   갱신 묶음  (없음)
   내보냄     1. OrderRejected(order: order)
   다음 상태  order.state := Draft
@@ -42,7 +42,7 @@
 전이 PlaceOrder#6
   조건       (order.state equals AwaitingPayment)
              and (사건 is one of PaymentDeclined, PaymentTimeout, Cancel)
-             and (all_lines_reserved(order: order))
+             and (all_lines_reserved(order: order) equals yes)
   갱신 묶음  for every line in order.lines: (stock of line.sku).reserved := (stock of line.sku).reserved - line.quantity  (StockReleased 의 효과)
   내보냄     1. for every line in order.lines: StockReleased(order: order, line: line)
   다음 상태  order.state := Cancelled

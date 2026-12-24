@@ -207,9 +207,7 @@ def print_reliance(r, noun, kind):
     print_block("거절", [f"{x['reason']}: 열거한 입력 {r['required']}가지 가운데 {x['count']}가지가 {', '.join(x['branches'])} 에 맞음"
                  for x in r["refusals"]])
     w = r["whole"]
-    print_block("겹침·빈틈", [f"열거한 입력 {r['required']}가지에서 저마다 {row} 하나에 맞음"] + beyond_lines(w, row)
-          + (["선언된 전체에서도 저마다 하나에 맞음(조건이 모두 리터럴과의 비교임)"]
-             if w and not w["gap"] and not w["overlap"] else []))
+    print_block("겹침·빈틈", [f"열거한 입력 {r['required']}가지에서 저마다 {row} 하나에 맞음"] + beyond_lines(w, row))
     print_block("since", since_lines(r["since"]))
     print_block("인용", [cited_line(c) for c in r["cited"]])
     print_block("경계", [edge_line(e) for e in r["edges"]])

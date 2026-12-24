@@ -1,0 +1,2 @@
+# C-54 바(PR #208 의 남은 질문 2): 기능의 audit 의 새 줄. impossible 행의 근거, 경계의 양쪽 값, 선언된 전체에서 겹침이 없음
+audit w/take.goethe --world w/till.world

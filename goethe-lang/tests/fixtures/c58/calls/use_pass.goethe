@@ -4,6 +4,6 @@ unapproved
 requires
   none
 gives
-  IsPass(score: Half(score: score))
+  IsPass(score: Half(score: score)) equals yes
 always
   none

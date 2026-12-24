@@ -74,7 +74,7 @@ Goethe의 단어는 뜻이 하나입니다(쓰인 자리가 같으면). 예를 �
 표의 한 행은 "이 상태에서, 이 사건이 오고, 이 조건이면, 다음 상태로 가면서, 이 사건들을 내보낸다"로 읽습니다.
 
 ```
-| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled | nothing | for every line in order.lines: StockReleased(line: line) |
+| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) equals yes | Cancelled | nothing | for every line in order.lines: StockReleased(line: line) |
 ```
 
 결제 대기 중에 거절, 시간 초과, 취소 가운데 어느 것이 오든 주문은 취소되고 줄마다 재고 예약이 풀립니다.

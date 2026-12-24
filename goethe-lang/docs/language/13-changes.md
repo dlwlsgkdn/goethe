@@ -35,11 +35,11 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 69faf8070bc8   approved: human, 8 questions
-결과: 통과. 문장 9개 가운데 8개가 요구한 증거를 갖췄고, 1개(A2)는 증거 없이 신뢰합니다.
+감사 보고: ShareBasket   진술 해시 f1e79bb3cb33   approved: human, 8 questions
+결과: 실패. 승인 뒤에 진술이 바뀌었습니다.
 ```
 
-감사가 처음으로 통과했습니다.
+증거는 모두 충족되었고, 승인 기록이 지금의 진술과 맞으면 감사가 처음으로 통과합니다. 지금 이 폴더의 기록은 `policy` 절을 없애며(결정 273) 진술의 글을 옮기기 전의 것이라, 감사가 승인이 낡았다고 알립니다. 사람이 다시 승인하면 `결과: 통과`가 됩니다.
 
 ## 2. 고치기 전의 진술을 남긴다
 
@@ -138,7 +138,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 물린 꾸러미를 받으러 오면 거절하면서 경보도 내도록 행 10을 바꿉니다.
 
 ```
-  | 10 | Cancelled | Collect                       | any                            | Cancelled | nothing | Refused(), Alarm()                                                                                           |
+  | 10 | Cancelled | Collect                       | any                                       | Cancelled | nothing | Refused(), Alarm()                                                                                           |
 ```
 
 검사: 통과합니다(종료 코드 0).
@@ -181,7 +181,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 $ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 cf89f558c2c7, 지금 b8dcba9f0217)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 cf89f558c2c7, 지금 7db51b24a8d0)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 ```
 

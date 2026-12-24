@@ -34,15 +34,12 @@ always
       requires checked
   I7  for every machine in machines: machine.lit equals yes
       requires checked
-  I8  for every machine in machines: lit_on(machine: machine)
+  I8  for every machine in machines: lit_on(machine: machine) equals yes
       requires checked
   I9  for every machine in machines: whenever machine.lit equals no: machine.credit equals 0
       requires checked
 
 within
-  none
-
-policy
   none
 
 delegated

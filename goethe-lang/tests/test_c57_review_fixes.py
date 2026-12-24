@@ -242,30 +242,30 @@ class CalleeBasisTest(unittest.TestCase):
 # ───────────────────────────── 오류 2: 제안 문서의 머리 ─────────────────────────────
 
 class ProposalTextTest(unittest.TestCase):
-    """제안 문서의 머리와 "이 문서가 기대는 것"이 지금의 사실(2단계의 가와 나는 구현, 다~바는 구현 전)을 적는다(오류 2).
+    """제안 문서의 머리와 "이 문서가 기대는 것"이 지금의 사실(2단계는 구현, 3·4단계는 구현 전)을 적는다(오류 2).
     뜻은 바꾸지 않았다. 13-2 의 답으로 6절에 한 문장을 더했다(결정 279). C-58 이 다(C-54 다, PR #202)가 병합된 사실에
-    맞춰 '다는 구현, 라~바는 구현 전'으로 고쳤다(PR #202 가 넘긴 것). C-54 마가 '라와 마는 구현, 바는 구현 전'으로 고쳤다."""
+    맞춰 '다는 구현, 라~바는 구현 전'으로 고쳤다(PR #202 가 넘긴 것). C-54 마가 '라와 마는 구현, 바는 구현 전'으로,
+    C-54 바가 '2단계(가~바)는 구현'으로 고쳤다."""
 
     def setUp(self):
         self.text = read(PROPOSAL)
         self.lines = self.text.split("\n")
 
     def test_the_status_line(self):
-        self.assertIn("1단계(가~사)와 2단계의 가(함수), 나(결정표), 다(여러 갈래), 라(식과 조건), 마(판별 질문과 도구)는 "
-                      "구현되었고, 2단계의 바와 3·4단계는 구현 전", self.lines[2])
+        self.assertIn("1단계(가~사)와 2단계(가~바)는 구현되었고, 3·4단계는 구현 전", self.lines[2])
 
     def test_the_lines_about_this_document(self):
         self.assertIn("2단계의 단위 가와 나(C-54 가, 나)는 함수 파일(`function`)과 결정표 파일(`decision`)을 들였고",
                       self.lines[2])
         self.assertIn("단위 다(C-54 다)는 생애 주기 표의 한 칸과 `reactions` 표의 한 사건에 구문 짝이 아닌 여러 갈래를 받게 "
                       "했으며(결정 259), 단위 라(C-54 라)는", self.lines[2])
-        self.assertIn("2단계의 바(전환)와 3·4단계의 구문", self.lines[2])
+        self.assertIn("단위 바(C-54 바, 전환)는 2단계의 옛 꼴 셋", self.lines[2])
         self.assertIn("1단계가 들인 꼴과 2단계의 가와 나가 들인 함수 파일(`function`)과 결정표 파일(`decision`), 다가 들인 여러 "
                       "갈래, 라가 들인 식과 조건을 읽고, 그 밖의 파일(옛 꼴)과 3·4단계의 구문은 읽지 못합니다", self.lines[14])
-        self.assertIn("2단계의 가와 나(`function`, `decision`), 다(여러 갈래), 라(식과 조건), 마(판별 질문과 도구)도 "
-                      "구현되었습니다. 2단계의 바(전환)", self.lines[16])
+        self.assertIn("2단계의 가와 나(`function`, `decision`), 다(여러 갈래), 라(식과 조건), 마(판별 질문과 도구), 바(전환)도 "
+                      "구현되었습니다. 3·4단계의 구문", self.lines[16])
         self.assertNotIn("라~바와 3·4단계의 구문은 읽지 못합니다", self.text)
-        self.assertIn("272~311", self.lines[2])        # C-59 가 300~310 을, C-54 마가 311 을 더했다
+        self.assertIn("272~317", self.lines[2])        # C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을 더했다
         self.assertNotIn("다~바와 3·4단계는 구현 전", self.text)
 
     def test_what_this_document_relies_on(self):
@@ -653,8 +653,8 @@ class DocsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text)
-        # C-58 이 292~299 를, C-59 가 300~310 을, C-54 마가 311 을 더해 272~311 이다
-        self.assertIn("272~311", text.split("\n")[17])
+        # C-58 이 292~299 를, C-59 가 300~310 을, C-54 마가 311 을, 바가 312~317 을 더해 272~317 이다
+        self.assertIn("272~317", text.split("\n")[17])
         self.assertIn("그 선택은 [결정 290](#d290)이 적었다(C-57).", text)
         self.assertIn("| [120](#d120) | `whenever`, `exactly when`, `between`의 자리 제한을 goethe 2에서도 잇는다 | "
                       "채택(일부 대체됨) |", text)

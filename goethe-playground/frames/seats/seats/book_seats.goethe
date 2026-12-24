@@ -11,14 +11,14 @@ observes
   timer T1 : HoldTimeout: only after SeatsHeld, at most 1 in total; if broken: drop, emit Alert
 
 lifecycle Booking.state                   resting: Requested, Confirmed, Released
-  | #  | in        | on                                    | when                            | next      | does    | emits                                                               |
-  | 1  | Requested | Request                               | seats_fit(booking: booking)     | Held      | nothing | for every seatline in booking.seats: SeatsHeld(seatline: seatline)  |
-  | 2  | Requested | Request                               | not seats_fit(booking: booking) | Requested | nothing | SoldOut()                                                           |
-  | 3  | Requested | Cancel                                | any                             | Released  | nothing | nothing                                                             |
+  | #  | in        | on                                    | when                                    | next      | does    | emits                                                               |
+  | 1  | Requested | Request                               | seats_fit(booking: booking) equals yes  | Held      | nothing | for every seatline in booking.seats: SeatsHeld(seatline: seatline)  |
+  | 2  | Requested | Request                               | seats_fit(booking: booking) equals no   | Requested | nothing | SoldOut()                                                           |
+  | 3  | Requested | Cancel                                | any                                     | Released  | nothing | nothing                                                             |
   | 4  | Requested | Confirm                               | ignored |
   | 5  | Requested | HoldTimeout                           | impossible since T1, I3 |
-  | 6  | Held      | Confirm                               | any                             | Confirmed | nothing | nothing                                                             |
-  | 7  | Held      | Cancel, HoldTimeout                   | seats_held(booking: booking)    | Released  | nothing | for every seatline in booking.seats: SeatsFreed(seatline: seatline) |
+  | 6  | Held      | Confirm                               | any                                     | Confirmed | nothing | nothing                                                             |
+  | 7  | Held      | Cancel, HoldTimeout                   | seats_held(booking: booking) equals yes | Released  | nothing | for every seatline in booking.seats: SeatsFreed(seatline: seatline) |
   | 8  | Held      | Request                               | ignored |
   | 9  | Confirmed | Request, Confirm, Cancel, HoldTimeout | ignored |
   | 10 | Released  | Request, Confirm, Cancel, HoldTimeout | ignored |
@@ -42,9 +42,6 @@ always
 within
   L1  within 5 minutes of SeatsHeld(booking): booking.state is one of Confirmed, Released
       requires checked
-
-policy
-  none
 
 delegated
   none

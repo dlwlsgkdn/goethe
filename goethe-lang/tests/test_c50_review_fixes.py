@@ -206,7 +206,7 @@ class WithinTest(unittest.TestCase):
         c = self.login()
         text = read(c.path("login.goethe"))
         start = text.index("  L1  within 30 minutes of LoggedIn(session): ")
-        end = text.index("policy")
+        end = text.index("delegated")
         body = text[start:end].replace("within 30 minutes of LoggedIn(session): ", "for every session in sessions: ")
         text = text[:start] + "  none\n\n" + text[end:]
         c.write("login.goethe", text.replace("always\n  none\n", "always\n" + body.rstrip("\n") + "\n", 1))

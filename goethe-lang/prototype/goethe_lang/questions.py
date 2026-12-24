@@ -11,7 +11,7 @@
   next      전이 행의 다음 상태를 다른 상태로(C-20 비교, 발견 6)
   guard     조건이 붙은 칸의 조건을 모두 뒤집기. G 와 not G 의 짝이면 두 결과를 맞바꾼다(발견 6)
   boundary  한 칸의 갈래 사이의 경계 옮기기: 조건의 비교 하나를 맞바꾸고 이웃한 갈래를 함께 옮긴다(2단계의 마, boundary).
-            구문으로 짝을 아는 두 갈래(G 와 not G, 결정 199의 두 짝)의 칸에서는 만들지 않는다
+            구문으로 짝을 아는 두 갈래(G 와 not G, 결정 199의 두 짝)의 칸에서도 만든다(2단계의 바)
   ignore    전이나 handled by 로 적은 칸 하나를 ignored 로(발견 6)
   converse  한 방향 함의의 방향 바꾸기: whenever A: B → whenever B: A(C-05)
   iff       양방향과 한 방향 사이의 교체: whenever A: B → A exactly when B, A exactly when B → 두 방향 하나씩(C-05)
@@ -358,9 +358,10 @@ def value_mutants(vocab, feat, table, sent):
 
 
 def boundary_mutants(vocab, feat, table):
-    """한 칸의 여러 갈래 사이의 경계를 옮긴 변이(2단계의 마, 17.3 의 할 일 8 과 PR #202 의 넘길 것 6). 갈래가 둘 이상인 칸 가운데
-    구문으로 짝을 아는 것(boundary.paired)은 만들지 않는다. 조건을 뒤집는 guard 는 세 갈래 이상이면 스스로 기각되므로 이것이
-    그 칸에 묻는 질문이다. 조건 행과 짝인 impossible 행(결정 263)은 조건 행을 따라 저절로 옮겨진다."""
+    """한 칸의 여러 갈래 사이의 경계를 옮긴 변이(2단계의 마, 17.3 의 할 일 8 과 PR #202 의 넘길 것 6). 갈래가 둘 이상인 칸마다
+    만든다. 구문으로 짝을 아는 두 갈래(G 와 not (G) 따위)에도 넣는다(2단계의 바, PR #208 의 남은 질문 1 의 (가)). 조건을 뒤집는
+    guard 는 두 갈래의 조건을 통째로 맞바꾸므로 경계의 값 하나를 묻지 않고, 세 갈래 이상이면 스스로 기각된다. 조건 행과 짝인
+    impossible 행(결정 263)은 조건 행을 따라 저절로 옮겨진다."""
     from .numeric import value_env
     from .whole import cell_types
     rows = {id(r): i for i, r in enumerate(feat.rows)}
@@ -376,7 +377,7 @@ def boundary_mutants(vocab, feat, table):
     for ids, where in groups.items():
         rs = [feat.rows[i] for i in ids]
         conds = [r["guard"] for r in rs]
-        if len(rs) < 2 or boundary.paired(conds, vocab.grammar):
+        if len(rs) < 2:
             continue
         # 갈래마다 묶는 받은 값이 다를 수 있다(사건 여럿을 덮는 행은 그 모두가 싣는 값만). 이 칸의 사건은 그 모두를 싣는다
         env = {n: x for r in rs for n, x in value_env(vocab, r).items()}
@@ -385,7 +386,7 @@ def boundary_mutants(vocab, feat, table):
             f2.rows = replace_guards(f2.rows, dict(zip(ids, boundary.moved(conds, k, s, env, vocab))), where)
             f2.cut = boundary.cut(s)
             # 옮긴 조건에 맞는 값이 범위에만 없는 행. 공허해져도 진술이 기각한 것이 아니다(기각은 선언된 전체에도 없을 때)
-            types, moved = cell_types(vocab, [e for _, e in where]), {x["id"] for x in rs}
+            types, moved = cell_types(vocab, [e for _, e in where], [st for st, _ in where]), {x["id"] for x in rs}
             f2.moved = moved
             f2.narrow = {r["id"] for r in f2.rows if r["id"] in moved and not boundary.empty(r["guard"], env, vocab, types)}
             more = "" if len(groups) == 1 or all(len(where) == len(cells(rs[j])) for j, _ in same) else (

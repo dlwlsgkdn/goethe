@@ -515,7 +515,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 ad620f2caac2 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 2bb7d61997b3 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
       "who": null,
       "location": {
         "file": "place_order_v2.approval",
@@ -528,7 +528,7 @@
       "trace": null,
       "params": {
         "path": "place_order_v2.approval",
-        "hash": "ad620f2caac2"
+        "hash": "2bb7d61997b3"
       },
       "repairs": {
         "allowed": [
@@ -552,7 +552,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "f202bafd14d3",
+  "spec_hash": "7102174f176f",
   "approval": "approved: human, 3 questions",
   "stale": {
     "code": "ledger-stale",
@@ -1249,7 +1249,8 @@
         "rows": [
           "1",
           "2"
-        ]
+        ],
+        "pair": "yes-no"
       },
       {
         "rows": [
@@ -1296,7 +1297,35 @@
       }
     ],
     "walk_edges": null,
-    "log_edges": []
+    "log_edges": [],
+    "impossible": [
+      {
+        "row": "4",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "T1",
+            "text": "PaymentTimeout: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "I4",
+            "text": "for every order in orders in Draft: (count of PaymentRequested(order)) equals 0"
+          }
+        ]
+      },
+      {
+        "row": "10",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          }
+        ]
+      }
+    ]
   },
   "approved": true,
   "unapproved": null,
@@ -1305,7 +1334,7 @@
     "severity": "warning",
     "label": "주의",
     "kind": null,
-    "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 ad620f2caac2 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "message": "승인이 기록 파일 place_order_v2.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 2bb7d61997b3 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
     "who": null,
     "location": {
       "file": "place_order_v2.approval",
@@ -1318,7 +1347,7 @@
     "trace": null,
     "params": {
       "path": "place_order_v2.approval",
-      "hash": "ad620f2caac2"
+      "hash": "2bb7d61997b3"
     },
     "repairs": {
       "allowed": [
@@ -1343,7 +1372,7 @@
     "path": "place_order_v2.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "ad620f2caac2",
+    "current_hash": "2bb7d61997b3",
     "bound": false
   }
 }

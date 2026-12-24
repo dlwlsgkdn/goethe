@@ -30,4 +30,4 @@ define good(supplier: Supplier) : yes or no
   is supplier.rating at least 1
 
 define supplied(line: Line) : yes or no
-  is good(supplier: supplier of line.sku)
+  is good(supplier: supplier of line.sku) equals yes

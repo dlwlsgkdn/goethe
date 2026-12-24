@@ -743,9 +743,6 @@ within
   L1  within 10 seconds of Began(box): (Spread(n: box.level) since I1) at least 1
       requires checked
 
-policy
-  none
-
 delegated
   none
 

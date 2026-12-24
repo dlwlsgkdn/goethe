@@ -1,4 +1,4 @@
-감사 보고: SplitSet   진술 해시 e83cc5c770b8   unapproved
+감사 보고: SplitSet   진술 해시 6c2b4f47937d   unapproved
 
   문장      요구                상태  달성한 증거
   reactions checked             충족  [checked up to dial]
@@ -14,8 +14,10 @@
   전수      입력 Set.n: 열거한 값 0, 1, 4, 5, 9 (표가 이 값을 읽어 탐색은 값마다 가름)
             상태 Gauge.level: 도달한 값 0, 1, 4
   겹침·빈틈  #1·#2: 탐색으로(도달한 값과 Set.n 의 열거한 값에서 정확히 한 갈래가 성립)
+            #1·#2: 선언된 전체에서도 저마다 하나에 맞음(조건이 모두 리터럴과의 비교임)
   타입 한계  필드 Gauge.level: 도달한 값에서
   since     reactions #1 의 level, reactions #1 의 Shown.value, reactions #2 의 Shown.value: 타입으로 확인
+  경계      #1 의 조건 'n at most 4': n 의 값 4, 5 에 닿음
 
   주의  승인되지 않은 진술입니다.
 

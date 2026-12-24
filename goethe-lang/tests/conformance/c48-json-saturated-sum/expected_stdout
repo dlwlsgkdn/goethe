@@ -535,7 +535,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 42,
+      "line": 39,
       "ok": true,
       "trace": [
         [

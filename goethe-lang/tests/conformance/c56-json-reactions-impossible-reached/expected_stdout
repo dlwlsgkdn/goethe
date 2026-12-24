@@ -113,7 +113,7 @@
       "location": {
         "file": "w/reached_doorbell.goethe",
         "role": "feature",
-        "line": 41,
+        "line": 38,
         "section": "examples",
         "row": null,
         "statement": "E1"
@@ -281,7 +281,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 41,
+      "line": 38,
       "ok": false,
       "trace": [
         [
@@ -316,7 +316,7 @@
         "location": {
           "file": "w/reached_doorbell.goethe",
           "role": "feature",
-          "line": 41,
+          "line": 38,
           "section": "examples",
           "row": null,
           "statement": "E1"

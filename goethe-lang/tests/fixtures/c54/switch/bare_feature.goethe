@@ -1,0 +1,45 @@
+feature BareFeature                           uses Till  grammar: 2
+-- 맨 부름이 조건이 되던 자리마다 한 번씩: 표의 when, not 과 and 의 항, for every 의 몸, whenever 의 양쪽, sum of 의 where, 기한, expect
+unapproved
+
+assumes
+  none
+
+observes
+  received : Put
+  emitted  : Taken, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when                                        | does                    | emits             |
+  | 1 | Put | Big(coin: coin)                             | desk.paid becomes coin  | Taken(coin: coin) |
+  | 2 | Put | (not Big(coin: coin)) and (coin at least 10) | nothing                 | Waved()           |
+  | 3 | Put | coin less than 10                           | nothing                 | Waved()           |
+  requires checked
+
+always
+  I1  for every desk in desks: rich(desk: desk)
+      requires checked
+  I2  for every desk in desks: whenever rich(desk: desk): desk.paid at least 10
+      requires checked
+  I3  for every desk in desks: whenever desk.paid at least 10: rich(desk: desk)
+      requires checked
+  I4  (sum of 1 for desk in desks where rich(desk: desk)) at most 2
+      requires checked
+  I5  for every desk in desks: not rich(desk: desk)
+      requires checked
+  I6  for every desk in desks: rich(desk: desk) equals yes exactly when desk.paid at least 10
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Put(d1, coin: 30)
+      expect: rich(desk: d1)

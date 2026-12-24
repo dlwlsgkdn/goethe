@@ -1,4 +1,4 @@
-감사 보고: VendWatch   진술 해시 ac400c3b59b2   unapproved
+감사 보고: VendWatch   진술 해시 2d7cea25c7a9   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to vending]
@@ -23,6 +23,7 @@
             lifecycle #2 의 credit, lifecycle #3 의 credit, lifecycle #3 의 ChangeGiven.amount: 타입으로 확인
             lifecycle #1 의 credit: 근거 guard, 탐색으로 확인(도달한 값에서)
             lifecycle #2 의 ChangeGiven.amount: 근거 guard, 탐색으로 확인(도달한 값에서)
+  경계      #1 의 조건 '(machine.credit + coin) less than price': machine.credit + coin - price 의 값 -100, 0 에 닿음
 
   주의  승인되지 않은 진술입니다.
 

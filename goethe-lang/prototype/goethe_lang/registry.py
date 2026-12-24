@@ -215,8 +215,9 @@ guide("human-file", "`세계 파일을 해석하지 못했습니다`, `효과를
       ["확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
        "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."],
       ["edit-human-files"], "always")
-guide("policy", "`policy 결정표는 아직 지원하지 않습니다`", "지원하지 않는 구문을 썼다.",
-      ["`policy`에는 `none`만 적는다.", "결정표가 꼭 필요하면 사람에게 알린다."], [], "conditional")
+guide("policy", "`policy 절은 더 쓰지 않습니다`", "없앤 절을 썼다.",
+      ["`policy` 절을 지운다. `none`만 적은 절도 지운다.",
+       "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(4절)."])
 guide("names", "`알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없는 필드`, `횟수를 추적하지 않는 사건`",
       "식이 어휘와 범위에 없는 것을 가리킨다.",
       ["어휘와 범위에 있는 이름으로 고친다.", "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."],
@@ -320,7 +321,7 @@ guide("saturated", "`… 포화` (check)",
       "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 평가한다. "
       "그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다. 횟수를 필드와 견주는 문장과 횟수를 읽어 값을 정하는 "
       "`does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 한계 확인이 포화된 횟수를 읽은 거짓 통과는 실제 횟수로 한계를 "
-      "넘는 시나리오와 함께 알린다.",
+      "넘는 시나리오와 함께 알린다. 횟수를 `is one of`의 수들과 견주는 문장은 거짓 통과가 날 수 있다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
        "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."], ["weaken-invariant"], "conditional")
 # 1단계의 사(PR #169가 넘긴 것, 평가 반복 2바퀴의 발견 12): 범위의 끝은 포화의 행에서 떼어 제 행을 둔다. bound 안에서
@@ -437,7 +438,9 @@ entry("example-expect", "error", "오류", "{id}: expect 의 {name} 을(를) 읽
              "ref-field": "{path} 은(는) {entity} 의 인스턴스를 가리키는데 {entity} 에는 필드 {field} 이(가) 없습니다. "
                           "{entity} 의 필드({fields})를 붙입니다(결정 262, 305)"})
 entry("policy-unsupported", "error", "오류",
-      "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.", "policy", "syntax")
+      # 2단계의 바(결정 273): 새 꼴의 policy 절은 none 만 적었어도 오류다. 예전에는 none 이 아닌 줄만 이 코드였다
+      "policy 절은 더 쓰지 않습니다. none 만 적은 절도 지웁니다. 입력에서 결과를 정하는 표는 결정표 파일(decision)로 적습니다.",
+      "policy", "syntax")
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
       parts={"need-symbol": "'{c}' 가 필요함", "need-word": "'{c}' 가 필요함", "need-name": "이름이 필요함",
              "trailing": "해석되지 않은 부분이 남음", "need-term": "항이 필요함",
@@ -730,8 +733,8 @@ entry("unit-mismatch", "error", "오류", "단위가 맞지 않습니다: {reaso
              "store": "{what} 은(는) {want} 인데 식의 단위는 {got} 입니다",
              "none": "단위 없음"})
 entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {reason}", "expr", "syntax",
-      parts={"condition": "{text} 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·not·whenever 의 항)에는 "
-                          "비교, 술어, and, not 을 씁니다",
+      parts={"condition": "{text} 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·either·not·whenever 의 항)에는 "
+                          "비교, 술어, and, either, not 을 씁니다",
              "number": "{text} 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 "
                        "수를 씁니다",
              # C-37 라(결정 161, 177): becomes 의 새 값은 수, 열거 값, 예·아니오 값이고 조건은 어느 필드에도 담지 않는다
@@ -760,8 +763,9 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "enum-types": "{a}({av}) 와(과) {b}({bv}) 은(는) 겹치는 값이 없는 열거라 견줄 수 없습니다. equals 와 is not 은 "
                            "값이 하나라도 겹치는 열거끼리 씁니다",
              # C-42(결정 161): 새 꼴의 예·아니오 값(yes or no 필드)은 조건이 아니고 equals yes, equals no 로만 견준다
+             # 2단계의 바(결정 260의 2): 결과 타입이 yes or no 인 맨 부름도 같은 글이다. {rule} 은 경로면 161, 부름이면 260 이다
              "yesno-bare": "{text} 은(는) 예·아니오 값이라 그대로 조건이 되지 않습니다. 조건에는 '{text} equals yes' 나 "
-                           "'{text} equals no' 를 씁니다(결정 161)",
+                           "'{text} equals no' 를 씁니다(결정 {rule})",
              "yesno": "{text}: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)",
              # 2단계의 라(결정 260의 1, 3): 결과 타입이 yes or no 인 부름을 yes, no 와 견주는 그 밖의 꼴(쪽을 바꾼 꼴, is not)
              "yesno-call": "{text}: 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)",
@@ -828,6 +832,9 @@ entry("event-value", "error", "오류", "사건 {event} 의 인자 {name}: {reas
              "twice": "같은 이름의 인자가 두 번 있습니다",
              # 1단계의 사(5-2)
              "clash": "값의 이름이 {what} 와(과) 같습니다. 받은 값은 행의 식에서 이름으로 읽으므로 다른 이름을 씁니다",
+             # 2단계의 바(결정 261): 받는 사건의 값의 이름이 행의 when, does, emits 칸의 문법의 낱말(syntax.ROW_WORDS)
+             "word": "값의 이름이 문법의 낱말 {name} 과(와) 같습니다. 받은 값은 행의 식에서 이름으로 읽으므로 다른 이름을 "
+                     "씁니다(결정 261)",
              "not-entity": "{name} 은(는) 엔티티의 이름이 아닙니다. 사건이 가리키는 엔티티는 그 엔티티의 소문자 이름으로 적고, "
                            "값은 '이름: 타입'으로 적습니다",
              # 1단계의 사(PR #180 남은 질문 21, 결정 222): 기능이 observes 의 received 에 적은 사건의 엔티티 인자.
@@ -1428,7 +1435,7 @@ entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습�
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
-# 2단계의 마(fn_diff): 함수와 결정표가 부른 단위의 파일. 기능의 diff 는 기존 출력이라 아직 적지 않는다
+# 2단계의 마(fn_diff)와 바(diff): 함수와 결정표, 기능이 부른 단위의 파일
 entry("called-changed", "note", "변경", "부른 {noun} {name} 의 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 # PR #45 의 구멍 2: 동작의 비교가 보지 않는 표의 글. 강화와 약화로 나누는 규칙이 없어 '변경'으로 둔다
 entry("ending-changed", "note", "변경", "{id}: {cells} 의 끝이 바뀌었습니다: {before} → {after}", "changed")

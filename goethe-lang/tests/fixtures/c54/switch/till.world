@@ -1,0 +1,6 @@
+world till
+  -- 경계 10 과 30 의 양쪽 값과 양 끝
+  values Coin: 0, 9, 10, 29, 30, 50
+  -- 10 과 29 사이는 단말이 보내지 않는다(take.goethe 의 A1)
+  values Part: 0, 9, 30, 50
+  desk d1: paid 0, mood Calm

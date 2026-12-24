@@ -21,7 +21,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 
 | 낱말 | 자리 | 장 |
 | --- | --- | --- |
-| `assumes`, `observes`, `lifecycle`, `always`, `within`, `policy`, `delegated`, `outside`, `examples` | 절의 머리 | 4장 |
+| `assumes`, `observes`, `lifecycle`, `always`, `within`, `delegated`, `outside`, `examples` | 절의 머리. `policy`는 없앤 절이라 적으면 읽지 못합니다 | 4장 |
 | `none` | 내용이 없는 절 | 4장 |
 | `if broken`, `requires`, `given`, `expect`, `since` | 문장의 부속 절. 낱말 뒤의 콜론은 있어도 없어도 됩니다 | 4장 |
 | `only after`, `at most`, `in total` | 가정과 타이머의 고정된 꼴 | 8장, 9장 |
@@ -59,7 +59,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 
 | 없는 것 | 대신 쓰는 것 |
 | --- | --- |
-| `or` | `not (not A and not B)`, 상태는 `is one of`, 자주 쓰면 어휘의 정의 |
+| 앞에 `either`가 없는 `or` | `either (A) or (B)`, 상태는 `is one of` |
 | `if` | `whenever A: B` |
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | `less than`, `at most`, `more than`, `at least`, `equals`, `not … equals` |
 | `*`, `/` | 없습니다 |

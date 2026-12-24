@@ -1,0 +1,366 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I2: 사건 횟수는 3 에서 멈추므로(포화) 'is one of 0, 1, 2, 3' 비교는 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/take.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "where": "I2",
+        "cap": 3,
+        "op": "is one of",
+        "n": "0, 1, 2, 3"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "unapproved",
+      "severity": "error",
+      "label": "주의",
+      "kind": null,
+      "message": "승인되지 않은 진술입니다.",
+      "who": null,
+      "location": {
+        "file": "w/take.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I2: 사건 횟수는 3 에서 멈추므로(포화) 'is one of 0, 1, 2, 3' 비교는 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/take.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "where": "I2",
+        "cap": 3,
+        "op": "is one of",
+        "n": "0, 1, 2, 3"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "Take",
+  "spec_hash": "572fc8d56c9c",
+  "approval": "unapproved",
+  "stale": null,
+  "void": null,
+  "voids": [],
+  "verified": [
+    "checked"
+  ],
+  "rows": [
+    {
+      "statement": "reactions",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to till"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "A1",
+      "requires": [
+        "assumed"
+      ],
+      "ok": true,
+      "status": "trusted",
+      "evidence": [],
+      "trusted": [
+        "assumed"
+      ],
+      "diagnostic": null
+    },
+    {
+      "statement": "I1",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to till"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I2",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to till"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    }
+  ],
+  "taken_on_trust": [
+    "A1"
+  ],
+  "unmet": 0,
+  "trust": {
+    "assumptions": [
+      "A1"
+    ],
+    "opaque": [
+      "A1"
+    ],
+    "delegated": [],
+    "outside": [],
+    "handed": [],
+    "given": []
+  },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [
+      {
+        "event": "Put",
+        "name": "coin",
+        "type": "Coin",
+        "values": [
+          0,
+          9,
+          10,
+          29,
+          30,
+          50
+        ],
+        "opened": "values",
+        "read": true
+      },
+      {
+        "event": "Fill",
+        "name": "part",
+        "type": "Part",
+        "values": [
+          0,
+          9,
+          30,
+          50
+        ],
+        "opened": "values",
+        "read": true
+      }
+    ],
+    "states": [
+      {
+        "field": "Desk.paid",
+        "values": [
+          0,
+          30,
+          50
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "3",
+          "4"
+        ],
+        "by": "explored",
+        "whole": {
+          "gap": null,
+          "overlap": null,
+          "ending": true
+        }
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [],
+      "fields": [
+        "Desk.paid"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "reactions #1 의 paid",
+          "reactions #1 의 Taken.coin"
+        ],
+        "refs": [],
+        "how": "type"
+      }
+    ],
+    "walk_edges": null,
+    "log_edges": [],
+    "impossible": [
+      {
+        "row": "5",
+        "since": [
+          {
+            "id": "A1",
+            "text": "opaque: a terminal never sends a part from 10 to 29"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "row": "1",
+        "cond": "coin at least 30",
+        "expr": "coin",
+        "values": [
+          29,
+          30
+        ],
+        "missing": []
+      },
+      {
+        "row": "3",
+        "cond": "part less than 10",
+        "expr": "part",
+        "values": [
+          9
+        ],
+        "missing": [
+          10
+        ]
+      },
+      {
+        "row": "4",
+        "cond": "part at least 30",
+        "expr": "part",
+        "values": [
+          30
+        ],
+        "missing": [
+          29
+        ]
+      }
+    ]
+  },
+  "approved": false,
+  "unapproved": {
+    "code": "unapproved",
+    "severity": "error",
+    "label": "주의",
+    "kind": null,
+    "message": "승인되지 않은 진술입니다.",
+    "who": null,
+    "location": {
+      "file": "w/take.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/take.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "2b0c331caca2",
+    "bound": false
+  }
+}

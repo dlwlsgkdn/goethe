@@ -27,13 +27,13 @@ Goethe는 그 사이를 노립니다. 쓰는 일은 AI에게 맡기고, 언어�
 
 ```
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                      | when                             | next            | does    | emits                                                                        |
-  | 1  | Draft           | Submit                                  | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
-  | 2  | Draft           | Submit                                  | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
+  | #  | in              | on                                      | when                                        | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                  | all_lines_fit(order: order) equals yes      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                  | all_lines_fit(order: order) equals no       | Draft           | nothing | OrderRejected()                                                              |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) equals yes | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
   | 8  | Paid            | Cancel                                  | handled by RefundOrder |
   | 10 | Paid            | PaymentApproved, PaymentDeclined        | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                         | any                              | Cancelled       | nothing | RefundRequested()                                                            |
+  | 11 | Cancelled       | PaymentApproved                         | any                                         | Cancelled       | nothing | RefundRequested()                                                            |
 
 always
   I1  for every stock in stocks: stock.reserved at most stock.on_hand
@@ -130,10 +130,10 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | --- | --- |
 | `check <기능>` | 닫힘 검사, 유한 범위의 전수 탐색, 불변식, 행별 시나리오, 예시를 검사합니다. 함수 파일과 결정표 파일(`check <함수>`, `check <결정표>`)에는 갈래와 행이 범위의 모든 입력을 정확히 한 번 덮는지, 값이 결과 타입에 담기는지, 부름의 근거, `always`의 명제를 검사합니다 |
 | `test <기능> --impl <구현>` | 도달 가능한 모든 상태에서 모든 사건을 구현에 넣어 대조하고, 무작위 실행을 더합니다. 구현은 별도 프로세스와 임시 폴더에서 시간 제한을 두고 돌립니다. 함수 파일과 결정표 파일에는 범위가 연 입력과 예시의 입력을 모두 넣어 진술과 같은 이름의 함수가 돌려준 값과 거절(사유와 같은 이름의 예외)을 견줍니다 |
-| `questions <기능>` | 진술의 변이(부등호, 내보내는 사건, 다음 상태, 조건, 칸 종류, 그리고 불변식·기한·예시에 쓴 `whenever`·`exactly when`·`between`의 함의 방향, 양방향과 한 방향, 구간 끝)를 만들고, 사람이 답해야 하는 판별 질문만 남깁니다. 기각한 변이와 비활성 문장도 보입니다. 함수의 갈래, 결정표의 칸, 갈래가 셋 이상인 표에서는 경계를 이웃한 갈래와 함께 옮긴 변이를 만들고, 함수와 결정표에서는 양쪽 값이 범위에 다 있지는 않은 경계를 따로 적습니다 |
-| `diff <이전> <이후>` | 동작의 차이, 보증의 변화(동작을 바꾸지 않는 글의 변경도), 두 진술의 자체 검사, 이전 예시와의 충돌을 보여주고 판정을 찍습니다. 보증이 약해졌거나, 두 진술의 자체 검사가 실패하거나(범위를 바꾼 새 진술은 이전 범위에서도 탐색하고, 어휘와 범위를 함께 바꿔 그러지 못하면 실패), 예시와 충돌하면 종료 코드 1입니다. 판정 "동치"는 종료 코드 0일 때뿐입니다. 함수와 결정표는 이전 범위가 연 입력마다 결과를 견주고, 부른 단위의 파일이 바뀐 것을 적습니다 |
+| `questions <기능>` | 진술의 변이(부등호, 내보내는 사건, 다음 상태, 조건, 칸 종류, 그리고 불변식·기한·예시에 쓴 `whenever`·`exactly when`·`between`의 함의 방향, 양방향과 한 방향, 구간 끝)를 만들고, 사람이 답해야 하는 판별 질문만 남깁니다. 기각한 변이와 비활성 문장도 보입니다. 함수의 갈래, 결정표의 칸, 기능의 표의 조건 행이 둘 이상인 칸에서는 경계를 이웃한 갈래와 함께 옮긴 변이를 만들고, 함수와 결정표에서는 양쪽 값이 범위에 다 있지는 않은 경계를 따로 적습니다 |
+| `diff <이전> <이후>` | 동작의 차이, 보증의 변화(동작을 바꾸지 않는 글의 변경도), 두 진술의 자체 검사, 이전 예시와의 충돌을 보여주고 판정을 찍습니다. 보증이 약해졌거나, 두 진술의 자체 검사가 실패하거나(범위를 바꾼 새 진술은 이전 범위에서도 탐색하고, 어휘와 범위를 함께 바꿔 그러지 못하면 실패), 예시와 충돌하면 종료 코드 1입니다. 판정 "동치"는 종료 코드 0일 때뿐입니다. 함수와 결정표는 이전 범위가 연 입력마다 결과를 견줍니다. 부르는 함수나 결정표의 파일이 바뀐 것은 동작이 같아도 적습니다 |
 | `monitor <기능> <로그>` | 운영 사건 로그를 진술과 대조하고 가정과 기한을 감시합니다 |
-| `audit <기능>` | 문장별 요구 증거와 달성 증거, 이 단위가 기대는 것(가정, 위임, 축소, 범위의 끝 따위)을 보여줍니다. 함수와 결정표에서는 거절 갈래로 가는 입력의 수, 다른 단위의 명제를 인용한 `since`와 그 명제가 확인된 입력, 경계의 양쪽 값, 부른 단위를 적습니다 |
+| `audit <기능>` | 문장별 요구 증거와 달성 증거, 이 단위가 기대는 것(가정, 위임, 축소, 범위의 끝, `impossible` 행이 근거로 든 문장, 표의 조건에 적은 경계의 양쪽 값에 닿았는지, 선언된 전체에서 본 겹침과 빈틈 따위)을 보여줍니다. 함수와 결정표에서는 거절 갈래로 가는 입력의 수, 다른 단위의 명제를 인용한 `since`와 그 명제가 확인된 입력, 경계의 양쪽 값, 부른 단위를 적습니다 |
 | `expand <파일>` | 검사기가 판정하는 펼친 꼴(조건, 갱신 묶음, 행에 적은 차례의 내보냄 목록, 다음 상태. 함수와 결정표는 조건과 결과의 쌍)을 보여줍니다. 판정하지 않습니다 |
 | `fmt <파일>` | 식을 표준형으로 바꿔 쓴 글을 표준 출력에 찍습니다(`not (not (A))`는 `A`, `not (not (A) and not (B))`는 `either (A) or (B)` 따위). 파일은 고치지 않습니다 |
 
@@ -157,9 +157,9 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | --- | --- | --- |
 | 어휘 | 타입, 엔티티, 이름 붙은 정의, 사건의 효과 | AI가 초안을 내고 사람이 문장마다 확정 |
 | 범위 | 검사가 전수 탐색하는 유한한 세계 | AI가 초안을 내고 사람이 문장마다 확정 |
-| 기능 | 아래 여덟 개의 절과 예시 | AI가 쓰고 사람이 승인 |
+| 기능 | 아래 일곱 개의 절과 예시 | AI가 쓰고 사람이 승인 |
 
-기능 파일의 절은 아래 순서로 쓰고(검사기는 `examples`를 뺀 여덟 절이 있는지는 보지만 순서는 강제하지 않습니다), 내용이 없으면 `none`이라고 적습니다.
+기능 파일의 절은 아래 순서로 쓰고(검사기는 `examples`를 뺀 일곱 절이 있는지는 보지만 순서는 강제하지 않습니다), 내용이 없으면 `none`이라고 적습니다.
 
 | 절 | 담는 것 |
 | --- | --- |
@@ -168,7 +168,6 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `lifecycle` | 상태와 사건의 모든 조합에 대한 결과 |
 | `always` | 어느 시점에도 성립하는 불변식 |
 | `within` | 기한이 있는 진행 조건 |
-| `policy` | 입력 조건에서 결과를 정하는 결정표 |
 | `delegated` | 구현에 맡기는 자유와 그 한계 |
 | `outside` | 이 언어가 진술하지 않는 요구와 그것을 다루는 곳 |
 | `examples` | 사람이 판별 질문에 답한 기록. 회귀 검사가 됩니다 |
@@ -277,7 +276,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 - **탐색 모델에 시간이 없습니다.** `within`은 기점 사건 뒤에 조건이 성립하지 않는 모든 상태에서, 그 조건을 성립시키는 타이머가 걸려 있는지만 확인합니다. 기한의 길이는 로그 감시에서만 봅니다.
 - **사건의 횟수는 3에서 멈춰 셉니다.** 탐색을 유한하게 두려는 프로토타입의 제한입니다. 탐색 중에 횟수가 실제로 3을 넘으면 `check`가 `주의`로 그 사건과 시나리오를 보고하고, 그 사건의 횟수를 쓰는 확인은 3까지만 유효합니다. 예시(`examples`)와 `test`의 무작위 실행, `monitor`는 멈추지 않고 실제 횟수로 셉니다(`test`의 전수 대조는 탐색의 상태에서 걸어 멈춘 수를 읽습니다).
 - **함수 파일과 결정표 파일은 `monitor`를 받지 않습니다.** 그 파일의 `check`와 `test`는 장부에 적히지 않고, `audit`가 `check`를 그 자리에서 다시 돌려 봅니다. 승인은 머리의 `approved:` 줄만 보고, 승인 기록(`.approval`)은 없습니다. 함수의 `ensures`, 시간과 레코드·글·모음의 타입도 아직 없습니다(`docs/guide-ai.md` 4절과 10절).
-- **`policy` 결정표, 무손실 포매터, 기능 사이의 합성이 없습니다.** `fmt`는 식의 표준형으로 바꿔 쓴 글을 찍을 뿐 파일을 고치지 않으며, 생애 주기 표의 `does`·`emits` 칸과 어휘와 범위 파일은 다루지 않습니다. `handled by`로 넘긴 칸과 `given`으로 기댄 바깥 문장은 목록으로만 보고합니다. 넘겨받거나 기댄 기능이 실제로 있는지는 보지 않습니다.
+- **무손실 포매터, 기능 사이의 합성이 없습니다.** `fmt`는 식의 표준형으로 바꿔 쓴 글을 찍을 뿐 파일을 고치지 않으며, 생애 주기 표의 `does`·`emits` 칸과 어휘와 범위 파일은 다루지 않습니다. `handled by`로 넘긴 칸과 `given`으로 기댄 바깥 문장은 목록으로만 보고합니다. 넘겨받거나 기댄 기능이 실제로 있는지는 보지 않습니다.
 - **승인 절차가 없습니다.** `approved: human, 3 questions`는 형태를 보이려고 적어 둔 값입니다. 승인은 기능 옆의 승인 기록 `<기능>.approval`(승인한 사람, 날짜, 답한 질문 수, 해시)로 내용에 묶을 수 있고, 기록이 있으면 승인 뒤에 진술·어휘·범위가 바뀐 감사는 실패합니다. 예시 가운데 주문 접수(`place_order.goethe`)에는 승인 기록 `place_order.approval`이 있습니다. 1단계의 사가 진술을 새 꼴로 옮긴 뒤 소유자가 2026-12-14에 다시 승인했고, 소유자의 요청으로 Claude 세션이 `tools/write_approval.py`를 대신 돌려 그 기록을 지금의 해시로 다시 썼습니다(커밋 `a79392b`, `docs/decisions.md`의 결정 242). 그것을 고친 변형(`place_order_v2.goethe`, `place_order_missing_row.goethe`)에는 기록이 없어서 감사가 "묶여 있지 않습니다"라는 주의를 찍습니다.
 - **식의 문법이 좁습니다.** 이 예시에 필요한 만큼만 지원합니다. 엔티티와 필드는 어휘에서 읽지만, 생애 주기는 기능 하나에 하나이고, 행의 `does`는 대상의 필드를 `becomes`, `increases by`, `decreases by`로 바꾸며, 어휘의 사건의 효과는 내보내는 사건이 다른 엔티티의 수 필드를 늘리고 줄이는 것뿐입니다(`docs/guide-ai.md` 10절).
 - **구현의 격리는 프로세스까지입니다.** `test`는 구현을 별도 프로세스와 임시 폴더에서 시간 제한(600초)을 두고 돌리지만, 같은 사용자의 권한으로 돌아 파일과 다른 프로세스에 닿을 수 있습니다. 샌드박스는 없습니다. 별도 프로세스를 띄우지 못하는 곳(브라우저의 Pyodide 따위)에서는 `test`가 오류로 끝납니다.

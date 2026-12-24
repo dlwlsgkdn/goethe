@@ -263,7 +263,7 @@
   "examples": [
     {
       "id": "E1",
-      "line": 39,
+      "line": 36,
       "ok": true,
       "trace": [
         [
@@ -286,7 +286,7 @@
     },
     {
       "id": "E2",
-      "line": 41,
+      "line": 38,
       "ok": true,
       "trace": [
         [

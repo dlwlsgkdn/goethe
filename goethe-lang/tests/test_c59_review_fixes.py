@@ -117,13 +117,14 @@ class AuditReceivedTest(unittest.TestCase):
         self.assertIn("#1·#3: 탐색으로(도달한 값과 Reset.n 의 열거한 값에서 정확히 한 갈래가 성립)", out)
 
     def test_the_json_keeps_its_keys(self):
-        """--json 의 reliance 와 그 branches 는 키를 바꾸지 않는다(글만 고침)."""
+        """--json 의 reliance 와 그 branches 는 키를 바꾸지 않는다(글만 고침). 조건에 적은 경계가 있으면 붙는 edges 와,
+        선언된 전체에서도 겹침과 빈틈이 없을 때 묶음에 붙는 whole 은 2단계의 바가 더했다(결정 317)."""
         c = dial(self, "split_set.goethe")
         text(c, "check", "split_set.goethe", "--world", "dial.world")
         res = json.loads(text(c, "audit", "split_set.goethe", "--world", "dial.world", "--json"))
         old = json.loads(read(os.path.join(conformance.HERE, "c03-json-audit-unmet", "expected_stdout")))
-        self.assertEqual(sorted(res["reliance"]), sorted(old["reliance"]))
-        self.assertEqual(res["reliance"]["branches"], [{"rows": ["1", "2"], "by": "explored"}])
+        self.assertEqual(sorted(res["reliance"]), sorted({"edges", *old["reliance"]} - {"impossible"}))
+        self.assertEqual(res["reliance"]["branches"], [{"rows": ["1", "2"], "by": "explored", "whole": {"gap": None, "overlap": None}}])
 
 
 # ───────────────────────────── 오류 2: 갈래의 오류가 칸을 적음 ─────────────────────────────
@@ -338,14 +339,13 @@ class YesNoValueTest(unittest.TestCase):
                 self.assertEqual((res["exit"], codes(res)), (0, []))
 
     def test_a_caller_reads_the_value_as_a_condition(self):
-        """맨 부름과 not 의 짝, equals yes 와 equals no 의 짝이 같은 갈래를 고른다(부름의 값을 예·아니오로 맞춤)."""
+        """equals yes 와 equals no 의 짝, not 과의 짝이 같은 갈래를 고른다(부름의 값을 예·아니오로 맞춤)."""
+        branches = "  when Big(n: n) equals yes: 1\n  when Big(n: n) equals no: 0\n"
         c = dial(self, "big.goethe", "pick.goethe")
-        c.edit("pick.goethe", "  when Big(n: n): 1\n  when not Big(n: n): 0\n",
-               "  when Big(n: n) equals yes: 1\n  when Big(n: n) equals no: 0\n")
+        c.edit("pick.goethe", branches, "  when Big(n: n) equals yes: 1\n  when not (Big(n: n) equals yes): 0\n")
         self.assertEqual(check(c, "pick.goethe")["exit"], 0)
         c = dial(self, "big.goethe", "pick.goethe")
-        c.edit("pick.goethe", "  when Big(n: n): 1\n  when not Big(n: n): 0\n",
-               "  when Big(n: n): 0\n  when not Big(n: n): 1\n")
+        c.edit("pick.goethe", branches, "  when Big(n: n) equals yes: 0\n  when Big(n: n) equals no: 1\n")
         self.assertEqual(check(c, "pick.goethe")["exit"], 1)       # 명제 I1 이 깨진다
 
     def test_a_decision_result(self):
@@ -623,7 +623,7 @@ class DocsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text_)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text_)
-        self.assertIn("272~311", text_.split("\n")[17])
+        self.assertIn("272~317", text_.split("\n")[17])
         section = text_[text_.index('<a id="d300"></a>'):text_.index("### 2026-12-22에 C-54 마에 앞서")]
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 10)
         self.assertEqual(section.count("누가: C-59의 지시(프로젝트 세션)"), 1)

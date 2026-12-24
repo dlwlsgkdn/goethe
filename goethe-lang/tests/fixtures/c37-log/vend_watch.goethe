@@ -27,9 +27,6 @@ within
   W1  within 10 seconds of Vended(machine): machine.credit less than price
       requires monitored
 
-policy
-  none
-
 delegated
   none
 

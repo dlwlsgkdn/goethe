@@ -68,7 +68,7 @@
           "id": "3-1",
           "after": {"paragraph_starts_with": "`place_order.goethe`를 열어 놓고 따라 읽습니다"},
           "show": {"dir": "goethe-lang/prototype", "file": "place_order.goethe"},
-          "asks": {"section": "절", "ask": "읽으면서 물을 것"}
+          "asks": {"section": "절", "ask": "읽으면서 물을 것", "gone": ["policy"]}
         }
       ]
     },

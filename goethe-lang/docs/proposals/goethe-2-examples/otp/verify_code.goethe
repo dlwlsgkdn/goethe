@@ -36,9 +36,6 @@ within
   L1  within 5 minutes of Sent(challenge): challenge.state is one of Verified, Expired, Locked
       requires checked, monitored
 
-policy
-  none
-
 delegated
   none
 

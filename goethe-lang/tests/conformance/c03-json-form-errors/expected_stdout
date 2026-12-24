@@ -277,7 +277,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.",
+      "message": "policy 절은 더 쓰지 않습니다. none 만 적은 절도 지웁니다. 입력에서 결과를 정하는 표는 결정표 파일(decision)로 적습니다.",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -291,12 +291,12 @@
       "params": {},
       "repairs": {
         "allowed": [
-          "`policy`에는 `none`만 적는다.",
-          "결정표가 꼭 필요하면 사람에게 알린다."
+          "`policy` 절을 지운다. `none`만 적은 절도 지운다.",
+          "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(4절)."
         ],
         "forbidden": []
       },
-      "ask_human": "conditional"
+      "ask_human": "never"
     },
     {
       "code": "no-statement-id",
@@ -632,7 +632,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "policy 결정표는 아직 지원하지 않습니다. 지금은 none 이라고만 적을 수 있습니다.",
+      "message": "policy 절은 더 쓰지 않습니다. none 만 적은 절도 지웁니다. 입력에서 결과를 정하는 표는 결정표 파일(decision)로 적습니다.",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -646,12 +646,12 @@
       "params": {},
       "repairs": {
         "allowed": [
-          "`policy`에는 `none`만 적는다.",
-          "결정표가 꼭 필요하면 사람에게 알린다."
+          "`policy` 절을 지운다. `none`만 적은 절도 지운다.",
+          "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(4절)."
         ],
         "forbidden": []
       },
-      "ask_human": "conditional"
+      "ask_human": "never"
     },
     {
       "code": "no-statement-id",

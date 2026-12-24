@@ -46,12 +46,12 @@
       "severity": "note",
       "label": "변경",
       "kind": null,
-      "message": "부른 결정표 Cut 의 파일의 내용이 바뀌었습니다: w/cut.goethe → n/cut.goethe (줄 5개)",
+      "message": "부른 결정표 Cut 의 파일의 내용이 바뀌었습니다: w/cut.goethe → n/cut.goethe (줄 4개)",
       "who": null,
       "location": {
         "file": "n/cut.goethe",
         "role": "decision",
-        "line": 2,
+        "line": 7,
         "section": null,
         "row": null,
         "statement": null
@@ -62,7 +62,7 @@
         "name": "Cut",
         "before": "w/cut.goethe",
         "after": "n/cut.goethe",
-        "n": 5
+        "n": 4
       },
       "repairs": {
         "allowed": [
@@ -138,12 +138,12 @@
       "severity": "note",
       "label": "변경",
       "kind": null,
-      "message": "부른 결정표 Cut 의 파일의 내용이 바뀌었습니다: w/cut.goethe → n/cut.goethe (줄 5개)",
+      "message": "부른 결정표 Cut 의 파일의 내용이 바뀌었습니다: w/cut.goethe → n/cut.goethe (줄 4개)",
       "who": null,
       "location": {
         "file": "n/cut.goethe",
         "role": "decision",
-        "line": 2,
+        "line": 7,
         "section": null,
         "row": null,
         "statement": null
@@ -154,7 +154,7 @@
         "name": "Cut",
         "before": "w/cut.goethe",
         "after": "n/cut.goethe",
-        "n": 5
+        "n": 4
       },
       "repairs": {
         "allowed": [

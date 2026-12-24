@@ -1,0 +1,8 @@
+tests/fixtures/c54/switch/till.goethe w/till.goethe
+tests/fixtures/c54/switch/big.goethe w/big.goethe
+tests/fixtures/c54/switch/pay.goethe w/pay.goethe
+tests/fixtures/c54/switch/sparse.world w/sparse.world
+tests/fixtures/c54/switch/till.goethe n/till.goethe
+tests/fixtures/c54/switch/next/big.goethe n/big.goethe
+tests/fixtures/c54/switch/pay.goethe n/pay.goethe
+tests/fixtures/c54/switch/sparse.world n/sparse.world

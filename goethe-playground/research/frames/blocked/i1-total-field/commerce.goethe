@@ -30,7 +30,7 @@ define line_reserved(stock, orderline) : yes or no
   is stock.reserved at least orderline.quantity
 
 define all_lines_reserved(order) : yes or no
-  is for every line in order.lines: line_reserved(stock: stock of line.sku, orderline: line)
+  is for every line in order.lines: line_reserved(stock: stock of line.sku, orderline: line) equals yes
 
 -- 사건이 관찰 가능한 상태에 주는 효과. 설계안에는 없던 선언으로, 실행하려면 필요했다.
 event StockReserved(order, orderline)

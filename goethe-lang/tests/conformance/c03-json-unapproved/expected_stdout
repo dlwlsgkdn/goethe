@@ -223,7 +223,7 @@
   "errors": [],
   "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "ae579916ca7d",
+  "spec_hash": "e77a18e3dc5e",
   "approval": "unapproved",
   "stale": null,
   "void": null,
@@ -645,7 +645,8 @@
         "rows": [
           "1",
           "2"
-        ]
+        ],
+        "pair": "yes-no"
       },
       {
         "rows": [
@@ -692,7 +693,35 @@
       }
     ],
     "walk_edges": null,
-    "log_edges": []
+    "log_edges": [],
+    "impossible": [
+      {
+        "row": "4",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "T1",
+            "text": "PaymentTimeout: only after PaymentRequested, at most 1 in total"
+          },
+          {
+            "id": "I4",
+            "text": "for every order in orders in Draft: (count of PaymentRequested(order)) equals 0"
+          }
+        ]
+      },
+      {
+        "row": "10",
+        "since": [
+          {
+            "id": "A1",
+            "text": "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          }
+        ]
+      }
+    ]
   },
   "approved": false,
   "unapproved": {
@@ -731,7 +760,7 @@
     "path": "c03_unapproved.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "90c9b0c15f46",
+    "current_hash": "b1e6e0e305de",
     "bound": false
   }
 }

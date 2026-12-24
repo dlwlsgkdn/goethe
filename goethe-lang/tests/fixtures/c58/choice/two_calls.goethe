@@ -4,8 +4,8 @@ unapproved
 requires
   none
 gives
-  when IsBig(n: n): 0
-  when (not IsBig(n: n)) and IsBig(n: m): 1
-  when (not IsBig(n: n)) and (not IsBig(n: m)): 2
+  when IsBig(n: n) equals yes: 0
+  when (IsBig(n: n) equals no) and (IsBig(n: m) equals yes): 1
+  when (IsBig(n: n) equals no) and (IsBig(n: m) equals no): 2
 always
   none

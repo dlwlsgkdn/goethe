@@ -1,4 +1,4 @@
-감사 보고: KitchenFlow   진술 해시 0eddae42c2fa   unapproved
+감사 보고: KitchenFlow   진술 해시 383e9db1f76f   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to small]
@@ -23,6 +23,8 @@
   겹침·빈틈  없음
   타입 한계  없음
   since     없음
+  impossible  #6: 근거 A1  Pickup: only after FoodReady, at most 1 in total
+            #10: 근거 A1  Pickup: only after FoodReady, at most 1 in total
 
   주의  승인되지 않은 진술입니다.
 

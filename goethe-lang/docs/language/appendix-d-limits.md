@@ -6,9 +6,9 @@
 
 | 없는 것 | 설계의 자리 | 지금 |
 | --- | --- | --- |
-| 결정표 `policy` | 설계 문서 4절, 8절 | `none`만 받습니다(10장 5절) |
+| 기능 파일 안의 결정표 `policy` | 설계 문서 4절, 8절 | 없앤 절입니다. 결정표는 결정표 파일(`decision`)에 적습니다(10장 5절) |
 | 증명 `proved` | 설계 문서 7절 | 요구하면 감사가 영원히 미달입니다(12장 7절) |
-| `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 곱셈은 `times`, 나눗셈은 `divided by … rounded … to …`, 나머지는 `remainder of … by …`로 적고, 음수는 `-300`처럼 적습니다(6장 2절, 4절) |
+| 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 하나는 `either … or`(6장 5절), 곱셈은 `times`, 나눗셈은 `divided by … rounded … to …`, 나머지는 `remainder of … by …`로 적고, 음수는 `-300`처럼 적습니다(6장 2절, 4절) |
 | 0이 될 수 있는 나눗셈의 `since` | 설계 문서 6절의 규칙 4 | 이제 있습니다. 0이 될 수 있는 수로 나누는 식은 `since` 근거가 없으면 검사가 실패합니다(6장 4절) |
 | 기한의 다른 단위(달, 해) | | `seconds`, `minutes`, `hours`, `days`, `weeks` 다섯뿐입니다(8장 4절) |
 | 기능 사이의 검사 | 설계 문서 13절 | `handled by`와 `given`의 꼴만 봅니다. 넘겨받는 기능과 기댄 문장이 있는지는 보지 않습니다(7장 4절, 10장 4절) |
@@ -28,7 +28,7 @@
 | 제안 | 문서 |
 | --- | --- |
 | 어휘 문법 제안 | `goethe-lang/docs/proposals/vocabulary-grammar.md`, 평가 보고서 `goethe-lang/docs/reviews/2026-11-24-proposal-vocabulary-grammar.md` |
-| 2026-11-28의 문법 제안 가운데 미룬 셋: `next` 칸의 `same`, `handled by <기능> as <사건>`, `either A or B`(결정 89. 함께 낸 `within`의 시간 단위는 결정 88로 채택되어 8장에 실었습니다) | 평가 보고서 `goethe-lang/docs/reviews/2026-11-28-proposals-grammar-2-5.md` |
+| 2026-11-28의 문법 제안 가운데 미룬 둘: `next` 칸의 `same`, `handled by <기능> as <사건>`(결정 89. 함께 낸 `within`의 시간 단위는 결정 88로 채택되어 8장에, 함께 미뤘던 `either A or B`는 결정 97로 채택되어 6장에 실었습니다) | 평가 보고서 `goethe-lang/docs/reviews/2026-11-28-proposals-grammar-2-5.md` |
 
 ## 3. 설계에 있지만 검사기가 확인하지 않는 규칙
 
@@ -123,7 +123,7 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 내용이 없는 절에 `none`을 빼고 머리만 두어도 받습니다.
 
 ```
-policy
+delegated
 ```
 
 검사: 통과합니다(종료 코드 0).

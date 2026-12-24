@@ -1,0 +1,2 @@
+# C-54 바: 값의 이름의 진단의 꼴(event-value)
+check w/shift.goethe --world w/till.world --json

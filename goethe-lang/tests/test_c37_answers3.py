@@ -479,7 +479,7 @@ class ExpectFields(unittest.TestCase):
         [d] = res["errors"]
         self.assertEqual((d["code"], d["kind"], d["location"]["section"], d["location"]["statement"],
                           d["location"]["line"], d["params"]["name"]),
-                         ("example-expect", "syntax", "examples", "E1", 38, "c1.zzz"))
+                         ("example-expect", "syntax", "examples", "E1", 35, "c1.zzz"))
 
     def test_fields_of_the_subject_still_load(self):
         for expect in ("c1.value equals 1", "c1.state equals Active", "whenever c1.value equals 5: c1.state equals Active"):

@@ -109,7 +109,7 @@ class BoundFieldsEveryAndSum(unittest.TestCase):
                 [d] = res["errors"]
                 self.assertEqual((d["code"], d["kind"], d["location"]["role"], d["location"]["section"],
                                   d["location"]["statement"], d["location"]["line"]),
-                                 ("example-expect", "syntax", "feature", "examples", "E1", 38))
+                                 ("example-expect", "syntax", "feature", "examples", "E1", 35))
                 self.assertEqual((d["params"]["id"], d["params"]["name"]), ("E1", name))
                 self.assertIn(f"은(는) {binder} 이(가) 도는", d["message"])
 
@@ -187,7 +187,7 @@ class ListItemIds(unittest.TestCase):
         [d] = res["errors"]
         self.assertEqual((d["code"], d["kind"], d["location"]["role"], d["location"]["section"],
                           d["location"]["statement"], d["location"]["line"]),
-                         ("example-expect", "syntax", "feature", "examples", "E1", 39))
+                         ("example-expect", "syntax", "feature", "examples", "E1", 36))
         self.assertEqual((d["params"]["id"], d["params"]["name"]), ("E1", "line.id"))
 
     def test_ids_of_entity_items_still_load(self):

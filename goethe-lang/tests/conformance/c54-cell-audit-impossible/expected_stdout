@@ -1,4 +1,4 @@
-감사 보고: IssueTwo   진술 해시 0ae7eb23132c   unapproved
+감사 보고: IssueTwo   진술 해시 bcc96cf394f4   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to kiosk]
@@ -18,6 +18,9 @@
   타입 한계  필드 Kiosk.upcoming: 도달한 값에서
   since     lifecycle #2 의 Issued.number: 타입으로 확인
             lifecycle #2 의 upcoming: 근거 guard, 탐색으로 확인(도달한 값에서)
+  impossible  #3: 근거 A1  Take: only after Start, at most 2 in total
+            #5: 근거 A1  Take: only after Start, at most 2 in total
+  경계      #2 의 조건 'kiosk.upcoming less than 3': kiosk.upcoming 의 값 3 에 탐색이 닿지 않음 (2 에는 닿음)
 
   주의  승인되지 않은 진술입니다.
 

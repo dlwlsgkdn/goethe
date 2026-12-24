@@ -13,14 +13,14 @@ observes
   timer T1 : HoldTimeout: only after HoldPlaced, at most 1 in total; if broken: drop, emit Alert
 
 lifecycle Reservation.state                     resting: Requested, Confirmed, Cancelled, Expired
-  | #  | in        | on                                    | when                                                                                                                                                               | next      | does    | emits                  |
-  | 1  | Requested | Request                               | (for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) and fits(room: room of reservation.room, reservation: reservation)       | Held      | nothing | HoldPlaced()           |
-  | 2  | Requested | Request                               | not ((for every other in reservations in Held, Confirmed: not clash(a: other, b: reservation)) and fits(room: room of reservation.room, reservation: reservation)) | Requested | nothing | RequestDeclined()      |
-  | 3  | Requested | Cancel                                | any                                                                                                                                                                | Cancelled | nothing | nothing                |
+  | #  | in        | on                                    | when                                                                                                                                                                                  | next      | does    | emits                  |
+  | 1  | Requested | Request                               | (for every other in reservations in Held, Confirmed: clash(a: other, b: reservation) equals no) and (fits(room: room of reservation.room, reservation: reservation) equals yes)       | Held      | nothing | HoldPlaced()           |
+  | 2  | Requested | Request                               | not ((for every other in reservations in Held, Confirmed: clash(a: other, b: reservation) equals no) and (fits(room: room of reservation.room, reservation: reservation) equals yes)) | Requested | nothing | RequestDeclined()      |
+  | 3  | Requested | Cancel                                | any                                                                                                                                                                                   | Cancelled | nothing | nothing                |
   | 4  | Requested | Confirm, HoldTimeout                  | impossible since A1, T1, I2 |
-  | 5  | Held      | Confirm                               | any                                                                                                                                                                | Confirmed | nothing | ReservationConfirmed() |
-  | 6  | Held      | Cancel                                | any                                                                                                                                                                | Cancelled | nothing | HoldReleased()         |
-  | 7  | Held      | HoldTimeout                           | any                                                                                                                                                                | Cancelled | nothing | HoldReleased()         |
+  | 5  | Held      | Confirm                               | any                                                                                                                                                                                   | Confirmed | nothing | ReservationConfirmed() |
+  | 6  | Held      | Cancel                                | any                                                                                                                                                                                   | Cancelled | nothing | HoldReleased()         |
+  | 7  | Held      | HoldTimeout                           | any                                                                                                                                                                                   | Cancelled | nothing | HoldReleased()         |
   | 8  | Held      | Request                               | ignored |
   | 9  | Confirmed | Cancel                                | handled by CancelReservation |
   | 10 | Confirmed | Request, HoldTimeout                  | ignored |
@@ -31,12 +31,12 @@ lifecycle Reservation.state                     resting: Requested, Confirmed, C
 
 always
   I1  for every a in reservations in Held, Confirmed:
-      for every b in reservations in Held, Confirmed: not (clash(a: a, b: b) and not (a equals b))
+      for every b in reservations in Held, Confirmed: not ((clash(a: a, b: b) equals yes) and not (a equals b))
       requires checked, tested
   I2  for every reservation in reservations in Requested: (count of HoldPlaced(reservation)) equals 0
       requires checked
   I3  for every reservation in reservations in Held, Confirmed:
-      fits(room: room of reservation.room, reservation: reservation)
+      fits(room: room of reservation.room, reservation: reservation) equals yes
       requires checked
   I4  for every room in rooms:
       (sum of 1 for r in reservations in Held, Confirmed where r.room equals room.id) at most 1
@@ -45,9 +45,6 @@ always
 within
   L1  within 10 minutes of HoldPlaced(reservation): reservation.state is one of Confirmed, Cancelled, Expired
       requires checked, monitored
-
-policy
-  none
 
 delegated
   none

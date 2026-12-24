@@ -1,4 +1,4 @@
-감사 보고: ReserveRoom   진술 해시 5811a91dac65   unapproved
+감사 보고: ReserveRoom   진술 해시 d98e0a34f796   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to small; tested 168807 cases, reservation_service.py@4c3dd601e2e0]
@@ -22,6 +22,10 @@
   겹침·빈틈  #1·#2: 구문으로(G와 not G)
   타입 한계  없음
   since     없음
+  impossible  #4: 근거 A1  Confirm: only after HoldPlaced, at most 1 in total
+            #4: 근거 T1  HoldTimeout: only after HoldPlaced, at most 1 in total
+            #4: 근거 I2  for every reservation in reservations in Requested: (count of HoldPlaced(reservation)) equals 0
+            #11: 근거 A1  Confirm: only after HoldPlaced, at most 1 in total
 
   주의  승인되지 않은 진술입니다.
 

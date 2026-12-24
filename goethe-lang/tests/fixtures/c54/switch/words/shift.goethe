@@ -1,0 +1,27 @@
+feature Shift                                 uses Till  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Put
+  emitted  : Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when | does                   | emits          |
+  | 1 | Put | any  | desk.paid becomes coin | Waved(by: Ann) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

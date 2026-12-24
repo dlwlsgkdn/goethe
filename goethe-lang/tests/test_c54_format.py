@@ -90,9 +90,6 @@ within
   I2  within 1 days of Opened(visit): {within}
       requires checked
 
-policy
-  none
-
 delegated
   none
 

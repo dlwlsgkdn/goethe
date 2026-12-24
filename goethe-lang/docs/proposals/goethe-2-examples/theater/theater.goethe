@@ -9,9 +9,9 @@ entity Seat
   state  : one of Free, Held, Booked
   holder : Holder (changes)
 
-event Hold(seat, by: Customer)
-event Confirm(seat, by: Customer)
-event Release(seat, by: Customer)
+event Hold(seat, customer: Customer)
+event Confirm(seat, customer: Customer)
+event Release(seat, customer: Customer)
 event SeatHeld(seat, by: Customer)
 event SeatBooked(seat, by: Customer)
 event Released(seat)

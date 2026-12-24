@@ -1,4 +1,4 @@
-감사 보고: Vend   진술 해시 929c8d4fc545   unapproved
+감사 보고: Vend   진술 해시 02134120e5c0   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to bound; tested 6003 cases, svc.py@09f451e295db]
@@ -17,6 +17,7 @@
   겹침·빈틈  #1·#2: 구문으로(G와 not G)
   타입 한계  필드 Machine.credit: 도달한 값에서
   since     lifecycle #1 의 credit: 근거 guard, 탐색으로 확인(도달한 값에서)
+  경계      #1 의 조건 '(machine.credit + 500) at most 3000': machine.credit + 500 의 값 3000, 3100 에 탐색이 닿지 않음
 
   주의  승인되지 않은 진술입니다.
 

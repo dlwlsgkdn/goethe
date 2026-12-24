@@ -25,7 +25,7 @@ define fits(stock, item) : yes or no
   is available(stock: stock) at least item.quantity
 
 define all_fit(order) : yes or no
-  is for every item in order.lines: fits(stock: stock of item.sku, item: item)
+  is for every item in order.lines: fits(stock: stock of item.sku, item: item) equals yes
 
 event Reserved(order, item)
   effect: stock of item.sku reserved increases by item.quantity

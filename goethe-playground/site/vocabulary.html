@@ -43,19 +43,19 @@
   is line.quantity at most stock.max_per_line
 </code></pre></div>
 <div class="scroll"><pre class="code" lang="en" translate="no" data-line="44"><code>define all_lines_fit(order) : yes or no
-  is for every line in order.lines: line_fits(stock: stock of line.sku, line: line)
+  is for every line in order.lines: line_fits(stock: stock of line.sku, line: line) equals yes
 </code></pre></div>
 <div class="scroll"><pre class="code" lang="en" translate="no" data-line="47"><code>define all_lines_within_limit(order) : yes or no
-  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line)
+  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line) equals yes
 </code></pre></div>
 <div class="scroll"><pre class="code" lang="en" translate="no" data-line="50"><code>define submittable(order) : yes or no
-  is all_lines_fit(order: order) and all_lines_within_limit(order: order)
+  is (all_lines_fit(order: order) equals yes) and (all_lines_within_limit(order: order) equals yes)
 </code></pre></div>
 <div class="scroll"><pre class="code" lang="en" translate="no" data-line="54"><code>define line_reserved(stock, line) : yes or no
   is stock.reserved at least line.quantity
 </code></pre></div>
 <div class="scroll"><pre class="code" lang="en" translate="no" data-line="57"><code>define all_lines_reserved(order) : yes or no
-  is for every line in order.lines: line_reserved(stock: stock of line.sku, line: line)
+  is for every line in order.lines: line_reserved(stock: stock of line.sku, line: line) equals yes
 </code></pre></div>
 <h2 id="s2"><span class="no">2.</span> <span lang="en">Library</span></h2>
 <p class="src"><code lang="en" translate="no">goethe-lang/prototype/library.goethe</code></p>
@@ -101,7 +101,7 @@
   is show.held at least seatline.count
 </code></pre></div>
 <div class="scroll"><pre class="code" lang="en" translate="no" data-line="28"><code>define seats_held(booking) : yes or no
-  is for every line in booking.seats: line_held(show: show of line.show, seatline: line)
+  is for every line in booking.seats: line_held(show: show of line.show, seatline: line) equals yes
 </code></pre></div>
 <h2 id="s6"><span class="no">6.</span> <span lang="en">Booking</span></h2>
 <p class="src"><code lang="en" translate="no">goethe-lang/tests/fixtures/booking/booking.goethe</code></p>
@@ -117,11 +117,11 @@
   is room.capacity at least reservation.party
 </code></pre></div>
 <footer class="colophon" id="colophon">
-<p>어휘 · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> 1–103행 (파일의 sha256 <code lang="en" translate="no">1a1c2fa2959b</code>)</p>
+<p>어휘 · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> 1–103행 (파일의 sha256 <code lang="en" translate="no">770dd4205609</code>)</p>
 <p>어휘 · <code lang="en" translate="no">goethe-lang/prototype/library.goethe</code> 1–47행 (파일의 sha256 <code lang="en" translate="no">cbeb9f62ccdf</code>)</p>
 <p>어휘 · <code lang="en" translate="no">goethe-lang/tests/fixtures/approval/approval.goethe</code> 1–10행 (파일의 sha256 <code lang="en" translate="no">ebb0815482dc</code>)</p>
 <p>어휘 · <code lang="en" translate="no">goethe-playground/frames/machine/todo/todo.goethe</code> 1–9행 (파일의 sha256 <code lang="en" translate="no">0d35123c89da</code>)</p>
-<p>어휘 · <code lang="en" translate="no">goethe-playground/frames/seats/seats/seats.goethe</code> 1–41행 (파일의 sha256 <code lang="en" translate="no">41b1954ccabc</code>)</p>
+<p>어휘 · <code lang="en" translate="no">goethe-playground/frames/seats/seats/seats.goethe</code> 1–41행 (파일의 sha256 <code lang="en" translate="no">809244228d74</code>)</p>
 <p>어휘 · <code lang="en" translate="no">goethe-lang/tests/fixtures/booking/booking.goethe</code> 1–24행 (파일의 sha256 <code lang="en" translate="no">ddb1e56c15bb</code>)</p>
 <p>어휘는 검사기의 파서(<code lang="en" translate="no">goethe-lang/prototype/goethe_lang/syntax.py</code>의 <code lang="en" translate="no">parse_vocab</code>)로 읽었습니다. 무엇이 엔티티, 필드, 사건, 정의인지는 파서가 정하고, 빌드는 파서가 읽은 줄의 글을 가져옵니다.</p>
 </footer>

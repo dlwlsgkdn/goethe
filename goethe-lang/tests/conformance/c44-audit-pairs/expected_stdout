@@ -1,4 +1,4 @@
-감사 보고: Vend   진술 해시 e03f471ddca0   unapproved
+감사 보고: Vend   진술 해시 83641e1629bb   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             미달  [없음]
@@ -26,6 +26,7 @@
   since     정의 change_due, half_credit, coins: 타입으로 확인
             lifecycle #3 의 credit, lifecycle #4 의 credit: 타입으로 확인
             lifecycle #1 의 credit: 근거 guard, 확인하지 않음
+  경계      탐색하지 않음(다시 만든 checked 증거가 없음)
 
   주의  승인되지 않은 진술입니다.
 

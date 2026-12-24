@@ -20,7 +20,7 @@ define line_in_stock(shelf: Shelf, line: Line) : yes or no
   is line.quantity at most shelf.on_hand
 
 define all_in_stock(batch: Batch) : yes or no
-  is for every line in batch.lines: line_in_stock(shelf: shelf of line.sku, line: line)
+  is for every line in batch.lines: line_in_stock(shelf: shelf of line.sku, line: line) equals yes
 
 event Pick(batch)
 event Retry(batch)

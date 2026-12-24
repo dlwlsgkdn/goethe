@@ -534,7 +534,7 @@ class NamedLifecycleField(unittest.TestCase):
                         "lifecycle Machine.state                       resting: Idle, Busy\n"
                         "  | # | in   | on | when   | next | emits   |\n  | 1 | Idle | Go | always | Busy | nothing |\n"
                         "  | 2 | Busy | Go | ignored |\n  requires checked\n\nalways\n  none\n\nwithin\n  none\n\n"
-                        "policy\n  none\n\ndelegated\n  none\n\noutside\n  none\n",
+                        "delegated\n  none\n\noutside\n  none\n",
             "w.world": "world w\n  machine m1: \n",
         }
         code, out = cli(files, "check", "f.goethe", "--world", "w.world")
@@ -649,7 +649,7 @@ class WordBecomes(unittest.TestCase):
                             "  | 2 | Green | Tick | any  | Red   | lamp.lit becomes no  | Turned() |\n"
                             "  requires checked\n\nalways\n"
                             "  I1  for every lamp in lamps: whenever lamp.state equals Green: lamp.lit equals yes\n"
-                            "      requires checked\n\nwithin\n  none\n\npolicy\n  none\n\ndelegated\n  none\n\n"
+                            "      requires checked\n\nwithin\n  none\n\ndelegated\n  none\n\n"
                             "outside\n  none\n",
             "w.world": "world lamp\n  lamp l1: lit no\n",
         }
