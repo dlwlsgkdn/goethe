@@ -26,8 +26,10 @@
 어휘 파일   = 어휘 머리 ⏎ { 선언 } ;
 어휘 머리   = "vocabulary" 이름 [ "owner:" "human" ] "grammar:" "2" ;
 선언        = 타입 | 엔티티 | 정의 | 사건 ;
-타입        = "type" 이름 "is" ( "integer" "," "between" 수 "and" 수 "inclusive"
+타입        = "type" 이름 "is" ( "integer" [ 이름 ] "," 한계 { "," 한계 }
                                | "one of" 이름 { "," 이름 } | "yes or no" ) ⏎ ;
+한계        = "between" 수 "and" 수 "inclusive" | "at least" 수 | "at most" 수
+            | "step" 수 | "one of" 수 { "," 수 } ;
 엔티티      = "entity" 이름 ⏎ { 들여쓰기 이름 ":" 필드 타입 [ "(changes)" ] ⏎ } ;
 필드 타입   = "one of" 이름 { "," 이름 }
             | "list of" 이름
@@ -123,7 +125,7 @@
             | "count of" 이름 "(" 이름 ")"
             | "sum of" 항 "for" 이름 "in" 모음 [ "where" 조건 ] ;
 항          = 수
-            | "(" 조건 ")" | "(" 식 ")"
+            | "(" 식 ")"
             | 엔티티의 소문자 이름 "of" 경로
             | 부름
             | 경로 ;
@@ -143,7 +145,7 @@
 | 주석, 줄 끝 공백 | `syntax.py`의 `read_lines` | 줄의 첫 `--`부터 지웁니다 |
 | 어휘 파일, 선언의 나눔 | `syntax.py`의 `parse_vocab` | 머리의 첫 낱말이 다섯 낱말 가운데 하나가 아니면 오류입니다. `entitys`처럼 그 낱말로 시작하기만 하는 머리도 오류입니다 |
 | 어휘 머리 | `syntax.py`의 `parse_vocab` | `owner:`마다 값이 `human`인지 보고, `grammar: 2`가 없으면 오류입니다 |
-| 타입 | `syntax.py`의 `parse_vocab`, `parse_num_type` | 수 타입은 두 끝을 모두 적습니다. 한쪽만 적거나 빼면 오류이고, `decimal`과 그 밖의 글도 오류입니다 |
+| 타입, 한계 | `syntax.py`의 `parse_vocab`, `parse_num_type` | `integer` 뒤의 이름은 단위입니다. 수 타입은 아래와 위 한계가 다 있어야 합니다(`one of`로 값을 모두 적으면 그것이 한계입니다). 한쪽만 적거나 빼면 오류이고, `decimal`과 그 밖의 글도 오류입니다 |
 | 엔티티, 필드 타입 | `syntax.py`의 `parse_vocab`, `field_line_ok`, `field_kind` | 필드 타입 뒤에 쉼표를 두고 덧붙인 글은 오류입니다(`one of`의 값은 빼고) |
 | 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. 머리줄의 이름과 여는 괄호 사이에는 빈칸을 두지 않습니다(`define fits(basket)`). 사건의 머리줄은 빈칸을 두어도 됩니다 |
 | 결과 타입 | `syntax.py`의 `result_kind` | `yes or no`는 낱말 사이의 빈칸 수를 가리지 않습니다 |
@@ -156,15 +158,15 @@
 | 없음 | `syntax.py`의 `parse_stmts`, `parse_feature` | `none` 줄은 어느 문장 절에서나 건너뜁니다 |
 | 가정, 제약, 동작 | `syntax.py`의 `parse_feature`, `parse_constraint` | 제약은 글 전체가 그 꼴이어야 합니다. 동작은 쉼표로 나누고, `drop` 한 낱말이거나 `emit`과 이름 두 낱말입니다 |
 | 관찰 줄, 타이머 | `syntax.py`의 `parse_feature` | 타이머는 `; if broken:`에서 나눕니다. 다른 줄은 첫 콜론에서 나누고 모르는 열쇠는 버립니다 |
-| `lifecycle` 머리, 행, 끝, 내보냄 | `syntax.py`의 `parse_feature` | 칸은 세로 막대로 나누고, 7칸이나 4칸만 받습니다 |
+| `lifecycle` 머리, 행, 끝, 바꿈, 갱신, 내보냄, 사건 하나 | `syntax.py`의 `parse_feature`, `table.py`의 `parse_row`, `update`, `send`, `loop` | 칸은 세로 막대로 나누고, 7칸이나 4칸만 받습니다 |
 | 증거 요구 | `syntax.py`의 `req_set`, `lint.py`의 `EVIDENCE` | 다섯 낱말 밖은 `주의`입니다 |
 | 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
 | 없앤 절 `policy` | `syntax.py`의 `parse_feature` | 절이 있으면 `none`만 적었어도 오류입니다 |
-| 예시, 사건열 | `syntax.py`의 `parse_feature` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. 사건열은 괄호 밖의 쉼표로 나누고, 항목마다 `이름(이름)`이나 `이름(이름, 이름: 값)` 꼴이 아니면 오류입니다 |
+| 예시, 사건열 | `syntax.py`의 `parse_feature`, `trace_items`, `table.py`의 `parse_trace_item` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. 사건열은 괄호 밖의 쉼표로 나누고, 항목마다 `이름(이름)`이나 `이름(이름, 이름: 값)` 꼴이 아니면 오류입니다 |
 | 조건 | `expr.py`의 `Parser2.prop`, `Parser2.either` | `whenever`, `exactly when`, `either`, `and` |
-| 칸, 묶음 | `expr.py`의 `Parser2.pitem`, `Parser2.quant` | |
+| 칸, 묶음 | `expr.py`의 `Parser2.pitem`, `Parser2.quant`, `Parser2.unit`, `Parser2.term3` | `not`은 `unit`이, 괄호는 `term3`이 읽습니다 |
 | 비교 | `expr.py`의 `Parser2.unit` | 비교는 하나만 읽습니다 |
-| 식, 항 | `expr.py`의 `Parser2.expr`, `Parser2.term` | `엔티티 of`는 어휘의 엔티티 이름일 때만 찾기로 읽습니다 |
+| 식, 항, 부름 | `expr.py`의 `Parser2.operand`, `Parser2.term3`, `Parser2.call` | `엔티티 of`는 어휘의 엔티티 이름일 때만 찾기로 읽습니다 |
 | 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 검사는 한 번만 받고 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 받습니다(6장 2절) |
 | 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태가 어휘의 어느 `one of` 값도 아니면 오류입니다 |
 | 이름, 수, 기호 | `expr.py`의 `tokenize2`, `Parser.__init__` | 영문자가 아닌 글자(한글 따위)는 오류입니다 |

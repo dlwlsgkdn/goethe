@@ -31,14 +31,14 @@ from .adapter import HostDied, is_adapter
 from . import adapter
 from .closure import closure
 from .errors import GoetheError, WDViolation
-from .ledger import file_hash, hashes, ledger_path, ledger_record
+from .ledger import hashes, impl_hash, ledger_path, ledger_record
 from .explore import exploration_problems, explore
 from .fmt import describe, fmt_em, fmt_ems, fmt_trace
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
 from .model import Model, item_entities, safe_step
-from .registry import diag, part
+from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member
 from .syntax import declared_whole, need_file, rel
@@ -420,6 +420,7 @@ def run_test(args):
     res["spec_ok"] = True
     try:
         need_file("impl", args.impl)
+        ih = impl_hash(args.impl)       # 대조하는 동안 구현이 스스로를 지우거나 바꿀 수 있다
     except GoetheError as e:
         return failed(res, e)
     # 구현이 스스로 찍는 글은 모아 두었다가 예전과 같은 자리에 찍는다(불러올 때는 머리 앞, 돌릴 때는 머리 뒤).
@@ -433,7 +434,7 @@ def run_test(args):
         return failed(res, e)
     run = Runner(args.impl, wd, deadline, host, model)
     try:
-        return compare_all(args, res, model, rep, feat, vocab, world, run)
+        return compare_all(args, res, model, rep, feat, vocab, world, run, ih)
     except GoetheError as e:
         return failed(res, e)
     finally:
@@ -584,8 +585,8 @@ def names_of(model, evn):
     return [d["name"] for d in model.declared(evn)] if model.valued else []
 
 
-def compare_all(args, res, model, rep, feat, vocab, world, run):
-    """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다."""
+def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
+    """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다. ih 는 대조하기 전에 셈한 구현의 해시다."""
     skip = ("handled", "impossible", "no-row", "guard-error", "wd")
 
     def fail(tr, pre, r, o, what, got=None, obs=None, m=model):
@@ -721,7 +722,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
             return broke(cut(steps, fault, died), fault, died, m=real)
     if undefined[1] is not None:
         tr, pre, o, r = undefined[1]
-        detail = r.info if r.kind == "wd" else part("log-syntax", "guard-count", state=real.ostate(pre, o), n=len(r.info))
+        detail = r.info if r.kind == "wd" else guard_count(real.ostate(pre, o), tr[-1][0], r.info)
         warn(res, [diag("saturated", {"file": rel(args.feature), "role": "feature"}, form="walk", count=undefined[0],
                         scenario=fmt_trace(tr), detail=detail, trace=tr)])
     cases = exhaustive + sum(len(w) for w in walks)
@@ -730,7 +731,6 @@ def compare_all(args, res, model, rep, feat, vocab, world, run):
     # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
     res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                           for (k, f), c in sorted(edges.items())]
-    ih = file_hash(args.impl)
     ids = [feat.table] + [i["id"] for i in feat.invariants]     # 표의 이름(lifecycle 이나 reactions, 1단계의 사)
     rel_impl = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     detail = f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}"

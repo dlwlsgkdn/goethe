@@ -480,7 +480,13 @@ def row_stores(vocab, r, at):
             if (got != ANY and got not in kind) or (got == ENUM and not units.enum_fits(a["expr"], inner,
                                                                                        vocab.enum_types.get(ty))):
                 raise GoetheError("expr-kind", at, reason=part("expr-kind", "value", text=show(a["expr"]),
-                                                               event=s["event"], name=a["name"], type=ty))
+                                                               event=s["event"], name=a["name"], type=ty,
+                                                               hint=split_hint(got, kind)))
+
+
+def split_hint(got, kind):
+    """예·아니오 값의 자리(kind 는 value_kind 의 것)에 조건이나 예·아니오를 내는 부름을 주었으면 두 행으로 나누라는 글, 아니면 빈 글."""
+    return part("expr-kind", "condition-value") if got == BOOL and kind[0] == YESNO else ""
 
 
 def value_kind(ty, vocab):
@@ -689,8 +695,10 @@ class Units:
             ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(e, env, vals))
             ty = word if word in self.v.enum_types else "one of " + ", ".join(vals or [])
         if not ok:
+            kind = (YESNO,) if key in self.v.bool_fields else (ENUM,)
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "update", text=show(e),
-                                                                field=f"{key[0]}.{key[1]}", type=ty))
+                                                                field=f"{key[0]}.{key[1]}", type=ty,
+                                                                hint=split_hint(got, kind)))
 
     def same_enum(self, a, b, env):
         """열거끼리의 equals, is not(결정 174, 200). 맨 이름은 다른 쪽 열거의 값이어야 하고, 타입을 아는 양쪽은 값이 하나라도
@@ -808,7 +816,8 @@ class Units:
             ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(a, env, self.v.enum_types.get(ty)))
         if not ok:
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "fn-argument", text=show(a), name=name,
-                                                                param=param, type=ty, noun=noun))
+                                                                param=param, type=ty, noun=noun,
+                                                                hint=split_hint(got, kind)))
 
     def u(self, e, env, in_as=False):
         """식 e 의 단위(또는 수가 아닌 값의 갈래). count of 는 더하고 빼고 견주는 자리(counted) 밖에서는 단위 없는 수다."""
@@ -1025,13 +1034,13 @@ def interval(e, env, vocab):
             return (max(a[0], b[0]), max(a[1], b[1]))
         if k == "smaller":
             return (min(a[0], b[0]), min(a[1], b[1]))
-        b = nonzero(b)
-        if b is None:
+        ends = divisor_ends(e[2], b, env, vocab)
+        if ends is None:
             return None
         if k == "rem":
-            return (0, max(abs(b[0]), abs(b[1])) - 1)
+            return (0, max(map(abs, ends)) - 1)
         n = e[4]
-        qs = [Fraction(x, y) for x in a for y in b]
+        qs = [Fraction(x, y) for x in a for y in ends]
         # 끝점마다 그 식의 반올림 방향을 그대로 댄다(평가 반복 4바퀴의 오류 2). 예전에는 방향을 보지 않고 아래 끝은 내림,
         # 위 끝은 올림으로 세어, down 인 0~5400 나누기 500 을 0~11 로 넓게 보고 근거가 없다고 했다(엄격한 쪽으로만 틀림)
         rnd = ROUND[e[3]]
@@ -1049,6 +1058,31 @@ def nonzero(b):
     if lo > hi or lo < 0 < hi:
         return None
     return (lo, hi)
+
+
+def signed_values(e, rng, env, vocab):
+    """0 을 품은 구간 rng 의 식 e 가 가질 수 있는 값의 모임을 셀 수 있고(value_set. one of 수 타입의 값 따위) 거기에 0 이 없으면
+    그 값들(구간 안의 것만), 아니면 None. 구간은 -1 과 1 사이의 0 을 뺄 수 없어, 값에 0 이 없는 one of 타입으로 나누어도 0 일 수
+    있다고 했다(평가 반복 16바퀴의 오류 3, C-61). 구간이 0 을 품지 않으면 구간만으로 정해지므로 보지 않는다."""
+    if rng is None or not rng[0] <= 0 <= rng[1]:
+        return None
+    vals = [x for x in value_set(e, env, vocab) or () if rng[0] <= x <= rng[1]]
+    return vals if vals and 0 not in vals else None
+
+
+def may_be_zero(e, rng, env, vocab):
+    """구간이 rng 인 나누는 수 e 가 선언된 전체에서 0 이 될 수 있는가. 구간을 모르면(None) 될 수 있다고 본다."""
+    return rng is None or (rng[0] <= 0 <= rng[1] and signed_values(e, rng, env, vocab) is None)
+
+
+def divisor_ends(e, rng, env, vocab):
+    """구간이 rng 인 나누는 수 e 에서 0 을 뺀 값들의 끝. 0 을 사이에 두면 None 이고, 값의 모임을 세어 0 이 없는 것을 알면
+    음수 쪽과 양수 쪽의 두 구간의 끝이다. 나누는 식은 부호가 같은 구간 안에서 한쪽으로만 변하므로 끝만 보면 된다."""
+    vals = signed_values(e, rng, env, vocab)
+    if vals is None:
+        return nonzero(rng)
+    return tuple(x for side in ([x for x in vals if x < 0], [x for x in vals if x > 0]) if side
+                 for x in (min(side), max(side)))
 
 
 def type_grid(ty):
@@ -1096,8 +1130,8 @@ def grid(e, env, vocab):
         return grid(e[1], env, vocab)
     if k == "rem":      # 0 <= a < |b| 이면 나머지는 a 그대로다
         ra, rb = interval(e[1], env, vocab), interval(e[2], env, vocab)
-        rb = nonzero(rb) if rb is not None else None
-        if ra is not None and rb is not None and ra[0] >= 0 and ra[1] < min(abs(rb[0]), abs(rb[1])):
+        rb = divisor_ends(e[2], rb, env, vocab) if rb is not None else None
+        if ra is not None and rb is not None and ra[0] >= 0 and ra[1] < min(map(abs, rb)):
             return grid(e[1], env, vocab)
     if k in ("bin", "larger", "smaller", "rem"):
         a = grid(e[2] if k == "bin" else e[1], env, vocab)
@@ -1395,7 +1429,8 @@ def arguments_without_basis(e, env, vocab, grounded=False):
 
 
 def divisors_without_basis(e, env, vocab, grounded=False):
-    """0 일 수 있는 수로 나누는데 since 근거 안에 있지 않은 나누는 수들(결정 111). 0 이 아닌 리터럴은 근거가 필요 없다."""
+    """0 일 수 있는 수로 나누는데 since 근거 안에 있지 않은 나누는 수들(결정 111). 0 이 아닌 리터럴과, 값에 0 이 없는 one of
+    타입의 수(may_be_zero)는 근거가 필요 없다."""
     if isinstance(e, list):
         return [d for x in e for d in divisors_without_basis(x, env, vocab, grounded)]
     if not isinstance(e, tuple):
@@ -1404,8 +1439,7 @@ def divisors_without_basis(e, env, vocab, grounded=False):
     if e[0] == "since":
         grounded = True
     if e[0] in ("div", "rem") and not grounded and e[2][0] != "num":
-        r = interval(e[2], env, vocab)
-        if r is None or r[0] <= 0 <= r[1]:
+        if may_be_zero(e[2], interval(e[2], env, vocab), env, vocab):
             out.append(e[2])
     if e[0] in ("forall", "forsome"):
         env = dict(env, **{e[1]: Units(vocab, None).coll_entity(e[2], env)})

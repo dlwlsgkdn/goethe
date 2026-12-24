@@ -700,11 +700,11 @@ def run_questions(args, progress=None):
     tracked = base.tracked
     ms = mutants_with_operator(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
-    if cut:
-        return failed(res, GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states))
     sites = as_sites(vocab, feat)
     if sites:       # 단위를 바꿔 붙인 식이 없으면 지금 출력 그대로다
         res["as_sites"] = sites
+    if cut:
+        return failed(res, GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states))
     auto, same, answered, open_q = [], [], [], []
     stated_ids = [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     kills = {sid: 0 for sid in stated_ids}

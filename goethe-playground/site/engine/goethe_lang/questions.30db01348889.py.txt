@@ -31,6 +31,7 @@ import copy
 from collections import Counter, deque
 
 from . import boundary
+from .closure import closure
 from .errors import GoetheError
 from .explore import MAX_STATES, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
@@ -682,12 +683,28 @@ def run_questions(args, progress=None):
     if conflicts:
         res.update(feature=feat.name, conflicts=conflicts)
         return finish(res, 1)
+    # 닫힘 검사나 탐색을 통과하지 못하는 원본에서도 변이를 만들지 않는다(평가 반복 16바퀴의 오류 1, C-61. 함수의 questions 와
+    # 기능의 test 와 같은 앞 검사). 원본의 문제가 변이마다 그대로 남아 모두 기각으로 세어지고, 질문 0개와 종료 코드 0 을 냈다
+    try:
+        wrong = list(closure(feat, vocab, world=world))
+        wrong += exploration_problems(base, explore(base, args.max_states))
+    except GoetheError as e:
+        return failed(res, e)
+    # 원본의 탐색이 상한에 걸리기만 했으면 진술이 틀린 것이 아니다. 예전처럼 아래에서 truncated(종료 코드 2)로 멈춘다
+    cut = bool(wrong) and all(d["code"] == "truncated" for d in wrong)
+    if wrong and not cut:
+        res["feature"] = feat.name
+        res["refusal"] = add(res, diag("spec-not-checked", {"file": fpath, "role": "feature"}))
+        res["problems"] = [add(res, d) for d in wrong]
+        return finish(res, 1)
     tracked = base.tracked
     ms = mutants_with_operator(vocab, feat)
     res.update(feature=feat.name, mutants=len(ms))
     sites = as_sites(vocab, feat)
     if sites:       # 단위를 바꿔 붙인 식이 없으면 지금 출력 그대로다
         res["as_sites"] = sites
+    if cut:
+        return failed(res, GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states))
     auto, same, answered, open_q = [], [], [], []
     stated_ids = [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     kills = {sid: 0 for sid in stated_ids}
@@ -771,6 +788,15 @@ def print_questions(res):
         print("예시 (사람이 답한 판별 질문)")
         for d in res["conflicts"]:
             print(f"  {d['label']}  {d['message']}")
+        print("\n결과: 실패. 위 오류를 해결해야 합니다.")
+        return
+    if res.get("refusal"):      # check 를 통과하지 못하는 원본(평가 반복 16바퀴의 오류 1). 문제는 check 와 같은 줄로 알린다
+        print(f"기능 {res['feature']}: {res['refusal']['message']}\n")
+        for d in res["problems"]:
+            who = f"[{d['who']}] " if d["who"] else ""
+            print(f"  {d['label']}  {who}{d['message']}")
+            if d["trace"] is not None:
+                print(f"        시나리오: {fmt_trace(d['trace'])}")
         print("\n결과: 실패. 위 오류를 해결해야 합니다.")
         return
     if "mutants" not in res:

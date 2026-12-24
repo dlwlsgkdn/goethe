@@ -50,13 +50,19 @@ def carried(g, world):
     return out, inputs
 
 
+UNEXAMINED = {"values": "이 범위가 그 단위의 입력 타입을 모두 열지 않아", "limit": "열거할 입력이 상한을 넘어",
+              "check": "이 범위에서 그 단위의 check 가 통과하지 않아"}
+
+
 def hidden(g, world):
     """기능의 audit 이 부른 단위 g 에 대해 적는, 스스로 숨을 수 없는 것 가운데 since 말고의 둘(평가 반복 16바퀴의 오류 7, C-61.
     함수의 audit 과 같은 둘이다): 승인 줄, 그리고 그 단위의 열거(이 범위)가 닿지 않는 경계들. 이 범위에서 그 단위를 열거하지
-    못하면 경계는 None 이고 까닭(unexamined)을 함께 준다: values(입력 타입의 values 줄이 없음), check(check 를 통과하지 못함)."""
+    못하면 경계는 None 이고 까닭(unexamined)을 함께 준다: values(입력 타입의 values 줄이 없음), limit(열거할 입력이 상한을 넘음),
+    check(check 를 통과하지 못함)."""
     out = {"approval": g.approval, "edges": None}
-    if values_problems(g, world):
-        return dict(out, unexamined="values")
+    probs = values_problems(g, world)
+    if probs:
+        return dict(out, unexamined="limit" if probs[0].diagnostics[0].params.get("form") == "too-many" else "values")
     got, inputs = carried(g, world)
     return dict(out, edges=got["edges"]) if inputs is not None else dict(out, unexamined="check")
 
@@ -65,8 +71,7 @@ def hidden_lines(c, noun):
     """hidden 의 항목 하나의 줄들: 단위와 그 승인 줄, 열거가 닿지 않는 경계들."""
     out = [f"{noun} {c['name']} ({c['file']}): {c['approval']}"]
     if c["edges"] is None:
-        return out + ["  경계: " + ("이 범위가 그 단위의 입력 타입을 모두 열지 않아" if c["unexamined"] == "values" else
-                                  "이 범위에서 그 단위의 check 가 통과하지 않아") + " 열거가 닿는지 보지 못함"]
+        return out + [f"  경계: {UNEXAMINED[c['unexamined']]} 열거가 닿는지 보지 못함"]
     return out + [f"  {edge_line(e)}" for e in c["edges"]]
 
 

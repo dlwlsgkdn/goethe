@@ -6,6 +6,7 @@
 
 출력째로 지키는 것은 적합성 사례 c61-* 이다. 여기서는 판정과 결과의 값, 그리고 자료의 작은 변형을 본다.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -91,6 +92,9 @@ class QuestionsNeedACheckedSpecTest(unittest.TestCase):
         c.edit("charge.goethe", "  | 12 | Full           | Tick         | ignored |\n", "")
         res = c.run("questions", *limit)
         self.assertEqual((res["exit"], codes(res)[0]), (1, "spec-not-checked"))
+        c = copy(self, os.path.join(EXAMPLES, "basket"), *os.listdir(os.path.join(EXAMPLES, "basket")))
+        res = c.run("questions", "cart_quantity.goethe", "--world", "basket.world", "--max-states", "2")
+        self.assertEqual((res["exit"], len(res["as_sites"])), (2, 2))    # 단위를 바꿔 붙인 식의 자리는 그래도 보인다(결정 170)
 
 
 class WithinStateTest(unittest.TestCase):
@@ -155,8 +159,11 @@ class DivisorTest(unittest.TestCase):
                 self.assertTrue(any("0 일 수 있" in m for m in messages(res)), messages(res))
 
     def test_the_other_verdicts_stay(self):
-        """나누는 수가 식이면 값의 목록을 따라가지 않고, 담는 자리의 한계는 그대로 본다."""
+        """나누는 수가 식이면 그 식이 가질 수 있는 값(결정 178)을 본다. 거기에 0 이 있거나 셀 수 없는 식이면 지금처럼 실패한다. 담는
+        자리의 한계는 그대로 본다."""
+        self.assertEqual(self.check(value="n divided by (turn times 2) rounded down to 1")["exit"], 0)
         self.assertEqual(self.check(value="n divided by (turn + 1) rounded down to 1")["exit"], 1)
+        self.assertEqual(self.check(value="n divided by (turn divided by 1 rounded down to 1) rounded down to 1")["exit"], 1)
         self.assertEqual(self.check(value="(n times 2) divided by turn rounded down to 1")["exit"], 1)
         self.assertEqual(self.check(value="remainder of n by turn")["exit"], 0)
 
@@ -195,8 +202,8 @@ class StopTest(unittest.TestCase):
                 res = c.run("test", *argv)
                 self.assertEqual((res["exit"], res["diagnostics"]), (0, []))
                 self.assertFalse(os.path.exists(c.path(argv[2])))
-                c.write(argv[2], text.replace("os.remove(__file__)\n", "pass\n"))   # 해시는 띄울 때의 파일의 것이다
-                self.assertNotEqual(c.run("test", *argv).get("impl_hash", 1), res.get("impl_hash", 2))
+                self.assertEqual(res["evidence"]["impl_hash"],       # 해시는 띄울 때의 파일의 것이다
+                                 hashlib.sha256(text.encode("utf-8")).hexdigest()[:12])
 
     def ledger(self, c, edit):
         path = c.path(LEDGER)
@@ -272,6 +279,26 @@ class DiffRowSinceTest(unittest.TestCase):
         self.assertEqual((res["exit"], res["changed"]), (0, True))
         self.assertEqual(res["diagnostics"][0]["params"]["id"], "reactions #1")
 
+    def test_an_added_or_removed_row_changes_no_basis(self):
+        """한쪽에만 있는 행의 근거는 바뀐 것이 아니다. 행을 나누며 근거를 뺀 것은 바뀐 것이다."""
+        high = "  | 1 | Set | n at least 5 | gauge.level becomes n - 5 since guard | Shown(value: 1) |\n"
+        text = read(os.path.join(C61, "half_set.goethe")).replace("n at most 4  | nothing", "n at most 4  | gauge.level becomes n")
+        self.assertIn(high, text)
+        c = dial(self, "half_set.goethe").write("half_set.goethe", text)
+        c.write("less.goethe", text.replace(high, ""))
+        for old, new in (("half_set.goethe", "less.goethe"), ("less.goethe", "half_set.goethe")):
+            with self.subTest(old=old):
+                res = c.run("diff", old, c.path(new), "--world", "dial.world")
+                self.assertEqual((res["exit"], res["changed"]), (1, True))      # 한쪽이 check 를 통과하지 못한다
+                self.assertNotIn("clause-changed", [d["code"] for d in res["diagnostics"]])
+        nine = high.replace("n at least 5", "n at least 9")
+        middle = high.replace("| 1 | Set | n at least 5", "| 3 | Set | n between 5 and 8 inclusive")
+        res = self.diff((high, nine + middle), name="half_set.goethe", c=c, world="dial.world")
+        self.assertEqual((res["exit"], res["changed"]), (0, False))
+        res = self.diff((high, nine + middle.replace("n - 5 since guard", "0")), name="half_set.goethe", c=c, world="dial.world")
+        self.assertEqual((res["exit"], [d["params"]["clause"] for d in res["diagnostics"] if d["code"] == "clause-changed"]),
+                         (0, ["gauge.level 의 since"]))
+
 
 class AuditCalledUnitsTest(unittest.TestCase):
     """오류 7: 기능의 audit 의 부른 단위에 승인 줄과 열거가 닿지 않는 경계를 적는다."""
@@ -302,7 +329,8 @@ class AuditCalledUnitsTest(unittest.TestCase):
     def test_a_stale_approval_record_is_not_told(self):
         """부른 단위의 승인 기록이 낡은 것은 적지 않는다(PR #212 의 남은 질문 7의 답)."""
         c = ward(self).edit("is_fever.goethe", "unapproved", "approved: human, 0 questions")
-        c.write("is_fever.approval", "by: tester\ndate: 2026-12-24\nquestions: 0\nhash: 000000000000\n")
+        c.write("is_fever.approval", "approved by: tester\ndate: 2026-12-24\nquestions: 0\nhash: 000000000000\n")
+        self.assertIn("approval-stale", codes(c.run("audit", "is_fever.goethe", "--world", "ward.world")))
         res, (call,) = self.calls(c)
         self.assertEqual(call["approval"], "approved: human, 0 questions")
         self.assertNotIn("000000000000", json.dumps(res, ensure_ascii=False))
@@ -319,6 +347,18 @@ class AuditCalledUnitsTest(unittest.TestCase):
         res = c.run("audit", "watch.goethe", "--world", "ward_sparse.world")
         call = res["reliance"]["calls"][0]
         self.assertEqual((call["edges"], call["unexamined"]), (None, "values"))
+
+    def test_a_unit_with_too_many_inputs(self):
+        """범위가 입력 타입을 열었어도 열거할 입력이 상한을 넘으면 그렇다고 적는다."""
+        c = dial(self)
+        c.edit("dial.goethe", "type Small is", "type Wide is integer, between 0 and 999 inclusive\ntype Small is")
+        c.edit("dial.world", "  values Small", "  values Wide: all\n  values Small")
+        c.write("both.goethe", "function Both(a: Wide, b: Wide) : yes or no      uses Dial  grammar: 2\nunapproved\n\nrequires\n"
+                               "  none\n\ngives\n  a at least b\n\nalways\n  none\n")
+        c.write("half_set.goethe", read(os.path.join(C61, "half_set.goethe")).replace("n at least 5 |", "Both(a: n, b: 5) equals yes |")
+                .replace("n at most 4  |", "Both(a: n, b: 5) equals no |").replace("n - 5 since guard", "0"))
+        call = c.run("audit", "half_set.goethe", "--world", "dial.world")["reliance"]["calls"][0]
+        self.assertEqual((call["name"], call["edges"], call["unexamined"]), ("Both", None, "limit"))
 
 
 class RowSinceReceivedTest(unittest.TestCase):
@@ -406,6 +446,20 @@ class WordsTest(unittest.TestCase):
         res = c.run("monitor", "watch_ranges.goethe", c.path("watch_375.jsonl"), "--world", "ward_sparse.world")
         self.assertEqual(res["exit"], 2)
         self.assertIn("Normal × Reading: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#1, #2)", messages(res)[0])
+
+    def test_a_skipped_step_names_the_cell_and_the_rows(self):
+        """test 가 건너뛴 걸음의 주의도 칸과 겹친 행을 적는다. 겹침은 탐색의 포화된 횟수 밖에서만 난다."""
+        c = dial(self, "half_set.goethe").edit("half_set.goethe", "n at least 5 | gauge.level becomes n - 5 since guard |",
+                                               "n at least 5 | gauge.level becomes 0 |")
+        c.edit("half_set.goethe", "n at most 4 ", "either (n at most 4) or ((count of Shown(gauge)) equals 5) ")
+        c.write("half_set.py", "class Service:\n    def __init__(self, world):\n        self.level = {'g1': 0}\n\n"
+                               "    def handle(self, event, gauge, n):\n        if n >= 5:\n            self.level[gauge] = 0\n"
+                               "        return [('Shown', gauge, {'value': 1 if n >= 5 else 0})]\n\n"
+                               "    def observe(self):\n        return {'Gauge.level': dict(self.level)}\n")
+        res = c.run("test", "half_set.goethe", "--impl", "half_set.py", "--world", "dial.world", "--walks", "50", "--length", "20")
+        self.assertEqual((res["exit"], codes(res), [d["code"] for d in res["warnings"]]),
+                         (0, [], ["count-over-cap", "saturated"]))
+        self.assertIn("reactions × Set: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#1, #2)", res["warnings"][1]["message"])
 
 
 if __name__ == "__main__":

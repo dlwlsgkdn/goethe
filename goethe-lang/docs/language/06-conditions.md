@@ -300,7 +300,7 @@ always
 | 부정 | `not <묶음>` | 비교는 괄호로 묶습니다 |
 | 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `between … and … inclusive`, `is one of …` | 하나만 씁니다. `yes or no`를 내는 부름은 `equals yes`, `equals no`로 견줍니다 |
 | 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다 |
-| 항 | 정수, `( <조건> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
+| 항 | 정수, `( <식> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
 
 둘 가운데 하나는 `either <묶음> or <묶음>`입니다. 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래에도 씁니다.
 

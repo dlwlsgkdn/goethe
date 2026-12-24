@@ -223,7 +223,9 @@ def since_changes(old, new, at, vocabs):
     """행의 does 와 emits 의 값에 적은 since 의 근거의 변경(평가 반복 16바퀴의 오류 6, C-61). 근거는 값을 바꾸지 않아 동작의
     비교에 드러나지 않으므로, impossible since 의 근거처럼 글로 견주어 '변경'으로 보인다. 두 쪽 모두 transition 행이 있는
     칸(상태, 사건)만 본다. 칸 안에서 조건이 같은(표준형) 행끼리 자리마다 견주고, 짝이 없는 행(조건을 고치거나 행을 나누고 합친
-    것)은 그 행들이 자리마다 드는 근거의 모임을 견준다. 그래서 행을 나누기만 한 것은 변경이 아니다."""
+    것)은 그 행들이 자리마다 드는 근거의 모임을 견준다. 그래서 같은 근거를 든 채 행을 나누기만 한 것은 변경이 아니다. 짝이
+    없는 행이 한쪽에만 있으면(행을 더하거나 뺀 것) 근거가 바뀐 것이 아니라 견주지 않는다. 그것은 동작의 차이와 끝의 변경으로 나온다.
+    when 칸의 since 는 조건의 글처럼 견주지 않는다."""
     table = getattr(new, "table", "lifecycle")
 
     def cells(feat, vocab):
@@ -246,14 +248,13 @@ def since_changes(old, new, at, vocabs):
             was, now = ({b[name] for b in bs if name in b} or {NO_BASIS} for bs in (bo, bn))     # 그 자리가 없는 행은 세지 않는다
             if {k for k, _ in was} == {k for k, _ in now}:
                 continue
-            rows = after or before
-            ids = ", ".join(f"#{r['id']}" for r in rows)
+            ids = ", ".join(f"#{r['id']}" for r in after)
             texts = [" / ".join(sorted(t for _, t in side)) for side in (was, now)]
-            if after and [r["id"] for r in before] != [r["id"] for r in after]:
+            if [r["id"] for r in before] != [r["id"] for r in after]:
                 texts[0] = ", ".join(f"#{r['id']}" for r in before) + " " + texts[0]
             if (ids, name, *texts) not in told:
                 told.add((ids, name, *texts))
-                out.append(diag("clause-changed", dict(at, section=table, row=rows[0]["id"], line=rows[0].get("line")),
+                out.append(diag("clause-changed", dict(at, section=table, row=after[0]["id"], line=after[0].get("line")),
                                 id=f"{table} {ids}", clause=f"{name} 의 since", before=texts[0], after=texts[1]))
 
     for cell, rows in cn.items():
@@ -268,7 +269,7 @@ def since_changes(old, new, at, vocabs):
             else:
                 rest[0].extend(pair[0])
                 rest[1].extend(pair[1])
-        if any(rest):
+        if all(rest):
             compare(*rest)
     return out
 

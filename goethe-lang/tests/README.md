@@ -1101,16 +1101,17 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 고치기 전(`b1303ec`의 검사기)에는 앞의 18개가 실패하고, 예제 둘은 같은 출력으로 통과합니다.
 
-기대 출력이 바뀐 기존 사례는 10개이고, 글만 바뀌었습니다(종료 코드는 그대로). 까닭은 다음과 같습니다.
+기대 출력이 바뀐 기존 사례는 22개이고, 글만 바뀌었습니다(종료 코드는 그대로). 까닭은 다음과 같습니다.
 
 - 넷(`c54-audit-feature-since`, `c54-audit-feature-whole`, `c57-audit-callee`, `c59-audit-calls`)은 기능의 `audit`의 부른 단위 줄에 승인 줄과 닿지 않는 경계가 붙었습니다(오류 7). `c59-audit-calls`는 바로 아래 항목에도 듭니다.
 - 둘(`c37-log-audit`, `c37-table-audit`)과 `c59-audit-calls`는 `since guard`의 줄이 열거한 값도 적습니다(앞 PR이 넘긴 글).
 - 셋(`c40-expr-either`, `c54-expr-either-paren`, `c59-either-form`)은 `either`의 안내가 부름을 견주어 괄호로 묶으라고 적습니다(오류 11).
 - `c54-audit-function-whole`은 함수의 겹침·빈틈 줄이 도달한 값을 적지 않습니다(오류 11).
+- 열둘(`c03-json-negative-reached`, `c03-json-negative-subtraction`, `c03-json-sub-no-since`, `c03-json-sub-unknown-basis`, `c37-json-basis`, `c37-table-json-basis`, `c37-table-json-effect-any`, `c54-json-argument-no-basis`, `c54-json-requires-since`, `c54-json-since-unit-false`, `c57-json-callee-basis`, `c60-json-feature-since-false`)은 `--json`의 `repairs.allowed`에 `values` 줄을 초안으로 내어 사람의 확정을 받는다는 한 줄이 늘었습니다(오류 10).
 
 `c03-json-questions-truncated`(원본의 탐색이 상태 상한에 걸리는 `questions`)는 그대로 종료 코드 2입니다. 상한에 걸리기만 한 것은 진술이 틀렸다는 뜻이 아니라서 `spec-not-checked`로 바꾸지 않았습니다.
 
-`test_c61_review_fixes.py`가 단위 시험입니다. `check`를 통과하지 못하는 기능의 `questions`(`QuestionsNeedACheckedSpecTest`), `within`의 다른 엔티티의 상태와 `fmt`(`WithinStateTest`), 나누는 수의 0과 결과의 구간(`DivisorTest`. 값마다 실제 나눗셈과 견줌), Traceback 둘(`StopTest`), 표의 `since`의 `diff`(`DiffRowSinceTest`), 부른 단위의 승인과 경계(`AuditCalledUnitsTest`), 받은 값을 읽는 행의 근거(`RowSinceReceivedTest`), 안내의 글(`WordsTest`)을 봅니다.
+`test_c61_review_fixes.py`가 단위 시험입니다. `check`를 통과하지 못하는 기능의 `questions`(`QuestionsNeedACheckedSpecTest`), `within`의 다른 엔티티의 상태와 `fmt`(`WithinStateTest`), 나누는 수의 0과 결과의 구간(`DivisorTest`. 값마다 실제 나눗셈과 견줌), Traceback 둘(`StopTest`), 표의 `since`의 `diff`와 한쪽에만 있는 행(`DiffRowSinceTest`), 부른 단위의 승인과 경계(`AuditCalledUnitsTest`), 받은 값을 읽는 행의 근거(`RowSinceReceivedTest`), 안내의 글과 `monitor`와 `test`의 겹친 행(`WordsTest`)을 봅니다.
 
 기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔다섯으로 셉니다.
 

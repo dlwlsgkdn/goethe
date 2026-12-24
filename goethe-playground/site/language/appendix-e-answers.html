@@ -76,7 +76,7 @@ outside
   is shelf.on_hand at most shelf.set_aside
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code lang="en" translate="no">shelf.on_hand - shelf.set_aside at most 0</code>으로 쓰면 뺄셈이라 <code lang="en" translate="no">since</code> 근거가 있어야 합니다(2장 4절).</p>
+<p><code lang="en" translate="no">(shelf.on_hand - shelf.set_aside) at most 0</code>으로 써도 통과합니다. 괄호를 빼면 읽지 못합니다. 비교 안의 뺄셈은 수를 담는 자리가 아니라서 <code lang="en" translate="no">since</code> 근거가 없어도 됩니다(6장 4절).</p>
 <h2 id="s3"><span class="no">3.</span> 해 볼 것 3-1</h2>
 <p>꾸러미마다 상태가 둘이므로 꾸러미 넷이면 2 × 2 × 2 × 2 = 16입니다. 3장의 범위에 더해 돌려 봅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  basket b3: beans x 1
@@ -87,7 +87,7 @@ outside
   도달 가능한 상태 16개, 전이 64개를 모두 확인했습니다
 </code></pre></div>
 <h2 id="s4"><span class="no">4.</span> 해 볼 것 5-1</h2>
-<p>합칠 수 없습니다. 여섯 칸 행의 <code lang="en" translate="no">next</code> 칸에는 상태를 하나만 적습니다. 세 행은 모두 "그 자리에 머물며 거절한다"이지만 머무는 자리가 <code lang="en" translate="no">Draft</code>, <code lang="en" translate="no">Collected</code>, <code lang="en" translate="no">Cancelled</code>로 서로 다릅니다. <code lang="en" translate="no">in</code> 칸에 상태를 여럿 적고 <code lang="en" translate="no">next</code>를 하나로 두면, 둘은 다른 상태로 옮겨 가는 행이 되어 버립니다. 9장에서 가정을 적은 뒤에는 행 4와 9가 <code lang="en" translate="no">impossible</code>로 바뀌어 이 물음이 줄어듭니다.</p>
+<p>합칠 수 없습니다. 일곱 칸 행의 <code lang="en" translate="no">next</code> 칸에는 상태를 하나만 적습니다. 세 행은 모두 "그 자리에 머물며 거절한다"이지만 머무는 자리가 <code lang="en" translate="no">Draft</code>, <code lang="en" translate="no">Collected</code>, <code lang="en" translate="no">Cancelled</code>로 서로 다릅니다. <code lang="en" translate="no">in</code> 칸에 상태를 여럿 적고 <code lang="en" translate="no">next</code>를 하나로 두면, 둘은 다른 상태로 옮겨 가는 행이 되어 버립니다. 9장에서 가정을 적은 뒤에는 행 4와 9가 <code lang="en" translate="no">impossible</code>로 바뀌어 이 물음이 줄어듭니다.</p>
 <h2 id="s5"><span class="no">5.</span> 해 볼 것 6-1</h2>
 <p>5장의 기능의 <code lang="en" translate="no">always</code> 절에 넣습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>always
@@ -145,7 +145,7 @@ $ python3 $GOETHE monitor share_basket.goethe log_missing.jsonl
 <p><code lang="en" translate="no">diff</code>는 약화와 함께, 새 진술의 자체 검사가 실패한 것도 보여 줍니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-d-limits.html"><span class="dir">앞 쪽</span> 부록 라. 지금 없는 것과 검사기가 보지 않는 것</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–190행 (파일의 sha256 <code lang="en" translate="no">5bcc2f83494f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–190행 (파일의 sha256 <code lang="en" translate="no">22c35cbd8152</code>)</p>
 </footer>
 </article>
 </main>

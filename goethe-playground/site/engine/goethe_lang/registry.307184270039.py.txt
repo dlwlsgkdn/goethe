@@ -252,12 +252,16 @@ guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근�
        # C-57(13-3 의 답 (가), 결정 280): 부른 함수나 결정표의 담는 자리와 근거가 확인되지 않음(callee-basis)
        "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
        # C-60(결정 313 의 2): 인용한 다른 단위의 명제가 없거나, 그 식이 부르지 않거나, 넘긴 인자에서 거짓임
-       "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다."],
+       "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다.",
+       # C-61(평가 반복 16바퀴의 오류 10): callee-basis 의 꼴 unopened 는 그 파일이 아니라 부르는 쪽의 범위의 탓이다
+       "오류가 `이 범위가 그 입력을 열지 않습니다`이면 그 파일을 고치지 않고, 그 입력 타입의 `values` 줄을 초안으로 내어 "
+       "사람의 확정을 받는다(2절)."],
       ["edit-human-files"], "conditional")
 guide("handed-off", "`… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고)",
       "다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."])
-guide("spec-not-checked", "`진술 자체가 check 를 통과하지 못합니다` (test)", "진술이 check를 통과하지 못해 대조하지 않았다.",
+guide("spec-not-checked", "`진술 자체가 check 를 통과하지 못합니다` (test, questions)",
+      "진술이 check를 통과하지 못해 구현과 대조하지 않았다(test). 변이를 만들지 않았다(questions).",
       ["check를 실행해 진술을 먼저 고친다."])
 guide("question", "`사람이 답해야 하는 질문` (questions)", "진술과 예시가 배제하지 못한 변이다.",
       ["질문을 시나리오와 함께 그대로 사람에게 보고한다.", "답을 짐작해 예시로 적지 않는다."],
@@ -455,10 +459,13 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
              # 평가 반복 1바퀴(C-40)의 발견 10: 항으로 읽은 either 를 호출로 읽어 엉뚱한 안내를 내던 곳. 2단계의 라 전에는
              # "either … or 는 아직 받지 않는 꼴임"이었다
-             "either-form": "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건, "
-                            "not, 부름임",
+             "either-form": "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건이나 "
+                            "not 이고, 부름은 '(<부름> equals yes)' 처럼 견주어 괄호로 묶음",
              # 2단계의 라(10절의 괄호 규칙, 부록의 cond): either 의 두 항과, either … or 를 다른 조건과 섞는 것
-             "either-atom": "괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건, not, 부름임",
+             # C-61(평가 반복 16바퀴의 오류 11): 예·아니오를 내는 부름은 equals yes 를 붙인 비교라(결정 260) 괄호 없이 두 항이 되지
+             # 않는다. 예전 글은 부름도 된다고 했다
+             "either-atom": "괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건이나 not 이고, 부름은 "
+                            "'(<부름> equals yes)' 처럼 견주어 괄호로 묶음",
              "either-mix": "괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 "
                            "항으로 쓸 때는 괄호로 묶음",
              # C-37 다(결정 149): 숫자에 붙여 쓴 '-' 는 음수 리터럴이고 뺄셈은 양쪽을 띄운 '-' 만이다
@@ -468,6 +475,9 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              # 평가 반복 3바퀴(C-43)의 오류 7: whenever 의 조건과 결과는 한 칸이다(부록의 pitem)
              "whenever-and": "whenever 의 조건과 결과는 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 "
                              "'whenever ((A) and (B)): C' 나 'whenever A: ((B) and (C))' 로 씀",
+             # C-61(평가 반복 16바퀴의 오류 8): exactly when 의 양쪽도 한 칸이다. 예전에는 '해석되지 않은 부분이 남음'뿐이었다
+             "exactly-and": "exactly when 의 양쪽은 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 "
+                            "'((A) and (B)) exactly when C' 나 'A exactly when ((B) and (C))' 로 씀",
              # 평가 반복 8바퀴의 오류 11(C-49): 기호로 쓴 비교. 예전에는 '해석되지 않은 부분이 남음'뿐이었다
              "symbol-compare": "비교를 기호 '{sym}' 로 쓰지 않음. {use} 로 씀"})
 # C-54 다(PR #199 의 남은 질문 6, 결정 288): 공통 글이 함수의 requires(결정 120)와 결정표의 칸(3-2 의 (가), 결정 290)을 적는다
@@ -582,7 +592,8 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
              "undefined": "받은 사건 {event} 에서 진술이 다음 상태를 정하지 못합니다: {detail}",
              # C-50의 독립 검토가 더한 포화의 조각(guard-count-saturated)은 C-51 에서 걷었다. monitor 는 횟수를 상한 없이
              # 센다(9-1의 답 (가), 결정 250)
-             "guard-count": "상태 {state} 에서 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다"})
+             # C-61: 칸(상태 × 사건)과 겹친 행을 check 의 글(guard)처럼 적는다(guard_count)
+             "guard-count": "{cell}: 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다{rows}"})
 entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 못했습니다: {reason}", "log", "syntax",
       parts={"json": "JSON 이 아닙니다",
              # 평가 반복 5바퀴의 오류 1(C-46): 기능 항목의 꼴이 어긋난 장부가 Traceback 으로 멈추던 자리
@@ -599,6 +610,8 @@ entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 
              "folder": "파일이 아니라 폴더입니다",
              "special": "보통 파일이 아닙니다(파이프나 장치 따위)",
              "unreadable": "파일을 열어 읽을 수 없습니다",
+             # 평가 반복 16바퀴의 오류 4(C-61): 장부를 다시 쓰거나 감사가 문장의 이름을 찍다가 UnicodeEncodeError 로 멈추던 글
+             "surrogate": "글에 짝 없는 대리 문자(\\ud800 따위)가 있어 UTF-8 로 적을 수 없습니다. 장부는 고치지 않았습니다",
              "tested_run": "{noun} {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)",
              # C-48(평가 반복 7바퀴의 W-1, 결정 245): test 가 받지 않는 큰 값
              "tested_max": "{noun} {feature} 의 tested_impl 의 {key} {value} 이(가) test 의 --{flag} 의 위 한계 {most} 보다 큽니다",
@@ -772,12 +785,16 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              # 2단계의 라(결정 260의 1, 3): 결과 타입이 yes or no 인 부름을 yes, no 와 견주는 그 밖의 꼴(쪽을 바꾼 꼴, is not)
              "yesno-call": "{text}: 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)",
              # C-37 라: 내보내는 사건의 수가 아닌 값(예·아니오 값, 열거 값)
-             "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다",
+             "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다{hint}",
              # C-37 라(결정 177): does 의 becomes 가 열거 필드와 예·아니오 필드에 담는 값
-             "update": "{text} 은(는) {field}({type})의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다",
+             "update": "{text} 은(는) {field}({type})의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다{hint}",
              # C-54 가: 함수를 부르는 인자와 함수의 결과(갈래의 값)는 그 타입의 값이다
              # {noun} 은 함수나 결정표(C-54 나)
-             "fn-argument": "{text} 은(는) {noun} {name} 의 입력 {param}({type})이 될 수 없습니다. 그 타입의 값을 줍니다",
+             "fn-argument": "{text} 은(는) {noun} {name} 의 입력 {param}({type})이 될 수 없습니다. 그 타입의 값을 줍니다{hint}",
+             # C-61(평가 반복 16바퀴의 오류 11): 예·아니오 값의 자리에 준 조건(예·아니오를 내는 부름도 조건이다. 결정 161, 260).
+             # 예전에는 yes or no 의 자리에 yes or no 를 내는 부름을 줄 수 없다고만 적어 까닭이 되지 않았다
+             "condition-value": ". 조건과 예·아니오를 내는 부름은 값으로 넘기지 않으므로, 성립하는 경우와 아닌 경우를 두 행(함수는 "
+                                "두 갈래, 문장은 두 문장)으로 나누어 yes 와 no 를 적습니다",
              "fn-result": "{text} 은(는) {noun} {name} 의 결과({type})가 될 수 없습니다. 결과 타입의 값을 적습니다"})
 # C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303): 결과가 yes or no 인 함수의 값과 결정표의 result 칸의 yes, no 를 값으로
 # 받아, 그것을 알리던 조각 fn-yesno(C-57, 결정 279)와 dc-yesno(C-58, 결정 299 의 3)를 지웠다
@@ -1255,6 +1272,11 @@ def guard_cell(p):
     rows = p.get("rids") or []
     return {"cell": f"{state} × {p['event']}",
             "rows": " (" + ", ".join("#" + r for r in rows) + ")" if len(rows) > 1 else ""}
+
+
+def guard_count(state, event, rids):
+    """로그와 무작위 실행이 닿은 '조건이 정확히 하나만' 의 글(log-syntax 의 조각). 칸과 행의 꼴은 check 의 것과 같다(C-61)."""
+    return part("log-syntax", "guard-count", n=len(rids), **guard_cell({"state": state, "event": event, "rids": rids}))
 
 
 entry("guard", "error", "오류", "{cell}: 조건이 정확히 하나만 성립해야 하는데 {n}개가 성립합니다{rows}", "guard",

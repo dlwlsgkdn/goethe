@@ -22,7 +22,7 @@ from .fn_examples import answer_text
 from .fn_questions import required
 from .function import examine, load, problems, recorded, recorded_line
 from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess
-from .ledger import file_hash, ledger_path
+from .ledger import impl_hash, ledger_path
 from .registry import diag, part
 from .result import add, failed, finish, new
 from .syntax import need_file, rel
@@ -100,6 +100,7 @@ def run_unit_test(args):
         need_file("impl", args.impl)
         if is_adapter(args.impl):
             raise GoetheError("impl-load", at, path=rel(args.impl), detail=part("impl-load", "unit"))
+        ih = impl_hash(args.impl)       # 대조하는 동안 구현이 스스로를 지우거나 바꿀 수 있다
         res["impl_output"] = {"load": "", "run": ""}
         host, res["impl_output"]["load"] = start(args.impl, f.name, deadline)
         for k in range(0, len(twice), CHUNK):
@@ -133,7 +134,6 @@ def run_unit_test(args):
     res["inputs"] = len(inputs)
     if extra:
         res["example_inputs"] = len(extra)
-    ih = file_hash(args.impl)
     path = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     return recorded(res, args.feature, f, world, "tested", f"tested {len(once)} cases, {res['impl']}@{ih}", impl_hash=ih,
                     meta={"tested_impl": {"path": path, "hash": ih}})
