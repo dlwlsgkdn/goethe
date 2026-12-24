@@ -2,6 +2,18 @@
 
 버전 규칙과 작업 주기는 저장소 최상위의 [`CONVENTIONS.md`](../CONVENTIONS.md)에 있습니다. 최신 버전이 위에 옵니다.
 
+## 0.1.53 (2026-12-24)
+
+변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
+
+### C-54 바: goethe 2 2단계의 바. 전환 (PR #210)
+
+C-54 바(goethe 2 2단계의 전환)의 검사기와 옮긴 진술로 `site/`를 다시 찍었습니다. 결정 274의 범위에서 틀과 연구 자료의 새 꼴 진술을 옮기고(`policy` 절 삭제, 맨 부름에 `equals yes`나 `equals no`), 검사 통과에 필요한 조판 파일(`press/typeset.py`, `press/build.py`, `press/test_press.py`, `manuscript/`의 지시서 셋, 틀 `booking`의 카드)만 고쳤습니다. 잘못된 입력 97종의 생성기(`research/bad-inputs-97/robust.py`)는 여덟 사례가 찾는 글을 같은 뜻의 새 글로 바꿨습니다. `when` 칸이 길어져 주문 접수 표의 칸 폭의 합은 937px에서 1014px가 되었습니다(판면은 뒤의 PG 작업이 정함. 결정 230). 책과 치트북의 가르치는 글은 그대로입니다. 도판 3-1은 원고의 절 표에 아직 있는 `policy` 행을 건너뜁니다(`manuscript/imposition.json`의 `gone`).
+
+### 묶음 전체
+
+보증의 약화는 없습니다.
+
 ## 0.1.52 (2026-12-23)
 
 변경 조각 1개를 묶은 버전입니다(`tools/changes.py bundle`). 올림은 묶인 조각 가운데 가장 큰 것을 따라 끝자리입니다.
