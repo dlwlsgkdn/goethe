@@ -1,0 +1,31 @@
+feature HalfSet                               uses Dial  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when         | does                                  | emits           |
+  | 1 | Set | n at least 5 | gauge.level becomes n - 5 since guard | Shown(value: 1) |
+  | 2 | Set | n at most 4  | nothing                               | Shown(value: 0) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

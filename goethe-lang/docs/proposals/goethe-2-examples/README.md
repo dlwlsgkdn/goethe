@@ -137,3 +137,13 @@ goethe 2의 2단계 단위 다(제안 문서 17.3)가 더한 기능 하나다. �
 놀이공원의 범위의 `values Won: 0, 20000` 줄은 함수 `Half`의 `check`만 쓴다. `Half`만 `Won`을 입력으로 받고, `Price`와 `Fare`의 입력은 나이, 구간, 요일이며, `SellTicket`의 매출 `takings`는 탐색이 도달한 값으로 본다.
 
 기능의 `check`는 부른 함수와 결정표의 담는 자리와 근거도 함께 본다([결정 280](../../decisions.md#d280)). 위의 마흔을 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능 넷도 기능으로 훑고(마흔넷), 함수와 결정표 파일은 건너뛴다. 원고의 예제 77, 82, 83은 이 반영에 넣지 않았다.
+
+## 평가 반복 16바퀴의 함수와 기능(C-61)
+
+평가 반복 16바퀴의 예제인 체온 경보다. 함수 하나와 기능 하나다. 둘 다 아래 명령으로 `check`를 통과하고, 적합성 사례 `c61-example-is-fever`, `c61-example-watch-fever`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `ward/` | 병동의 체온 경보. 열이 있는지를 정하는 함수 `IsFever`와 그것을 부르는 기능 `WatchFever`다. 37.5도(`375`) 이상이면 열이고, 잴 때마다 `Recorded`를, 열이 나기 시작할 때 한 번 `FeverAlert`를, 열이 내리면 `Cleared`를 알린다. `IsFever`는 열거한 입력 6가지, `WatchFever`는 상태 24개와 전이 144개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/ward/watch.goethe --world docs/proposals/goethe-2-examples/ward/ward.world` |
+
+함수는 `ward/is_fever.goethe`를 같은 범위로 돌린다. 둘 다 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 수 타입의 한계(`Temp` 0.1도 단위로 340~420)와 범위의 값(`Temp` 여섯, `p1`의 `last 365`)은 소유자가 2026-12-20에 정했다. 예시를 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능도 훑는다(마흔다섯).

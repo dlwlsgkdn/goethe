@@ -1,0 +1,4 @@
+vocabulary Turns                              owner: human  grammar: 2
+
+type Turn is integer, one of -1, 1
+type N is integer, between -5 and 5 inclusive

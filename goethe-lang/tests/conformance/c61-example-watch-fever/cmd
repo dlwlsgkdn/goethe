@@ -1,0 +1,2 @@
+# C-61(체온 경보): 기능 WatchFever 가 상태 24개, 전이 144개로 통과한다
+check w/watch.goethe --world w/ward.world

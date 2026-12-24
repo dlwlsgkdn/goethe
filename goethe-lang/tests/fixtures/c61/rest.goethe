@@ -1,0 +1,11 @@
+function Rest(temp: Temp) : yes or no         uses Ward  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  Calm(hot: IsFever(temp: temp)) equals yes
+
+always
+  none

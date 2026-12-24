@@ -19,13 +19,13 @@
   타입 한계  필드 Gate.takings: 도달한 값에서
   since     reactions #1 의 FreePass.band, reactions #2 의 Ticketed.band: 부른 함수 BandOf 의 check 에 기댐
             reactions #2 의 Ticketed.price: 부른 함수 Price 의 check 에 기댐
-            reactions #2 의 takings: 근거 guard, 탐색으로 확인(도달한 값에서)
+            reactions #2 의 takings: 근거 guard, 탐색으로 확인(도달한 값과 Enter.age 의 열거한 값, Enter.day 의 선언된 전체에서)
   경계      #2 의 조건 'Price(age: age, day: day) more than 0': Price(age: age, day: day) 의 값 1000 에 탐색이 닿지 않음 (0 에는 닿음)
             #2 의 조건 '(gate.takings + Price(age: age, day: day)) at most 50000': gate.takings + Price(age: age, day: day) 의 값 51000 에 탐색이 닿지 않음 (50000 에는 닿음)
-  부른 단위  함수 BandOf (w/band_of.goethe)
-            결정표 Fare (w/fare.goethe)
-            함수 Half (w/half.goethe)
-            함수 Price (w/price.goethe)
+  부른 단위  함수 BandOf (w/band_of.goethe): unapproved
+            결정표 Fare (w/fare.goethe): unapproved
+            함수 Half (w/half.goethe): unapproved
+            함수 Price (w/price.goethe): unapproved
             담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
 
   주의  승인되지 않은 진술입니다.

@@ -57,6 +57,9 @@
      C-60 이 판을 올리지 않고 함수와 결정표의 결과를 기능의 것에 맞췄다(결정 316). check 의 evidence 가 None 이 아니라
      기능의 것과 같은 꼴이고(명제가 없으면 statements 가 빈 목록), test 에 evidence 가 있다. audit 에 stale, void, voids,
      verified, unbound, approval_stale, approval_record 가 있고, 행의 evidence 에 다시 만든 tested 의 글도 든다
+     C-61 이 판을 올리지 않고 더한 것(평가 반복 16바퀴). 기능의 audit 의 calls 에 approval(부른 단위의 승인 줄)과 edges(그
+     단위의 열거가 닿지 않는 경계. 이 범위에서 열거하지 못하면 None 이고 까닭인 unexamined 가 values 나 check). 기능의
+     questions 는 원본이 check 를 통과하지 못하면 mutants 대신 refusal(spec-not-checked)과 problems(check 의 오류)를 둔다
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

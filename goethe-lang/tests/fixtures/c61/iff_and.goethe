@@ -1,0 +1,31 @@
+feature IffAnd                                uses Dial  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Set
+  emitted  : Shown
+  state    : Gauge.level
+
+reactions Gauge
+  | # | on  | when | does                  | emits           |
+  | 1 | Set | any  | gauge.level becomes n | Shown(value: n) |
+  requires checked
+
+always
+  I1  for every gauge in gauges: (gauge.level at least 5) exactly when (gauge.level is not 0) and (gauge.level at least 4)
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

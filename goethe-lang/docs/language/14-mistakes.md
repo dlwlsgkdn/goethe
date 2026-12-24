@@ -127,7 +127,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 | `공허함: 이 행에 도달하는 시나리오가 없습니다` | 조건이 틀렸거나 범위가 그 경우를 담지 못함. 가정 때문에 이를 수 없는 칸을 `ignored`로 적음 | 5장, 8장 |
 | `impossible 이라고 했지만 도달할 수 있습니다` | 근거가 그 칸을 막지 못함 | 5장, 9장 |
 | `observes 에 없는 …` | `received`나 `emitted`에 사건을 빠뜨림, 사건 이름의 오타 | 5장 |
-| `알 수 없는 이름: line` | `emits`에서 `per line`을 빠뜨림 | 5장 |
+| `알 수 없는 이름: line` | `emits`에서 `for every line in basket.lines:`를 빠뜨림 | 5장 |
 | `알 수 없는 이름: shelves` | 모음에 영어의 복수형을 씀. `s`만 붙입니다 | 6장 |
 | `'inclusive' 가 필요함` | `between`에 `inclusive`를 빠뜨림 | 6장 |
 | `해석되지 않은 부분이 남음` | `or`, 기호, `if`, 곱셈의 `*` | 6장, 이 장 |

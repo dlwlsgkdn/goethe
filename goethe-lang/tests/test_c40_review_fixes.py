@@ -163,7 +163,7 @@ class EitherTest(unittest.TestCase):
         res = self.run_with("either (machine.credit at most 3000) or (machine.credit equals 0)")
         self.assertEqual(codes(res), [], res["diagnostics"])
         for stmt, why in (("either machine.credit at most 3000 or machine.credit equals 0",
-                           "either … or 의 두 항은 괄호로 묶은 조건, not, 부름임"),
+                           "either … or 의 두 항은 괄호로 묶은 조건이나 not 이고"),
                           ("machine.credit equals either (machine.credit) or (machine.price)",
                            "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀")):
             with self.subTest(stmt=stmt):

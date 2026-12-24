@@ -89,6 +89,17 @@ def file_hash(path):
         return hashlib.sha256(fh.read()).hexdigest()[:12]
 
 
+def impl_hash(path):
+    """test --impl 이 대조할 구현의 해시. 대조를 시작하기 전에 셈한다. 증거는 대조한 그 파일의 것이고, 대조하는 동안 구현이
+    스스로를 지우거나 바꿀 수 있기 때문이다(평가 반복 16바퀴의 오류 4, C-61. 예전에는 통과한 뒤에 읽다가 Traceback 으로
+    멈췄다). 읽지 못하는 파일은 불러오지 못하는 구현이다(impl-load)."""
+    try:
+        return file_hash(path)
+    except OSError as e:
+        raise GoetheError("impl-load", {"file": rel(path), "role": "impl"}, path=rel(path),
+                          detail=f"{type(e).__name__}: {e}") from None
+
+
 # ───────────────────────── 장부 ─────────────────────────
 
 def ledger_path(feature_path):
@@ -100,7 +111,8 @@ def ledger_load(feature_path, feat_name=None, noun="기능"):
     ledger-syntax 오류다.
     장부를 읽는 명령(check, test --impl, monitor, audit)은 모두 여기를 거친다(평가 반복 5바퀴의 오류 1, C-46).
     읽지 못하는 장부(폴더, 파이프 같은 보통 파일이 아닌 것, 권한이 없는 파일, 아주 깊이 겹친 JSON)도 Traceback 이 아니라
-    ledger-syntax 다(6바퀴의 오류 1, 2, C-47)."""
+    ledger-syntax 다(6바퀴의 오류 1, 2, C-47). 짝 없는 대리 문자가 든 글도 같다(16바퀴의 오류 4, C-61). 그런 글은 UTF-8 로 적을
+    수 없어, 장부를 다시 쓰거나(다른 단위의 항목에 든 것도) 감사가 문장의 이름을 찍을 때 UnicodeEncodeError 로 멈췄다."""
     p = ledger_path(feature_path)
     if not os.path.exists(p):
         return {}
@@ -120,6 +132,8 @@ def ledger_load(feature_path, feat_name=None, noun="기능"):
         else:
             if not isinstance(led, dict):
                 why = part("ledger-syntax", "top")
+            elif lone_surrogate(led):
+                why = part("ledger-syntax", "surrogate")
             elif feat_name is not None and feat_name in led:
                 why = _entry_trouble(led[feat_name], feat_name, noun)
             else:
@@ -127,6 +141,26 @@ def ledger_load(feature_path, feat_name=None, noun="기능"):
     if why:
         raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p), reason=why)
     return led
+
+
+SURROGATE = re.compile("[\ud800-\udfff]")
+
+
+def lone_surrogate(value):
+    """JSON 에서 읽은 값의 글(열쇠와 값) 가운데 짝 없는 대리 문자가 든 것이 있는가. JSON 의 escape 로 쓴 짝 맞는 대리 문자는
+    읽을 때 문자 하나가 된다. 깊이 겹친 값에서도 멈추지 않게 재귀하지 않고 걷는다."""
+    todo = [value]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, str):
+            if SURROGATE.search(x):
+                return True
+        elif isinstance(x, dict):
+            todo += x
+            todo += x.values()
+        elif isinstance(x, list):
+            todo += x
+    return False
 
 
 def _entry_trouble(entry, name, noun="기능"):

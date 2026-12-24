@@ -97,7 +97,7 @@ class Service:
         return getattr(self, "_on_" + event)(basket_id, self.baskets[basket_id])
 ```
 
-`Service(world)`는 범위 파일의 값을 받아 처음 상태를 만듭니다. `handle(event, basket_id)`는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. `per line` 사건은 `("ItemHeld", "b1", "rice", 2)`처럼 줄의 값을 붙입니다. `observe()`는 관찰할 수 있는 상태를 `"<엔티티>.<필드>"` 열쇠로 돌려줍니다. 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 `goethe-lang/docs/guide-ai.md` 7절에 있습니다.
+`Service(world)`는 범위 파일의 값을 받아 처음 상태를 만듭니다. `handle(event, basket_id)`는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. 줄을 싣는 사건은 `("ItemHeld", "b1", "rice", 2)`처럼 줄의 값을 붙입니다. `observe()`는 관찰할 수 있는 상태를 `"<엔티티>.<필드>"` 열쇠로 돌려줍니다. 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 `goethe-lang/docs/guide-ai.md` 7절에 있습니다.
 
 구현은 가정이 깨진 사건도 받아야 합니다. 검사기는 그런 사건도 넣어 봅니다. 위 구현은 알림 없이 온 `Collect`를 `if broken: drop, emit Alarm`대로 버리고 경보를 냅니다.
 
@@ -246,11 +246,11 @@ $ python3 $GOETHE audit share_basket.goethe
 
 | 로그의 열쇠 | 뜻 |
 | --- | --- |
+| `v`, `seq` | 기록 형식의 판(늘 `2`)과 줄마다 하나씩 느는 번호. `v`가 없는 옛 꼴의 줄은 읽지 못합니다 |
 | `t` | 시각(초) |
 | `dir` | `in`(받은 사건) 또는 `out`(내보낸 사건) |
 | `event` | 사건 이름 |
-| 대상의 소문자 이름(`basket`) | 인스턴스 |
-| 줄의 필드(`item`, `quantity`) | `per line` 사건의 줄 |
+| `args` | 사건의 인자를 이름마다. 대상(`basket`)은 인스턴스의 이름, 줄(`line`)은 그 필드(`item`, `quantity`)의 사전입니다 |
 
 ## 9. 이 장의 요약
 

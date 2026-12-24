@@ -370,7 +370,10 @@ class Parser2(Parser):
             return self.either()
         first, atom = self.unit()
         if self.take("exactly", "when"):
-            return ("iff", self.condition(first), self.condition(self.pitem()))
+            both = ("iff", self.condition(first), self.condition(self.pitem()))
+            if self.peek() == ("word", "and"):
+                self.fail("exactly-and")
+            return both
         if self.peek() == ("word", "and"):
             if not atom:
                 self.fail("need-paren")
@@ -380,6 +383,9 @@ class Parser2(Parser):
                 if not atom:
                     self.fail("need-paren")
                 first = ("and", first, self.condition(right))
+            # exactly when 의 양쪽도 whenever 처럼 한 칸(pitem)이다. 안내만 바꾼다(평가 반복 16바퀴의 오류 8, C-61)
+            if self.peek() == ("word", "exactly") and self.peek(1) == ("word", "when"):
+                self.fail("exactly-and")
         return first
 
     # either 바로 뒤에 오면 either 를 이름(항)으로 읽는 낱말. either equals 1, either at most 3, either or … 따위

@@ -26,7 +26,7 @@ from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
 from .model import Model, View, ev, item_entities, safe_step
-from .registry import diag, part
+from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member, members_text
 from .syntax import UNIT_KO, declared_whole, need_file, rel, utf8_file
@@ -268,7 +268,7 @@ def undefined_step(model, st, o, r, step, no, at):
     if r.kind == "wd":
         detail = r.info
     else:
-        detail = part("log-syntax", "guard-count", state=model.ostate(st, o), n=len(r.info))
+        detail = guard_count(model.ostate(st, o), step[0], r.info)
     return bad_line(no, at, "undefined", event=fmt_ev(step), detail=detail)
 
 

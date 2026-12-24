@@ -67,7 +67,7 @@ define empty(shelf) : yes or no
 
 검사: 통과합니다(종료 코드 0).
 
-`shelf.on_hand - shelf.set_aside at most 0`으로 쓰면 뺄셈이라 `since` 근거가 있어야 합니다(2장 4절).
+`(shelf.on_hand - shelf.set_aside) at most 0`으로 써도 통과합니다. 괄호를 빼면 읽지 못합니다. 비교 안의 뺄셈은 수를 담는 자리가 아니라서 `since` 근거가 없어도 됩니다(6장 4절).
 
 ## 3. 해 볼 것 3-1
 
@@ -87,7 +87,7 @@ $ python3 $GOETHE check share_basket.goethe
 
 ## 4. 해 볼 것 5-1
 
-합칠 수 없습니다. 여섯 칸 행의 `next` 칸에는 상태를 하나만 적습니다. 세 행은 모두 "그 자리에 머물며 거절한다"이지만 머무는 자리가 `Draft`, `Collected`, `Cancelled`로 서로 다릅니다. `in` 칸에 상태를 여럿 적고 `next`를 하나로 두면, 둘은 다른 상태로 옮겨 가는 행이 되어 버립니다. 9장에서 가정을 적은 뒤에는 행 4와 9가 `impossible`로 바뀌어 이 물음이 줄어듭니다.
+합칠 수 없습니다. 일곱 칸 행의 `next` 칸에는 상태를 하나만 적습니다. 세 행은 모두 "그 자리에 머물며 거절한다"이지만 머무는 자리가 `Draft`, `Collected`, `Cancelled`로 서로 다릅니다. `in` 칸에 상태를 여럿 적고 `next`를 하나로 두면, 둘은 다른 상태로 옮겨 가는 행이 되어 버립니다. 9장에서 가정을 적은 뒤에는 행 4와 9가 `impossible`로 바뀌어 이 물음이 줄어듭니다.
 
 ## 5. 해 볼 것 6-1
 

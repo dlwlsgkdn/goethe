@@ -1,0 +1,37 @@
+feature WatchFever                            uses Ward  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Reading
+  emitted  : Recorded, FeverAlert, Cleared
+  state    : Patient.state, Patient.last
+
+lifecycle Patient.state                       resting: Normal, Flagged
+  | # | in      | on      | when                           | next    | does                      | emits                                        |
+  | 1 | Normal  | Reading | IsFever(temp: temp) equals yes | Flagged | patient.last becomes temp | Recorded(temp: temp), FeverAlert(temp: temp) |
+  | 2 | Normal  | Reading | IsFever(temp: temp) equals no  | Normal  | patient.last becomes temp | Recorded(temp: temp)                         |
+  | 3 | Flagged | Reading | IsFever(temp: temp) equals yes | Flagged | patient.last becomes temp | Recorded(temp: temp)                         |
+  | 4 | Flagged | Reading | IsFever(temp: temp) equals no  | Normal  | patient.last becomes temp | Recorded(temp: temp), Cleared()              |
+  requires checked
+
+always
+  I1  for every patient in patients in Flagged: IsFever(temp: patient.last) equals yes
+      requires checked
+  I2  for every patient in patients: (count of Cleared(patient)) at most (count of FeverAlert(patient))
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Reading(p1, temp: 374), Reading(p1, temp: 375), Reading(p1, temp: 380), Reading(p1, temp: 365)
+      expect: (p1.state equals Normal) and ((count of FeverAlert(p1)) equals 1) and ((count of Cleared(p1)) equals 1) and (p1.last equals 365)

@@ -1,0 +1,11 @@
+vocabulary Gym                                owner: human  grammar: 2
+
+entity Locker
+  state : one of Free, Broken
+
+entity Visit
+  state  : one of In, Out
+  locker : Locker
+
+event Leave(visit)
+event Left(visit)

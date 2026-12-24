@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 4): 장부의 글에 짝 없는 대리 문자가 있으면 ledger-syntax 다(예전에는 UnicodeEncodeError)
+check w/is_fever.goethe --world w/ward.world

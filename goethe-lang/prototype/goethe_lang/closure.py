@@ -7,8 +7,8 @@
 import re
 
 from .core import Transition, expand, impossible_pair
-from .ir import REQUIRED_SECTIONS, walk
-from .numeric import basis_problems
+from .ir import REQUIRED_SECTIONS
+from .numeric import Units, basis_problems, instance_env
 from .registry import diag, part
 from .syntax import rel
 
@@ -155,7 +155,7 @@ def closure(feat, vocab, core=None, world=None):
                 fname, _, sid = d["since"].partition(".")
                 if fname == feat.name and sid not in ids:
                     problems.append(diag("sub-unknown-basis", vat, name=nm, since=d["since"]))
-    problems += references(feat, vocab, ids, at)
+    problems += references(feat, vocab, ids, at, world)
     if vocab.grammar == 2:     # 새 꼴의 근거(C-37 나, 결정 109, 111, 133)
         problems += basis_problems(feat, vocab, ids, core)
         from .function import call_problems     # requires 가 있는 함수를 since 없이 부름(C-54 가)
@@ -167,14 +167,34 @@ GIVEN = re.compile(r"^(\w+)\.(\w+)$")
 NAME = re.compile(r"^\w+$")     # 기능 이름의 꼴: 머리 줄 'feature <이름>' 과 같다
 
 
-def references(feat, vocab, ids, at):
+def state_lists(e, env, vocab):
+    """식 e 의 '<경로>.<상태 필드의 이름> is one of …' 마다 (그 노드, 필드의 주인 엔티티). 주인을 모르면 None. env 는 이름이
+    가리키는 엔티티다(numeric.instance_env 에 문장의 변수를 더한 것). for every, for some, sum of 의 변수는 그 안에서만 묶인다."""
+    if isinstance(e, list):
+        return [x for y in e for x in state_lists(y, env, vocab)]
+    if not isinstance(e, tuple):
+        return []
+    units = Units(vocab, None)
+    out = []
+    if e[0] == "oneof" and e[1][0] == "field" and e[1][2] == vocab.state_field:
+        out.append((e, units.entity(e[1][1], env)))
+    if e[0] in ("forall", "forsome"):
+        env = dict(env, **{e[1]: units.coll_entity(e[2], env)})
+    if e[0] == "sum":
+        env = dict(env, **{e[2]: units.coll_entity(e[3], env)})
+    return out + [x for y in e[1:] for x in state_lists(y, env, vocab)]
+
+
+def references(feat, vocab, ids, at, world=None):
     """기능 사이의 참조와 기한이 가리키는 이름을 본다(C-20 모델 단위, 평가 보고서 v0.1.0 의 발견 5와 8).
 
     given 은 '<기능>.<문장 번호>' 꼴이어야 하고, 이 기능 자신을 가리키면 그 문장이 있어야 하며 그 문장 자신이어서는
     안 된다. handled by 의 꼴과 자기 자신에게 넘기는 행은 closure 가 본다. 다른 기능을 가리키는 given 과 handled by 의
     대상이 있는지는 아직 보지 않는다(파일 사이의 참조 해석은 모듈 설계의 문제라 보류했다. 소유자 결정 2026-11-24).
     within 의 기점 사건은 observes 에 있어야 하고, 조건이 생애 주기의 상태 필드를 'is one of' 로 견주면
-    그 이름들은 어휘의 상태여야 한다.
+    그 이름들은 어휘의 상태여야 한다. 다른 엔티티의 같은 이름의 필드(visit.locker.state)는 보지 않는다. 그 값의 소속은 읽을 때
+    (expr-kind) 그 필드의 타입으로 보았다(평가 반복 16바퀴의 오류 2, C-61. 예전에는 이 표의 상태와 견주어, 어휘에 있는 상태를
+    없다고 했다).
     """
     out = []
     for i in feat.invariants:
@@ -191,15 +211,17 @@ def references(feat, vocab, ids, at):
             elif m.group(1) == feat.name and m.group(2) == i["id"]:
                 out.append(diag("given-circular", where, id=i["id"], ref=ref))
     events = set(feat.received) | set(feat.emitted)
+    inst = instance_env(vocab, feat, world)
     for w in feat.within:
         where = at(section="within", statement=w["id"], line=w.get("line"))
         if w["event"] not in events:
             out.append(diag("within-unknown-event", where, id=w["id"], event=w["event"]))
         seen = set()
-        for n in walk(w["expr"]):
-            if n[0] == "oneof" and n[1][0] == "field" and n[1][2] == vocab.state_field:
+        for n, owner in state_lists(w["expr"], dict(inst, **{w["var"]: vocab.subject}), vocab):
+            if owner in (None, vocab.subject):
                 for s in n[2]:
-                    if s not in vocab.states and s not in seen:
+                    # 주인을 모르는 필드(여러 엔티티에 걸친 인스턴스의 이름 따위)는 어느 열거에도 없는 이름만 알린다
+                    if s not in vocab.states and (owner is not None or s not in vocab.enums) and s not in seen:
                         seen.add(s)
                         out.append(diag("within-unknown-state", where, id=w["id"], state=s))
     return out

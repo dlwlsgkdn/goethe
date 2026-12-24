@@ -50,6 +50,26 @@ def carried(g, world):
     return out, inputs
 
 
+def hidden(g, world):
+    """기능의 audit 이 부른 단위 g 에 대해 적는, 스스로 숨을 수 없는 것 가운데 since 말고의 둘(평가 반복 16바퀴의 오류 7, C-61.
+    함수의 audit 과 같은 둘이다): 승인 줄, 그리고 그 단위의 열거(이 범위)가 닿지 않는 경계들. 이 범위에서 그 단위를 열거하지
+    못하면 경계는 None 이고 까닭(unexamined)을 함께 준다: values(입력 타입의 values 줄이 없음), check(check 를 통과하지 못함)."""
+    out = {"approval": g.approval, "edges": None}
+    if values_problems(g, world):
+        return dict(out, unexamined="values")
+    got, inputs = carried(g, world)
+    return dict(out, edges=got["edges"]) if inputs is not None else dict(out, unexamined="check")
+
+
+def hidden_lines(c, noun):
+    """hidden 의 항목 하나의 줄들: 단위와 그 승인 줄, 열거가 닿지 않는 경계들."""
+    out = [f"{noun} {c['name']} ({c['file']}): {c['approval']}"]
+    if c["edges"] is None:
+        return out + ["  경계: " + ("이 범위가 그 단위의 입력 타입을 모두 열지 않아" if c["unexamined"] == "values" else
+                                  "이 범위에서 그 단위의 check 가 통과하지 않아") + " 열거가 닿는지 보지 못함"]
+    return out + [f"  {edge_line(e)}" for e in c["edges"]]
+
+
 def refusals(f, inputs):
     """사유마다 그 사유로 거절하는 열거한 입력의 수와 갈래의 번호들(refuses 에 적은 차례)."""
     out = {w: {"reason": w, "count": 0, "branches": []} for w in f.refuses}
@@ -267,7 +287,7 @@ def print_reliance(r, noun, kind):
     print_block("거절", [f"{x['reason']}: 열거한 입력 {r['required']}가지 가운데 {x['count']}가지가 {', '.join(x['branches'])} 에 맞음"
                  for x in r["refusals"]])
     w = r["whole"]
-    print_block("겹침·빈틈", [f"열거한 입력 {r['required']}가지에서 저마다 {row} 하나에 맞음"] + beyond_lines(w, row))
+    print_block("겹침·빈틈", [f"열거한 입력 {r['required']}가지에서 저마다 {row} 하나에 맞음"] + beyond_lines(w, row, "연 값"))
     print_block("since", since_lines(r["since"]))
     print_block("인용", [cited_line(c) for c in r["cited"]])
     print_block("경계", [edge_line(e) for e in r["edges"]])

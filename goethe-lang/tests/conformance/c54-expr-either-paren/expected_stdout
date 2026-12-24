@@ -1,4 +1,4 @@
-오류: w/either_paren.goethe:33: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건, not, 부름임): 'for every booking in bookings: either booking.paid equals 0 or booking.nights equals 0', 토큰 12
+오류: w/either_paren.goethe:33: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건이나 not 이고, 부름은 '(<부름> equals yes)' 처럼 견주어 괄호로 묶음): 'for every booking in bookings: either booking.paid equals 0 or booking.nights equals 0', 토큰 12
 오류: w/either_paren.goethe:35: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓸 때는 괄호로 묶음): 'for every booking in bookings: either (booking.paid equals 0) or (booking.nights equals 0) or (booking.state equals Open)', 토큰 22
 오류: w/either_paren.goethe:37: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓸 때는 괄호로 묶음): 'for every booking in bookings: either (booking.paid equals 0) or (booking.nights equals 0) and (booking.state equals Open)', 토큰 22
 오류: w/either_paren.goethe:39: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓸 때는 괄호로 묶음): 'for every booking in bookings: (booking.state equals Open) and either (booking.paid equals 0) or (booking.nights equals 0)', 토큰 14
@@ -6,5 +6,5 @@
 오류: w/either_paren.goethe:43: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓸 때는 괄호로 묶음): 'for every booking in bookings: not either (booking.paid equals 0) or (booking.nights equals 0)', 토큰 7
 오류: w/either_paren.goethe:45: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'for every booking in bookings: booking.paid equals 0 or booking.nights equals 0', 토큰 11
 오류: w/either_paren.goethe:47: 식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'for every booking in bookings: (booking.paid equals 0) or (booking.nights equals 0)', 토큰 13
-오류: w/either_paren.goethe:49: 식을 해석하지 못했습니다 (either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건, not, 부름임): 'for every booking in bookings: booking.paid equals either (booking.paid) or (booking.nights)', 토큰 10
+오류: w/either_paren.goethe:49: 식을 해석하지 못했습니다 (either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건이나 not 이고, 부름은 '(<부름> equals yes)' 처럼 견주어 괄호로 묶음): 'for every booking in bookings: booking.paid equals either (booking.paid) or (booking.nights)', 토큰 10
 오류: w/either_paren.goethe:51: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 는 두 항만 잇고, 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓸 때는 괄호로 묶음): 'for every booking in bookings: either (booking.paid equals 0) or (booking.nights equals 0) exactly when (booking.state equals Open)', 토큰 22

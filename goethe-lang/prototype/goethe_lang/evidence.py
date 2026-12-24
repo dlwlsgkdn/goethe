@@ -29,7 +29,7 @@ from .check import run_check
 from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore, unreached_cells
-from .fn_audit import approvals, print_unit_audit, run_unit_audit, sinces
+from .fn_audit import approvals, hidden, hidden_lines, print_unit_audit, run_unit_audit, sinces
 from .fn_questions import reached_text
 from .function import is_unit, resting_on
 from .ir import sentence_texts
@@ -401,13 +401,13 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
         if ids not in groups:
             groups.append(ids)
     guards = {r["id"]: r.get("guard") for r in feat.rows}
-    # 갈래의 조건이 읽는 받은 값(평가 반복 15바퀴의 오류 1, C-59). 사람용 줄에만 쓰고 --json 의 키는 그대로다(Branch)
+    # 갈래의 조건이 읽는 받은 값(평가 반복 15바퀴의 오류 1, C-59). 사람용 줄에만 쓰고 --json 의 키는 그대로다(WithReceived)
     from .table import free_names
     byid = {r["id"]: r for r in feat.rows}
     opened = {(i["event"], i["name"]): i for i in out["inputs"]}
     out["branches"] = []
     for ids in groups:
-        branch = Branch(rows=ids)
+        branch = WithReceived(rows=ids)
         # 그 묶음이 선 칸의 사건만 본다. 행의 on 칸이 사건 여럿이면 묶음마다 다른 칸에 설 수 있다(C-59 의 독립 검토 evidence-1)
         events = [e for (s, e), i in cells.items() if i == ids]
         for rid in ids:
@@ -458,13 +458,15 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
         if refs:
             out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
     verdict = {}
-    out["since"] += row_since(vocab, feat, verdict)
+    out["since"] += row_since(vocab, feat, verdict, opened)
     # 부른 함수와 결정표(13-3 의 답 (가), 결정 280). 부르는 것이 있을 때만 키를 둔다(unreached_cells 처럼. 부르지 않는 기능의
     # 출력은 --json 까지 그대로). 담는 자리와 근거는 기능의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댄다
     units = [d["function"] for nm, d in sorted((getattr(vocab, "functions", None) or {}).items())
              if d.get("function") is not None]
     if units:
-        out["calls"] = [{"name": g.name, "kind": g.KIND, "file": rel(g.path)} for g in units]
+        # 승인되지 않은 단위와 그 단위의 열거가 닿지 않는 경계도 함께 올린다(제안 문서 9절의 여덟 가지. 평가 반복 16바퀴의
+        # 오류 7, C-61). 승인 기록이 낡은 것은 적지 않는다(PR #212 의 남은 질문 7의 답)
+        out["calls"] = [{"name": g.name, "kind": g.KIND, "file": rel(g.path), **hidden(g, world)} for g in units]
         # 부른 단위의 값이 다른 단위의 명제를 since 로 인용하면 그 근거도 따라 올린다(발견 18, 17.7, 2단계의 마). 있을 때만 있는 키다
         for g, c in zip(units, out["calls"]):
             got = sinces(g)
@@ -482,9 +484,13 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
             guarded = [r for r in senders[evn] if r["guard"] is not None]
             unraised = rep is not None and evn not in rep["raised"]
             if guarded:
-                out["since"].append({"places": [f"사건 {evn} 의 효과"],
-                                     "refs": [f"{feat.table} #{r['id']} 의 when" for r in guarded],
-                                     "how": "not-occurred" if unraised else "explored"})
+                item = WithReceived(places=[f"사건 {evn} 의 효과"],
+                                    refs=[f"{feat.table} #{r['id']} 의 when" for r in guarded],
+                                    how="not-occurred" if unraised else "explored")
+                for r in guarded:
+                    args = [a["expr"] for s in r["sends"] if s["event"] == evn for a in s.get("args", ())]
+                    item.received += [i for i in received_by(r, args, opened) if i not in item.received]
+                out["since"].append(item)
             if len(guarded) < len(senders[evn]):    # 조건 없는 행(any)이 내보내면 타입으로 확인되어야 한다
                 ok = verdict.get(("effect", evn), False)    # 확인되지 않았으면 닫힘 검사의 no-basis 다(독립 검토)
                 out["since"].append({"places": [f"사건 {evn} 의 효과"], "refs": [], "how": "type" if ok else "unbased"})
@@ -518,10 +524,24 @@ def row_senders(feat):
     return out
 
 
-def row_since(vocab, feat, verdict=None):
+def received_by(r, exprs, opened):
+    """행 r 의 조건이나 식 exprs 가 읽는 받은 값의 inputs 항목들. opened 는 {(사건, 값의 이름): 항목}."""
+    from .table import free_names
+    binds, out = set(r.get("binds") or ()), []
+    for e in ([r["guard"]] if r["guard"] is not None else []) + list(exprs) if binds else ():
+        for n in free_names(e):
+            for evn in r["on"]:
+                i = opened.get((evn, n))
+                if n in binds and i is not None and i not in out:
+                    out.append(i)
+    return out
+
+
+def row_since(vocab, feat, verdict=None, opened=None):
     """새 꼴의 행이 담는 값(does 의 새 값, 내보낸 사건의 수 값)의 근거(결정 169). since 가 있으면 탐색이 보고, 없으면
     구간 산술(numeric.row_basis)이 타입으로 확인한 것만 "타입으로 확인"이다. 확인되지 않은 것은 근거 없음이다(닫힘 검사의
-    no-basis. 독립 검토: 예전에는 since 가 없으면 모두 타입으로 확인이라 적었다). verdict 에 행의 판정을 모은다."""
+    no-basis. 독립 검토: 예전에는 since 가 없으면 모두 타입으로 확인이라 적었다). verdict 에 행의 판정을 모은다. opened 는 받은
+    값의 inputs 항목들이다. 탐색으로 확인한 근거는 그 행이 읽는 받은 값이 범위가 연 값일 때만 본 것이므로 함께 적는다(C-61)."""
     from .numeric import row_basis
     from .function import call_names
     verdict = {} if verdict is None else verdict
@@ -547,7 +567,8 @@ def row_since(vocab, feat, verdict=None):
             if not called and (name, e, obj) in others:
                 continue        # 수가 아닌 값의 자리는 부름이 있을 때만 적는다
             if refs:
-                out.append({"places": [name], "refs": refs, "how": "explored"})
+                out.append(WithReceived(places=[name], refs=refs, how="explored"))
+                out[-1].received = received_by(r, [e], opened or {})
             elif called and (verdict.get(id(obj)) or (name, e, obj) in others):
                 # 부른 함수나 결정표의 결과 타입으로 확인한 자리는 그 단위의 check 에 기댄다(13-3 의 답 (가), 사용자가
                 # 2026-12-20 에 정함, 결정 280). 예전에는 "타입으로 확인"이라 적었다. 같은 단위들에 기대는 자리를 묶는다
@@ -581,9 +602,9 @@ def since_refs_of(e):
     return out
 
 
-class Branch(dict):
-    """reliance 의 branches 의 항목. 사람용 줄이 쓰는 갈래 조건의 받은 값(received: inputs 의 항목들)을 dict 밖에 두어
-    --json 의 키를 그대로 둔다(평가 반복 15바퀴의 오류 1, C-59)."""
+class WithReceived(dict):
+    """reliance 의 branches 와 since 의 항목. 사람용 줄이 쓰는 받은 값(received: 갈래의 조건이나 담는 값이 읽는 inputs 의
+    항목들)을 dict 밖에 두어 --json 의 키를 그대로 둔다(평가 반복 15바퀴의 오류 1, C-59. since 는 C-61)."""
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -591,7 +612,7 @@ class Branch(dict):
 
 
 def opened_values(received):
-    """갈래 조건이 읽는 받은 값의 연 값. 범위의 values 줄이 연 값은 '열거한 값', 줄이 없으면 '선언된 전체'다(결정 150)."""
+    """갈래 조건이나 담는 값이 읽는 받은 값의 연 값. 범위의 values 줄이 연 값은 '열거한 값', 줄이 없으면 '선언된 전체'다(결정 150)."""
     return ", ".join(f"{i['event']}.{i['name']} 의 " + ("선언된 전체" if i["opened"] == "declared" else "열거한 값")
                      for i in received)
 
@@ -621,6 +642,10 @@ def print_reliance(rel, tr):
     합쳤다(1단계의 사, PR #169의 남은 질문 (2)의 2)."""
     print("\n이 단위가 기대는 것")
     unexplored = "탐색하지 않음(다시 만든 checked 증거가 없음)"
+
+    def seen(b):
+        got = getattr(b, "received", None)
+        return "도달한 값과 " + opened_values(got) if got else "도달한 값"
 
     def print_block(label, lines):
         lines = lines or ["없음"]
@@ -674,10 +699,6 @@ def print_reliance(rel, tr):
     # 적는다(평가 반복 15바퀴의 오류 1, C-59). 예전에는 '도달한 값에서'만 적어 받은 값의 근거를 가렸다
     pair = {"yes-no": "X equals yes와 X equals no", "equals-is-not": "A equals V와 A is not V"}
 
-    def seen(b):
-        got = getattr(b, "received", None)
-        return "도달한 값과 " + opened_values(got) if got else "도달한 값"
-
     def basis(b):
         if not rel["explored"] and (len(b["rows"]) == 1 or b.get("by") == "explored"):
             return unexplored
@@ -702,7 +723,7 @@ def print_reliance(rel, tr):
         elif s["how"] == "call":    # 13-3 의 답 (가), 결정 280
             lines.append(f"{', '.join(s['places'])}: 부른 {', '.join(s['calls'])} 의 check 에 기댐")
         else:
-            how = "탐색으로 확인(도달한 값에서)" if rel["explored"] else "확인하지 않음"
+            how = f"탐색으로 확인({seen(s)}에서)" if rel["explored"] else "확인하지 않음"
             if s["how"] == "not-occurred":
                 how = "확인하지 않음(탐색에서 일어나지 않은 사건)"
                 lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs']) or '없음'}, {how}")
@@ -719,7 +740,7 @@ def print_reliance(rel, tr):
                     [f"#{e['row']} 의 조건 '{e['cond']}': {reached_text(e)}" for e in rel["edges"]])
     if rel.get("calls"):    # 부른 함수와 결정표가 있을 때만 적는다(13-3 의 답 (가), 결정 280)
         noun = {"function": "함수", "decision": "결정표"}
-        print_block("부른 단위", [f"{noun[c['kind']]} {c['name']} ({c['file']})" for c in rel["calls"]]
+        print_block("부른 단위", [ln for c in rel["calls"] for ln in hidden_lines(c, noun[c["kind"]])]
                     + [f"{noun[c['kind']]} {c['name']} 의 {s['branch']} 의 since: 근거 {', '.join(s['refs'])}"
                        + (f" 이(가) 성립하는 모든 값에서{resting_on(s)}" if s["how"] == "cited" else
                           " 만으로는 보이지 못해 범위가 연 입력에서 본 것(탐색)에 기댐")

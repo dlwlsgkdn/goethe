@@ -2,7 +2,7 @@
 """승인 기록 명령(결정 127, 141). 소유자만 돌린다.
 
   cd goethe-lang
-  python3 tools/write_approval.py <기능 파일> --by <승인한 사람> --questions <답한 판별 질문의 수> [--date YYYY-MM-DD]
+  python3 tools/write_approval.py <기능, 함수, 결정표 파일> --by <승인한 사람> --questions <답한 판별 질문의 수> [--date YYYY-MM-DD]
 
 기능 파일 옆에 승인 기록 <기능>.approval 을 지금 해시로 쓴다. 해시는 감사(audit)가 견주는 것과 같다
 (ledger.approval_hash: 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기능과 같은 폴더의 small.world).
@@ -107,8 +107,9 @@ def write_atomic(path, text):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="write_approval.py",
-                                 description="승인 기록 <기능>.approval 을 지금 해시로 쓴다. 소유자만 돌린다.")
-    ap.add_argument("feature", help="기능 파일(.goethe)")
+                                 description="기능, 함수, 결정표 파일의 승인 기록(파일 이름의 .goethe 를 .approval 로 "
+                                             "바꾼 파일)을 지금 해시로 쓴다. 소유자만 돌린다.")
+    ap.add_argument("feature", help="기능, 함수, 결정표 파일(.goethe)")
     ap.add_argument("--by", required=True, help="승인한 사람")
     ap.add_argument("--questions", required=True, help="답한 판별 질문의 수")
     ap.add_argument("--date", default=None, help="승인한 날(YYYY-MM-DD). 주지 않으면 오늘")

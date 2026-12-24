@@ -1,0 +1,11 @@
+function Flip(n: N, turn: Turn) : N           uses Turns  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  n divided by turn rounded down to 1
+
+always
+  none

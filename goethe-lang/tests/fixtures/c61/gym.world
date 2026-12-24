@@ -1,0 +1,3 @@
+world gym
+  locker k1: state Free
+  visit v1: locker k1

@@ -376,8 +376,8 @@ class ObservedStateTest(unittest.TestCase):
         """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른, C-55가 넷을 더해 서른넷, C-56이 셋을 더해 서른일곱, C-57이
         함수를 부르는 기능 하나(waterbill/ 의 BillWater)를 더해 서른여덟, C-54 다가 제안 문서 8절의 자판기(vend/ 의 Vend)를 더해
         서른아홉, C-58 이 결정표를 부르는 기능 하나(parcel/ 의 TakeParcel)를 더해 마흔, C-59 가 예제 78~81 의 기능 넷(power/
-        의 ChargeBattery, cafe/ 의 ServeCoffee, park/ 의 SellTicket, match/ 의 BestOfThree)을 더해 마흔넷)는 모두 아는 필드와
-        사건만 적는다. 판정이 바뀌지 않는다. 2단계의 함수 파일(C-54 가의 basics/, weather/, C-57 의 school/, carpark/,
+        의 ChargeBattery, cafe/ 의 ServeCoffee, park/ 의 SellTicket, match/ 의 BestOfThree)을 더해 마흔넷, C-61 이 하나(ward/ 의 WatchFever)를 더해
+        마흔다섯)는 모두 아는 필드와 사건만 적는다. 판정이 바뀌지 않는다. 2단계의 함수 파일(C-54 가의 basics/, weather/, C-57 의 school/, carpark/,
         waterbill/ 의 Tariff)과 함수·결정표 파일(C-54 나의 shop/, C-58 의 parcel/ 의 ParcelFee, cinema/, game/, C-59 의 cafe/,
         park/, match/ 의 함수와 결정표)은 기능이 아니라 건너뛴다(tests/test_c54_function.py, tests/test_c54_decision.py)."""
         from goethe_lang import function, syntax
@@ -395,7 +395,7 @@ class ObservedStateTest(unittest.TestCase):
                         self.assertEqual(syntax.check_observed_state(vocab, feat), [])
                         self.assertEqual(syntax.check_count_events(vocab, feat), [])
                         n += 1
-        self.assertEqual(n, 44)
+        self.assertEqual(n, 45)
 
 
 class CountUndeclaredTest(unittest.TestCase):

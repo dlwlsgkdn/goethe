@@ -784,7 +784,7 @@ goethe/
 
 > **덧붙임 (2026-11-25, PG-12).** 아래는 0~1단계에서 세운 계획이고, 검사가 도는 자리는 2026-11-23의 소유자 결정으로 바뀌었다(최상위 `CONVENTIONS.md`의 "검사"). `core`와 `press`의 일은 작업자가 PR을 올리기 전에 로컬에서 `sh scripts/check.sh --full`로 돌리고 요약을 PR 본문에 붙인다. `selftest`는 Actions에서 주 1회 예약(Chromium, Firefox, WebKit)과 손으로 시작할 때만 돌고, 로컬에서는 Playwright가 있는 Python이 있을 때 같은 스크립트가 돈다. PR마다 Actions에서 저절로 도는 것은 변경 조각의 PR 규칙 검사(`changes.yml`)뿐이다. `ci.yml`의 job 이름도 `check`와 `goethe-playground-selftest`로 바뀌었다. 아래 글에서 지금의 사실과 어긋나는 문장만 고쳤다.
 
-GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절).
+GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절). 이 저장소는 이제 공개라(9절) 이 한도의 대상이 아니다.
 
 저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합은 사람이 한다"와 부딪힌다. 대신 작업자가 PR을 올리기 전에 검사를 돌려 요약을 붙이고 사람이 그것을 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절). 처음에는 PR마다 CI가 돌았다.
 
@@ -802,16 +802,16 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
 - **실제 설정(2026-11-22, 0단계).** 프로젝트 `goethe-playground`, 프리셋 "Other", Root Directory `goethe-playground`, Output Directory `site`(덮어쓰기), 빌드와 설치 명령은 덮어쓰기를 켜고 비움. 그러면 빌드 없이 `site/`만 서빙된다(host 2.1절). 처음 설계는 Root Directory를 `goethe-playground/site`로 적었으나, 프로젝트를 만들 때 `main`에 그 폴더가 없어 선택할 수 없었다. Root와 Output의 조합이 같은 결과를 낸다. 대시보드: https://vercel.com/another-lang/goethe-playground
 - **프로덕션 브랜치는 `main`이다.** 처음 설계는 CI가 통과한 커밋만 `release`로 옮겨 내보내려 했으나 0단계에서 버렸다(8.4절). `main`에는 PR을 사람이 병합해야만 들어간다. 2026-11-23부터 PR마다 Actions에서 도는 것은 변경 조각의 PR 규칙 검사뿐이고, 나머지 검사는 작업자가 PR을 올리기 전에 로컬에서 돌려 요약을 붙인다(8.4절의 덧붙임). `build.py --check`를 통과한 커밋만 배포된다는 것도 그 확인에 기댄다. PR 브랜치마다 미리보기 배포가 생기며 GitHub의 검사 목록에 `Vercel`로 뜬다.
 - **보호는 Vercel Authentication, 범위 All Deployments다.** 로그인하지 않은 `curl` 요청이 브랜치 미리보기, `goethe-playground-another-lang.vercel.app`, `goethe-playground.vercel.app` 모두에서 Vercel 로그인 페이지로 302 되돌려지는 것을 확인했다(2026-11-22).
-- 비공개 저장소를 무료로 연동 배포할 수 있다고 문서가 밝힌 곳은 개인 계정 소유일 때의 Vercel뿐이다(host 2절, 6절). 저장소는 개인 계정 소유다(2026-11-22 GitHub API: `owner.type` 이 `User`, `visibility` 가 `private`). 그래서 이 조건은 선다.
+- 비공개 저장소를 무료로 연동 배포할 수 있다고 문서가 밝힌 곳은 개인 계정 소유일 때의 Vercel뿐이다(host 2절, 6절). 저장소는 개인 계정 소유이고 이제 공개다(2026-12-24 GitHub API: `owner.type` 이 `User`, `visibility` 가 `public`. 2026-11-22에는 `private`였다). 공개는 소유자가 의도한 것이다(`goethe-lang/docs/decisions.md`의 결정 321). 그래서 지금은 이 조건에 기대지 않고, 다시 비공개로 돌리더라도 개인 계정 소유라 이 조건은 선다.
 - 프로젝트는 Vercel 팀 `another-lang`(id `team_PcgPplxFjJzRLnTglQzYNRXj`)에 둔다. 사용자가 2026-11-22 이 팀의 이름을 `DDAK`에서 바꿨고, 그 시점에 팀에 프로젝트는 하나도 없었다. 팀의 요금제는 대시보드에서 Hobby로 확인했다(0단계). 이 세션의 Vercel 연결 도구는 프로젝트를 만들거나 읽지 못해(403, 404), 프로젝트는 사용자의 Chrome으로 대시보드에서 만들었다. 만들 때 Vercel이 본인 확인 코드를 요구했다.
 - Pyodide는 jsDelivr에서 받으므로 Vercel의 대역폭 100GB에 잡히지 않는다(host 3.3절). jsDelivr가 막힌 망에서는 엔진이 뜨지 않고 인쇄 상태까지만 보인다. 직접 호스팅으로 바꾸려면 `versions.json`의 주소 하나를 고치고 파일 5개 13.5MB를 `site/`에 싣는다. 그 경우 100GB는 월 약 16,000회 첫 방문분이다(host 3.3절). 직접 호스팅은 문서로만 확인됐고 실험하지 않았다(tech 1f절).
 - `site/`는 헤더 설정이 필요 없는 정적 폴더라 다른 호스트로 폴더째 옮겨진다. GitHub Pages도 된다(host 2.2절). 다만 Pages는 무료 요금제에서 저장소가 공개여야 한다.
 
-**비공개 저장소와 공개 사이트.** 사이트를 열면 검사기 소스 67KB, 예시, 안내서 전문이 방문자에게 나간다(host 4.2절 공통). 라이선스는 미정이다(README.md:22-24, decisions.md:75). 순서는 이렇게 한다.
+**공개 저장소와 사이트의 공개.** 저장소가 공개라 검사기 소스, 예시, 안내서 전문은 이미 누구나 볼 수 있다(결정 321). 사이트를 열면 같은 것이 방문자에게도 나간다(host 4.2절 공통). 라이선스는 코드와 문서 모두 Apache-2.0이다(결정 55). 순서는 이렇게 한다.
 
 1. 준비 단계부터 6단계까지는 Vercel Authentication 뒤의 가제본이다. **보호 범위는 All Deployments로 둔다.** 범위는 둘인데, Standard Protection은 프로덕션 도메인을 보호에서 빼고 All Deployments가 프로덕션 도메인과 생성 URL을 모두 막는다. 둘 다 Hobby에 포함이다(확인 18). "Authentication을 켠다"만으로는 가제본이 인증 뒤에 있다는 전제가 서지 않는다. 0단계의 완료 조건이 이것을 `curl`로 확인한다.
 2. 인증 뒤에서 남에게 보이는 길은 좁다. Hobby의 Shareable Link는 계정당 1개다(확인 18). 3단계와 5단계의 사람 관찰과 전화기 확인은 그 링크 하나로 하거나 소유자의 기기에서 한다.
-3. 공개는 라이선스를 정한 뒤에 한다. 그때 저장소도 함께 공개로 바꾸기를 권한다. 비공개는 사용자의 요구가 아니라 기본값이었고(decisions.md:53), 공개하면 GitHub Pages와 Actions 무료가 열린다(host 2.2절, 4.4절).
+3. 사이트의 공개는 소유자가 정한다. 처음에는 라이선스를 정한 뒤에 저장소와 함께 공개하기를 권했으나, 라이선스는 정해졌고(결정 55) 저장소는 먼저 공개되었다(결정 321). 저장소가 공개이므로 GitHub Pages와 Actions 무료는 이미 열려 있다(host 2.2절, 4.4절).
 4. 공유 링크는 공개할 때 넣는다. URL 해시에 `CompressionStream('deflate-raw')`와 base64url을 쓰고 앞에 형식 판 번호 한 바이트를 둔다. 세 파일을 통째로 실으면 2,242자로 2,000자 선(Discord 메시지, Firefox 방문 기록)을 넘으므로 "틀 id + 바뀐 파일만"으로 싣는다(약 1,451자: host 5.1절, 5.2절).
 
 **Hobby의 조건.** 개인과 비상업 한정이고 Vercel이 통지 없이 내릴 수 있다(host 2.1절). Goethe가 수익과 이어지면 Pro나 다른 호스트로 옮긴다.
@@ -1277,6 +1277,7 @@ GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 �
    - 이유: 사이트를 여는 순간 검사기 소스와 예시와 안내서가 나가는데 라이선스가 미정이다(host 4.2절). 비공개는 요구가 아니라 기본값이었다(decisions.md:53).
    - 함께 확인할 것: 저장소가 개인 계정 소유인지. 조직 소유면 Vercel Hobby가 안 된다(host 2.1절). Goethe가 수익과 이어질 계획이면 Hobby의 비상업 조건에 걸린다.
    - 바꾸는 단계: 0단계의 배포 방식, 공개 준비 단계(공유 링크 포함). 처음부터 공개로 정하면 GitHub Pages가 열린다.
+   - **정한 것 (2026-12-23, 결정 321).** 저장소는 공개이고 소유자가 의도한 것이다. 라이선스는 Apache-2.0으로 정해졌다(결정 55). 사이트를 여는 때는 정하지 않았다.
 2. **무엇을 먼저 내고 v1을 어디서 끊는가.**
    - 권하는 기본값: 작업실 0(9.5일째) → 검사기(24.5일째) → 책(68일째) → 작업실 본판(81일째)의 순서로 가고, 1단계 뒤에 실제로 써 본 다음 나머지를 다시 정한다.
    - 이유: 12절 22번. 소유자가 한동안 유일한 사용자다.

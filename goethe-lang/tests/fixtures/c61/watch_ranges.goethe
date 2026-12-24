@@ -1,0 +1,36 @@
+feature WatchRanges                           uses Ward  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Reading
+  emitted  : Recorded, FeverAlert, Cleared
+  state    : Patient.state, Patient.last
+
+lifecycle Patient.state                       resting: Normal, Flagged
+  | # | in      | on      | when              | next    | does                      | emits                                        |
+  | 1 | Normal  | Reading | temp at least 375 | Flagged | patient.last becomes temp | Recorded(temp: temp), FeverAlert(temp: temp) |
+  | 2 | Normal  | Reading | temp at most 375  | Normal  | patient.last becomes temp | Recorded(temp: temp)                         |
+  | 3 | Flagged | Reading | temp at least 375 | Flagged | patient.last becomes temp | Recorded(temp: temp)                         |
+  | 4 | Flagged | Reading | temp at most 375  | Normal  | patient.last becomes temp | Recorded(temp: temp), Cleared()              |
+  requires checked
+
+always
+  I1  for every patient in patients in Flagged: patient.last at least 375
+      requires checked
+  I2  for every patient in patients: (count of Cleared(patient)) at most (count of FeverAlert(patient))
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

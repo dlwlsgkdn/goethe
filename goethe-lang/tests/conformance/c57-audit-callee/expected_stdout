@@ -17,7 +17,8 @@
   겹침·빈틈  없음
   타입 한계  필드 Gauge.level: 도달한 값에서
   since     reactions #1 의 level, reactions #1 의 Shown.value: 부른 함수 Bump 의 check 에 기댐
-  부른 단위  함수 Bump (w/bump.goethe)
+  부른 단위  함수 Bump (w/bump.goethe): unapproved
+              갈래 1 의 조건 'n at most 4': n 의 값 5 에 닿는 입력이 범위에 없음 (4 에는 닿음)
             담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
 
   주의  승인되지 않은 진술입니다.

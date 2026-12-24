@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 6): 위의 --json. clause-changed 다
+diff w/charge.goethe w/charge_basis.goethe --world w/power.world --json
