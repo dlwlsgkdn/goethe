@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """함수와 결정표의 audit(2단계의 마. 제안 문서 9절, 17.7, 16.3 의 발견 18 과 19 의 경계 쪽).
 
-함수와 결정표의 증거는 장부에 적지 않으므로(C-54 가, 나) check 를 그 자리에서 다시 돌려 본다. 부른 단위의 check 도 같은 범위에서
+check 를 그 자리에서 다시 돌려 본다(실행 인자가 없어 장부의 기록 없이도 같은 것을 다시 만든다). 부른 단위의 check 도 같은 범위에서
 함께 돌린다. "한 문장의 증거는 그 문장이 기대는 것보다 강할 수 없습니다"(9절)이므로 이 단위나 부른 단위의 check 가 통과하지 못하면 이
-단위의 문장은 모두 미달이다. 승인은 진술의 머리에 적힌 줄만 본다. 단위마다의 승인 기록(.approval)은 아직 없어 그렇게 적는다.
+단위의 문장은 모두 미달이다. 장부(결정 316, C-60)의 증거는 기능처럼 믿지 않고 다시 만든 것과 견준다: 다른 판의 진술의 것이면
+ledger-stale, checked 가 다시 돌린 결과와 다르거나 tested 를 다시 만들지 못하면 checked-void 와 tested-void 의 주의다. 장부에
+checked 가 없어도 그 자리에서 만든 것으로 충족한다(예전 판정 그대로). 승인도 기능처럼 승인 기록(<단위>.approval)의 해시와 견준다.
 
 "이 단위가 기대는 것"에 적는 것
   전수, 거절(거절 갈래로 가는 열거한 입력의 수), 겹침·빈틈, 타입 한계, since
@@ -16,7 +18,8 @@ from .errors import GoetheError
 from .fn_questions import edge_line, edges, required
 from .function import (enumerated, examine, load, problems, resting_on, unit_basis, unit_calls, values_problems,
                        why_explored)
-from .ledger import spec_hash
+from .ledger import (approval_hash, approval_load, approval_path, approval_world, impl_trouble, ledger_load, ledger_path,
+                     unit_hashes)
 from .registry import diag
 from .result import add, failed, finish, new
 from .syntax import rel
@@ -84,20 +87,36 @@ def run_unit_audit(args):
     except GoetheError as e:
         return failed(res, e)
     called = unit_calls(f)
+    approved, record = f.approval.startswith("approved"), None
+    try:        # 기능의 audit 처럼 기록이나 장부가 깨졌으면 여기서 오류로 멈춘다
+        try:
+            ahash = approval_hash(f, f.vocab, approval_world(args.feature, world.path), called)
+        except GoetheError as e:
+            raise e.locate(role="world")
+        if approved:
+            record = approval_load(args.feature)
+        entry = ledger_load(args.feature, f.name, f.NOUN).get(f.name, {})
+    except GoetheError as e:
+        return failed(res, e)
     res["unit"] = {"kind": f.KIND, "name": f.name}
-    res["spec_hash"] = spec_hash(f.path, f.vocab.path, world.path, *sorted(g.path for g in called))
+    res["spec_hash"] = unit_hashes(f, called, world)
     res["approval"], res["world"] = f.approval, {"name": world.name}
     got = examine(f, world)
     wrong = problems(got)
-    res["problems"] = [add(res, d) for d in wrong]
+    res["problems"] = []        # 열쇠의 자리만 잡는다. 글은 장부의 주의 뒤에 담는다
     units = {g.name: carried(g, world) for g in called}
     broken = [u for u, _ in units.values() if not u["ok"]]
     ok = not wrong and not broken
     where = {"file": rel(f.path), "role": f.KIND, "section": "always"}
+    again = {s["id"]: f"checked up to {world.name}" for s in f.always if not wrong}
+    checked = again if ok else {}       # 부른 단위의 check 가 실패하면 이 단위의 문장도 미달이다. 장부의 글은 again 과 견준다
+    tested = from_ledger(res, args, entry, again)
+    res["verified"] = [k for k, m in (("checked", checked), ("tested", tested)) if m]
+    res["problems"] = [add(res, d) for d in wrong]      # 사람용 출력처럼 장부의 주의 뒤다
     res["rows"] = []
     for s in f.always:
         row = {"statement": s["id"], "requires": ["checked"], "ok": ok, "status": "met" if ok else "unmet",
-               "evidence": [f"checked up to {world.name}"] if ok else [], "diagnostic": None}
+               "evidence": [m[s["id"]] for m in (checked, tested) if s["id"] in m], "diagnostic": None}
         if not ok:
             row["diagnostic"] = add(res, diag("evidence-unmet", dict(where, line=s["line"], statement=s["id"]),
                                               id=s["id"], missing="checked", kinds=["checked"]))
@@ -105,10 +124,48 @@ def run_unit_audit(args):
     res["unmet"] = sum(1 for r in res["rows"] if not r["ok"])
     if not wrong:
         res["reliance"] = unit_reliance(f, world, got, units)
-    res["approved"] = f.approval.startswith("approved")
-    res["unapproved"] = None if res["approved"] else \
-        add(res, diag("unapproved", {"file": rel(f.path), "role": f.KIND, "line": None}))
-    return finish(res, 0 if ok and res["approved"] else 1)
+    approvals(res, args.feature, {"file": rel(f.path), "role": f.KIND, "line": None}, approved, record, ahash,
+              "unit" if called else None)
+    return finish(res, 0 if ok and approved and not res["approval_stale"] else 1)
+
+
+def from_ledger(res, args, entry, checked):
+    """장부의 항목 entry 를 다시 만든 것과 견주어 무효로 한 것(stale, void, voids)을 결과에 적고, 다시 만든 tested 의 {문장: 글}을
+    돌려준다. checked 는 그 자리에서 다시 돌린 이 단위만의 check 가 만든 것이다(부른 단위의 실패는 장부의 탓이 아니다)."""
+    from .evidence import rerun_unit, _void
+    at = {"file": rel(ledger_path(args.feature)), "role": "ledger"}
+    res.update(stale=None, void=None, voids=[])
+    items, tested = entry.get("items", {}), {}
+    if entry and entry.get("spec_hash") != res["spec_hash"]:
+        res["stale"] = add(res, diag("ledger-stale", at))
+        items = {}
+    why = impl_trouble(args.feature, entry) if any("tested" in got for got in items.values()) else None
+    if why:
+        res["void"] = add(res, diag("tested-void", at, reason=why))
+        items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
+    if items:
+        tested, voids = rerun_unit(args, entry, items, checked)
+        res["voids"] = [add(res, _void(kind, at, w)) for kind, w in voids]
+    return tested
+
+
+def approvals(res, path, where, approved, record, ahash, form):
+    """승인의 판정을 결과에 적는다: 머리의 승인 줄(approved), 그 옆의 승인 기록(record. 없으면 None)의 해시가 지금의 것(ahash)과
+    같은가. form 은 approval-stale 의 꼴(해시에 드는 부른 단위가 있을 때)이다. 기능과 단위의 audit 이 함께 쓴다."""
+    apath = rel(approval_path(path))
+    res["approved"] = approved
+    res["unapproved"] = res["unbound"] = res["approval_stale"] = None
+    res["approval_record"] = {"path": apath, "exists": False, "hash": None, "current_hash": ahash, "bound": False}
+    at = {"file": apath, "role": "approval"}
+    if not approved:
+        res["unapproved"] = add(res, diag("unapproved", where))
+    elif record is None:      # P-10 까지는 주의만 찍는다(소유자가 PR #20 에서 정함)
+        res["unbound"] = add(res, diag("approval-unbound", at, path=apath, hash=ahash))
+    else:
+        res["approval_record"].update(exists=True, hash=record["hash"], bound=record["hash"] == ahash)
+        if record["hash"] != ahash:
+            res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
+                                                  current=ahash, **({"form": form} if form else {})))
 
 
 def values_text(i):
@@ -165,6 +222,9 @@ def print_unit_audit(res):
         return
     noun = NOUN[res["unit"]["kind"]]
     print(f"감사 보고: {noun} {res['unit']['name']}   진술 해시 {res['spec_hash']}   {res['approval']}")
+    for d in [res["stale"], res["void"]] + res["voids"]:
+        if d:
+            print(f"  {d['label']}  {d['message']}")
     if res["problems"]:
         print("\n  check 를 다시 돌렸더니 통과하지 않습니다")
         for d in res["problems"]:
@@ -178,16 +238,16 @@ def print_unit_audit(res):
     r = res.get("reliance")
     if r:
         print_reliance(r, noun, res["unit"]["kind"])
-    if res["unapproved"]:
-        print(f"\n  {res['unapproved']['label']}  {res['unapproved']['message']}")
-    else:
-        print(f"\n  승인은 진술에 적힌 줄만 봅니다. {noun}의 승인 기록(.approval)은 아직 없어 승인 뒤에 바뀌었는지는 알 수 없습니다.")
+    for key in ("unapproved", "unbound", "approval_stale"):
+        if res[key]:
+            print(f"\n  {res[key]['label']}  {res[key]['message']}")
     broken = [u for u in (r["calls"] if r else []) if not u["ok"]]
     if res["exit"]:
         why = ["check 를 통과하지 못했습니다."] if res["problems"] else []
         why += [f"부른 단위 {len(broken)}개가 check 를 통과하지 못했습니다."] if broken else []
         why += [f"요구 증거 미달 {res['unmet']}건."] if res["unmet"] else []
         why += ["승인되지 않은 진술입니다."] if res["unapproved"] else []
+        why += ["승인 뒤에 진술이 바뀌었습니다."] if res["approval_stale"] else []
         print(f"\n결과: 실패. {' '.join(why)}")
     else:
         print("\n결과: 통과. 모든 문장이 요구한 증거를 갖췄습니다.")

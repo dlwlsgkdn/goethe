@@ -989,7 +989,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c54-since-unit` | 값의 근거로 부른 단위의 명제를 든다. 그 명제가 성립하는 모든 값에서 담긴다(#196 의 남은 질문 8). 0 |
 | `c54-since-unit-explored` | 인용한 명제만으로는 모자라 열거한 입력에서 확인하고 그렇게 적는다(결정 111). 0 |
 | `c54-since-unit-false` | 인용한 명제가 부른 인자에서 거짓이면 오류다(발견 18). 1 |
-| `c54-since-unit-mixed` | guard 와 다른 단위의 명제를 한 since 에 섞지 못한다(가장 좁은 꼴). 2 |
+| `c54-since-unit-mixed` | 갈래 없는 gives 에는 다른 단위의 명제와 섞은 guard 도 적지 못한다(섞는 것은 C-60 부터 받음). 2 |
 | `c54-since-unit-uncalled` | 그 값이 부르지 않는 단위의 명제. 2 |
 | `c54-since-unit-unknown` | 인용한 단위에 없는 명제. 2 |
 | `c54-since-callee` | 부른 단위가 다른 단위의 명제를 인용했는데 이 범위에서 그 근거가 서지 않음(callee-basis). 1 |
@@ -1045,6 +1045,39 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 `test_c54_switch.py`가 단위 시험입니다. 자리마다의 맨 부름과 `equals`로 견준 꼴(`BareCallTest`), `policy` 절(`PolicyTest`), 문법의 낱말마다의 값의 이름(`EventWordTest`), 저장소의 새 꼴 진술에 옛 꼴 셋이 남지 않은 것(`RepositoryTest`. 글로 찾고, 일부러 둔 자료는 이름으로 뺌), `audit`의 새 키와 말할 것이 없을 때(`AuditTest`), 부른 단위의 파일이 바뀐 `diff`와 그 승인 줄만 바뀐 것(`DiffTest`), 구문 짝의 변이(`QuestionTest`), 횟수의 `is one of`의 포화의 주의를 손으로 센 것과 견주는 것(`CapTest`)을 봅니다. 옛 꼴의 `policy` 절을 지우는 이전 도구는 `test_c37_migrate.py`의 `PolicyTest`가 봅니다.
 
 기존 시험에서 바꾼 것은 다음입니다. 시험 안에 글로 적은 진술의 맨 부름에 `equals yes`나 `equals no`를 붙이고 `policy` 절을 지웠습니다. `test_c37_expr.py`의 `test_kinds_after_sixth_review`는 맨 부름의 오류가 먼저 걸리지 않게 하고 그것을 단언합니다. `test_c47_review_fixes.py`의 `ExpectNamesTest`는 `guide-ai.md`의 줄 번호를 옮겼습니다. `test_c54_tools.py`는 구문 짝 두 갈래의 표에 경계의 변이가 없음을 보던 것을 있음을 보게 고쳤고(결정 317의 1), `test_c54_cells.py`와 `test_c59_review_fixes.py`는 `reliance`의 새 키를 더했습니다. 소유자가 다시 승인할 때까지 `prototype/`의 승인 기록이 낡으므로, 승인을 보지 않는 `test_c20_evidence.py`의 두 시험은 사본에서 기록을 치우고, `test_c54_function.py`의 승인 해시의 시험은 기록 대신 진술, 어휘, 범위의 줄에서 셈한 값과 견줍니다. `language_guide.py`의 채택되지 않은 구문의 목록에서 `either`를 뺐습니다(결정 97로 채택). `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`의 문서 시험은 제안 문서의 머리와 결정의 범위 272~317, 언어 안내서의 `or`의 행이고, `test_c55_review_fixes.py`의 `guide-ai.md`의 줄 수는 444입니다.
+
+### 바 뒤의 작은 PR. 근거의 인용과 단위의 장부 (C-60)
+
+`cmd`의 주석이 `C-60`으로 시작하는 사례 18개입니다. 소유자가 2026-12-23에 PR #208의 남은 질문 4와 10에 답한 것(결정 313의 2, 결정 316)을 고정합니다. 고정 자료는 `fixtures/c60/`에 있고, 어휘 `Pool`과 결정표 `Cut`, `Even`은 `fixtures/c54/tools/`의 것을 씁니다. `bill.approval`, `cut.approval`과 `*_changed.approval`은 사람의 승인이 아니라 합성한 기록입니다.
+
+| 사례 | 무엇을 보는가 |
+| --- | --- |
+| `c60-since-guard-unit`, `c60-since-guard-table` | `since guard, Cut.I2`. 갈래의 조건(행의 칸)과 인용한 명제가 함께 성립하는 모든 값에서 담긴다. 차례는 상관없다. 0 |
+| `c60-since-guard-explored` | 함께 들어도 모자라면 열거한 입력에서 확인하고 그렇게 적는다(결정 111). 0 |
+| `c60-since-guard-requires`, `c60-since-guard-refuses` | 조건이 부른 단위의 `requires`를 보장하지 못하거나 거절에 닿으면 `since guard` 하나일 때와 같은 오류다. 1 |
+| `c60-since-no-guard-requires` | `requires`가 있는 단위의 부름에 명제만 든 것(`requires-since`). 1 |
+| `c60-feature-since` | 기능 표의 `does`와 `emits`에서 행의 조건, 부른 단위의 명제, 자기 문장을 함께 든다. 0 |
+| `c60-feature-since-false`, `c60-json-feature-since-false` | 인용한 명제가 행이 넘긴 인자에서 거짓이다(`cited-false`와 시나리오). 1 |
+| `c60-feature-since-uncalled`, `c60-feature-since-unknown` | 그 식이 부르지 않는 단위의 명제, 그 단위에 없는 명제(`since-unknown`). 1 |
+| `c60-feature-since-callee` | 부른 단위의 근거가 이 범위에서 서지 않는다(`callee-basis`, 결정 314). 1 |
+| `c60-audit-tested`, `c60-json-audit-tested` | 결정표의 `check`와 `test`의 증거를 장부에서 읽어 다시 만든다. 0 |
+| `c60-audit-other-world` | 장부의 증거가 다른 범위의 것이면 무효이고(`ledger-stale`), 요구한 `checked`는 그 자리에서 만든 것으로 충족한다. 0 |
+| `c60-audit-approved` | 승인 기록의 해시가 맞는다. 0 |
+| `c60-audit-approval-stale`, `c60-audit-decision-approval-stale` | 승인 기록의 해시가 다르다(`approval-stale`). 다른 단위를 부르면 그 파일도 해시에 든다고 적는다. 1 |
+
+고치기 전(`8e4c948`의 검사기)에는 16개가 실패합니다. 섞은 목록의 다섯은 읽지 못했고(2), 기능 표의 거짓이거나 모르는 명제를 든 넷은 통과했습니다(0). 승인 기록이 낡은 둘도 기록을 보지 않아 통과했습니다(0). 나머지 다섯은 종료 코드는 같고 글이 달랐습니다. `c60-feature-since`와 `c60-feature-since-callee`는 전에도 같은 출력이었고, 판정이 그대로인 것을 고정합니다.
+
+기대 출력이 바뀐 기존 사례는 77개이고, 종료 코드가 바뀐 것은 없습니다. 까닭은 다음과 같습니다.
+
+- 54개는 함수와 결정표의 `check`와 `test`의 끝 줄이 "증거는 아직 장부에 기록하지 않습니다"에서 장부에 기록했다는 글(명제가 없으면 기록할 증거가 없다는 글)로 바뀌었습니다. 그 가운데 `--json`인 셋(`c54-decision-json-rows`, `c54-json-example-divide`, `c58-json-enum-call`)은 `evidence`가 생겼습니다.
+- 11개(`c54-argument-no-basis`, `c54-decision-requires-guard`, `c54-function-member-oneof`, `c54-function-member-step`, `c54-json-argument-no-basis`, `c54-no-basis`, `c57-callee-decision`, `c57-callee-feature`, `c57-callee-function`, `c57-callee-nested`, `c57-json-callee-basis`)는 `since`를 어떻게 적는지 알리는 글이 두 꼴을 모두 적습니다.
+- 둘(`c54-audit-function-approved`, `c54-json-audit-function`)은 단위의 `audit`이 승인 기록을 봅니다.
+- `c54-since-unit-mixed`는 섞은 목록이 아니라 갈래 없는 `gives`의 `guard`를 오류로 듭니다.
+- `--json`의 열하나(`c03-json-negative-reached`, `c03-json-negative-subtraction`, `c03-json-sub-no-since`, `c03-json-sub-unknown-basis`, `c37-json-basis`, `c37-table-json-basis`, `c37-table-json-effect-any`, `c54-json-argument-no-basis`, `c54-json-requires-since`, `c54-json-since-unit-false`, `c57-json-callee-basis`)는 근거의 진단에 붙는 `repairs.allowed`에 인용을 고치는 글이 한 줄 늘었습니다. 두 사례(`c54-json-argument-no-basis`, `c57-json-callee-basis`)는 위의 둘째 항목에도 듭니다.
+
+`test_c60_units.py`가 단위 시험입니다. 섞은 목록(`MixedBasisTest`), 기능 표의 인용(`FeatureRowTest`, `LifecycleRowTest`), 장부의 내용과 `audit`이 다시 만드는 것(`LedgerTest`), 승인 기록(`ApprovalTest`), 승인 기록을 쓰는 명령(`ApprovalCommandTest`. 임시 폴더의 사본에서만 돌림), 제품과 예시에 새 승인 기록이 없는 것(`NoNewRecordsTest`)을 봅니다. 글에 "독립 검토"라 적힌 아홉은 반영한 뒤의 독립 검토가 찾은 것을 지킵니다.
+
+기존 시험에서 바꾼 것은 다음입니다. `test_c54_tools.py`의 `test_the_branch_condition_is_not_a_basis`는 `guard, Cut.I2`를 오류가 아니라 받는 꼴로 보고, `test_does_not_write_evidence`의 `test`는 틀린 구현으로 돌립니다(맞는 구현이면 이제 장부를 씀). `test_c54_function.py`와 `test_c54_decision.py`의 예시의 `check`는 예시 폴더에 장부를 남기지 않게 사본에서 돌고, `evidence`가 None이 아닌 것을 봅니다. `test_c54_decision.py`의 `test_since`는 바뀐 오류의 글을 찾습니다. `test_c48_review_fixes.py`의 `test_unreadable`은 해시를 읽는 함수를 옮긴 `ledger.py`에서 막습니다.
 
 ## 문서 출력 검사
 

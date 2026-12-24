@@ -250,7 +250,9 @@ guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근�
        "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
        "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
        # C-57(13-3 의 답 (가), 결정 280): 부른 함수나 결정표의 담는 자리와 근거가 확인되지 않음(callee-basis)
-       "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다."],
+       "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+       # C-60(결정 313 의 2): 인용한 다른 단위의 명제가 없거나, 그 식이 부르지 않거나, 넘긴 인자에서 거짓임
+       "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다."],
       ["edit-human-files"], "conditional")
 guide("handed-off", "`… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고)",
       "다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다.",
@@ -586,22 +588,22 @@ entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 
              # 평가 반복 5바퀴의 오류 1(C-46): 기능 항목의 꼴이 어긋난 장부가 Traceback 으로 멈추던 자리
              # 문장의 이름은 장부에서 읽은 열쇠라 !r 로 적는다(줄바꿈이 든 열쇠도 한 줄 오류로 남게)
              "top": "맨 위는 기능의 이름을 열쇠로 하는 사전이어야 합니다",
-             "entry": "기능 {feature} 의 항목은 사전이어야 합니다",
-             "items": "기능 {feature} 의 items 는 문장의 이름을 열쇠로 하는 사전이어야 합니다",
-             "item": "기능 {feature} 의 items 에서 문장 {statement!r} 의 증거는 증거의 종류를 열쇠로 하는 사전이어야 합니다",
-             "tested_impl": "기능 {feature} 의 tested_impl 은 글 path 와 hash 를 가진 사전이어야 합니다",
-             "monitored_logs": "기능 {feature} 의 monitored_logs 는 로그마다 글 path 를 가진 사전을 두는 사전이어야 합니다",
+             "entry": "{noun} {feature} 의 항목은 사전이어야 합니다",
+             "items": "{noun} {feature} 의 items 는 문장의 이름을 열쇠로 하는 사전이어야 합니다",
+             "item": "{noun} {feature} 의 items 에서 문장 {statement!r} 의 증거는 증거의 종류를 열쇠로 하는 사전이어야 합니다",
+             "tested_impl": "{noun} {feature} 의 tested_impl 은 글 path 와 hash 를 가진 사전이어야 합니다",
+             "monitored_logs": "{noun} {feature} 의 monitored_logs 는 로그마다 글 path 를 가진 사전을 두는 사전이어야 합니다",
              # 평가 반복 6바퀴의 오류 1~4(C-47): 읽거나 다시 쓰다가 Traceback 으로 멈추던 장부와, test 가 받지 않는 실행 인자.
              # deep 은 읽을 때(json.load)와 다시 쓸 때(파이썬 인코더) 둘 다 쓴다. 어느 쪽에서 멈추는지는 파이썬의 판에 달렸다
              "deep": "값이 너무 깊이 겹쳐 있어 다룰 수 없습니다. 장부는 고치지 않았습니다",
              "folder": "파일이 아니라 폴더입니다",
              "special": "보통 파일이 아닙니다(파이프나 장치 따위)",
              "unreadable": "파일을 열어 읽을 수 없습니다",
-             "tested_run": "기능 {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)",
+             "tested_run": "{noun} {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)",
              # C-48(평가 반복 7바퀴의 W-1, 결정 245): test 가 받지 않는 큰 값
-             "tested_max": "기능 {feature} 의 tested_impl 의 {key} {value} 이(가) test 의 --{flag} 의 위 한계 {most} 보다 큽니다",
+             "tested_max": "{noun} {feature} 의 tested_impl 의 {key} {value} 이(가) test 의 --{flag} 의 위 한계 {most} 보다 큽니다",
              # C-51(186-3의 답, 결정 252): test 가 받지 않는 음수(결정 249). 위 한계와 같은 길
-             "tested_min": "기능 {feature} 의 tested_impl 의 {key} {value} 이(가) 0 보다 작습니다(test 의 --{flag} 는 음수를 받지 않습니다)"})
+             "tested_min": "{noun} {feature} 의 tested_impl 의 {key} {value} 이(가) 0 보다 작습니다(test 의 --{flag} 는 음수를 받지 않습니다)"})
 # C-48(평가 반복 7바퀴의 오류 4): 장부를 쓰지 못함(장부나 그 폴더에 쓸 권한이 없음 따위). 증거는 기록하지 않았다.
 # 예전에는 check, test --impl, monitor 가 Traceback 으로 멈췄다(check 는 판정도 찍지 않았다)
 entry("ledger-write", "error", "오류", "증거 장부 {path} 에 쓰지 못했습니다(쓸 권한 따위). 증거를 기록하지 않았습니다",
@@ -1176,11 +1178,12 @@ entry("within-unknown-state", "error", "오류", "{id}: 기한의 조건이 가�
 entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
       parts={"define": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 {range})",
              # C-54 가: 함수의 갈래의 값(결과)도 담는 자리다. since 가 없으면 선언된 전체에서 타입으로 확인되어야 한다(결정 133)
-             # 함수의 since 는 when 갈래의 값의 맨 바깥의 since guard 뿐이다(function.sinces)
+             # 함수의 since 는 값의 맨 바깥에 하나다. guard 는 when 갈래에만, 다른 단위의 명제는 그 값이 부르는 단위의 것만이다
+             # (function.sinces. 예전 글은 'when 갈래의 값 끝의 since guard 로만' 이었다. C-60)
              "function": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 범위 "
-                         "{range}). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
+                         "{range}). 함수의 근거는 값 끝의 since 로 적습니다(when 갈래의 since guard, 그 값이 부르는 단위의 since <단위>.<명제>)",
              "function-member": "결과가 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 "
-                                "범위 {range}{grid}). 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
+                                "범위 {range}{grid}). 함수의 근거는 값 끝의 since 로 적습니다(when 갈래의 since guard, 그 값이 부르는 단위의 since <단위>.<명제>)",
              # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정의 호출의 인자). 함수와 기능이 함께 쓴다
              # {hint} 는 함수 안이면 조각 function-hint, 기능이면 빈 글
              # {noun} 은 부른 것이 함수인지 결정표인지(C-54 나)
@@ -1188,13 +1191,13 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
                                   "없습니다(식의 범위 {range}){hint}",
              "function-argument-member": "{noun} {name} 의 입력 {param} 에 준 값이 {type} 의 값({allowed})이 아닐 수 있는데 since "
                                          "근거가 없습니다(식의 범위 {range}{grid}){hint}",
-             "function-hint": ". 함수의 근거는 when 갈래의 값 끝의 since guard 로만 적습니다",
-             # C-54 나: 결정표의 근거는 result 칸 끝의 since guard 뿐이다(function.sinces)
+             "function-hint": ". 함수의 근거는 값 끝의 since 로 적습니다(when 갈래의 since guard, 그 값이 부르는 단위의 since <단위>.<명제>)",
+             # C-54 나: 결정표의 근거는 result 칸 끝의 since 다(function.sinces)
              "decision": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 범위 "
-                         "{range}). 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
+                         "{range}). 결정표의 근거는 result 칸 끝의 since 로 적습니다(since guard, 그 칸이 부르는 단위의 since <단위>.<명제>)",
              "decision-member": "결과가 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 "
-                                "범위 {range}{grid}). 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
-             "decision-hint": ". 결정표의 근거는 result 칸 끝의 since guard 로만 적습니다",
+                                "범위 {range}{grid}). 결정표의 근거는 result 칸 끝의 since 로 적습니다(since guard, 그 칸이 부르는 단위의 since <단위>.<명제>)",
+             "decision-hint": ". 결정표의 근거는 result 칸 끝의 since 로 적습니다(since guard, 그 칸이 부르는 단위의 since <단위>.<명제>)",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
              # 평가 반복 14바퀴의 오류 4: since 를 적지 못하는 자리(함수의 requires, when 갈래의 조건, always 의 명제, 갈래 없는
              # gives 의 값과 결정표의 머리 행의 식, 칸, always 의 명제, 칸이 모두 any 인 행의 result 칸)의 나눗셈. 판정은
@@ -1220,7 +1223,11 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
              "effect-any-member": "사건 {event} 의 효과 {text!r}: 조건 없는 행 #{rid} 이(가) 내보내므로 타입으로 확인되어야 "
                                   "하는데 새 값이 {type} 의 값({allowed})이 아닐 수 있습니다(새 값의 범위 {range}{grid}, "
                                   "결정 169)"})
-entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 기능에 없습니다", "sub-basis")
+entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 기능에 없습니다", "sub-basis",
+      # 결정 313 의 2(C-60): 행의 does 와 emits 의 since 는 그 식이 바로 부르는 함수나 결정표의 명제도 받는다
+      forms={"unit-uncalled": "{where}: 근거 {ref} 의 {unit} 을(를) 그 since 가 감싼 식이 부르지 않습니다. 근거로 인용하는 "
+                              "명제는 그 식이 바로 부르는 함수나 결정표의 것입니다",
+             "unit-statement": "{where}: 근거 {ref}: {noun} {unit} 에 명제 {id} 이(가) 없습니다({unit} 의 명제: {ids})"})
 entry("since-guard", "error", "오류", "{where}: {reason}", "sub-basis",
       parts={"place": "since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 "
                       "있는 행의 does 와 emits 에만 씁니다(결정 169)",
@@ -1561,7 +1568,10 @@ entry("approval-stale", "error", "오류",
                           "{recorded}, 지금 {current})",
              # C-54 나(독립 검토 INT-3): 기능이 부르는 것에 결정표가 있으면 결정표도 적는다. 함수만 부르면 위의 글 그대로다
              "decisions": "승인 뒤에 진술, 어휘, 범위, 기능이 부르는 함수나 결정표 가운데 하나가 바뀌었습니다 (기록 {path} 의 "
-                          "해시 {recorded}, 지금 {current})"})
+                          "해시 {recorded}, 지금 {current})",
+             # 결정 316(C-60): 함수와 결정표의 승인 기록. 그 단위가 부르는 단위가 있을 때다(없으면 위의 글 그대로)
+             "unit": "승인 뒤에 진술, 어휘, 범위, 이 단위가 부르는 함수나 결정표 가운데 하나가 바뀌었습니다 (기록 {path} 의 해시 "
+                     "{recorded}, 지금 {current})"})
 entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽지 못했습니다: {reason}", "approval-record", "syntax",
       parts={"line": "{no}번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
              "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
@@ -1607,9 +1617,9 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "since-guard": "since guard 는 when 갈래의 값에만 적습니다. 갈래 없는 gives 에는 근거가 될 조건이 없습니다"
                             "(결정 168, 169)",
              # 2단계의 마(fn_cited): 다른 단위의 명제를 인용하는 since. 결정표도 이 조각을 쓴다
-             "since-ref": "{noun}의 since 에는 guard 만 적거나, 그 값이 부르는 함수나 결정표의 명제('since <단위>.<명제>', 여럿이면 "
-                          "쉼표로 이음)를 적습니다(since {ref})",
-             "since-mixed": "guard 와 다른 단위의 명제를 한 since 에 함께 적지 못합니다(since {ref})",
+             # 결정 313 의 2(C-60): guard 와 다른 단위의 명제를 한 목록에 섞어 적는다. 그것을 막던 조각 since-mixed 는 지웠다
+             "since-ref": "{noun}의 since 에는 guard 와, 그 값이 부르는 함수나 결정표의 명제('<단위>.<명제>')만 적습니다. 여럿이면 "
+                          "쉼표로 잇습니다(since {ref})",
              "since-unit": "since {ref} 의 {unit} 을(를) 그 값이 부르지 않습니다. 근거로 인용하는 명제는 그 값이 바로 부르는 함수나 "
                            "결정표의 것입니다",
              "since-statement": "since {ref}: {noun} {unit} 에 명제 {id} 이(가) 없습니다({unit} 의 명제: {ids})",
@@ -1696,10 +1706,10 @@ entry("function-negative", "error", "오류", "함수 {name} 의 {where}: 입력
 # 'since <근거>' 였다. 자리마다의 꼴(feature-nowhere, feature-any)은 거절할 수 있는 함수의 부름(function-call)과 같다
 REQUIRES = "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 "
 entry("requires-since", "error", "오류", REQUIRES + "합니다(6절). 부름 바로 뒤에 since guard 를 적습니다", "sub-basis",
-      # 함수 파일 안: since 는 when 갈래의 값의 맨 바깥의 since guard 뿐이다(function.sinces)
+      # 함수 파일 안: 이 부름의 근거는 when 갈래의 값의 맨 바깥의 since guard(명제를 섞은 목록도 됨)뿐이다(function.sinces)
       forms={"guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 이 "
                       "갈래의 값 끝에 since guard 를 적습니다",
-             # C-54 나: 결정표 안. since 는 result 칸의 맨 바깥의 since guard 뿐이다(함수의 when 갈래의 값과 같은 가장 좁은 꼴)
+             # C-54 나: 결정표 안. 이 부름의 근거는 result 칸의 맨 바깥의 since guard 뿐이다(함수의 when 갈래의 값과 같은 가장 좁은 꼴)
              "decision-guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). "
                                "이 행의 result 칸 끝에 since guard 를 적습니다",
              "decision-nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), "
@@ -1740,10 +1750,16 @@ entry("callee-basis", "error", "오류",
 # check 는 범위가 연 입력에서만 그 명제를 보았으므로 여기서 드러날 수 있다
 entry("cited-false", "error", "오류",
       "{where}: 근거로 인용한 명제 {ref} 이(가) {noun} {name} 의 입력 {input} 에서 거짓입니다(결과 {result}). 이 단위의 입력 "
-      "{caller} 이(가) 그 인자를 넘깁니다", "sub-basis")
+      "{caller} 이(가) 그 인자를 넘깁니다", "sub-basis",
+      # 결정 313 의 2(C-60): 기능 표의 행이 인용한 것. 탐색이 도달한 값에서 보고, 그 인자를 넘긴 시나리오를 함께 싣는다
+      forms={"row": "근거로 인용한 명제 {ref} 이(가) {noun} {name} 의 입력 {input} 에서 거짓입니다(결과 {result}). 이 행이 그 "
+                    "인자를 넘깁니다",
+             # 넘긴 인자가 포화된 횟수를 읽어 난 것이면 값이 정해지지 않는 걸음(negative-reached)처럼 덧붙인다. 판정은 그대로다
+             "row-saturated": "근거로 인용한 명제 {ref} 이(가) {noun} {name} 의 입력 {input} 에서 거짓입니다(결과 {result}). 이 "
+                              "행이 그 인자를 넘깁니다. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 참일 수 있습니다"})
 # 거절할 수 있는 함수의 부름은 부르는 쪽이 since 로 거절 갈래에 닿지 않음을 보일 때만 받는다(196-1 의 답, 사용자가
 # 2026-12-19 에 정함. 발견 20). 가장 좁은 꼴은 requires 가 있는 함수의 부름과 같다: 부름이 since 바로 안에 있어야 하고(as 는
-# 지남), 함수와 결정표 안에서는 when 갈래의 값과 result 칸 전체에 붙인 since guard 뿐이다. 근거가 성립하는지는 기능이면 탐색이
+# 지남), 함수와 결정표 안에서는 when 갈래의 값과 result 칸 전체에 붙인 since guard(명제를 섞은 목록도 됨)뿐이다. 근거가 성립하는지는 기능이면 탐색이
 # 도달한 값에서(negative-reached), 함수와 결정표이면 [2/3] 이 선언된 전체에서 본다(function-negative). 꼴(form)은 requires-since 와
 # 같은 자리를 가른다
 REFUSING = ("{where}: 거절할 수 있는 {noun} {name} 을(를) 부릅니다. 부르는 쪽은 since 로 거절 {spot}에 닿지 않음을 보여야 "

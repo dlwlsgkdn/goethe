@@ -7,7 +7,10 @@
 감사가 다시 돌릴 때는 dry_run() 안에서 돌리거나(check, monitor), 환경 변수 GOETHE_NO_LEDGER 를 준 별도
 프로세스로 돌려(test) 장부를 쓰지 않는다.
 
-승인 기록은 기능 파일 옆의 <기능>.approval 이다. 사람이 쓰고 검사기는 읽기만 한다.
+함수와 결정표의 check 와 test 도 같은 장부에 단위의 이름으로 적는다(결정 316, C-60). 장부의 꼴은 그대로이고, 실행 인자가 없는
+명령이라 checked_run 과 tested_impl 의 실행 인자는 없다.
+
+승인 기록은 기능 파일 옆의 <기능>.approval 이다(함수와 결정표도 같다). 사람이 쓰고 검사기는 읽기만 한다.
 해시는 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기본 범위로 계산한다(C-20, 발견 2). 기능이 같은 폴더의 함수를
 부르면(C-54 가) 그 함수 파일도 진술의 해시와 승인의 해시에 든다(called_files).
 """
@@ -56,6 +59,11 @@ def hashes(feat, vocab, world):
     return spec_hash(feat.path, vocab.path, world.path, *called_files(vocab))
 
 
+def unit_hashes(f, called, world):
+    """함수나 결정표 f 의 진술의 해시. called 는 f 가 부르는 단위들(function.unit_calls)이고 그 파일도 든다."""
+    return spec_hash(f.path, f.vocab.path, world.path, *sorted(g.path for g in called))
+
+
 def approval_world(feature_path, world_path):
     """승인이 묶이는 범위 파일: 기능과 같은 폴더의 small.world(명령의 기본 범위). 없으면 감사가 받은 범위.
     다른 범위로 감사해도 승인은 기본 범위에 대한 것이므로 그대로 맞는다."""
@@ -63,15 +71,15 @@ def approval_world(feature_path, world_path):
     return p if os.path.exists(p) else world_path
 
 
-def approval_hash(feat, vocab, world_path):
+def approval_hash(feat, vocab, world_path, called=None):
     """승인 기록이 묶이는 해시. 승인 줄은 승인 자신이므로 뺀다. 그래서 승인 줄만 고쳐도 기록은 그대로 맞는다.
     기능이 부르는 함수 파일(C-54 가)도 든다. 함수의 승인 줄은 그 함수의 승인이라 뺀다. 함수를 부르지 않는 기능의 해시는
-    예전과 같다."""
+    예전과 같다. 함수와 결정표의 승인도 같은 셈이다(결정 316, C-60). 그때 called 는 그 단위가 부르는 단위들이다."""
     h = hashlib.sha256()
     _hash_lines(h, feat.path, skip_approval=True)
     _hash_lines(h, vocab.path)
     _hash_lines(h, world_path)
-    for p in called_files(vocab):
+    for p in called_files(vocab) if called is None else sorted(g.path for g in called):
         _hash_lines(h, p, skip_approval=True)
     return h.hexdigest()[:12]
 
@@ -87,8 +95,9 @@ def ledger_path(feature_path):
     return os.path.join(os.path.dirname(os.path.abspath(feature_path)), ".goethe-evidence.json")
 
 
-def ledger_load(feature_path, feat_name=None):
-    """장부를 읽는다. feat_name 을 주면 그 기능의 항목이 도구가 쓰는 꼴인지도 본다. 어긋나면 ledger-syntax 오류다.
+def ledger_load(feature_path, feat_name=None, noun="기능"):
+    """장부를 읽는다. feat_name 을 주면 그 기능(함수나 결정표이면 noun 으로 부름)의 항목이 도구가 쓰는 꼴인지도 본다. 어긋나면
+    ledger-syntax 오류다.
     장부를 읽는 명령(check, test --impl, monitor, audit)은 모두 여기를 거친다(평가 반복 5바퀴의 오류 1, C-46).
     읽지 못하는 장부(폴더, 파이프 같은 보통 파일이 아닌 것, 권한이 없는 파일, 아주 깊이 겹친 JSON)도 Traceback 이 아니라
     ledger-syntax 다(6바퀴의 오류 1, 2, C-47)."""
@@ -112,7 +121,7 @@ def ledger_load(feature_path, feat_name=None):
             if not isinstance(led, dict):
                 why = part("ledger-syntax", "top")
             elif feat_name is not None and feat_name in led:
-                why = _entry_trouble(led[feat_name], feat_name)
+                why = _entry_trouble(led[feat_name], feat_name, noun)
             else:
                 why = None
     if why:
@@ -120,8 +129,8 @@ def ledger_load(feature_path, feat_name=None):
     return led
 
 
-def _entry_trouble(entry, name):
-    """기능 항목의 꼴이 어긋난 곳(글) 하나. 맞으면 None.
+def _entry_trouble(entry, name, noun="기능"):
+    """기능(noun) 항목의 꼴이 어긋난 곳(글) 하나. 맞으면 None.
 
     명령이 손대는 자리만 본다: 항목, items 와 그 안의 문장마다의 증거, tested_impl 의 path 와 hash,
     monitored_logs 의 로그마다의 path. 증거의 글, spec_hash, checked_run 은 보지 않는다. 그것이 어긋난 장부는
@@ -132,31 +141,48 @@ def _entry_trouble(entry, name):
     크기와 부호, 빠진 인자는 보지 않는다. test 가 받는 값이므로 지금처럼 감사가 다룬다(walks 나 length 가 0 이면 무작위
     실행을 하지 않은 것, max_states 가 1 보다 작으면 다시 돌린 test 가 통과하지 않아 무효이고, 빠지면 다시 돌리지 못함)."""
     if not isinstance(entry, dict):
-        return part("ledger-syntax", "entry", feature=name)
+        return part("ledger-syntax", "entry", noun=noun, feature=name)
     items = entry.get("items")
     if not isinstance(items, dict):
-        return part("ledger-syntax", "items", feature=name)
+        return part("ledger-syntax", "items", noun=noun, feature=name)
     for sid, got in items.items():
         if not isinstance(got, dict):
-            return part("ledger-syntax", "item", feature=name, statement=sid)
+            return part("ledger-syntax", "item", noun=noun, feature=name, statement=sid)
     if "tested_impl" in entry:
         impl = entry["tested_impl"]
         if not (isinstance(impl, dict) and isinstance(impl.get("path"), str) and isinstance(impl.get("hash"), str)):
-            return part("ledger-syntax", "tested_impl", feature=name)
+            return part("ledger-syntax", "tested_impl", noun=noun, feature=name)
         for key in TESTED_RUN:
             # JSON 의 true, false 는 파이썬에서 int 의 갈래(bool)지만 test 는 받지 않는다
             if key in impl and (not isinstance(impl[key], int) or isinstance(impl[key], bool)):
-                return part("ledger-syntax", "tested_run", feature=name, key=key, flag=key.replace("_", "-"))
+                return part("ledger-syntax", "tested_run", noun=noun, feature=name, key=key, flag=key.replace("_", "-"))
             if key in RUN_MAX and key in impl and impl[key] < 0:     # 결정 252(C-51)
-                return part("ledger-syntax", "tested_min", feature=name, key=key, flag=key, value=impl[key])
+                return part("ledger-syntax", "tested_min", noun=noun, feature=name, key=key, flag=key, value=impl[key])
             if key in RUN_MAX and key in impl and impl[key] > RUN_MAX[key]:     # 결정 245(C-48)
-                return part("ledger-syntax", "tested_max", feature=name, key=key, flag=key, most=RUN_MAX[key],
+                return part("ledger-syntax", "tested_max", noun=noun, feature=name, key=key, flag=key, most=RUN_MAX[key],
                             value=impl[key])
     if "monitored_logs" in entry:
         logs = entry["monitored_logs"]
         if not (isinstance(logs, dict)
                 and all(isinstance(r, dict) and isinstance(r.get("path"), str) for r in logs.values())):
-            return part("ledger-syntax", "monitored_logs", feature=name)
+            return part("ledger-syntax", "monitored_logs", noun=noun, feature=name)
+    return None
+
+
+def impl_trouble(feature_path, entry):
+    """항목의 tested 증거가 묶인 구현(tested_impl)이 없거나 테스트한 뒤에 바뀌었으면 그 까닭(tested-void 의 조각), 아니면 None."""
+    impl = entry.get("tested_impl")
+    if not impl:
+        return part("tested-void", "no-record")
+    p = os.path.join(os.path.dirname(ledger_path(feature_path)), impl["path"])
+    if not os.path.isfile(p):       # 폴더를 가리키는 경로(빈 글, ".")도 구현 파일이 없는 것이다(C-46)
+        return part("tested-void", "missing", path=impl["path"])
+    try:
+        now = file_hash(p)
+    except OSError:     # 읽을 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 3. 예전에는 Traceback)
+        return part("tested-void", "unreadable", path=impl["path"])
+    if now != impl["hash"]:
+        return part("tested-void", "changed", path=impl["path"], recorded=impl["hash"], current=now)
     return None
 
 
@@ -182,10 +208,10 @@ def dry_run():
 NO_LEDGER = "GOETHE_NO_LEDGER"   # 감사가 test 를 별도 프로세스로 다시 돌릴 때 그 프로세스가 장부를 쓰지 않게 한다
 
 
-def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None):
+def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None, noun="기능"):
     if _DRY or os.environ.get(NO_LEDGER):
         return
-    led = ledger_load(feature_path, feat_name)
+    led = ledger_load(feature_path, feat_name, noun)
     entry = led.get(feat_name)
     if not entry or entry.get("spec_hash") != shash:
         entry = {"spec_hash": shash, "items": {}}   # 진술이 바뀌면 이전 증거는 무효

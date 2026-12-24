@@ -1,0 +1,30 @@
+feature TillUncalled                                   uses Pool  grammar: 2
+-- 근거로 든 Cut 을 그 식이 부르지 않는다. 다른 칸에서 부르는 것은 상관없다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when               | does                                 | emits                                            |
+  | 1 | Pay | total less than 10 | nothing                              | Waved()                                          |
+  | 2 | Pay | total at least 10  | desk.paid becomes total since Cut.I1 | Charged(amount: Cut(total: total, grade: grade)) |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

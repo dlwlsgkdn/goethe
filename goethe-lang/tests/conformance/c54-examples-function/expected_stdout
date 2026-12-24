@@ -14,4 +14,4 @@
   통과  E1  Room(total: 30)  ⇒  refused Full
   통과  E2  Room(total: 10)  ⇒  result equals 50
 
-결과: 통과. 함수의 증거는 아직 장부에 기록하지 않습니다.
+결과: 통과. 명제가 없어 장부에 기록할 증거가 없습니다.

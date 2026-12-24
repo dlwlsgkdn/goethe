@@ -1,0 +1,12 @@
+function Picky(total: Won) : Won, refuses Small     uses Pool  grammar: 2
+-- 10 아래는 거절한다
+unapproved
+
+requires
+  none
+gives
+  when total less than 10: refused Small
+  when total at least 10: 0
+always
+  I1  result at most 20
+      requires checked

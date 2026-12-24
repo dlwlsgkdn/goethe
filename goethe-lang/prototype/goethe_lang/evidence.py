@@ -29,12 +29,12 @@ from .check import run_check
 from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore, unreached_cells
-from .fn_audit import print_unit_audit, run_unit_audit, sinces
+from .fn_audit import approvals, print_unit_audit, run_unit_audit, sinces
 from .fn_questions import reached_text
 from .function import is_unit, resting_on
 from .ir import sentence_texts
-from .ledger import (NO_LEDGER, approval_hash, approval_load, approval_path, approval_world, dry_run, file_hash,
-                     hashes, ledger_load, ledger_path)
+from .ledger import (NO_LEDGER, TESTED_RUN, approval_hash, approval_load, approval_world, dry_run, hashes, impl_trouble,
+                     ledger_load, ledger_path)
 from .lint import load
 from .model import Model
 from .monitor import beyond_line, run_monitor
@@ -69,10 +69,10 @@ def _quietly(run, ns):
 
 def _test_apart(args, impl, run):
     """test 를 별도 프로세스로 다시 돌려 그 JSON 결과를 데이터로만 읽는다. 구현은 이 프로세스에 들어오지 않는다.
-    구현이 그 프로세스를 끝내거나 출력을 망치면 실패(None)다."""
+    구현이 그 프로세스를 끝내거나 출력을 망치면 실패(None)다. run 에 없는 실행 인자는 주지 않는다(함수와 결정표의 test 에는
+    실행 인자가 없다)."""
     argv = [sys.executable, "-E", "-s", "-B", "-X", "utf8", GOETHE_PY, "test", os.path.abspath(args.feature),
-            "--impl", impl, "--walks", str(run["walks"]), "--length", str(run["length"]),
-            "--seed", str(run["seed"]), "--max-states", str(run["max_states"]), "--json"]
+            "--impl", impl, *(x for k in TESTED_RUN if k in run for x in ("--" + k.replace("_", "-"), str(run[k]))), "--json"]
     if args.world:
         argv += ["--world", os.path.abspath(args.world)]
     work = tempfile.mkdtemp(prefix="goethe-audit-")
@@ -283,6 +283,29 @@ def rerun(args, entry, items, runs=None):
         if differ:
             voids.append((kind, _differs(kind, ", ".join(differ))))
     return made, voids, violated
+
+
+def rerun_unit(args, entry, items, checked):
+    """함수나 결정표의 장부의 증거를 다시 만든다: ({문장: tested 의 글}, [(종류, 무효의 이유)]). checked 는 그 자리에서 다시 돌린
+    check 가 만든 {문장: 글}이라(run_unit_audit) 장부에 적힌 것과 견주기만 한다. tested 는 기능처럼 별도 프로세스에서 다시
+    돌린다(결정 316, C-60). 함수와 결정표는 monitor 를 받지 않으므로 그 밖의 종류는 보지 않는다."""
+    def claims(kind):
+        return {sid: got[kind] for sid, got in items.items() if kind in got}
+
+    def differ(kind, made):
+        got = sorted(sid for sid, d in claims(kind).items() if made.get(sid) != d)
+        return [(kind, _differs(kind, ", ".join(got)))] if got else []
+    voids, tested = differ("checked", checked), {}
+    if claims("tested"):
+        run = entry["tested_impl"]
+        r = _test_apart(args, os.path.join(os.path.dirname(ledger_path(args.feature)), run["path"]), {})
+        if _ok(r):
+            tested = {sid: r["evidence"]["detail"] for sid in r["evidence"]["statements"]}
+            voids += differ("tested", tested)
+            tested = {sid: d for sid, d in tested.items() if claims("tested").get(sid) == d}
+        else:
+            voids.append(("tested", part("tested-void", "failed", path=run["path"])))
+    return tested, voids
 
 
 def _differs(kind, statements):
@@ -738,21 +761,7 @@ def run_audit(args):
         res["stale"] = add(res, diag("ledger-stale", {"file": lpath, "role": "ledger"}))
     void = None   # tested 증거는 구현의 해시에도 묶인다. 구현이 바뀌었으면 무효다.
     if any("tested" in got for got in items.values()):
-        impl = entry.get("tested_impl")
-        if not impl:
-            void = part("tested-void", "no-record")
-        else:
-            p = os.path.join(os.path.dirname(ledger_path(args.feature)), impl["path"])
-            now = None
-            if os.path.isfile(p):
-                try:
-                    now = file_hash(p)
-                except OSError:     # 읽을 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 3. 예전에는 Traceback)
-                    void = part("tested-void", "unreadable", path=impl["path"])
-            if not os.path.isfile(p):    # 폴더를 가리키는 경로(빈 글, ".")도 구현 파일이 없는 것이다(C-46)
-                void = part("tested-void", "missing", path=impl["path"])
-            elif now is not None and now != impl["hash"]:
-                void = part("tested-void", "changed", path=impl["path"], recorded=impl["hash"], current=now)
+        void = impl_trouble(args.feature, entry)
     if void:
         res["void"] = add(res, diag("tested-void", {"file": lpath, "role": "ledger"}, reason=void))
         items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
@@ -831,25 +840,11 @@ def run_audit(args):
         res["reliance"] = reliance(vocab, feat, world, max_states, runs.get("tested"), runs.get("log_edges"))
     except GoetheError as e:
         return failed(res, e)
-    res["approved"] = approved
-    res["unapproved"] = res["unbound"] = res["approval_stale"] = None
-    apath = rel(approval_path(args.feature))
-    res["approval_record"] = {"path": apath, "exists": False, "hash": None, "current_hash": ahash, "bound": False}
-    at = {"file": apath, "role": "approval"}
-    if not approved:
-        res["unapproved"] = add(res, diag("unapproved", {"file": fpath, "role": "feature", "line": None}))
-    elif record is None:      # P-10 까지는 주의만 찍는다(소유자가 PR #20 에서 정함)
-        res["unbound"] = add(res, diag("approval-unbound", at, path=apath, hash=ahash))
-    else:
-        res["approval_record"].update(exists=True, hash=record["hash"], bound=record["hash"] == ahash)
-        if record["hash"] != ahash:
-            # 기능이 함수를 부르면(C-54 가) 그 함수 파일도 해시에 든다(ledger.approval_hash). 글에 적는다
-            # 부르는 것에 결정표가 있으면 결정표도 적는다(C-54 나, 독립 검토 INT-3)
-            called = list((getattr(vocab, "functions", None) or {}).values())
-            more = {"form": "decisions"} if any(c["function"].KIND == "decision" for c in called) else (
-                {"form": "functions"} if called else {})
-            res["approval_stale"] = add(res, diag("approval-stale", at, path=apath, recorded=record["hash"],
-                                                  current=ahash, **more))
+    # 기능이 함수를 부르면(C-54 가) 그 함수 파일도 해시에 든다(ledger.approval_hash). 글에 적는다
+    # 부르는 것에 결정표가 있으면 결정표도 적는다(C-54 나, 독립 검토 INT-3)
+    called = list((getattr(vocab, "functions", None) or {}).values())
+    form = "decisions" if any(c["function"].KIND == "decision" for c in called) else "functions" if called else None
+    approvals(res, args.feature, {"file": fpath, "role": "feature", "line": None}, approved, record, ahash, form)
     return finish(res, 1 if (unmet or violated or not res["approved"] or res["approval_stale"]) else 0)
 
 

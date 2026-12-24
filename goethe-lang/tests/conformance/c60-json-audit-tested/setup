@@ -1,0 +1,2 @@
+check w/cut.goethe --world w/pool.world
+test w/cut.goethe --impl w/cut_ok.py --world w/pool.world

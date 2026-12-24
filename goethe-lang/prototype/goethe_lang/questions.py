@@ -398,11 +398,14 @@ def boundary_mutants(vocab, feat, table):
 
 def kept(probs, f2):
     """변이 f2 의 문제들 가운데 진술이 기각한 것. 경계를 옮긴 변이(boundary_mutants)에서 옮긴 행에 맞는 값이 범위에만 없으면
-    (narrow) 그 행이 닿지 않는 것은 기각이 아니다. 그 행을 거쳐야 닿는 다른 칸의 행이 닿지 않는 것도 그렇다."""
+    (narrow) 그 행이 닿지 않는 것은 기각이 아니다. 그 행을 거쳐야 닿는 다른 칸의 행이 닿지 않는 것도 그렇다. 행이 인용한 다른
+    단위의 명제가 변이에서 거짓이 된 것(cited-false)도 기각이 아니다. 근거의 글이 틀렸을 뿐 변이의 동작은 멀쩡하므로 묻는다(함수와
+    결정표의 questions 가 근거를 변이마다 다시 보지 않는 것과 같다. C-60)."""
     idle = {p["location"]["row"] for p in probs if p["code"] == "vacuous"}
     narrow = getattr(f2, "narrow", set())
     spared = narrow if not idle & narrow else narrow | idle - f2.moved
-    return [p for p in probs if p["code"] != "vacuous" or p["location"]["row"] not in spared]
+    return [p for p in probs if p["code"] != "cited-false"
+            and (p["code"] != "vacuous" or p["location"]["row"] not in spared)]
 
 
 def replace_guards(rows, guards, where):
@@ -555,7 +558,7 @@ def judge(m2, max_states):
     budget = min(MUTANT_BUDGET, max_states)
     rep = explore(m2, budget)
     if rep["truncated"] and budget < max_states:
-        probs = [p for p in exploration_problems(m2, rep, notes=False) if p["code"] != "truncated"]
+        probs = [p for p in exploration_problems(m2, rep, notes=False) if p["code"] not in ("truncated", "cited-false")]
         if probs:
             return probs, False
         rep = explore(m2, max_states)

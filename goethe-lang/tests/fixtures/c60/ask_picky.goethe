@@ -1,0 +1,11 @@
+function AskPicky(total: Won) : Won     uses Pool  grammar: 2
+-- 조건이 9 를 들여 Picky 가 거절한다
+unapproved
+
+requires
+  none
+gives
+  when total less than 9: 0
+  when total at least 9: Picky(total: total) since guard, Picky.I1
+always
+  none

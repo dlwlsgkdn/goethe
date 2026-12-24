@@ -1,0 +1,2 @@
+# C-60: 조건이 부른 함수의 requires 를 보장하지 못하면 since guard 하나일 때와 같은 오류다
+check w/ask_needy.goethe --world w/pool.world

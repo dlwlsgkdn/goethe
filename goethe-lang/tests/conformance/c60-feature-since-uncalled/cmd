@@ -1,0 +1,2 @@
+# C-60: 인용한 단위를 그 식이 부르지 않는다
+check w/till_uncalled.goethe --world w/pool.world

@@ -1,0 +1,30 @@
+feature TillOwed                                   uses Pool  grammar: 2
+-- 부른 Owed 의 근거(Even.I1)가 이 범위에서 서지 않는다. Owed.I1 을 들어도 그 단위의 근거를 함께 본다
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged, Waved
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when               | does                                               | emits                  |
+  | 1 | Pay | total less than 10 | nothing                                            | Waved()                |
+  | 2 | Pay | total at least 10  | desk.paid becomes Owed(total: total) since Owed.I1 | Charged(amount: total) |
+  requires checked
+
+always
+  I1  for every desk in desks: desk.paid at most 60
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

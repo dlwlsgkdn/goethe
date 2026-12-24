@@ -1,0 +1,2 @@
+# C-60: 승인 기록의 해시가 다르면 실패다. 부른 단위도 해시에 든다
+audit w/bill.goethe --world w/pool.world

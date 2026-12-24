@@ -1,0 +1,2 @@
+# C-60: 단위의 audit 의 JSON(장부와 승인 기록의 이름)
+audit w/cut.goethe --world w/pool.world --json

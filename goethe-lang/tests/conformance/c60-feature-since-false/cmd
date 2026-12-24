@@ -1,0 +1,2 @@
+# C-60: 인용한 명제가 행이 넘긴 인자에서 거짓이면 오류다(cited-false)
+check w/till_false.goethe --world w/pool.world

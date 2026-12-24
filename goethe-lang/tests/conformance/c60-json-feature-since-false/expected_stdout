@@ -1,0 +1,176 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "cited-false",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "근거로 인용한 명제 Even.I1 이(가) 함수 Even 의 입력 (total 29) 에서 거짓입니다(결과 30). 이 행이 그 인자를 넘깁니다",
+      "who": "reactions #2",
+      "location": {
+        "file": "w/till_false.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "reactions",
+        "row": "2",
+        "statement": null
+      },
+      "trace": [
+        [
+          "Pay",
+          "d1",
+          {
+            "total": 29
+          }
+        ]
+      ],
+      "params": {
+        "ref": "Even.I1",
+        "noun": "함수",
+        "name": "Even",
+        "input": "(total 29)",
+        "result": "30",
+        "form": "row"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
+          "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+          "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "TillFalse",
+  "vocabulary": "Pool",
+  "world": {
+    "name": "pool",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 1,
+    "problems": [],
+    "table": "reactions"
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 1,
+    "edges": 6,
+    "invariants": 1,
+    "within": 0,
+    "problems": [
+      {
+        "code": "cited-false",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "근거로 인용한 명제 Even.I1 이(가) 함수 Even 의 입력 (total 29) 에서 거짓입니다(결과 30). 이 행이 그 인자를 넘깁니다",
+        "who": "reactions #2",
+        "location": {
+          "file": "w/till_false.goethe",
+          "role": "feature",
+          "line": 16,
+          "section": "reactions",
+          "row": "2",
+          "statement": null
+        },
+        "trace": [
+          [
+            "Pay",
+            "d1",
+            {
+              "total": 29
+            }
+          ]
+        ],
+        "params": {
+          "ref": "Even.I1",
+          "noun": "함수",
+          "name": "Even",
+          "input": "(total 29)",
+          "result": "30",
+          "form": "row"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(2절).",
+            "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+            "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 15,
+      "trace": [
+        [
+          "Pay",
+          "d1",
+          {
+            "total": 0
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "d1",
+        "text": "d1: emits Waved(d1)  (reactions #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 16,
+      "trace": [
+        [
+          "Pay",
+          "d1",
+          {
+            "total": 10
+          }
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "d1",
+        "text": "d1: paid 0 → 0, emits Charged(d1, amount: 10)  (reactions #2)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

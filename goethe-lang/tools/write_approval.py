@@ -6,6 +6,7 @@
 
 기능 파일 옆에 승인 기록 <기능>.approval 을 지금 해시로 쓴다. 해시는 감사(audit)가 견주는 것과 같다
 (ledger.approval_hash: 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기능과 같은 폴더의 small.world).
+함수 파일과 결정표 파일에도 같게 쓴다(결정 316, C-60). 그 단위가 부르는 함수와 결정표의 파일도 해시에 든다.
 있던 기록은 새 기록으로 바꾼다(다시 승인).
 
 이 명령은 사람이 승인을 적는 자리다. Claude Code 세션과 AI 작업자는 이 명령을 돌리지 않는다
@@ -30,7 +31,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "prototype"))
 
-from goethe_lang import ledger, lint, syntax  # noqa: E402
+from goethe_lang import function, ledger, lint, syntax  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
 
 HEAD = "# 사람이 쓰는 승인 기록. 검사기는 이 파일을 쓰지 않는다"
@@ -66,15 +67,20 @@ def approve(feature, by, questions, date):
     if not os.path.exists(world):
         raise Refused(f"{syntax.rel(feature)} 와 같은 폴더에 small.world 가 없습니다. 승인은 그 범위에 묶입니다")
     try:        # check 가 읽을 때와 같다(check.run_check): 읽기, 범위의 재고, 예시의 주문
-        vocab, feat, scope, _ = lint.load(feature)
-        lint.check_world_stocks(scope, vocab, feat)
-        lint.check_example_orders(feat, scope)
+        if function.is_unit(feature):       # 함수와 결정표(C-60). 읽는 것이 check 와 같다(function.examine)
+            feat, _ = function.load(feature, world)
+            vocab, called = feat.vocab, function.unit_calls(feat)
+        else:
+            vocab, feat, scope, _ = lint.load(feature)
+            lint.check_world_stocks(scope, vocab, feat)
+            lint.check_example_orders(feat, scope)
+            called = None
     except GoetheError as e:
         raise Refused("\n".join(f"오류: {d.message}" for d in e.diagnostics)) from None
     if not feat.approval.startswith("approved"):
         raise Refused(f"{syntax.rel(feature)} 에 0열의 approved 줄이 없습니다(지금: {feat.approval}). "
                       "승인 줄을 먼저 적습니다")
-    digest = ledger.approval_hash(feat, vocab, ledger.approval_world(feature, world))
+    digest = ledger.approval_hash(feat, vocab, ledger.approval_world(feature, world), called)
     path = ledger.approval_path(feature)
     if os.path.isdir(path):
         raise Refused(f"승인 기록의 자리 {syntax.rel(path)} 이(가) 파일이 아니라 폴더입니다")

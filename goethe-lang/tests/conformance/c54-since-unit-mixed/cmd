@@ -1,2 +1,2 @@
-# C-54 마: guard 와 다른 단위의 명제를 한 since 에 섞지 못한다(가장 좁은 꼴)
+# C-54 마: 갈래 없는 gives 에는 다른 단위의 명제와 섞은 guard 도 적지 못한다. 근거가 될 조건이 없다(섞는 것은 C-60 부터 받는다)
 check w/since_mixed.goethe --world w/pool.world

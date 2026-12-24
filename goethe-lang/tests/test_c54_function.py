@@ -24,7 +24,7 @@ import unittest
 from unittest import mock
 
 from tests import conformance
-from tests.test_c42_review_fixes import Copy, cli, codes
+from tests.test_c42_review_fixes import Copy, codes
 
 from goethe_lang import function  # noqa: E402
 from goethe_lang.errors import GoetheError, WDViolation  # noqa: E402
@@ -76,9 +76,11 @@ class ExamplesTest(unittest.TestCase):
         for folder, f, w in (("basics", "add.goethe", "basics.world"), ("basics", "divide.goethe", "basics.world"),
                              ("weather", "to_fahrenheit.goethe", "weather.world")):
             with self.subTest(f=f):
-                res = cli.run(["check", os.path.join(EXAMPLES, folder, f), "--world", os.path.join(EXAMPLES, folder, w)])
+                here = os.path.join(EXAMPLES, folder)       # 예시 폴더에 장부를 남기지 않게 사본에서 돌린다(C-60)
+                c = Copy(self, [n for n in os.listdir(here) if os.path.isfile(os.path.join(here, n))], here)
+                res = c.check(f, "--world", w)
                 self.assertEqual((res["exit"], codes(res)), (0, []))
-                self.assertIsNone(res["evidence"])      # 함수의 증거는 아직 장부에 적지 않는다
+                self.assertEqual(res["evidence"]["kind"], "checked")    # 결정 316(C-60). 예전에는 None 이었다
 
     def test_divide_refuses_and_guards(self):
         res = basics(self).check("divide.goethe", "--world", "basics.world")

@@ -214,7 +214,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `tests/` | 적합성 묶음, 문서 출력 검사, 언어 안내서의 예 검사, 진단 레지스트리의 테스트, 같은 인터프리터 입구의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
 | `tools/diagnostics_table.py` | `docs/guide-ai.md` §8의 표와 금지 목록을 진단 레지스트리에서 생성합니다. `--check`는 저장소 최상위의 로컬 검사 `scripts/check.sh`가 씁니다 |
 | `tools/migrate_stage1.py` | goethe 2 1단계의 이전 도구(C-37 바). 옛 꼴의 어휘, 기능, 범위, 로그를 `grammar: 2`의 꼴로 옮겨 봅니다. 원본은 고치지 않고 미리 보기로 보고하거나 `--out`의 다른 폴더에 씁니다. 1단계의 사부터 검사기는 옛 꼴을 오류로 보고, 옛 꼴을 읽는 것은 이 도구뿐입니다. 사람이 정할 새 값(수 타입의 위 한계, `bound` 줄, 처음 값)은 파일에 넣지 않고 초안과 함께 보고하고(결정 128), 옮겼지만 판정이 바뀔 수 있는 곳(뺄셈 따위)도 따로 적습니다 |
-| `tools/write_approval.py` | 승인 기록 명령(결정 141). 소유자가 기능 옆에 승인 기록 `<기능>.approval`을 지금 해시로 씁니다(`python3 tools/write_approval.py <기능> --by <이름> --questions <수>`). Claude Code 세션과 AI 작업자는 돌리지 않습니다(`docs/guide-ai.md` §8의 금지된 수리 `write-approval`) |
+| `tools/write_approval.py` | 승인 기록 명령(결정 141). 소유자가 기능이나 함수, 결정표의 파일 옆에 승인 기록 `<이름>.approval`을 지금 해시로 씁니다(`python3 tools/write_approval.py <기능> --by <이름> --questions <수>`). Claude Code 세션과 AI 작업자는 돌리지 않습니다(`docs/guide-ai.md` §8의 금지된 수리 `write-approval`) |
 | `prototype/` | 검사기와 예시 셋(주문 접수, 환불, 도서 대출). 아래 파일이 모두 여기에 있습니다 |
 | `goethe.py` | 검사기의 진입점. `goethe_lang/`의 `main`, `run`, `render`(명령줄과 같은 인터프리터의 입구)와 `load`, `mutants`를 내보냅니다 |
 | `goethe_lang/` | 검사기의 본체. 모듈은 아래 표에 있습니다 |
@@ -275,7 +275,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 - **증명이 없습니다.** 가장 강한 증거는 주문 3개와 재고 2종 범위의 전수 탐색입니다. 그 밖의 범위에 대해서는 아무것도 보장하지 않습니다.
 - **탐색 모델에 시간이 없습니다.** `within`은 기점 사건 뒤에 조건이 성립하지 않는 모든 상태에서, 그 조건을 성립시키는 타이머가 걸려 있는지만 확인합니다. 기한의 길이는 로그 감시에서만 봅니다.
 - **사건의 횟수는 3에서 멈춰 셉니다.** 탐색을 유한하게 두려는 프로토타입의 제한입니다. 탐색 중에 횟수가 실제로 3을 넘으면 `check`가 `주의`로 그 사건과 시나리오를 보고하고, 그 사건의 횟수를 쓰는 확인은 3까지만 유효합니다. 예시(`examples`)와 `test`의 무작위 실행, `monitor`는 멈추지 않고 실제 횟수로 셉니다(`test`의 전수 대조는 탐색의 상태에서 걸어 멈춘 수를 읽습니다).
-- **함수 파일과 결정표 파일은 `monitor`를 받지 않습니다.** 그 파일의 `check`와 `test`는 장부에 적히지 않고, `audit`가 `check`를 그 자리에서 다시 돌려 봅니다. 승인은 머리의 `approved:` 줄만 보고, 승인 기록(`.approval`)은 없습니다. 함수의 `ensures`, 시간과 레코드·글·모음의 타입도 아직 없습니다(`docs/guide-ai.md` 4절과 10절).
+- **함수 파일과 결정표 파일은 `monitor`를 받지 않습니다.** `check`와 `test`의 증거는 기능처럼 장부에 적히고 승인 기록(`.approval`)도 둘 수 있지만, `always`의 명제에는 `requires checked`만 적습니다. `audit`는 `check`를 그 자리에서 다시 돌리므로 장부가 비어 있어도 `checked`는 충족됩니다. 함수의 `ensures`, 시간과 레코드·글·모음의 타입도 아직 없습니다(`docs/guide-ai.md` 4절과 10절).
 - **무손실 포매터, 기능 사이의 합성이 없습니다.** `fmt`는 식의 표준형으로 바꿔 쓴 글을 찍을 뿐 파일을 고치지 않으며, 생애 주기 표의 `does`·`emits` 칸과 어휘와 범위 파일은 다루지 않습니다. `handled by`로 넘긴 칸과 `given`으로 기댄 바깥 문장은 목록으로만 보고합니다. 넘겨받거나 기댄 기능이 실제로 있는지는 보지 않습니다.
 - **승인 절차가 없습니다.** `approved: human, 3 questions`는 형태를 보이려고 적어 둔 값입니다. 승인은 기능 옆의 승인 기록 `<기능>.approval`(승인한 사람, 날짜, 답한 질문 수, 해시)로 내용에 묶을 수 있고, 기록이 있으면 승인 뒤에 진술·어휘·범위가 바뀐 감사는 실패합니다. 예시 가운데 주문 접수(`place_order.goethe`)에는 승인 기록 `place_order.approval`이 있습니다. 1단계의 사가 진술을 새 꼴로 옮긴 뒤 소유자가 2026-12-14에 다시 승인했고, 소유자의 요청으로 Claude 세션이 `tools/write_approval.py`를 대신 돌려 그 기록을 지금의 해시로 다시 썼습니다(커밋 `a79392b`, `docs/decisions.md`의 결정 242). 그것을 고친 변형(`place_order_v2.goethe`, `place_order_missing_row.goethe`)에는 기록이 없어서 감사가 "묶여 있지 않습니다"라는 주의를 찍습니다.
 - **식의 문법이 좁습니다.** 이 예시에 필요한 만큼만 지원합니다. 엔티티와 필드는 어휘에서 읽지만, 생애 주기는 기능 하나에 하나이고, 행의 `does`는 대상의 필드를 `becomes`, `increases by`, `decreases by`로 바꾸며, 어휘의 사건의 효과는 내보내는 사건이 다른 엔티티의 수 필드를 늘리고 줄이는 것뿐입니다(`docs/guide-ai.md` 10절).
