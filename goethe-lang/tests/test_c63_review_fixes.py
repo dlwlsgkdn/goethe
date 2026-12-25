@@ -109,6 +109,7 @@ class DigitsTest(unittest.TestCase):
     PLACES = [("counter", "counter.goethe", "between 0 and 5 inclusive", "between 0 and @ inclusive", "count_up_down.goethe"),
               ("counter", "counter.goethe", "between 0 and 5 inclusive", "between 0 and 5 inclusive, step @", "count_up_down.goethe"),
               ("power", "power.world", "level 80", "level @", "charge.goethe"),
+              ("power", "power.world", "level 80", "level -@", "charge.goethe"),
               ("power", "charge.goethe", "battery.level more than 10 ", "battery.level more than @ ", "charge.goethe"),
               ("power", "charge.goethe", "decreases by 10 since", "decreases by @ since", "charge.goethe"),
               ("power", "charge.goethe", "I1  for every battery in batterys in Charging: battery.level less than 100",
@@ -256,6 +257,9 @@ class OddImplementationTest(unittest.TestCase):
            "900겹의 관찰": ({"seen": '{"Counter.state": {k: deep(900) for k in self.v}, "Counter.value": dict(self.v)}'}, 1),
            "갈래가 둘인 순환": ({"top": "a = {}\nb = {'prev': a, 'self': None}\na.update(next=b, self=a)\nb['self'] = b",
                               "seen": '{"Counter.state": a}'}, 1),
+           # 한 값을 두 자리에 담은 것은 순환이 아니다. 관찰의 남는 열쇠라 바른 구현은 그대로 통과한다
+           "두 자리에 담은 한 값": ({"seen": '{"Counter.state": {k: "Active" for k in self.v}, "Counter.value": dict(self.v), '
+                                         '"extra": [self.v, self.v]}'}, 0),
            "큰 정수": ({"out": '[("Incremented", c, 10 ** 5000)]'}, 1)}
 
     def test_each(self):
@@ -267,7 +271,6 @@ class OddImplementationTest(unittest.TestCase):
                 self.assertEqual((code, err), (want, ""), out[-400:])
                 code, out, err = shell(c, *argv, "--json")
                 self.assertEqual((code, err, json.loads(out)["exit"]), (want, "", want))
-
 
     def test_the_values_of_an_event(self):
         """값을 싣는다고 선언한 사건의 값의 열쇠와 값."""
@@ -312,15 +315,19 @@ class OutputTest(unittest.TestCase):
         self.assertEqual((code, err, codes(json.loads(out))), (2, "", ["ledger-write"]))
 
     def test_render_can_be_encoded(self):
-        """run() 과 render() 를 쓰는 쪽도 CLI 와 같은 글을 받는다."""
+        """run() 과 render() 를 쓰는 쪽도 CLI 와 같은 글을 받는다. 앞의 것은 진단의 글, 뒤의 것은 구현이 찍은 글이다."""
+        at = ("count_up_down.goethe", "--world", "counter.world")
         c = example(self, "counter").write("log.jsonl", line("\ud800"))
-        out = shell(c, "monitor", "count_up_down.goethe", "log.jsonl", "--world", "counter.world")[1]
-        self.assertIn("\\ud800", out)
+        c.write("impl.py", SERVICE % dict(RIGHT, first=r'print("a\ud800")'))
         code = ("import sys; sys.path.insert(0, sys.argv[1]); import goethe; "
                 "sys.stdout.buffer.write(goethe.render(goethe.run(sys.argv[2:])).encode('utf-8'))")
-        p = subprocess.run([sys.executable, "-B", "-c", code, conformance.PROTOTYPE, "monitor", "count_up_down.goethe", "log.jsonl",
-                            "--world", "counter.world"], cwd=c.dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        self.assertEqual((p.stdout.decode("utf-8"), p.stderr), (out, b""))
+        for argv in (("monitor", *at, "log.jsonl"), ("test", *at, "--impl", "impl.py", "--walks", "5")):
+            with self.subTest(argv[0]):
+                out = shell(c, *argv)[1]
+                self.assertIn("\\ud800", out)
+                p = subprocess.run([sys.executable, "-B", "-c", code, conformance.PROTOTYPE, *argv], cwd=c.dir,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                self.assertEqual((p.stdout.decode("utf-8"), p.stderr), (out, b""))
 
     def test_an_ascii_terminal(self):
         c = power(self)
@@ -377,12 +384,12 @@ class OneSidedFieldTest(unittest.TestCase):
     def test_a_field_the_old_world_leaves_out(self):
         """이전 진술만 바꾸는 필드는 이전 범위에 적지 않아도 된다(0). 함수를 부르거나 어휘가 달라도 새 진술이 그 값을 읽는다(독립 검토)."""
         for called, event in ((False, ""), (True, ""), (False, "event Idle(gauge)\n")):
-            new, old = self.pair()      # 여기서는 새 진술이 아무 필드도 바꾸지 않는다
+            new, old = self.pair()      # 여기서는 새 진술이 아무 필드도 바꾸지 않고, 1행이 level(늘 0)을 읽는다
             old.edit("small.world", "gauge g1: level 0", "gauge g1:")
             new.append("dial.goethe", event)
-            if called:
-                for c in (old, new):
-                    c.edit("half_set.goethe", "Shown(value: 1)", "Shown(value: Same(n: n))")
+            for c, value in ((old, "0"), (new, "gauge.level")):
+                c.edit("half_set.goethe", "Shown(value: 1)", f"Shown(value: Same(n: {value}))" if called else f"Shown(value: {value})")
+                if called:
                     c.write("same.goethe", SAME)
             code, out, err = shell(old, "diff", "half_set.goethe", new.path("half_set.goethe"))
             self.assertEqual((code, err), (0, ""), out)
@@ -431,6 +438,20 @@ class OneSidedFieldTest(unittest.TestCase):
                 self.assertEqual(err, "", out)
                 self.assertEqual(re.findall(r"시나리오: (.*)", out), [trace], out)
                 self.assertIn(step, out)
+
+    def test_only_the_next_state_differs(self):
+        """관찰하는 자리가 다른 두 진술도 다음 상태를 견준다. 차이는 그 걸음에서 끝나는 시나리오 하나다."""
+        old, new = power(self), power(self)
+        new.edit("power.goethe", "  level : Percent (changes)\n", "  level : Percent (changes)\n  ups : Percent (changes)\n")
+        new.edit("charge.goethe", "Battery.state, Battery.level", "Battery.state, Battery.level, Battery.ups")
+        text = read(new.path("charge.goethe"))
+        row = re.search(r"  \| 6  \| Charging, Full \| Unplug .*\n", text).group()
+        new.write("charge.goethe", text.replace(row, row.replace("Charging, Full", "Charging      ")
+                                                + "  | 13 | Full | Unplug | any | Full | battery.ups becomes 0 | nothing |\n"))
+        code, out, err = shell(old, "diff", "charge.goethe", new.path("charge.goethe"), "--world", "power.world")
+        self.assertEqual(err, "", out)
+        self.assertEqual(re.findall(r"시나리오: (.*)", out), ["Plug(b1) → Tick(b1) → Tick(b1) → Unplug(b1)"], out)
+        self.assertRegex(out, r"이전: b1: Full → Idle.*\n\s*이후: b1: Full → Full")
 
     def test_the_cells_of_the_two_life_statements(self):
         names = ["kiosk.goethe", "kiosk.world", "life_impossible.goethe", "life_impossible_any.goethe"]
@@ -530,6 +551,16 @@ class NothingAndIgnoredTest(unittest.TestCase):
             self.assertEqual((code, err), (0, ""))
             self.assertIn("이 범위에서 두 진술은 같은 동작을 허용합니다", out)
             self.assertIn("동치", out.strip().split("\n")[-1])
+
+
+    def test_an_impossible_row_is_not_the_same(self):
+        """같은 동작으로 보는 것은 아무 일도 하지 않는 전이와 ignored 뿐이다. impossible 행에 닿은 걸음은 여전히 차이다."""
+        c = power(self)
+        c.write("new.goethe", read(c.path("charge.goethe")).replace("| 12 | Full           | Tick         | ignored |",
+                                                                    "| 12 | Full           | Tick         | impossible since I1 |"))
+        code, out, err = shell(c, "diff", "charge.goethe", "new.goethe", "--world", "power.world")
+        self.assertEqual((code, err), (1, ""))
+        self.assertRegex(out, r"시나리오: .*Tick\(b1\)\n\s*이전: 무시.*\n\s*이후: 일어날 수 없다고 진술한 칸")
 
 
 class BrokenOnImpossibleTest(unittest.TestCase):

@@ -1136,7 +1136,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
 | `c63-monitor-log-surrogate`, `c63-json-monitor-log-surrogate` | 오류 1. 사건 이름이 짝 없는 대리 문자인 로그. `log-syntax`이고 그 글자는 `\ud800`으로 적는다. 2 | `UnicodeEncodeError`의 Traceback |
-| `c63-check-digits`, `c63-json-check-digits` | 오류 1. 어휘의 4301자리 정수. `number-digits`. 2 | `ValueError`의 Traceback |
+| `c63-check-digits`, `c63-json-check-digits` | 오류 1. 어휘의 4301자리 정수. `number-digits`. 2 | `ValueError`의 Traceback(`--json`은 `internal-error`, 3) |
 | `c63-diff-one-sided-field` | 오류 2. 새 진술만 바꾸는 필드. 차이는 `Set(g1, n: 9)`의 `level 0 → 4` 하나. 0 | `KeyError`의 Traceback |
 | `c63-diff-one-sided-event` | 오류 2. 위와 같고 새 어휘에 사건 하나가 더 있다. 0 | 동작이 같은 `n: 0`과 `n: 5`를 차이로 적고 `n: 9`를 빠뜨림(0) |
 | `c63-diff-cells-impossible` | 오류 2와 같은 것. PR #215가 넘긴 짝. 이전 진술이 `check`를 통과하지 못해 1 | `KeyError`의 Traceback |
