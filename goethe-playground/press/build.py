@@ -20,7 +20,8 @@
                                                  네이티브에서 찍은 교정지와 도판의 HTML (PG-05c)
   site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
   site/lab/expected.json                         run_demo.sh 의 명령을 네이티브 CLI 에서 돌린 출력 (0단계 실험 페이지)
-  site/workshop.html, site/selftest.html         static/ 의 지면 (그대로 복사)
+  site/workshop.html                             static/workshop.html 에 틀의 탭과 첫 틀의 이름, 범위 표시의 첫 글을 찍은 것
+  site/selftest.html                             static/ 의 지면 (그대로 복사)
   site/ch05.html                                 원고 goethe-lang/docs/guide-human.md 의 5장. press/markdown.py 가 읽고
                                                  manuscript/imposition.json 이 도판을 붙인다 (3단계, PG-05a). 도판은
                                                  인쇄 상태다: 상태별로 묶은 표, 행 아래의 결과, 판정 줄, 교정지 (PG-05b).
@@ -4859,6 +4860,22 @@ def book_fonts(chapters, live, book_js=None):
     return font_files()
 
 
+def workshop_page(frames, max_states):
+    """작업실의 지면. static/workshop.html 에 틀의 탭과 첫 틀의 이름, 범위 표시의 첫 글을 찍는다. 스크립트(renderFrameList,
+    updateScope)가 자료를 받은 뒤 같은 글을 다시 그리므로, 느린 망에서 탭이 뒤늦게 끼어들며 아래의 칸을 밀지 않는다."""
+    page = read_text(os.path.join(STATIC, "workshop.html"))
+    tabs = "".join(f'<label><input type="radio" name="frame" value="{typeset.esc(f["id"])}"{" checked" if k == 0 else ""} disabled> {typeset.esc(f["title"])}</label>'
+                   for k, f in enumerate(frames))
+    for old, new in (('<div id="frame-list" class="radios"></div>', f'<div id="frame-list" class="radios">{tabs}</div>'),
+                     ('<span id="frame-name">…</span>', f'<span id="frame-name">{typeset.esc(frames[0]["title"])}</span>'),
+                     ('<fieldset id="sample-box">', '<fieldset id="sample-box" hidden>'),
+                     ('id="scope">checked up to —</p>', f'id="scope">checked up to — · 상한 {max_states}</p>')):
+        if page.count(old) != 1:
+            raise BuildError(f"static/workshop.html 에 찍을 자리가 없거나 여럿입니다: {old}")
+        page = page.replace(old, new)
+    return page.encode("utf-8")
+
+
 # ───────────────────────── 전체 ─────────────────────────
 
 
@@ -4971,6 +4988,7 @@ def build():
     }
     for page in PAGES:
         out[os.path.join(SITE, page)] = read_bytes(os.path.join(STATIC, page))
+    out[os.path.join(SITE, "workshop.html")] = workshop_page(frames, common["maxStates"])
     for name, data in list(chapters.items()) + list(sheets.items()):
         out[os.path.join(SITE, *name.split("/"))] = data
     for asset in ASSETS:

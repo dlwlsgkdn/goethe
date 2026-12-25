@@ -19,6 +19,7 @@ const SELFTEST = params.has("selftest");
 // 자체 검사는 사람의 원고와 섞이지 않게 다른 열쇠를 쓴다(selftest.js 가 시작할 때 지운다).
 const STORE_KEY = SELFTEST ? "goethe-workshop:v1:selftest" : "goethe-workshop:v1";
 const LOADING_MARK = "goethe-workshop:engine-loading";
+const ENGINE_MARK = "goethe-workshop:engine";
 const LABELS = ["오류", "충돌", "발견", "약화", "미달"];
 const LABEL_LINE = /^( *)(오류|충돌|발견|약화|미달)(  )/;
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -33,6 +34,9 @@ const store = {
   probe() {
     try { localStorage.setItem(STORE_KEY + ":probe", "1"); localStorage.removeItem(STORE_KEY + ":probe"); return true; } catch { return false; }
   },
+  // 이 브라우저가 이 판의 엔진을 받은 적이 있는가. 표시의 글("받는 중", "여는 중")에만 쓴다
+  marked(v) { try { return localStorage.getItem(ENGINE_MARK) === v; } catch { return false; } },
+  mark(v) { try { localStorage.setItem(ENGINE_MARK, v); } catch { /* 무시 */ } },
 };
 const session = {
   get(k) { try { return sessionStorage.getItem(k); } catch { return null; } },
@@ -70,10 +74,12 @@ class Engine {
     const w = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
     this.worker = w;
     this.state = "loading";
+    this.had = store.marked(this.m.pyodide.indexURL);   // 이 브라우저가 같은 판을 받은 적이 있다: 받는 중이 아니라 여는 중이다
     this.loadSlow = false;
     const id = ++this.seq;
     this.initId = id;
     session.set(LOADING_MARK, "1");
+    this.hooks.onStart();
     this.changed();
     this.readyPromise = new Promise((resolve, reject) => { this.readyResolve = resolve; this.readyReject = reject; });
     this.readyPromise.catch(() => {});
@@ -122,6 +128,7 @@ class Engine {
       this.clearLoadTimers();
       if (msg.ok) {
         this.state = "ready";
+        store.mark(this.m.pyodide.indexURL);
         this.info = msg.result;
         session.del(LOADING_MARK);
         this.readyResolve(msg.result);
@@ -266,6 +273,9 @@ const S = {
   names: { vocab: "", world: "", feature: "" },
   orig: { vocab: null, world: null, feature: null },
   printed: null, previous: null,
+  marks: null,     // 마지막 결과가 오류나 충돌을 둔 줄들 {files, at: {역할: 줄들}}. 줄 번호에 표시한다
+  judged: null,    // 판정 줄이 말하는 원고. [찍기]와 [질문 뽑기]에서는 찍은 판이고, [직전 판과 견주기]에서는 견준 원고다
+  pace: null,      // 마지막으로 뽑은 질문이 실제로 걸린 시간 {ms: 변이 하나에 걸린 시간, check: 그 판의 검사 시간}. 예상 시간에 쓴다
   shown: [],
   maxStates: 20000,
   questionsIdleMs: 30000, // questions 의 감시: 진행 알림 없이 이만큼 지나면 끊는다(설계 4절). 시험에서만 바꾼다
@@ -297,6 +307,14 @@ const PY_SPACE = /[\t\n\v\f\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u
 function vocabName(text) {
   const first = text.split(/\r\n|\r|\n/)[0].split(PY_SPACE).filter((w) => w !== "");
   return first.length >= 2 && first[0] === "vocabulary" ? first[1] : null;
+}
+
+// 들인 어휘의 이름이 지금 틀의 견본에는 없고 다른 틀의 견본에 있으면 그 틀
+function otherFrameOf(text) {
+  const name = vocabName(text.replace(/^\uFEFF/, ""));
+  const has = (f) => f.samples.some((s) => vocabName(s.files[s.names.vocab]) === name);
+  if (!name || isVocabFrame() || has(S.frame)) return null;
+  return S.data.frames.find((f) => !isVocabFrame(f) && has(f)) || null;
 }
 
 function skeletonFor(frame, vocabText) {
@@ -381,7 +399,8 @@ function setFile(role, name, text, bytes) {
 
 function loadFiles(files) {
   S.gen += 1;
-  for (const r of ROLES) setFile(r, files[r].name, files[r].text, files[r].bytes);
+  dimLines();
+  for (const r of ROLES) { setFile(r, files[r].name, files[r].text, files[r].bytes); ta(r).scrollTop = ta(r).scrollLeft = 0; }
   syncSkeleton();
   S.replaceWhy = "원고를 통째로 바꾸기 전의 원고";
   manuscriptReplaced();
@@ -459,6 +478,15 @@ function pushHistory(b, key, draft, why) {
   b.history[key] = list.slice(0, HISTORY_MAX);
 }
 
+// 다른 탭이 이 자리의 원고를 저장했으면 알린다. 이 탭의 글은 그대로 두고, 이 탭에서 고치면 그 원고는 지난 원고에 남는다(saveDraft)
+function noticeOtherTab() {
+  if (!S.frame || S.trial || document.visibilityState === "hidden") return;
+  const key = draftKey();
+  const stored = readBook().drafts[key];
+  if (!validDraft(stored) || sameDraft(stored, S.seen[key]) || sameDraft(stored, { files: currentFiles(), request: $("request").value })) return;
+  toast("다른 탭에서 이 자리의 원고를 고쳤습니다. 이 탭에서 고치면 이 탭의 글이 이 자리의 원고가 되고, 다른 탭의 원고는 지난 원고에 남습니다.", { keep: true });
+}
+
 let draftTimer = null;
 function saveDraftSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(() => saveDraft(), 400); }
 
@@ -491,9 +519,11 @@ function saveDraft(why) {
 
 // 사람이 원고를 고쳤다. 넣어 보는 중이었으면 그 글을 이 자리의 원고로 삼고 그 전의 원고를 지난 원고에 쌓는다.
 function markEdited() {
+  // 되돌리기(⌘Z)처럼 글이 그대로인 입력은 고친 것이 아니다. 넣어 본 글이 내 원고로 저장되지 않게 한다
+  if (S.trial && sameFiles(S.trial.files, currentFiles()) && S.trial.request === $("request").value) return;
   S.dirty = true;
   if (S.trial) {
-    const why = `'${S.trial.label}'을(를) 넣고 고치기 전의 원고`;
+    const why = `'${S.trial.label}'${josa(S.trial.label, "을", "를")} 넣고 고치기 전의 원고`;
     S.trial = null;
     renderTrialBar();
     saveDraft(why);
@@ -509,7 +539,7 @@ function renderTrialBar() {
   const o = S.trial.origin;
   const here = S.frame.title + (S.frame.samples.length > 1 ? ` (${S.sample.title})` : "");
   const elsewhere = o.frame !== S.frame.id || o.sample !== S.sample.id;
-  bar.replaceChildren(`원고 칸에 '${S.trial.label}'을(를) 넣어 보고 있습니다. 고치기 전에는 저장되지 않습니다. 고치기 시작하면(의뢰 칸 포함) 이 글이 '${here}' 자리의 원고가 되고, 그 자리의 전 원고는 "지난 원고"에 남습니다.`
+  bar.replaceChildren(`원고 칸에 '${S.trial.label}'${josa(S.trial.label, "을", "를")} 넣어 보고 있습니다. 고치기 전에는 저장되지 않습니다. 고치기 시작하면(의뢰 칸 포함) 이 글이 '${here}' 자리의 원고가 되고, 그 자리의 전 원고는 "지난 원고"에 남습니다.`
     + (elsewhere ? " 넣기 전에 보던 틀의 원고는 그 틀에 그대로 있습니다. " : " "),
     el("button", { type: "button", class: "try", id: "btn-back", onclick: backToOrigin }, "내 원고로 돌아가기"));
 }
@@ -544,7 +574,7 @@ function startTrial(frameId, sampleId, makeFiles, label) {
   S.trial = null;
   selectFrame(frameId, sampleId, { fresh: true, keepRequest: true, noSave: true, trial: true });
   if (makeFiles) loadFiles(makeFiles());
-  S.trial = { key: draftKey(), label, origin };
+  S.trial = { key: draftKey(), label, origin, files: currentFiles(), request: $("request").value };
   S.dirty = false;
   renderTrialBar();
 }
@@ -552,8 +582,10 @@ function startTrial(frameId, sampleId, makeFiles, label) {
 function backToOrigin() {
   if (!S.trial) return;
   const o = S.trial.origin;
+  const held = document.activeElement === $("btn-back");   // 이 단추는 띠와 함께 사라진다. 초점은 돌아온 틀에 둔다
   S.trial = null;
   selectFrame(o.frame, o.sample, { noSave: true });
+  if (held) document.querySelector('#frame-list input:checked').focus({ preventScroll: true });
   toast("내 원고로 돌아왔습니다.");
 }
 
@@ -569,8 +601,10 @@ function restoreHistory(ref) {
   if (validDraft(b.drafts[key])) pushHistory(b, key, b.drafts[key], "되살리기 전의 원고");
   b.drafts[key] = { files: entry.files, request: entry.request || "", at: new Date().toISOString() };
   writeBook(b);
+  const held = $("history-list").contains(document.activeElement);   // 목록을 새로 그리므로 초점은 표지에 둔다
   S.trial = null;
   selectFrame(S.frame.id, S.sample.id, { noSave: true });
+  if (held) ($("history").hidden ? document.querySelector("#frame-list input:checked") : $("history").querySelector("summary")).focus({ preventScroll: true });
   toast("지난 원고를 되살렸습니다. 되살리기 전의 원고는 지난 원고에 남겼습니다.");
 }
 
@@ -605,8 +639,10 @@ function renderSampleList() {
   const box = $("sample-list");
   const many = S.frame.samples.length > 1;
   $("sample-box").hidden = !many;
-  box.replaceChildren(...S.frame.samples.map((s) => el("label", {},
+  // 틀이 그대로면 라디오를 새로 만들지 않는다: 화살표로 고르던 초점이 사라진다
+  if (box.dataset.frame !== S.frame.id) box.replaceChildren(...S.frame.samples.map((s) => el("label", {},
     el("input", { type: "radio", name: "sample", value: s.id, onchange: () => selectFrame(S.frame.id, s.id) }), " ", s.title)));
+  box.dataset.frame = S.frame.id;
   for (const i of document.querySelectorAll('input[name="frame"]')) i.checked = i.value === S.frame.id;
   for (const i of document.querySelectorAll('input[name="sample"]')) i.checked = i.value === S.sample.id;
 }
@@ -649,8 +685,8 @@ function renderVocabCard() {
   const f = S.frame;
   const body = el("div", { class: "fc" });
   body.append(el("p", {}, inline(f.lede)));
-  body.append(el("h3", { text: "쓸 수 있는 것" }), el("ul", {}, f.can.map((x) => el("li", {}, inline(x)))));
-  body.append(el("h3", { text: "알아 둘 것" }), el("ul", {}, f.keep.map((x) => el("li", {}, inline(x)))));
+  body.append(el("h2", { text: "쓸 수 있는 것" }), el("ul", {}, f.can.map((x) => el("li", {}, inline(x)))));
+  body.append(el("h2", { text: "알아 둘 것" }), el("ul", {}, f.keep.map((x) => el("li", {}, inline(x)))));
   body.append(vocabCardTable("이 틀에서 검사기가 잡는 것 (빌드가 뼈대와 함께 실제로 돌려 찍은 글)", f.catches));
   body.append(vocabCardTable("이 틀에서 검사기가 잡지 못하는 것 (말없이 읽힙니다)", f.misses));
   if (f.limits.length) body.append(vocabCardTable("알려진 한계 (이 틀에서 없앨 수 없는 오류)", f.limits));
@@ -663,7 +699,7 @@ function tryVocabItem(item) {
   const names = frame.samples[0].names;
   startTrial(frame.id, frame.samples[0].id, () => Object.fromEntries(ROLES.map((r) => [r, { name: names[r], text: item.files[r] }])), item.title);
   toast(`원고 칸에 '${item.title}'의 입력을 넣었습니다. [찍기]를 눌러 보십시오.`);
-  ta("vocab").focus({ preventScroll: true });
+  showTried(sampleFiles(frame, frame.samples[0]), "vocab");
 }
 
 function renderCard() {
@@ -672,9 +708,9 @@ function renderCard() {
   const c = S.data;
   const body = el("div", { class: "fc" });
   body.append(el("p", {}, inline(f.lede)));
-  body.append(el("h3", { text: "쓸 수 있는 것" }), el("ul", {}, f.can.map((x) => el("li", {}, inline(x)))));
-  if (f.keep && f.keep.length) body.append(el("h3", { text: "그대로 써야 하는 것" }), el("ul", {}, f.keep.map((x) => el("li", {}, inline(x)))));
-  body.append(el("h3", { text: "고정 낱말" }), el("p", {}, inline(c.fixedWordsNote)),
+  body.append(el("h2", { text: "쓸 수 있는 것" }), el("ul", {}, f.can.map((x) => el("li", {}, inline(x)))));
+  if (f.keep && f.keep.length) body.append(el("h2", { text: "그대로 써야 하는 것" }), el("ul", {}, f.keep.map((x) => el("li", {}, inline(x)))));
+  body.append(el("h2", { text: "고정 낱말" }), el("p", {}, inline(c.fixedWordsNote)),
     el("ul", { class: "fixed" }, c.fixedWords.map((w) => el("li", {}, el("code", { lang: "en", text: w })))));
   if (f.cannot.length) {
     body.append(el("table", {},
@@ -715,7 +751,7 @@ function selectFrame(frameId, sampleId, opts = {}) {
   } else {
     loadFiles(sampleFiles(S.frame, S.sample));
     if (!opts.keepRequest) $("request").value = "";
-    S.replaceWhy = "견본으로 바꾸기 전의 원고";
+    S.replaceWhy = stored ? "견본으로 바꾸기 전의 원고" : null;
   }
   S.seen[key] = stored;
   S.dirty = false;
@@ -737,7 +773,24 @@ function selectFrame(frameId, sampleId, opts = {}) {
 function tryCase(label, frameId, sampleId, edits) {
   startTrial(frameId, sampleId, () => sampleFiles(frameById(frameId), sampleOf(frameById(frameId), sampleId), edits), label);
   toast(`원고 칸에 '${label}'의 입력을 넣었습니다. [찍기]를 눌러 보십시오.`);
-  ta("feature").focus({ preventScroll: true });
+  showTried(sampleFiles(frameById(frameId), sampleOf(frameById(frameId), sampleId)), "feature");
+}
+
+// 넣어 본 입력이 견본과 처음 달라지는 줄에 띠를 긋고 그 칸을 화면에 들인다. 카드는 접고(펼친 카드는 두 화면이 넘는다) 초점은 다음에
+// 누를 [찍기]에 둔다. 칸에 두면 쪽을 내리려고 누른 빈칸 하나가 넣어 본 글을 내 원고로 만든다
+function showTried(base, fallback) {
+  $("frame-card").open = false;
+  const now = currentFiles();
+  let at = { role: fallback, line: 0 };
+  for (const r of ROLES) {
+    const a = base[r].text.split("\n"), b = now[r].text.split("\n");
+    const i = b.findIndex((l, n) => l !== a[n]);
+    if (i >= 0 && !ta(r).readOnly) { at = { role: r, line: i + 1 }; break; }
+  }
+  dimLines();
+  if (at.line) lightLine(at.role, at.line);
+  bringLine(at.role, at.line || 1);
+  $("btn-print").focus({ preventScroll: true });
 }
 
 // ───────────────────────── 판정 줄, 면주, 조판자 주 ─────────────────────────
@@ -755,26 +808,33 @@ function lineStarting(stdout, prefix) {
   return stdout.split("\n").find((l) => l.startsWith(prefix)) || null;
 }
 
+// 판정 줄의 항목이 가리키는 자리(설계 3.4절): 그 명령의 교정지에서 그 라벨이 처음 나오는 줄. showRuns 가 같은 id 를 단다
+const LABEL_ID = { 오류: "error", 충돌: "conflict" };
+const firstOf = (kind, label) => `run-${kind}-${LABEL_ID[label]}`;
+
 function verdictParts(run, kind) {
   if (run.crash) return [{ t: "결과: 검사기가 멈췄습니다", spot: true }];
   const err = lineStarting(run.stdout, "오류: ");
   if (kind === "diff") {
     const line = lineStarting(run.stdout, "판정: ");
-    if (line) return [{ t: line, spot: run.exit !== 0 }];
+    if (line) return [{ t: "판정", spot: run.exit !== 0, to: `run-${kind}` }, { t: line.slice(2), spot: run.exit !== 0 }];
   }
   if (kind === "questions") {
     const m = /사람이 답해야 하는 질문 (\d+)개/.exec(run.stdout);
-    if (m) return [{ t: `질문 ${m[1]}개` }];
+    if (m) return [{ t: `질문 ${m[1]}개`, to: `run-${kind}` }];
   }
   const res = lineStarting(run.stdout, "결과: ");
   if (res) {
     const word = res.slice(4).split(".")[0].trim();
     const n = countLabels(run.stdout);
     const parts = [{ t: `결과: ${word}`, spot: run.exit !== 0 }];
-    for (const l of ["오류", "충돌"]) parts.push({ t: ` · ${l} ${n[l]}`, spot: n[l] > 0 });
+    for (const l of ["오류", "충돌"]) parts.push({ t: " · " }, { t: `${l} ${n[l]}`, spot: n[l] > 0, to: n[l] > 0 ? firstOf(kind, l) : null });
     return parts;
   }
-  if (err) return [{ t: err, spot: true }];
+  if (err) {   // 읽지 못한 원고(종료 2): 첫 오류의 글. 오류가 여럿이면 몇 곳인지도 적는다
+    const n = ((run.result || {}).errors || []).length;
+    return [{ t: "오류", spot: true, to: firstOf(kind, "오류") }, { t: err.slice(2), spot: true }, ...(n > 1 ? [{ t: ` · 오류 모두 ${n}곳` }] : [])];
+  }
   if (run.exit !== 0) return [{ t: `종료 코드 ${run.exit}`, spot: true }];
   return [{ t: "끝났습니다" }];
 }
@@ -787,7 +847,10 @@ function setVerdict(parts) {
   unfeed();   // 돌던 영수증의 움직임은 거둔다. 새 결과이면 revealVerdict 가 다시 낸다(결정 271)
   v.classList.toggle("blank", parts === NOT_YET);
   if (typeof parts === "string") { v.textContent = parts; return; }
-  v.replaceChildren(...parts.flatMap((p) => [p.spot ? el("span", { class: "lab spot", text: p.t }) : p.t]));
+  v.replaceChildren(...parts.map((p) => {
+    const word = p.spot ? el("span", { class: "lab spot", text: p.t }) : p.t;
+    return p.to ? el("a", { href: "#" + p.to }, word) : word;
+  }));
 }
 
 function updateScope(checkRun) {
@@ -826,6 +889,10 @@ function notesFor(run, kind) {
   if (hasCode(run, "vacuous")) {
     out.push("공허함은 범위 안에서 그 행에 닿는 시나리오가 없다는 뜻입니다. 범위는 모든 행이 쓰이도록 골라야 합니다.");
   }
+  if (hasCode(run, "vocabulary-not-found")) {   // 검사기는 이름을 찾은 줄(uses)을 가리키지만 고칠 곳은 어휘 칸의 첫 줄일 때가 많다
+    out.push((isVocabFrame() ? "뼈대의 uses 는 어휘 칸 첫 줄의 이름을 따릅니다." : "기능의 uses 에 적은 이름은 어휘 칸 첫 줄의 이름과 같아야 합니다.")
+      + " 어휘 칸의 첫 줄이 vocabulary <이름> 으로 시작하는지 보십시오.");
+  }
   if (isVocabFrame() && kind === "check" && !run.crash) {
     const rd = vocabReading(run);
     out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다.`
@@ -833,8 +900,8 @@ function notesFor(run, kind) {
     if (rd.kind === "odd") {
       out.push("뼈대가 예상과 다르게 돌았습니다. 어휘와 범위가 읽혔는지 이 결과로는 말할 수 없습니다. 교정지의 글을 직접 읽어 주십시오.");
     }
-    if (hasCode(run, "vocabulary-not-found")) {
-      out.push("뼈대의 uses 는 어휘 칸 첫 줄의 이름을 따릅니다. 어휘 칸의 첫 줄이 vocabulary <이름> 으로 시작하는지 보십시오.");
+    if (run.result && (run.result.errors || []).some((d) => d.code === "world-field" && /생애 주기의 상태라/.test(d.message))) {
+      out.push("뼈대에는 표가 없어서 검사기가 어휘에서 처음 나오는 one of 필드를 생애 주기의 상태로 봅니다. 기능이 다룰 엔티티를 어휘의 맨 앞에 두고 다시 찍어 보십시오.");
     }
     if (hasCode(run, "sub-no-since") || hasCode(run, "sub-unknown-basis") || hasCode(run, "no-basis")) {
       out.push("뺄셈이 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 이 오류를 없앨 수 없습니다(틀 카드의 \"알려진 한계\").");
@@ -858,15 +925,38 @@ function setNotes(list) {
   box.replaceChildren(...list.map((t) => el("p", {}, el("span", { class: "tag", text: "조판자 주" }), t)));
 }
 
-let toastTimer = null;
-function toast(text) {
+let toastTimer = null, toastOff = null;
+// 앞말의 받침에 맞는 조사(을/를, 이/가). 앞말이 한글로 끝나지 않으면 둘을 다 적는다
+function josa(word, closed, open) {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  if (!(c >= 0 && c <= 11171)) return `${closed}(${open})`;
+  return c % 28 ? closed : open;
+}
+
+// 알림은 면주 아래에 뜬다(책의 적재 표시와 같은 자리). 단추가 어디에 있든 화면 안이다. 8초 뒤에 지우고, keep 이면(거절) 다음에 누를 때까지 둔다
+function toast(text, opts = {}) {
   const t = $("toast");
+  const clear = () => { t.textContent = ""; };
   t.textContent = text;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.textContent = ""; }, 8000);
+  if (toastOff) removeEventListener("click", toastOff, true);
+  toastOff = null;
+  if (opts.keep) { toastOff = clear; addEventListener("click", clear, { capture: true, once: true }); }
+  else toastTimer = setTimeout(clear, 8000);
 }
 
 const KIND_TEXT = { check: "검사 중입니다…", questions: "질문을 뽑는 중입니다…", diff: "직전 판과 견주는 중입니다…" };
+
+// 진행을 소리로 알리는 자리(#busy-aloud). 보이는 표시창은 변이의 수가 자꾸 바뀌고 감춰지기도 해서 알리는 자리로 쓰지 않는다. 금방
+// 끝나는 검사에서는 판정만 들리도록 0.6초 넘게 이어진 상태만 적는다
+let aloudTimer = null, aloudText = "";
+function sayBusy(text) {
+  if (text === aloudText) return;
+  aloudText = text;
+  clearTimeout(aloudTimer);
+  if (!text) $("busy-aloud").textContent = "";
+  else aloudTimer = setTimeout(() => { $("busy-aloud").textContent = text; }, 600);
+}
 
 // 진행 줄과 [그만두기]와 교정지의 aria-busy 는 작업의 약속이 아니라 엔진의 상태에서 정한다.
 // 그래야 대기열의 작업이 바뀌거나 앞 작업이 끊겨도 도는 작업의 [그만두기]가 사라지지 않는다.
@@ -877,23 +967,28 @@ function refreshBusy() {
   let stop = false;
   let idle = false;   // 아직 받지 않은 검사기의 안내: 일이 도는 것이 아니므로 표시등을 켜지 않는다(결정 271)
   if (e && e.state === "loading") {
-    text = e.info ? "검사기를 다시 띄우는 중입니다…" : "검사기를 받는 중입니다 (약 6MB, 처음 한 번)…";
+    text = e.info ? "검사기를 다시 띄우는 중입니다…" : e.had ? "검사기를 여는 중입니다…" : "검사기를 받는 중입니다 (약 6MB, 처음 한 번)…";
     stop = e.loadSlow;
   } else if (e && e.current) {
     text = KIND_TEXT[e.current.job.kind] || "검사 중입니다…";
     if (e.current.slowShown) { text = "아직 탐색하고 있습니다."; stop = true; }
-    const pr = e.current.progress;
-    if (pr) text += ` 변이 ${pr.done} / ${pr.total}`;
   } else if (e && e.pending) {
     text = "앞 작업이 끝나기를 기다리는 중입니다…";
+  } else if (e && e.state === "failed") {
+    text = "검사기를 받지 못했습니다. [찍기]를 누르면 다시 받습니다.";
+    idle = true;
   } else if (S.lazyNote && e && e.state === "idle") {
     text = "검사기는 처음 [찍기]를 누를 때 받습니다 (약 6MB).";
     idle = true;
   }
   b.hidden = !text;
   b.classList.toggle("idle", idle);
-  $("busy-text").textContent = text || "";
+  const pr = e && e.current && e.current.progress;
+  $("busy-text").textContent = text ? text + (pr ? ` 변이 ${pr.done} / ${pr.total}` : "") : "";
+  sayBusy(text || "");
+  const held = document.activeElement === $("btn-stop");
   $("btn-stop").hidden = !stop;
+  if (held && !stop) ($("btn-questions").disabled ? $("btn-print") : $("btn-questions")).focus({ preventScroll: true });
   const working = Boolean(e && (e.current || e.pending));
   if (working) $("proof").setAttribute("aria-busy", "true");
   else $("proof").removeAttribute("aria-busy");
@@ -948,16 +1043,48 @@ function splitLines(text) {
   return out;
 }
 
-function lineSpan(line, changed) {
+// 문제 줄 끝의 자리표("기능 24줄"). 검사기가 결과의 진단에 실은 자리(파일과 줄)를, 그 진단의 글이 찍힌 줄에 차례대로 잇는다.
+// 글은 data-at 이고 CSS 가 그리므로 교정지의 글(textContent)은 검사기의 출력 그대로다
+function placesOf(run, lines, f) {
+  const at = new Map();
+  if (!f || !run.result) return at;
+  let from = 0;
+  for (const d of [...(run.result.errors || []), ...(run.result.diagnostics || [])]) {
+    const loc = d.location || {}, message = (d.message || "").split("\n")[0];
+    const role = ROLES.find((r) => f[r].name === loc.file);
+    if (d.severity === "note" || !message) continue;
+    const i = lines.findIndex((l, n) => n >= from && !at.has(n) && l.includes(message) && (!d.label || l.includes(d.label)));
+    if (i < 0) continue;
+    from = i + 1;
+    if (role && Number.isInteger(loc.line) && loc.line > 0 && !(isVocabFrame() && role === "feature")) at.set(i, { role, line: loc.line });
+  }
+  return at;
+}
+
+function placeLink(at, f) {
+  const text = `${ROLE_NAME[at.role]} ${at.line}줄`;
+  const a = el("a", { class: "at", href: "#f-" + at.role, "data-at": text, "aria-label": `${text}로` });
+  a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    selectLine(at.role, at.line);
+    if (currentFiles()[at.role].text !== f[at.role].text) toast("찍은 뒤에 이 칸을 고쳐서 줄이 어긋날 수 있습니다.");
+  });
+  return a;
+}
+
+function lineSpan(line, changed, link) {
   const span = el("span", { class: changed ? "l chg" : "l" });
   const h = hangOf(line);
   if (h) span.style.setProperty("--h", h + "px");
-  const m = LABEL_LINE.exec(line) || /^()(오류)(: )/.exec(line);
+  const end = link && line.endsWith("\n") ? "\n" : "";
+  const text = end ? line.slice(0, -1) : line;
+  const m = LABEL_LINE.exec(text) || /^()(오류)(: )/.exec(text);
   if (m) {
-    span.append(m[1], el("span", { class: "lab", text: m[2] }), line.slice(m[1].length + m[2].length));
+    span.append(m[1], el("span", { class: "lab", text: m[2] }), text.slice(m[1].length + m[2].length));
   } else {
-    span.append(line);
+    span.append(text);
   }
+  if (link) span.append(link, end);
   return span;
 }
 
@@ -967,22 +1094,25 @@ function shq(a) {
 }
 const cmdLine = (argv) => argv.map(shq).join(" ");
 
-function renderRun(run, kind, prevRun, skeleton) {
+function renderRun(run, kind, prevRun, skeleton, f) {
   const lines = splitLines(run.stdout);
   const marks = prevRun ? lcsMarks(splitLines(prevRun.stdout).map((s) => s.replace(/\n$/, "")), lines.map((s) => s.replace(/\n$/, ""))) : lines.map(() => false);
   const secs = run.ms < 1000 ? `${Math.round(run.ms)}ms` : `${(run.ms / 1000).toFixed(1)}초`;
+  const places = placesOf(run, lines, f);
   const pre = el("pre", { class: "out", lang: "ko", translate: "no", "data-kind": kind, "data-exit": String(run.exit) },
-    lines.map((l, i) => lineSpan(l, marks[i])));
+    lines.map((l, i) => lineSpan(l, marks[i], places.has(i) ? placeLink(places.get(i), f) : null)));
   const fig = el("figure", { class: "run", "data-kind": kind },
     el("figcaption", { text: `$ python3 goethe.py ${cmdLine(run.argv)}  · 종료 ${run.exit} · ${secs}` }), pre);
   if (run.stderr) fig.append(el("pre", { class: "err", lang: "en", text: run.stderr }));
-  if (kind === "diff") fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일입니다. 작업실 안에서만 있는 이름이라 내려받은 원고에는 없습니다.` }));
-  if (skeleton) fig.append(el("p", { class: "runnote", text: `${run.argv[1]} 은(는) 작업실이 댄 뼈대입니다. 사람이 쓴 기능이 아니고 내려받은 원고에는 없습니다.` }));
+  if (kind === "diff") fig.append(el("p", { class: "runnote", text: `${run.argv[1]}: 직전에 찍은 판의 기능 파일입니다. 작업실 안에서만 있는 이름이라 내려받은 원고에는 없습니다.` }));
+  if (skeleton) fig.append(el("p", { class: "runnote", text: `${run.argv[1]}: 작업실이 댄 뼈대입니다. 사람이 쓴 기능이 아니고 내려받은 원고에는 없습니다.` }));
   return fig;
 }
 
 function clearProof() {
   S.shown = [];
+  S.judged = null;
+  S.marks = null;
   S.spot = null;
   renderSpot();
   $("runs").replaceChildren();
@@ -992,13 +1122,29 @@ function clearProof() {
 
 function showRuns(entries) {
   S.shown = entries;
-  $("runs").replaceChildren(...entries.map((e) => renderRun(e.run, e.kind, e.prev, e.skeleton)));
+  $("runs").replaceChildren(...entries.map((e) => renderRun(e.run, e.kind, e.prev, e.skeleton, e.files || (S.printed && S.printed.files))));
+  for (const kind of new Set(entries.map((e) => e.kind))) {
+    const fig = [...$("runs").children].filter((x) => x.dataset.kind === kind).pop();
+    fig.id = "run-" + kind;
+    for (const l of Object.keys(LABEL_ID)) {
+      const lab = [...fig.querySelectorAll("pre.out .lab")].find((x) => x.textContent === l);
+      if (lab) lab.parentElement.id = firstOf(kind, l);
+    }
+  }
   $("btn-copy-proof").disabled = entries.length === 0;
   setNotes(entries.flatMap((e) => notesFor(e.run, e.kind)).filter((t, i, a) => a.indexOf(t) === i).concat(S.extraNotes || []));
 }
 
+// 이 결과가 지금 원고가 아니라 고치기 전에 찍은 판의 것인가
+function isOld(e) {
+  const f = e.files || (S.printed && S.printed.files);
+  return Boolean(f) && !sameFiles(f, currentFiles());
+}
+
+// 옮겨 적은 글은 화면의 알림에서 떨어지므로, 옛 판의 결과라는 말을 글 안에도 적는다
 function proofText() {
-  return S.shown.map((e) => (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
+  return S.shown.map((e) => (isOld(e) ? "# 찍은 뒤에 원고를 고쳤다. 아래는 고치기 전에 찍은 판의 결과다.\n" : "")
+    + (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전에 찍은 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
     + (e.skeleton ? `# ${e.run.argv[1]} 은(는) 작업실이 댄 뼈대다(사람이 쓴 기능이 아니다). 기능 쪽의 오류는 뼈대의 것이다.\n` : "")
     + `$ python3 goethe.py ${cmdLine(e.run.argv)}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
     + (e.run.crash ? `[조판자 주] 검사기가 이 원고를 읽다가 멈췄습니다 (${e.run.crash.exception}, ${e.run.crash.function}).\n` : "")).join("\n");
@@ -1006,10 +1152,10 @@ function proofText() {
 
 // ───────────────────────── 틀린 자리 ─────────────────────────
 //
-// 검사기가 결과의 진단에 실은 자리(location 의 file, line, statement)로 원문 칸의 틀린 줄을 고른다(설계 3.5절,
-// 10절 2단계의 조건 6. 편집기가 들어오기 전까지는 <textarea> 에서 그 줄을 선택해 보인다). 멈추게 한 오류
+// 검사기가 결과의 진단에 실은 자리(location 의 file, line, statement)로 원문 칸의 틀린 줄을 가리킨다(설계 3.5절,
+// 10절 2단계의 조건 6. 편집기가 들어오기 전까지는 <textarea> 의 그 줄에 띠를 긋고, [그 줄로]가 그 줄을 고른다). 멈추게 한 오류
 // (errors)를 먼저 보고, 없으면 심각도가 error 인 첫 진단을 본다. 자리의 파일 이름이 세 칸의 이름과 같을
-// 때만 고른다(diff 의 직전 판처럼 칸에 없는 파일은 고르지 않는다). 줄이 없으면 "어딘가"라고 적는다(설계 4절).
+// 때만 가리킨다(diff 의 직전 판처럼 칸에 없는 파일은 가리키지 않는다). 줄이 없으면 "어딘가"라고 적는다(설계 4절).
 
 const ROLE_OF = { vocabulary: "vocab", world: "world", feature: "feature" };
 
@@ -1035,8 +1181,22 @@ function spotText(sp) {
   return `${where} 어딘가 (검사기가 줄을 알리지 않습니다)`;
 }
 
-// 원문 칸 role 의 line 번째 줄을 고른다. 칸 안에서만 굴리고 쪽은 굴리지 않는다(판정 줄이 화면에 남게).
-function selectLine(role, line, opts = {}) {
+// 원문 칸 role 의 line 번째 줄에 띠를 긋고 칸 안에서 그 줄까지 굴린다. 쪽은 굴리지 않는다(판정 줄이 화면에 남게). 초점과 고름도 옮기지
+// 않는다: 줄 전체가 골라진 채로 자판을 치면 그 줄이 지워진다(PG-22). 줄 높이가 고정이고 줄을 접지 않으므로 띠는 칸의 바탕으로 그린다(workshop.css 의 textarea.src.lit)
+function lightLine(role, line) {
+  for (const r of ROLES) if (r !== role) ta(r).classList.remove("lit");
+  const t = ta(role);
+  const lh = parseFloat(getComputedStyle(t).lineHeight) || 21;
+  t.style.setProperty("--lit", `${(line - 1) * lh}px`);
+  t.classList.add("lit");
+  t.scrollTop = Math.max(0, (line - 1) * lh - t.clientHeight / 3);
+  t.scrollLeft = 0;
+}
+
+function dimLines() { for (const r of ROLES) ta(r).classList.remove("lit"); }
+
+// [그 줄로]와 교정지의 자리표: 그 줄로 가서 고른다. 사람이 청했을 때만 부른다
+function selectLine(role, line) {
   const t = ta(role);
   const v = t.value;
   let start = 0;
@@ -1047,13 +1207,25 @@ function selectLine(role, line, opts = {}) {
   }
   let end = v.indexOf("\n", start);
   if (end < 0) end = v.length;
+  lightLine(role, line);
+  bringLine(role, line);
   t.focus({ preventScroll: true });
   t.setSelectionRange(start, end);
-  const lh = parseFloat(getComputedStyle(t).lineHeight) || 21;
-  t.scrollTop = Math.max(0, (line - 1) * lh - t.clientHeight / 3);
-  t.scrollLeft = 0;
-  if (opts.reveal) t.scrollIntoView({ block: "nearest" });
   return true;
+}
+
+// 띠를 그은 줄이 면주 아래, 붙은 단추 줄 위에 보이게 쪽을 굴린다. 칸이 창에 들면 칸을 통째로 들이고, 창이 칸보다 낮으면(전화기를
+// 눕혔을 때) 칸의 끝이 아니라 그 줄에 맞춘다
+function bringLine(role, line) {
+  const t = ta(role);
+  t.scrollIntoView({ block: "nearest" });
+  const cs = getComputedStyle(t);
+  const lh = parseFloat(cs.lineHeight) || 21;
+  const y = t.getBoundingClientRect().top + parseFloat(cs.paddingTop) + (line - 1) * lh - t.scrollTop;
+  const from = document.querySelector(".runhead").getBoundingClientRect().bottom + lh;
+  const to = Math.min($("bar").getBoundingClientRect().top, window.innerHeight) - 2 * lh;
+  const by = y < from ? y - from : y > to ? Math.min(y - to, y - from) : 0;
+  if (by) window.scrollBy({ top: by, behavior: "instant" });
 }
 
 function renderSpot() {
@@ -1065,7 +1237,7 @@ function renderSpot() {
   const kids = ["틀린 자리: ", spotText(sp)];
   if (sp.line) {
     const b = el("button", { type: "button", class: "small", text: "그 줄로" });
-    b.addEventListener("click", () => selectLine(sp.role, sp.line, { reveal: true }));
+    b.addEventListener("click", () => selectLine(sp.role, sp.line));
     kids.push(" ", b);
   }
   box.replaceChildren(...kids);
@@ -1079,7 +1251,12 @@ function showSpot(run, f, opts = {}) {
   if (!sp && opts.keepOld) return;
   S.spot = sp;
   renderSpot();
-  if (sp && sp.line && sameFiles(f, currentFiles())) selectLine(sp.role, sp.line);
+}
+
+// 찍은 뒤 첫 오류의 줄을 원문 칸에 보인다. 그사이 원고를 고쳤으면 두지 않는다(줄이 어긋난다)
+function pickSpot(f) {
+  const sp = S.spot;
+  if (sp && sp.line && sameFiles(sp.files, currentFiles()) && sameFiles(f, currentFiles())) lightLine(sp.role, sp.line);
 }
 
 // ───────────────────────── 찍기, 질문, diff ─────────────────────────
@@ -1110,9 +1287,11 @@ function checkFilesValid(f) {
   return null;
 }
 
+const AUTO_QUESTIONS_MS = 3000;   // 예상이 이 안이면 [찍기]가 질문까지 이어서 뽑는다(설계 3.6절)
+
 function estimateMs(p) {
   if (!p || !p.check || p.check.exit !== 0 || p.mutants === null || p.mutants === undefined) return null;
-  return p.mutants * Math.max(p.check.ms, 1);
+  return p.mutants * Math.max(S.pace ? S.pace.ms * p.check.ms / S.pace.check : p.check.ms, 1);
 }
 
 function estimateLabel(ms) {
@@ -1124,14 +1303,56 @@ function invalidate() {
   updateButtons();
 }
 
+// 원고 칸 왼쪽의 줄 번호. 줄 수가 바뀐 칸만 다시 쓰고, 세로 굴림은 칸을 따라간다
+function paintNums() {
+  const f = currentFiles();
+  const at = S.marks && sameFiles(S.marks.files, f) ? S.marks.at : null;   // 고친 원고에서는 줄이 어긋나므로 거둔다
+  for (const r of ROLES) {
+    const g = $("g-" + r);
+    const n = f[r].text.split("\n").length;
+    const marks = at ? [...at[r]].join() : "";
+    if (g.lines !== n || g.marks !== marks) {
+      g.lines = n;
+      g.marks = marks;
+      g.replaceChildren(el("span", {}, Array.from({ length: n }, (_, i) => i + 1)
+        .flatMap((i) => [at && at[r].has(i) ? el("b", { text: String(i) }) : String(i), "\n"])));
+    }
+    rollNums(r);
+  }
+}
+
+function rollNums(role) { $("g-" + role).firstChild.style.transform = `translateY(${-ta(role).scrollTop}px)`; }
+
+// 검사기가 오류나 충돌을 둔 줄들. 줄 번호에 표시한다(첫 자리에는 띠도 긋는다: pickSpot)
+function marksOf(run, f) {
+  const at = Object.fromEntries(ROLES.map((r) => [r, new Set()]));
+  const res = run.result || {};
+  for (const d of [...(res.errors || []), ...(res.diagnostics || [])]) {
+    const loc = d.location || {};
+    const role = ROLES.find((r) => f[r].name === loc.file);
+    if (d.severity !== "error" || !role || !Number.isInteger(loc.line) || loc.line < 1) continue;
+    if (!(isVocabFrame() && role === "feature")) at[role].add(loc.line);   // 뼈대는 사람이 고칠 수 없다
+  }
+  return { files: f, at };
+}
+
+// 원고가 찍은 판과 다르다는 알림. 찍지 않고 견줬으면 판정 줄은 지금 원고의 것이다
+const STALE = {
+  printed: "원고가 찍은 판과 다릅니다. 아래의 판정과 교정지는 찍은 판의 것입니다.",
+  compared: "견준 결과는 지금 원고의 것이고, 검사 결과는 찍은 판의 것입니다. 지금 원고는 아직 찍지 않았습니다.",
+};
+
 function updateButtons() {
+  paintNums();
   const f = currentFiles();
   const p = S.printed;
   const fresh = p && sameFiles(p.files, f);
   // 찍은 뒤 원고가 바뀌었으면 판정 줄과 교정지가 찍은 판의 것임을 밝히고, 면주의 checked up to 를 거둔다.
   const stale = Boolean(p) && !fresh;
+  const judged = Boolean(S.judged) && sameFiles(S.judged, f);
   $("stale").hidden = !stale;
-  $("verdict").classList.toggle("is-stale", stale);
+  $("stale").textContent = judged ? STALE.compared : STALE.printed;
+  $("verdict").classList.toggle("is-stale", stale && !judged);
   updateScope(p ? (fresh ? p.check : "stale") : null);
   renderSpot();
   const q = $("btn-questions");
@@ -1145,7 +1366,7 @@ function updateButtons() {
     return;
   }
   const est = estimateMs(p);
-  if (!p) { q.disabled = true; q.textContent = "질문 뽑기"; }
+  if (!p) { q.disabled = true; q.textContent = "질문 뽑기 · 찍은 뒤에"; }
   else if (!fresh) { q.disabled = true; q.textContent = "질문 뽑기 · 다시 찍은 뒤에"; }
   else if (p.check.exit !== 0) { q.disabled = true; q.textContent = "질문 뽑기 · 검사를 통과한 뒤에"; }
   else if (est === null) { q.disabled = true; q.textContent = "질문 뽑기 · 변이 수를 셀 수 없습니다"; }
@@ -1153,18 +1374,18 @@ function updateButtons() {
   const base = diffBase(f);
   d.disabled = !base.ok;
   d.title = base.why || "";
-  d.textContent = "직전 판과 견주기";
+  d.textContent = "직전 판과 견주기" + (base.short ? ` · ${base.short}` : "");   // 까닭은 이름에 적는다. title 은 마우스를 올려야만 보인다
 }
 
 function diffBase(f) {
   const p = S.printed;
-  if (!p) return { ok: false, why: "아직 찍은 판이 없습니다." };
+  if (!p) return { ok: false, short: "찍은 뒤에", why: "아직 찍은 판이 없습니다." };
   const base = f.feature.text !== p.files.feature.text ? p : S.previous;
-  if (!base) return { ok: false, why: "견줄 직전 판이 없습니다. 기능 파일을 고친 뒤에 누르십시오." };
+  if (!base) return { ok: false, short: "기능을 고친 뒤에", why: "견줄 직전 판이 없습니다. 기능 파일을 고친 뒤에 누르십시오." };
   if (base.files.vocab.text !== f.vocab.text || base.files.world.text !== f.world.text) {
-    return { ok: false, why: "어휘나 범위가 바뀌어 직전 판과 견줄 수 없습니다. 작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 돌리므로, 직전 판을 제 어휘와 범위로 돌리지 못하기 때문입니다." };
+    return { ok: false, short: "어휘와 범위가 같을 때만", why: "어휘나 범위가 바뀌어 직전 판과 견줄 수 없습니다. 작업실은 직전 판의 기능 파일만 지금의 어휘와 범위 옆에 놓고 돌리므로, 직전 판을 제 어휘와 범위로 돌리지 못하기 때문입니다." };
   }
-  if (base.files.feature.text === f.feature.text) return { ok: false, why: "직전 판과 기능 파일이 같습니다." };
+  if (base.files.feature.text === f.feature.text) return { ok: false, short: "기능을 고친 뒤에", why: "직전 판과 기능 파일이 같습니다." };
   return { ok: true, base };
 }
 
@@ -1175,12 +1396,25 @@ function lastLine(text) {
   return last.length > 200 ? last.slice(0, 200) + "…" : last;
 }
 
+// 찍은 판의 판정. 질문을 뽑았으면 그 수까지, 오래 걸려 저절로 뽑지 않았으면 그렇다는 말까지 적는다
+function printedParts(p) {
+  const parts = checkVerdict(p.check);
+  if (p.questions) return [...parts, { t: " · " }, ...verdictParts(p.questions, "questions")];
+  const est = estimateMs(p);
+  return est !== null && est > AUTO_QUESTIONS_MS ? [...parts, { t: " · 질문 뽑기 전" }] : parts;
+}
+
 // 판정 줄을 찍은 판의 것으로 되돌린다. 끊기거나 실패한 작업의 말은 조판자 주에만 싣는다.
 function restorePrintedVerdict(fallback) {
-  const p = S.printed;
-  if (!p) { setVerdict([{ t: fallback, spot: true }]); return; }
-  const parts = checkVerdict(p.check);
-  setVerdict(p.questions ? [...parts, { t: " · " }, ...verdictParts(p.questions, "questions")] : parts);
+  setVerdict(S.printed ? printedParts(S.printed) : [{ t: fallback, spot: true }]);
+}
+
+// 엔진을 받지 못한 까닭. 작업실의 말이면 그대로 앞에 두고, 브라우저의 말(영어 오류와 주소)이면 우리말 뒤에 둔다.
+// [찍기]를 누르면 엔진을 다시 받는다(EngineClient.submit)
+function failedText(why) {
+  const line = lastLine(why), ours = /[가-힣]/.test(line);
+  return (ours ? `${line}. [찍기]를 누르면 다시 받습니다.` : "검사기를 받지 못했습니다. 인터넷 연결을 확인하고 [찍기]를 다시 누르십시오.")
+    + ` 원고는 그대로 있고 내려받을 수 있습니다.${ours ? "" : ` 브라우저의 말: ${line}`}`;
 }
 
 function handleJobError(e, what) {
@@ -1189,17 +1423,18 @@ function handleJobError(e, what) {
     const s = Math.round((e.visibleMs || 0) / 1000);
     const idle = Math.round(((e.job && e.job.idleMs) || 0) / 1000);
     const done = e.progress ? `변이 ${e.progress.done} / ${e.progress.total}까지 끝낸 뒤` : "첫 변이를 끝내기 전에";
-    const why = e.cut === "timeout" ? `${what}이(가) ${s}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
-      : e.cut === "idle" ? `${what}이(가) ${done} ${idle ? idle + "초" : "정한 시간"} 동안 진전이 없어 끊었습니다. 변이 하나의 탐색이 그만큼 걸리는 범위입니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
-      : e.cut === "stopped" ? `${what}을(를) 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${lastLine(e.detail)}).`;
+    const why = e.cut === "timeout" ? `${what}${josa(what, "이", "가")} ${s}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
+      : e.cut === "idle" ? `${what}${josa(what, "이", "가")} ${done} ${idle ? idle + "초" : "정한 시간"} 동안 진전이 없어 끊었습니다. 변이 하나의 탐색이 그만큼 걸리는 범위입니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
+      : e.cut === "stopped" ? `${what}${josa(what, "을", "를")} 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${lastLine(e.detail)}).`;
     S.extraNotes = [why + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")];
     setNotes(S.extraNotes);
+    toast(why);   // 조판자 주는 화면 밖일 수 있고 소리로 알려지지 않는다
     restorePrintedVerdict("결과: 끊었습니다");
     return "cut";
   }
   if (e && e.failed) {
     restorePrintedVerdict("검사기를 띄우지 못했습니다");
-    S.extraNotes = [`${lastLine(e.failed)}. 원고는 그대로 있고 내려받을 수 있습니다.`];
+    S.extraNotes = [failedText(e.failed)];
     setNotes(S.extraNotes);
     return "failed";
   }
@@ -1215,6 +1450,7 @@ const timing = { last: null };
 function staleSince(gen) { return gen !== S.gen; }
 
 async function print() {
+  toast("");   // 앞의 알림("…넣었습니다. [찍기]를 눌러 보십시오.")은 할 일을 다 했다
   const f = currentFiles();
   const bad = checkFilesValid(f);
   if (bad) { setVerdict([{ t: bad, spot: true }]); return { refused: bad }; }
@@ -1237,18 +1473,21 @@ async function print() {
   // 같은 원고를 다시 찍었으면 이미 뽑은 질문은 그대로 둔다(검사기는 결정적이다).
   const keepQ = again && before.questions && before.check.stdout === run.stdout ? before.questions : null;
   S.printed = { files: f, check: run, mutants: res.result.mutants, questions: keepQ };
+  S.judged = f;
+  S.marks = marksOf(run, f);
   const prevCheck = before ? before.check : null;
   const entries = [{ run, kind: "check", prev: prevCheck, skeleton: isVocabFrame() }];
   if (keepQ) entries.push({ run: keepQ, kind: "questions", prev: keepQ });
   showRuns(entries);
   showSpot(run, f);
-  setVerdict(keepQ ? [...checkVerdict(run), { t: " · " }, ...verdictParts(keepQ, "questions")] : checkVerdict(run));
+  const est = estimateMs(S.printed);
+  setVerdict(printedParts(S.printed));
   updateButtons();
   revealVerdict();
-  const est = estimateMs(S.printed);
+  pickSpot(f);
   const out = { run, mutants: res.result.mutants, timing: timing.last };
   // 이어서 저절로 뽑는 질문은 같은 [찍기]의 결과라 영수증을 다시 내지 않는다(결정 271)
-  if (!keepQ && est !== null && est <= 3000) out.questions = await questions({ auto: true, prevQuestions: before ? before.questions : null });
+  if (!keepQ && est !== null && est <= AUTO_QUESTIONS_MS) out.questions = await questions({ auto: true, prevQuestions: before ? before.questions : null });
   return out;
 }
 
@@ -1273,6 +1512,8 @@ async function questions(opts = {}) {
   const run = res.result.runs[0];
   const prevQ = opts.prevQuestions !== undefined && cur === p ? opts.prevQuestions : p.questions;
   cur.questions = run;
+  S.judged = f;
+  if (run.ms > 0 && cur.mutants && cur.check.ms > 0) S.pace = { ms: run.ms / cur.mutants, check: cur.check.ms };
   const head = S.shown[0] && S.shown[0].kind === "check" && S.shown[0].run === cur.check ? S.shown[0].prev : null;
   const diffs = S.shown.filter((e) => e.kind === "diff");
   showRuns([{ run: cur.check, kind: "check", prev: head }, { run, kind: "questions", prev: prevQ }, ...diffs]);
@@ -1299,24 +1540,32 @@ async function compare() {
     res = await S.engine.submit({ kind: "diff", files, argvs: [argv], limitMs: 30000, gen });
   } catch (e) {
     if (staleSince(gen)) return { stale: true, detail: e };
-    return { error: handleJobError(e, "의미 diff"), detail: e };
+    return { error: handleJobError(e, "직전 판과 견주기"), detail: e };
   }
   if (staleSince(gen)) return { stale: true };
   S.extraNotes = [];
   const run = res.result.runs[0];
-  showRuns([...S.shown, { run, kind: "diff", prev: null }]);
-  // 읽지 못한 판(종료 2)뿐 아니라 자체 검사가 실패한 판(종료 1)에서도 지금 원고에 놓인 첫 오류를 고른다.
-  // 고를 오류가 없으면(보증만 약해졌거나 오류가 칸에 없는 직전 판에 놓였으면) 앞서 적은 자리를 그대로 둔다.
+  // 견준 결과는 마지막 하나만 둔다. 같은 단추를 거듭 눌러도 쌓이지 않는다
+  showRuns([...S.shown.filter((e) => e.kind !== "diff"), { run, kind: "diff", prev: null, files: f }]);
+  // 읽지 못한 판(종료 2)뿐 아니라 자체 검사가 실패한 판(종료 1)에서도 지금 원고에 놓인 첫 오류를 가리킨다.
+  // 가리킬 오류가 없으면(보증만 약해졌거나 오류가 칸에 없는 직전 판에 놓였으면) 앞서 적은 자리를 그대로 둔다.
   if (run.exit !== 0) showSpot(run, f, { keepOld: true });
-  setVerdict(verdictParts(run, "diff"));
+  // 찍은 판을 견줬으면 검사의 판정도 함께 남긴다
+  const p = S.printed;
+  setVerdict(p && sameFiles(p.files, f) ? [...checkVerdict(p.check), { t: " · " }, ...verdictParts(run, "diff")] : verdictParts(run, "diff"));
+  S.judged = f;
+  if (run.exit !== 0) S.marks = marksOf(run, f);
+  updateButtons();
   revealVerdict();
+  if (run.exit !== 0) pickSpot(f);
   return { run };
 }
 
 function revealVerdict(opts = {}) {
-  const v = $("verdict");
-  const r = v.getBoundingClientRect();
-  if (r.top < 48 || r.bottom > window.innerHeight) v.scrollIntoView({ block: "nearest" });
+  // 판정 줄과 그 아래의 틀린 자리 줄이 함께 보이게 한다
+  const v = $("verdict"), last = $("spot").hidden ? v : $("spot");
+  if (last.getBoundingClientRect().bottom > window.innerHeight) last.scrollIntoView({ block: "nearest" });
+  if (v.getBoundingClientRect().top < document.querySelector(".runhead").offsetHeight) v.scrollIntoView({ block: "nearest" });
   if (!opts.quiet) feed();
 }
 
@@ -1404,7 +1653,7 @@ async function importFiles(fileList) {
   const boms = took.filter((r) => got[r].text.startsWith("﻿")).map((r) => got[r].name);
   if (took.length) {
     saveDraft();  // 아직 저장하지 않은 입력을 먼저 저장한다
-    const why = S.trial ? `'${S.trial.label}'을(를) 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
+    const why = S.trial ? `'${S.trial.label}'${josa(S.trial.label, "을", "를")} 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
     S.trial = null;
     renderTrialBar();
     S.gen += 1;
@@ -1420,8 +1669,10 @@ async function importFiles(fileList) {
   if (refused.length) parts.push(`아무것도 들이지 않았습니다. 받지 못한 파일이 있습니다: ${refused.join(", ")}.`);
   if (!took.length && !refused.length) parts.push("들인 파일이 없습니다. .goethe 와 .world 파일만 받습니다.");
   if (ignored.length) parts.push(`원고 파일이 아니라 건너뛴 것: ${ignored.join(", ")}.`);
-  if (boms.length) parts.push(`${boms.join(", ")} 은(는) 맨 앞에 BOM 이 있습니다. 검사기도 이 글자를 읽으므로 실패할 수 있습니다.`);
-  toast(parts.join(" "));
+  const other = took.includes("vocab") ? otherFrameOf(got.vocab.text) : null;
+  if (other) parts.push(`이 어휘는 '${other.title}' 틀의 것입니다. 청탁서에는 지금 고른 '${S.frame.title}' 틀의 제약이 실립니다.`);
+  if (boms.length) parts.push(`맨 앞에 BOM 이 있는 파일: ${boms.join(", ")}. 검사기도 이 글자를 읽으므로 실패할 수 있습니다.`);
+  toast(parts.join(" "), { keep: !took.length || boms.length > 0 || Boolean(other) });
   return { took, refused, ignored, boms };
 }
 
@@ -1508,7 +1759,7 @@ function frameBlock() {
   if (f.brief) lines.push(f.brief);
   lines.push("이 틀에서 쓸 수 있는 것: " + f.can.join(", ") + ".");
   if (f.keep && f.keep.length) lines.push("그대로 써야 하는 것: " + f.keep.join(" ").replace(/`/g, ""));
-  lines.push("고정 낱말: " + S.data.fixedWords.join(", "));
+  if (S.data.fixedWords.length) lines.push("고정 낱말: " + S.data.fixedWords.join(", "));
   lines.push("이 틀에서 쓸 수 없는 것 (작업실의 검사기가 실제로 낸 글):", ...cannotLines());
   return lines.join("\n");
 }
@@ -1583,9 +1834,9 @@ async function copyText(text) {
   }
 }
 
-async function copyWith(label, text) {
+async function copyWith(label, text, more = "") {
   const ok = await copyText(text);
-  toast(ok ? `${label}을(를) 복사했습니다 (${text.length.toLocaleString("ko-KR")}자).` : `${label}을(를) 복사하지 못했습니다. 브라우저가 클립보드를 막았습니다.`);
+  toast(ok ? `${label}${josa(label, "을", "를")} 복사했습니다 (${text.length.toLocaleString("ko-KR")}자).${more}` : `${label}${josa(label, "을", "를")} 복사하지 못했습니다. 브라우저가 클립보드를 막았습니다.`);
   return ok;
 }
 
@@ -1601,8 +1852,15 @@ function lazyEngine() {
 
 async function getJSON(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url} 을(를) 받지 못했습니다 (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   return r.json();
+}
+
+// HTML 의 단추는 꺼져 있고 칸은 읽기만 된다. 자료를 받아 처리기를 단 뒤에 푼다: 그 전에 누른 단추는 아무 일도 하지 않고, 그 전에
+// 친 글은 견본이나 저장된 원고에 덮인다. 청탁서, 질문, 견주기의 단추는 updateButtons 가 정하고 기능 칸은 틀이 정한다(applyFrameKind)
+function openUp() {
+  for (const id of ["btn-print", "btn-import", "btn-download", "btn-reset"]) $(id).disabled = false;
+  for (const t of [ta("vocab"), ta("world"), $("request")]) t.readOnly = false;
 }
 
 async function main() {
@@ -1621,9 +1879,11 @@ async function main() {
   S.maxStates = Number.isFinite(ms) && ms > 0 ? ms : frames.maxStates;
   S.engine = new Engine(manifest, engineBase, {
     onChange: refreshBusy,
+    onStart: () => { if (S.failNote) { S.failNote = false; S.extraNotes = []; setNotes([]); if (!S.printed) setVerdict(NOT_YET); } },
     onFailed: (why) => {
+      S.failNote = true;
       restorePrintedVerdict("검사기를 띄우지 못했습니다");
-      setNotes([`검사기를 띄우지 못했습니다: ${lastLine(why)}. 원고는 그대로 있고 내려받을 수 있습니다.` + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")]);
+      setNotes([failedText(why) + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")]);
     },
   });
 
@@ -1633,16 +1893,22 @@ async function main() {
   const start = readBook();
   selectFrame(params.get("frame") || start.frame || "order", params.get("sample") || start.sample, { noSave: true });
 
-  for (const r of ROLES) ta(r).addEventListener("input", () => { if (r === "vocab") syncSkeleton(); markEdited(); invalidate(); });
+  for (const r of ROLES) ta(r).addEventListener("scroll", () => rollNums(r), { passive: true });
+  for (const r of ROLES) ta(r).addEventListener("input", () => { dimLines(); if (r === "vocab") syncSkeleton(); markEdited(); invalidate(); });   // 고친 원고에서는 줄이 어긋난다
   $("request").addEventListener("input", () => markEdited());
+  // 넣어 보는 동안의 되돌리기는 넣은 것을 되돌리는 일이다: [내 원고로 돌아가기]와 같다
+  for (const r of ROLES) ta(r).addEventListener("beforeinput", (e) => { if (S.trial && e.inputType === "historyUndo") { e.preventDefault(); backToOrigin(); } });
   // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)을 저장한다.
   window.addEventListener("pagehide", () => saveDraft());
-  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) renderHistory(); });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); else renderHistory(); });
+  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) { renderHistory(); noticeOtherTab(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); else { renderHistory(); noticeOtherTab(); } });
   $("btn-print").addEventListener("click", () => print());
   $("btn-questions").addEventListener("click", () => questions());
   $("btn-diff").addEventListener("click", () => compare());
-  $("btn-copy-proof").addEventListener("click", () => copyWith("교정지", proofText()));
+  $("btn-copy-proof").addEventListener("click", () => {
+    const old = S.shown.filter(isOld).length;
+    copyWith("교정지", proofText(), !old ? "" : old === S.shown.length ? " 지금 원고가 아니라 앞서 찍은 판의 것입니다." : " 검사 결과는 앞서 찍은 판의 것입니다.");
+  });
   $("btn-brief-chat").addEventListener("click", () => { if (!isVocabFrame()) copyWith("대화창용 청탁서", briefChat()); });
   $("btn-brief-agent").addEventListener("click", () => { if (!isVocabFrame()) copyWith("에이전트용 청탁서", briefAgent()); });
   $("btn-download").addEventListener("click", download);
@@ -1673,6 +1939,7 @@ async function main() {
     window.workshop.lastImport = importFiles(e.dataTransfer.files);
   });
 
+  openUp();
   if (!lazyEngine()) S.engine.start();
   else { S.lazyNote = true; refreshBusy(); }
   document.documentElement.dataset.workshop = "ready";
@@ -1682,8 +1949,9 @@ async function main() {
 window.workshop = {
   started: main().catch((e) => {
     document.documentElement.dataset.workshop = "error";
+    $("busy").hidden = true;
     setVerdict([{ t: "작업실을 열지 못했습니다", spot: true }]);
-    setNotes([String(e && e.message ? e.message : e)]);
+    setNotes([`작업실의 자료를 받지 못했습니다. 인터넷 연결을 확인하고 이 쪽을 새로 고치십시오. 브라우저의 말: ${lastLine(e && e.message ? e.message : e)}`]);
     throw e;
   }),
   ready: () => S.engine.start(),
