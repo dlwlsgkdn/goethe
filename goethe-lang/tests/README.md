@@ -1121,6 +1121,14 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔일곱으로 셉니다. `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`는 `docs/decisions.md`와 제안 문서의 머리의 결정 번호를 320까지로 찾습니다. goethe-playground의 `press/test_press.py`는 `guide-ai.md` 252행의 고친 첫머리를 찾습니다.
 
+### 검사 도구의 수리 (C-62)
+
+새 적합성 사례는 없습니다. 검사기를 빠르게 했을 뿐 판정, 종료 코드, 출력은 바꾸지 않았고, 그것은 모든 사례의 기대 출력이 그대로인 것으로 봅니다.
+
+`test_c62_check_tools.py`가 단위 시험입니다. 탐색이 모은 참거짓이 상태마다 바로 셈한 것과 같은지와 모으지 않아야 하는 사본(`SharedTruthTest`), 상태를 읽지 않는 불변식을 한 번만 셈하는지(`ExploreCostTest`. 시간이 아니라 셈의 횟수를 봄), 두 진술의 구별이 줄이지 않고 적은 것과 같은 결과를 내는지(`DistinguishTest`), 최상위 `README.md`의 주문 접수 표가 `prototype/place_order.goethe`의 행 그대로이고 검사기가 읽는지(`RootReadmeTest`)를 봅니다.
+
+기존 시험에서 바꾼 것은 둘입니다. `test_c47_review_fixes.py`는 최상위 `README.md`에 `policy` 결정표를 적은 글이 없는 것을 보고, `test_c57_review_fixes.py`는 `pg-site`의 제한을 60분으로 봅니다(결정 324).
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
