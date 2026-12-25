@@ -587,6 +587,17 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
     cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11)."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
+    cases = {}
+    # 두 모델이 관찰하는 자리(인스턴스와 바뀌는 필드)가 같으면 관찰의 같음은 상태의 앞 두 칸의 같음이다(Model.observe). 걸음마다
+    # 관찰의 사전을 짓지 않는다(C-62)
+    alike = (m1.order_ids, m1.dyn, m1.vocab.dynamic) == (m2.order_ids, m2.dyn, m2.vocab.dynamic)
+
+    def inputs(evn):
+        """받은 사건 evn 의 값의 조합마다 (조합, m1 의 표가 읽는 값, m2 의 표가 읽는 값). 상태와 무관해 한 번만 셈한다(C-62)."""
+        got = cases.get(evn)
+        if got is None:
+            got = cases[evn] = [(x, m1.own(evn, x), m2.own(evn, x)) for x in both_inputs(m1, m2, evn)]
+        return got
 
     def trace(p):
         out = []
@@ -601,13 +612,13 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
         a, b = pair
         for o in m1.order_ids:
             # 두 표가 읽는 받은 사건의 값을 합친 조합마다 넣는다(C-37 라). 모델마다 제 표가 읽는 값만 받는다
-            for evn, args in ((e, x) for e in m1.f.received for x in both_inputs(m1, m2, e)):
+            for evn, (args, own1, own2) in ((e, x) for e in m1.f.received for x in inputs(e)):
                 # 가정을 깨는 사건도 넣는다. if broken 의 동작과 가정 자체의 변경이 여기서 갈린다.
-                r1, r2 = safe_step(m1, a, evn, o, m1.own(evn, args)), safe_step(m2, b, evn, o, m2.own(evn, args))
+                r1, r2 = safe_step(m1, a, evn, o, own1), safe_step(m2, b, evn, o, own2)
                 if r1.kind == "handled" and r2.kind == "handled":
                     continue
-                same = (r1.kind == r2.kind and Counter(r1.em) == Counter(r2.em)
-                        and m1.observe(r1.st) == m2.observe(r2.st))
+                same = (r1.kind == r2.kind and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em))
+                        and (r1.st[:2] == r2.st[:2] if alike else m1.observe(r1.st) == m2.observe(r2.st)))
                 if not same:
                     hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:
