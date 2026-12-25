@@ -22,12 +22,12 @@ Goethe는 그 사이를 노립니다. 쓰는 일은 AI에게 맡기고, 언어�
 
 ```
 lifecycle Order.state                     resting: Draft, Paid, Cancelled
-  | #  | in              | on                                      | when                             | next            | does    | emits                                                                        |
-  | 1  | Draft           | Submit                                  | all_lines_fit(order: order)      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
-  | 2  | Draft           | Submit                                  | not all_lines_fit(order: order)  | Draft           | nothing | OrderRejected()                                                              |
-  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
+  | #  | in              | on                                      | when                                        | next            | does    | emits                                                                        |
+  | 1  | Draft           | Submit                                  | all_lines_fit(order: order) equals yes      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |
+  | 2  | Draft           | Submit                                  | all_lines_fit(order: order) equals no       | Draft           | nothing | OrderRejected()                                                              |
+  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) equals yes | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |
   | 10 | Paid            | PaymentApproved, PaymentDeclined        | impossible since A1 |
-  | 11 | Cancelled       | PaymentApproved                         | any                              | Cancelled       | nothing | RefundRequested()                                                            |
+  | 11 | Cancelled       | PaymentApproved                         | any                                         | Cancelled       | nothing | RefundRequested()                                                            |
 
 always
   I1  for every stock in stocks: stock.reserved at most stock.on_hand
@@ -89,7 +89,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 
 - **증명이 없습니다.** 가장 강한 증거는 주문 3개와 재고 2종이라는 작은 범위의 전수 탐색입니다. 그 밖의 범위는 아무것도 보장하지 않습니다.
 - **문법이 아직 좁습니다.** 식의 문법과 엔티티는 지금의 예시들에 필요한 만큼만 구현되어 있습니다. 새 꼴(goethe 2)은 단계를 나눠 구현하는 중이고, 어디까지 되었는지는 제안 문서 [`goethe-2-core-grammar.md`](goethe-lang/docs/proposals/goethe-2-core-grammar.md) 머리의 상태 줄에 있습니다.
-- **`policy` 결정표와 기능 사이의 합성이 없습니다.** 승인은 사람이 손으로 쓰는 승인 기록(`<기능>.approval`)으로 진술에 묶고, `audit`가 그 묶임을 확인합니다(본보기는 [`goethe-lang/prototype/place_order.approval`](goethe-lang/prototype/place_order.approval)). 그 기록은 소유자가 [`goethe-lang/tools/write_approval.py`](goethe-lang/tools/write_approval.py)로 씁니다([결정 141](goethe-lang/docs/decisions.md#d141)).
+- **기능 사이의 합성이 없습니다.** 승인은 사람이 손으로 쓰는 승인 기록(`<기능>.approval`)으로 진술에 묶고, `audit`가 그 묶임을 확인합니다(본보기는 [`goethe-lang/prototype/place_order.approval`](goethe-lang/prototype/place_order.approval)). 그 기록은 소유자가 [`goethe-lang/tools/write_approval.py`](goethe-lang/tools/write_approval.py)로 씁니다([결정 141](goethe-lang/docs/decisions.md#d141)).
 - **다른 언어의 구현은 어댑터를 따로 씁니다.** Python 클래스가 아닌 구현은 어댑터 프로토콜 jsonl 2([`goethe-lang/docs/adapter-protocol.md`](goethe-lang/docs/adapter-protocol.md))를 받는 프로그램으로 붙이고, 언어마다의 어댑터는 없습니다. 예시는 Node.js 하나입니다.
 
 첫 비판적 평가는 발견 13건을 냈고, 그중 "같은 오해로 쓴 표와 불변식은 모든 관문을 통과한다"를 포함한 여럿이 아직 열려 있습니다. 숨기지 않고 [`평가 보고서`](goethe-lang/docs/reviews/2026-11-22-v0.1.0.md)와 [`변경 기록`](goethe-lang/CHANGELOG.md)에 그대로 두었습니다.

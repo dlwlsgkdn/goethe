@@ -335,7 +335,7 @@ def recording(model):
     """model 의 사본. 식과 걸음이 count 로 읽은 횟수의 (사건, 인스턴스)를 읽은 차례로 seen 에 모은다. 판정은 같다. memo 는
     쓰지 않는다(모아 둔 참거짓을 꺼내면 그 식이 읽는 횟수를 보지 못함). 상한 없는 사본(Model.uncapped)에도 쓴다(C-50)."""
     m = copy.copy(model)
-    m.memo, m.last_saturated, m.seen = None, [], []
+    m.memo, m.own_memo, m.last_saturated, m.seen = None, None, [], []
     base = type(model).count
 
     def count(st, evn, o):
