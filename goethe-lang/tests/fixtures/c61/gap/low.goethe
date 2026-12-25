@@ -1,0 +1,12 @@
+function Low(n: N) : yes or no                uses Digit  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n less than 5: yes
+  when n more than 5: no
+
+always
+  none

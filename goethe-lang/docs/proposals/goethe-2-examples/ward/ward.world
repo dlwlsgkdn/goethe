@@ -1,0 +1,3 @@
+world small
+  values Temp: 340, 365, 374, 375, 380, 420
+  patient p1: last 365

@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 11): 함수의 audit 의 겹침·빈틈은 연 값에서만 본다고 적는다(함수에는 도달한 값이 없다)
+audit w/split_unit.goethe --world w/ward_sparse.world

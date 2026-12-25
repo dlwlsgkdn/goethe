@@ -1,0 +1,2 @@
+# C-61(예제 85): 함수 Refund 가 열거한 입력 6가지, 갈래 2개로 통과한다
+check w/refund.goethe --world w/bottle.world

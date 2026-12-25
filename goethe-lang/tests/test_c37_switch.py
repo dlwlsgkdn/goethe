@@ -801,7 +801,7 @@ class ReviewFixesMonitor(unittest.TestCase):
         res = self.monitor(f, [self.line(1, "in", "Increment", counter="c1"),
                                self.line(2, "out", "Incremented", counter="c1"),
                                self.line(3, "in", "Increment", counter="c1")])
-        self.assert_stops(res, 3, ["Increment(c1)", "상태 Active 에서 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다"])
+        self.assert_stops(res, 3, ["Increment(c1)", "Active × Increment: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#1, #2)"])
 
 
 if __name__ == "__main__":

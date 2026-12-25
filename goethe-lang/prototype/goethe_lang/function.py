@@ -36,7 +36,7 @@ from .ir import walk
 from .ledger import ledger_record, unit_hashes
 from .model import View, ev, show_value
 from .numeric import (ANY, ENUM, VALUE_OF, Units, arguments_without_basis, callee, divisors_without_basis, fits,
-                      grid, has_since, interval, is_member, members_text, multiple, places, resolve_calls, show,
+                      grid, has_since, interval, is_member, may_be_zero, members_text, multiple, places, resolve_calls, show,
                       value_kind, value_set, zero_divisors)
 from .registry import diag, part
 from .fn_cited import basis_entry, check_refs, cited_refs, outer_since, reached
@@ -1450,7 +1450,7 @@ def narrowed(f, b, probs):
             r = interval(n[2], env, v)
             if r is None:
                 unknown = True
-            elif r[0] <= 0 <= r[1]:
+            elif may_be_zero(n[2], r, env, v):
                 return fail("interval-zero", text=show(n[2]), range=f"{r[0]}~{r[1]}")
     if unknown:
         return None

@@ -1079,6 +1079,48 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음입니다. `test_c54_tools.py`의 `test_the_branch_condition_is_not_a_basis`는 `guard, Cut.I2`를 오류가 아니라 받는 꼴로 보고, `test_does_not_write_evidence`의 `test`는 틀린 구현으로 돌립니다(맞는 구현이면 이제 장부를 씀). `test_c54_function.py`와 `test_c54_decision.py`의 예시의 `check`는 예시 폴더에 장부를 남기지 않게 사본에서 돌고, `evidence`가 None이 아닌 것을 봅니다. `test_c54_decision.py`의 `test_since`는 바뀐 오류의 글을 찾습니다. `test_c48_review_fixes.py`의 `test_unreadable`은 해시를 읽는 함수를 옮긴 `ledger.py`에서 막습니다.
 
+### 평가 반복 16바퀴의 반영 (C-61)
+
+`cmd`의 주석이 `C-61`로 시작하는 사례 32개입니다. 소유자가 2026-12-06에 정한 평가 반복의 열여섯째 바퀴(`main`의 `b1303ec`)의 발견 가운데 검사기의 것과 앞 PR이 넘긴 글, 예제 다섯(체온 경보, 84~87)을 고정합니다. 발견과 처리는 `docs/reviews/2026-12-24-review-loop-16.md`에 있습니다. 고정 자료는 `fixtures/c61/`이고, `power/`와 예제 다섯(`ward/`, `umbrella/`, `bottle/`, `loan/`, `market/`)의 진술은 예시 폴더의 것을, 어휘 `Dial`과 그 범위는 `fixtures/c59/`의 것을 씁니다. `fixtures/c61/ledger/.goethe-evidence.json`은 `check`가 쓴 장부의 문장 번호 하나를 짝 없는 대리 문자로 손으로 바꾼 것입니다(장부는 `.gitignore`에 있어 `git add -f`로 넣었습니다).
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c61-questions-spec-broken`, `c61-json-questions-spec-broken` | 오류 1. `charge.goethe`의 I2를 `equals 90`으로 바꾼 진술의 `questions`. `spec-not-checked`와 `check`의 오류. 1 | 변이 42개를 모두 기각으로 세어 질문 0개(0) |
+| `c61-within-other-state` | 오류 2. `within`의 조건 `visit.locker.state is one of Free, Broken`. 0 | `within-unknown-state`(1) |
+| `c61-divisor-without-zero` | 오류 3. `one of -1, 1`인 `Turn`으로 나누는 `Flip`. 0 | "0 일 수 있다"와 "N의 한계를 넘을 수 있다"의 두 오류(1) |
+| `c61-test-impl-gone`, `c61-test-function-impl-gone` | 오류 4. 스스로를 지우는 구현의 `test`. 기능과 함수. 0 | 통과한 뒤 `FileNotFoundError`의 Traceback |
+| `c61-check-ledger-surrogate`, `c61-audit-ledger-surrogate` | 오류 4. 짝 없는 대리 문자가 든 장부(`ledger-syntax`). 2 | `UnicodeEncodeError`의 Traceback |
+| `c61-diff-row-since`, `c61-json-diff-row-since` | 오류 6. 표의 `does`와 `emits`의 `since guard`를 `since guard, I1`로 바꾼 `diff`(`clause-changed`). 0 | "동치"(0) |
+| `c61-audit-called-unit`, `c61-json-audit-called-unit` | 오류 7. 부른 함수의 승인 줄과, 그 함수의 열거가 닿지 않는 경계. 승인 전이라 1 | 파일 이름만(1) |
+| `c61-exactly-when-and` | 오류 8. `exactly when`의 양쪽에 `and`를 괄호 없이 이은 것의 안내. 2 | "해석되지 않은 부분이 남음"(2) |
+| `c61-either-call`, `c61-yesno-argument` | 오류 11. `either`의 항에 둔 괄호 없는 부름, 입력으로 넘긴 예·아니오 부름의 안내. 2 | 부름도 된다는 글, 까닭이 없는 글(2) |
+| `c61-audit-overlap-function` | 오류 11. 함수의 `audit`의 겹침·빈틈은 연 값에서만 본다. 1 | "연 값과 도달한 값"(1) |
+| `c61-audit-row-since` | 앞 PR이 넘긴 글. 받은 값을 읽는 행의 `since guard`는 도달한 값과 열거한 값에서 확인했다. 1 | "도달한 값에서"(1) |
+| `c61-monitor-guard-cell` | 앞 PR이 넘긴 글. 로그가 닿은 갈래의 겹침에 칸과 겹친 행을 적는다. 2 | 상태만(2) |
+| `c61-since-gap`, `c61-since-gap-callee` | 오류 5(설계 변경 16-1, 결정 322). `requires`가 부르는 함수의 빈틈을, 값을 보이지 못하는 명제 `Cut.I1`을 들어도 알린다. 그 함수를 부르는 파일은 `callee-basis`. 1 | 통과(0) |
+| `c61-since-gap-exact` | 오류 5. 값을 보이는 명제 `Cut.I2`를 든 같은 함수. 1 | 같은 출력(1) |
+| `c61-example-is-fever`, `c61-example-watch-fever` | 예제 `ward/`. 입력 6가지, 상태 24개와 전이 144개. 0 | 같은 출력 |
+| `c61-example-borrow-umbrella` | 예제 84 `umbrella/`. 상태 7개와 전이 63개. 0 | 같은 출력 |
+| `c61-example-refund`, `c61-example-take-back` | 예제 85 `bottle/`. 입력 6가지와 갈래 2개, 상태 1590개와 전이 11130개. 0 | 같은 출력 |
+| `c61-example-adult`, `c61-example-loan-limit` | 예제 86 `loan/`. 입력 4가지, 입력 48가지와 행 5개와 거절 24가지. 0 | 같은 출력 |
+| `c61-example-discount`, `c61-example-delivery`, `c61-example-net`, `c61-example-pay` | 예제 87 `market/`. 입력 30가지와 행 4개, 10가지, 30가지, 30가지. 0 | 같은 출력 |
+
+고치기 전(`b1303ec`의 검사기)에는 `c61-since-gap-exact`와 예제 열하나를 뺀 20개가 실패하고, 그 열둘은 같은 출력을 냅니다.
+
+기대 출력이 바뀐 기존 사례는 22개이고, 글만 바뀌었습니다(종료 코드는 그대로). 까닭은 다음과 같습니다.
+
+- 넷(`c54-audit-feature-since`, `c54-audit-feature-whole`, `c57-audit-callee`, `c59-audit-calls`)은 기능의 `audit`의 부른 단위 줄에 승인 줄과 닿지 않는 경계가 붙었습니다(오류 7). `c59-audit-calls`는 바로 아래 항목에도 듭니다.
+- 둘(`c37-log-audit`, `c37-table-audit`)과 `c59-audit-calls`는 `since guard`의 줄이 열거한 값도 적습니다(앞 PR이 넘긴 글).
+- 셋(`c40-expr-either`, `c54-expr-either-paren`, `c59-either-form`)은 `either`의 안내가 부름을 견주어 괄호로 묶으라고 적습니다(오류 11).
+- `c54-audit-function-whole`은 함수의 겹침·빈틈 줄이 도달한 값을 적지 않습니다(오류 11).
+- 열둘(`c03-json-negative-reached`, `c03-json-negative-subtraction`, `c03-json-sub-no-since`, `c03-json-sub-unknown-basis`, `c37-json-basis`, `c37-table-json-basis`, `c37-table-json-effect-any`, `c54-json-argument-no-basis`, `c54-json-requires-since`, `c54-json-since-unit-false`, `c57-json-callee-basis`, `c60-json-feature-since-false`)은 `--json`의 `repairs.allowed`에 `values` 줄을 초안으로 내어 사람의 확정을 받는다는 한 줄이 늘었습니다(오류 10).
+
+`c03-json-questions-truncated`(원본의 탐색이 상태 상한에 걸리는 `questions`)는 그대로 종료 코드 2입니다. 상한에 걸리기만 한 것은 진술이 틀렸다는 뜻이 아니라서 `spec-not-checked`로 바꾸지 않았습니다.
+
+`test_c61_review_fixes.py`가 단위 시험입니다. `check`를 통과하지 못하는 기능의 `questions`(`QuestionsNeedACheckedSpecTest`), `within`의 다른 엔티티의 상태와 `fmt`(`WithinStateTest`), 나누는 수의 0과 결과의 구간(`DivisorTest`. 값마다 실제 나눗셈과 견줌), 명제만 인용한 `since`의 `requires`의 빈틈(`SinceGapTest`), Traceback 둘(`StopTest`), 표의 `since`의 `diff`와 한쪽에만 있는 행(`DiffRowSinceTest`), 부른 단위의 승인과 경계(`AuditCalledUnitsTest`), 받은 값을 읽는 행의 근거(`RowSinceReceivedTest`), 안내의 글과 `monitor`와 `test`의 겹친 행(`WordsTest`)을 봅니다.
+
+기존 시험에서 바꾼 것은 다음입니다. `test_c54_format.py`의 `test_within_joins_the_state_of_another_entity`는 `within`에서도 다른 엔티티의 상태를 `is one of`로 바꾸는 것을 봅니다(예전 이름은 `test_within_keeps_the_state_of_another_entity`이고 바꾸지 않는 것을 봤음). `test_c37_switch.py`의 `monitor`의 겹침과 `test_c40_review_fixes.py`의 `either`는 바뀐 글을 찾고, `test_c51_review_answers.py`는 예시의 기능을 마흔일곱으로 셉니다. `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`는 `docs/decisions.md`와 제안 문서의 머리의 결정 번호를 320까지로 찾습니다. goethe-playground의 `press/test_press.py`는 `guide-ai.md` 252행의 고친 첫머리를 찾습니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.

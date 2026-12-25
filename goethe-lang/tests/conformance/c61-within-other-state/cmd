@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 2): within 의 조건에서 대상이 아닌 엔티티의 상태를 is one of 로 견준다(예전에는 within-unknown-state)
+check w/leave_gym.goethe --world w/gym.world

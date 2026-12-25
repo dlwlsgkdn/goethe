@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 6): 표의 does 와 emits 의 since 가 바뀐 것을 변경으로 적는다(예전에는 동치). 종료 코드는 0 그대로
+diff w/charge.goethe w/charge_basis.goethe --world w/power.world

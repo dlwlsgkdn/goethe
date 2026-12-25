@@ -1,0 +1,1 @@
+오류: w/either_call.goethe:8: 식을 해석하지 못했습니다 (괄호가 필요함. either … or 의 두 항은 괄호로 묶은 조건이나 not 이고, 부름은 '(<부름> equals yes)' 처럼 견주어 괄호로 묶음): 'either IsFever(temp: temp) equals yes or (temp at least 374)', 토큰 9

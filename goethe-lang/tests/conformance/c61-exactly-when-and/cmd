@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 8): exactly when 의 양쪽에 and 를 괄호 없이 이으면 whenever 처럼 안내한다(예전에는 해석되지 않은 부분이 남음)
+check w/iff_and.goethe --world w/dial.world

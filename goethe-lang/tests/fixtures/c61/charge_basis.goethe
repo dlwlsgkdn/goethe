@@ -1,0 +1,45 @@
+feature ChargeBattery                         uses Power  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Plug, Unplug, Tick, Drain
+  emitted  : Charged, Topped, Flat
+  state    : Battery.state, Battery.level
+
+lifecycle Battery.state                       resting: Idle, Charging, Full
+  | # | in             | on     | when                        | next     | does                                          | emits                                                |
+  | 1 | Idle           | Plug   | battery.level less than 100 | Charging | nothing                                       | nothing                                              |
+  | 2 | Idle           | Plug   | battery.level equals 100    | Full     | nothing                                       | Topped()                                             |
+  | 3 | Charging       | Tick   | battery.level less than 90  | Charging | battery.level increases by 10 since guard, I1 | Charged(level: (battery.level + 10) since guard, I1) |
+  | 4 | Charging       | Tick   | battery.level equals 90     | Full     | battery.level becomes 100                     | Topped()                                             |
+  | 5 | Charging | Tick | impossible since I1 |
+  | 6 | Charging, Full | Unplug | any                         | Idle     | nothing                                       | nothing                                              |
+  | 7 | Idle           | Drain  | battery.level more than 10  | Idle     | battery.level decreases by 10 since guard, I1 | nothing                                              |
+  | 8 | Idle           | Drain  | battery.level equals 10     | Idle     | battery.level becomes 0                       | Flat()                                               |
+  | 9 | Idle           | Drain  | battery.level equals 0      | Idle     | nothing                                       | Flat()                                               |
+  | 10 | Idle | Tick, Unplug | ignored |
+  | 11 | Charging, Full | Plug, Drain | ignored |
+  | 12 | Full | Tick | ignored |
+  requires checked
+
+always
+  I1  for every battery in batterys in Charging: battery.level less than 100
+      requires checked
+  I2  for every battery in batterys in Full: battery.level equals 100
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Plug(b1), Tick(b1), Tick(b1), Unplug(b1), Drain(b1)
+      expect: (b1.state equals Idle) and (b1.level equals 90) and ((count of Topped(b1)) equals 1)

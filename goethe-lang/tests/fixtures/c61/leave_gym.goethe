@@ -1,0 +1,32 @@
+feature LeaveGym                              uses Gym  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Leave
+  emitted  : Left
+  state    : Visit.state
+
+lifecycle Visit.state                         resting: In, Out
+  | # | in  | on    | when | next | does    | emits  |
+  | 1 | In  | Leave | any  | Out  | nothing | Left() |
+  | 2 | Out | Leave | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 5 minutes of Left(visit): visit.locker.state is one of Free, Broken
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

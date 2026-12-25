@@ -1,0 +1,11 @@
+function RestExact(n: N) : N                  uses Digit  grammar: 2
+unapproved
+
+requires
+  either (Low(n: n) equals yes) or (Low(n: n) equals no)
+
+gives
+  n - Cut(n: n) since Cut.I2
+
+always
+  none

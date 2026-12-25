@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 1): 위의 --json. problems 에 check 의 오류가 든다
+questions w/charge.goethe --world w/power.world --json

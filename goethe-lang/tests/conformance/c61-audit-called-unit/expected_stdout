@@ -1,0 +1,30 @@
+주의: w/watch.goethe:23: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Cleared, FeverAlert 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+
+감사 보고: WatchFever   진술 해시 1a372cab5039   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to ward_sparse]
+  I1        checked             충족  [checked up to ward_sparse]
+  I2        checked             충족  [checked up to ward_sparse]
+
+이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      입력 Reading.temp: 열거한 값 340, 380 (표가 이 값을 읽어 탐색은 값마다 가름)
+            상태 Patient.last: 도달한 값 340부터 380까지 40 간격 2개
+  겹침·빈틈  #1·#2: 구문으로(X equals yes와 X equals no)
+            #3·#4: 구문으로(X equals yes와 X equals no)
+  타입 한계  필드 Patient.last: 도달한 값에서
+  since     lifecycle #1 의 last, lifecycle #1 의 Recorded.temp, lifecycle #1 의 FeverAlert.temp, lifecycle #2 의 last, lifecycle #2 의 Recorded.temp, lifecycle #3 의 last, lifecycle #3 의 Recorded.temp, lifecycle #4 의 last, lifecycle #4 의 Recorded.temp: 타입으로 확인
+  부른 단위  함수 IsFever (w/is_fever.goethe): unapproved
+              gives 의 값 'temp at least 375': temp 의 값 374, 375 에 닿는 입력이 범위에 없음. 이 경계의 질문을 만들지 못함
+            담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 승인되지 않은 진술입니다.

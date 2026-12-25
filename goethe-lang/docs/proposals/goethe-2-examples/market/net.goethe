@@ -1,0 +1,10 @@
+function Net(subtotal: Won, kind: Kind) : Won     uses Market  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  subtotal - Discount(subtotal: subtotal, kind: kind) since Discount.I1
+always
+  I1  result at most subtotal
+      requires checked

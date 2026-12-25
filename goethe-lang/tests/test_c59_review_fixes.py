@@ -623,7 +623,7 @@ class DocsTest(unittest.TestCase):
             with self.subTest(n=n):
                 self.assertIn('<a id="d%d"></a>\n#### %d. ' % (n, n), text_)
                 self.assertIn("| [%d](#d%d) | " % (n, n), text_)
-        self.assertIn("272~317", text_.split("\n")[17])
+        self.assertIn("272~320", text_.split("\n")[17])
         section = text_[text_.index('<a id="d300"></a>'):text_.index("### 2026-12-22에 C-54 마에 앞서")]
         self.assertEqual(section.count("누가: 사용자가 직접 정했다"), 10)
         self.assertEqual(section.count("누가: C-59의 지시(프로젝트 세션)"), 1)

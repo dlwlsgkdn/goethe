@@ -1,0 +1,11 @@
+function Calm(hot: yes or no) : yes or no     uses Ward  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  hot equals no
+
+always
+  none

@@ -165,10 +165,11 @@ def cell_types(vocab, events, states=None):
     return types
 
 
-def beyond_lines(got, row):
+def beyond_lines(got, row, seen="연 값과 도달한 값"):
     """선언된 전체에서 본 겹침과 빈틈(of_unit, of_cell 의 결과)의 줄들. 둘 다 없으면 없다는 줄이고(기능의 표에는 2단계의 바가
-    더함), 보지 못했으면(None) 빈 목록이다. row 는 '행' 이나 '갈래' 다."""
-    out, only = [], "판정은 연 값과 도달한 값에서만 봄"
+    더함), 보지 못했으면(None) 빈 목록이다. row 는 '행' 이나 '갈래' 이고 seen 은 판정이 본 값이다(함수와 결정표에는 도달한 값이
+    없다. 평가 반복 16바퀴의 오류 11, C-61)."""
+    out, only = [], f"판정은 {seen}에서만 봄"
     if got and got.get("gap"):
         out.append(f"선언된 전체에는 맞는 {row}{'이' if row == '행' else '가'} 없는 값이 있음(예 {got['gap']}). {only}")
     if got and got.get("overlap"):

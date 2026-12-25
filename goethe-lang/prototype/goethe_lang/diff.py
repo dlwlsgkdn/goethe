@@ -14,8 +14,8 @@
 
 - 조건 행과 짝인 impossible(결정 263, 2단계의 마): 도달하지 않는다고 주장한 곳(짝인 조건들의 밖)이 줄면 '약화', 늘면 '강화',
   짝의 조건이나 근거가 바뀌면 '변경'이다.
-- 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, observes 의 목록,
-  생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
+- 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, 행의 does 와 emits 의 값에
+  적은 since 의 근거, observes 의 목록, 생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
   예시의 추가는 '추가', 새로 impossible 이 된 칸은 '강화'다. approved: 줄을 unapproved 로 되돌린 것은 '참고'이고
   판정에 세지 않는다(PR #45 의 구멍 2).
 - within 의 기한(결정 88): 초로 견준다. 늘어난 기한은 '약화'(deadline-extended), 줄어든 기한은 '변경'이고, 초가 같아
@@ -34,7 +34,7 @@ from .explore import exploration_problems, explore, run_example
 from .fmt import describe, fmt_ev, fmt_trace
 from .formatter import WRITE, canon
 from .function import is_unit
-from .ir import args_of, trace_json
+from .ir import args_of, trace_json, walk
 from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model
@@ -205,6 +205,75 @@ def ending_changes(old, new, at, vocabs):
     return out
 
 
+NO_BASIS = ((), "(없음)")
+
+
+def row_bases(r):
+    """행의 does 와 emits 가 담는 자리(battery.level, Charged.level)마다 그 값에 적은 since 의 (견주는 열쇠, 보이는 글).
+    since 가 없는 값은 빈 열쇠다(NO_BASIS). 근거는 적은 차례에 뜻이 없다(impossible 의 근거와 같다)."""
+    found = {}
+    for name, e in [(f"{u['var']}.{u['field']}", u["amount"]) for u in r.get("does", ())] + \
+            [(f"{s['event']}.{a['name']}", a["expr"]) for s in r.get("sends", ()) for a in s.get("args", ())]:
+        found.setdefault(name, []).extend(n[2] for n in walk(e) if n[0] == "since")
+    return {name: (tuple(sorted(tuple(sorted(set(x))) for x in refs)), "; ".join(", ".join(x) for x in refs))
+            if refs else NO_BASIS for name, refs in found.items()}
+
+
+def since_changes(old, new, at, vocabs):
+    """행의 does 와 emits 의 값에 적은 since 의 근거의 변경(평가 반복 16바퀴의 오류 6, C-61). 근거는 값을 바꾸지 않아 동작의
+    비교에 드러나지 않으므로, impossible since 의 근거처럼 글로 견주어 '변경'으로 보인다. 두 쪽 모두 transition 행이 있는
+    칸(상태, 사건)만 본다. 칸 안에서 조건이 같은(표준형) 행끼리 자리마다 견주고, 짝이 없는 행(조건을 고치거나 행을 나누고 합친
+    것)은 그 행들이 자리마다 드는 근거의 모임을 견준다. 그래서 같은 근거를 든 채 행을 나누기만 한 것은 변경이 아니다. 짝이
+    없는 행이 한쪽에만 있으면(행을 더하거나 뺀 것) 근거가 바뀐 것이 아니라 견주지 않는다. 그것은 동작의 차이와 끝의 변경으로 나온다.
+    when 칸의 since 는 조건의 글처럼 견주지 않는다."""
+    table = getattr(new, "table", "lifecycle")
+
+    def cells(feat, vocab):
+        out = {}
+        for r in feat.rows:
+            if r["kind"] == "transition":
+                cond = None if r["guard"] is None else WRITE(canon(r["guard"], vocab))
+                for st in r["in"]:
+                    for ev in r["on"]:
+                        out.setdefault((st, ev), {}).setdefault(cond, []).append(r)
+        return out
+
+    co, cn = cells(old, vocabs[0]), cells(new, vocabs[1])
+    out, told = [], set()
+
+    def compare(before, after):
+        """이전 행들과 새 행들의 근거를 자리마다 견준다. 행들이 하나씩이면 그 행의 근거, 아니면 근거의 모임이다."""
+        bo, bn = [row_bases(r) for r in before], [row_bases(r) for r in after]
+        for name in sorted({n for b in bo + bn for n in b}):
+            was, now = ({b[name] for b in bs if name in b} or {NO_BASIS} for bs in (bo, bn))     # 그 자리가 없는 행은 세지 않는다
+            if {k for k, _ in was} == {k for k, _ in now}:
+                continue
+            ids = ", ".join(f"#{r['id']}" for r in after)
+            texts = [" / ".join(sorted(t for _, t in side)) for side in (was, now)]
+            if [r["id"] for r in before] != [r["id"] for r in after]:
+                texts[0] = ", ".join(f"#{r['id']}" for r in before) + " " + texts[0]
+            if (ids, name, *texts) not in told:
+                told.add((ids, name, *texts))
+                out.append(diag("clause-changed", dict(at, section=table, row=after[0]["id"], line=after[0].get("line")),
+                                id=f"{table} {ids}", clause=f"{name} 의 since", before=texts[0], after=texts[1]))
+
+    for cell, rows in cn.items():
+        was = co.get(cell)
+        if was is None:
+            continue
+        rest = [], []
+        for cond in [*rows, *(c for c in was if c not in rows)]:
+            pair = was.get(cond, []), rows.get(cond, [])
+            if all(len(rs) == 1 for rs in pair):
+                compare(*pair)
+            else:
+                rest[0].extend(pair[0])
+                rest[1].extend(pair[1])
+        if all(rest):
+            compare(*rest)
+    return out
+
+
 def approval_change(old, new, at):
     """approved: 줄의 변경. 진술을 고치면 approved: 줄을 unapproved 로 되돌리므로(guide-ai.md 1절), unapproved 로 바뀐
     것은 '참고'(approval-reset)로만 보이고 판정에 세지 않는다. 승인하는 쪽으로 바뀐 것은 '변경'이다."""
@@ -256,7 +325,7 @@ def guarantee_changes(old, new, at, subjects, vocabs):
                 if before != after:
                     out.append(diag("clause-changed", where, id=name, clause=clause,
                                     before=before or "(없음)", after=after or "(없음)"))
-    return out + approval_change(old, new, at) + ending_changes(old, new, at, vocabs)
+    return out + approval_change(old, new, at) + ending_changes(old, new, at, vocabs) + since_changes(old, new, at, vocabs)
 
 
 def text_change(before, after, where, name):

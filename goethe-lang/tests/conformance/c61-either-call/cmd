@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 11): either 의 항에 괄호 없는 부름을 두었을 때의 안내(예전 글은 부름도 된다고 했다)
+check w/either_call.goethe --world w/ward.world

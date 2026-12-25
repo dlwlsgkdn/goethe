@@ -1,0 +1,34 @@
+feature TakeBack                              uses Bottle  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Return, Refill
+  emitted  : Paid, OutOfCash
+  state    : Machine.cash
+
+reactions Machine
+  | # | on     | when                        | does                                                                                  | emits                                                                                                                                  |
+  | 1 | Return | machine.cash at least 1500  | machine.cash decreases by Refund(size: size, bottles: bottles) since guard, Refund.I1 | Paid(amount: Refund(size: size, bottles: bottles), left: (machine.cash - Refund(size: size, bottles: bottles)) since guard, Refund.I1) |
+  | 2 | Return | machine.cash less than 1500 | nothing                                                                               | OutOfCash()                                                                                                                            |
+  | 3 | Refill | any                         | machine.cash becomes 6000                                                             | nothing                                                                                                                                |
+  requires checked
+
+always
+  I1  for every machine in machines: whenever (count of Refill(machine)) equals 0: machine.cash at most 3000
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Return(m1, size: Large, bottles: 10), Return(m1, size: Small, bottles: 5), Return(m1, size: Small, bottles: 1)
+      expect: (m1.cash equals 1000) and ((count of OutOfCash(m1)) equals 1)

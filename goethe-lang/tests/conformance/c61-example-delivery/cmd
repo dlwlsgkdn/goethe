@@ -1,0 +1,2 @@
+# C-61(예제 87): 함수 Delivery 가 열거한 입력 10가지로 통과한다
+check w/delivery.goethe --world w/market.world

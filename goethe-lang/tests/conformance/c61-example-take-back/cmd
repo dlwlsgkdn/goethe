@@ -1,0 +1,2 @@
+# C-61(예제 85): 기능 TakeBack 이 상태 1590개, 전이 11130개로 통과한다
+check w/take_back.goethe --world w/bottle.world

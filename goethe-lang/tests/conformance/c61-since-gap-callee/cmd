@@ -1,0 +1,2 @@
+# C-61(16-1 의 답 (가)): 그 함수를 부르는 쪽도 callee-basis 다
+check w/use.goethe --world w/digit.world

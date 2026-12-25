@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 4): 위의 함수 쪽
+test w/flip.goethe --impl w/flip_gone.py --world w/turns.world

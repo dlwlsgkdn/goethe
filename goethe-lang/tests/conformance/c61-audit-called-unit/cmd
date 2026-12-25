@@ -1,0 +1,2 @@
+# C-61(평가 반복 16바퀴의 오류 7): 기능의 audit 의 부른 단위 줄에 그 단위의 승인 줄과 열거가 닿지 않는 경계를 적는다
+audit w/watch.goethe --world w/ward_sparse.world

@@ -1,0 +1,15 @@
+vocabulary Bottle                             owner: human  grammar: 2
+
+-- 빈 병 보증금을 함수와 기능으로 나누어 적었다(평가 반복 16바퀴의 반영 C-61, 예제 85). 작은 병은 100원, 큰 병은 150원이다.
+-- 기계에 1500원 이상 있을 때만 받아 돈을 내주고, 없으면 OutOfCash 로 알린다. Refill 이 6000원으로 채운다.
+type Won   is integer KRW, between 0 and 6000 inclusive, step 50
+type Count is integer bottles, between 1 and 10 inclusive
+type Size  is one of Small, Large
+
+entity Machine
+  cash : Won (changes)
+
+event Return(machine, size: Size, bottles: Count)
+event Refill(machine)
+event Paid(machine, amount: Won, left: Won)
+event OutOfCash(machine)

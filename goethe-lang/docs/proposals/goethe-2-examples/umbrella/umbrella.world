@@ -1,0 +1,5 @@
+world small
+  stand s1: left 2
+  member m1: tier Basic, stand s1
+  member m2: tier Basic, stand s1
+  member m3: tier Plus, stand s1

@@ -1,0 +1,235 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 3
+  },
+  "diagnostics": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle #3: Charged.level 의 since 이(가) 바뀌었습니다: guard → guard, I1",
+      "who": null,
+      "location": {
+        "file": "w/charge_basis.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #3",
+        "clause": "Charged.level 의 since",
+        "before": "guard",
+        "after": "guard, I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle #3: battery.level 의 since 이(가) 바뀌었습니다: guard → guard, I1",
+      "who": null,
+      "location": {
+        "file": "w/charge_basis.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #3",
+        "clause": "battery.level 의 since",
+        "before": "guard",
+        "after": "guard, I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle #7: battery.level 의 since 이(가) 바뀌었습니다: guard → guard, I1",
+      "who": null,
+      "location": {
+        "file": "w/charge_basis.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "7",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #7",
+        "clause": "battery.level 의 since",
+        "before": "guard",
+        "after": "guard, I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "charge.goethe",
+  "new": "charge_basis.goethe",
+  "behaviour": [],
+  "scope_edges": 0,
+  "guarantees": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle #3: Charged.level 의 since 이(가) 바뀌었습니다: guard → guard, I1",
+      "who": null,
+      "location": {
+        "file": "w/charge_basis.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #3",
+        "clause": "Charged.level 의 since",
+        "before": "guard",
+        "after": "guard, I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle #3: battery.level 의 since 이(가) 바뀌었습니다: guard → guard, I1",
+      "who": null,
+      "location": {
+        "file": "w/charge_basis.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #3",
+        "clause": "battery.level 의 since",
+        "before": "guard",
+        "after": "guard, I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle #7: battery.level 의 since 이(가) 바뀌었습니다: guard → guard, I1",
+      "who": null,
+      "location": {
+        "file": "w/charge_basis.goethe",
+        "role": "feature",
+        "line": 20,
+        "section": "lifecycle",
+        "row": "7",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle #7",
+        "clause": "battery.level 의 since",
+        "before": "guard",
+        "after": "guard, I1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

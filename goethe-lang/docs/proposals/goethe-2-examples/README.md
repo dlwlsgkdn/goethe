@@ -137,3 +137,23 @@ goethe 2의 2단계 단위 다(제안 문서 17.3)가 더한 기능 하나다. �
 놀이공원의 범위의 `values Won: 0, 20000` 줄은 함수 `Half`의 `check`만 쓴다. `Half`만 `Won`을 입력으로 받고, `Price`와 `Fare`의 입력은 나이, 구간, 요일이며, `SellTicket`의 매출 `takings`는 탐색이 도달한 값으로 본다.
 
 기능의 `check`는 부른 함수와 결정표의 담는 자리와 근거도 함께 본다([결정 280](../../decisions.md#d280)). 위의 마흔을 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능 넷도 기능으로 훑고(마흔넷), 함수와 결정표 파일은 건너뛴다. 원고의 예제 77, 82, 83은 이 반영에 넣지 않았다.
+
+## 평가 반복 16바퀴의 함수, 결정표와 기능(C-61)
+
+평가 반복 16바퀴의 예제인 체온 경보, 84(우산 대여), 85(빈 병 보증금), 86(대출 한도), 87(결제 금액)이다. 기능 셋과 함수 여섯, 결정표 둘이다. 열하나 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c61-example-is-fever`, `c61-example-watch-fever`, `c61-example-borrow-umbrella`, `c61-example-refund`, `c61-example-take-back`, `c61-example-adult`, `c61-example-loan-limit`, `c61-example-discount`, `c61-example-delivery`, `c61-example-net`, `c61-example-pay`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `ward/` | 병동의 체온 경보. 열이 있는지를 정하는 함수 `IsFever`와 그것을 부르는 기능 `WatchFever`다. 37.5도(`375`) 이상이면 열이고, 잴 때마다 `Recorded`를, 열이 나기 시작할 때 한 번 `FeverAlert`를, 열이 내리면 `Cleared`를 알린다. `IsFever`는 열거한 입력 6가지, `WatchFever`는 상태 24개와 전이 144개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/ward/watch.goethe --world docs/proposals/goethe-2-examples/ward/ward.world` |
+| `umbrella/` | 우산 대여 `BorrowUmbrella`(예제 84). 비 오는 날에는 `Plus` 회원에게만 빌려주고, 남은 우산이 없거나 빌려줄 수 없으면 `Declined`를 알린다. 남은 우산과 빌려 간 회원을 합하면 늘 2다. 생애 주기 표 하나이고 상태 7개, 전이 63개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/umbrella/borrow_umbrella.goethe --world docs/proposals/goethe-2-examples/umbrella/umbrella.world` |
+| `bottle/` | 빈 병 보증금의 함수 `Refund`와 그것을 부르는 기능 `TakeBack`(예제 85). 작은 병은 100원, 큰 병은 150원을 내주고, 기계에 1500원 이상 있을 때만 받으며 없으면 `OutOfCash`를 알린다. `Refund`는 열거한 입력 6가지와 갈래 2개, `TakeBack`은 상태 1590개와 전이 11130개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/bottle/take_back.goethe --world docs/proposals/goethe-2-examples/bottle/bottle.world` |
+| `loan/` | 대출 한도 결정표 `LoanLimit`과 그것이 부르는 함수 `Adult`(예제 86). 19세가 안 되면 `Underage`로 거절하고, 연체가 있으면 0, 없으면 연 소득(만원)으로 300, 1000, 3000을 정한다. `Adult`는 열거한 입력 4가지, `LoanLimit`은 열거한 입력 48가지와 행 5개, 거절 24가지다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/loan/loan_limit.goethe --world docs/proposals/goethe-2-examples/loan/loan.world` |
+| `market/` | 결제 금액(예제 87). 쿠폰의 할인을 정하는 결정표 `Discount`, 배송비 함수 `Delivery`, 할인을 뺀 값의 함수 `Net`, 둘을 더하는 함수 `Pay`다. 뺀 값이 만 원이 안 되면 배송비 3천 원을 더한다. `Discount`는 열거한 입력 30가지와 행 4개, `Delivery`는 10가지, `Net`과 `Pay`는 30가지씩이다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/market/pay.goethe --world docs/proposals/goethe-2-examples/market/market.world` |
+
+나머지 단위는 저마다의 파일(`ward/is_fever.goethe`, `bottle/refund.goethe`, `loan/adult.goethe`, `market/discount.goethe`, `market/delivery.goethe`, `market/net.goethe`)을 같은 범위로 돌린다. 모두 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 84~87의 기능에서 원고가 적지 않은 절(`assumes`, `within`, `delegated`, `outside`)은 `none`으로 적었다. 폴더 이름은 어휘의 이름(`Ward`, `Umbrella`, `Bottle`, `Loan`, `Market`)을 소문자로 쓴 것이고 이미 있는 폴더와 겹치지 않는다.
+
+수 타입의 한계와 범위의 값은 원고 그대로이고 소유자가 정했다. 체온 경보의 것(`Temp` 0.1도 단위로 340~420, `Temp` 여섯, `p1`의 `last 365`)은 2026-12-20에, 84~87의 것은 2026-12-25에 정했다(표는 [결정 323](../../decisions.md#d323)에 있다).
+
+`Pay`의 근거 `since Net.I1, Delivery.I2`는 입력과 부른 단위의 결과의 짝이 상한을 넘어, 인용한 명제로 보인 것이 아니라 열거한 입력 30가지에서 확인한 것이다("근거 대신 탐색으로 확인"). `Net`의 근거 `Discount.I1`은 선언된 전체에서 보였다.
+
+예시를 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능 셋도 훑고(마흔일곱), 함수와 결정표 파일은 건너뛴다.

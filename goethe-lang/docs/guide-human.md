@@ -57,7 +57,7 @@ Goethe의 단어는 뜻이 하나입니다(쓰인 자리가 같으면). 예를 �
 | `always` (절) | 도달할 수 있는 모든 순간에 성립합니다. | "대체로"로 읽습니다. |
 | `always` (표의 when 칸) | 조건 없이 이 행이 적용됩니다. | |
 | `within 35 seconds of E(order)` | 사건 E가 일어난 뒤 35초가 지난 시점에는 조건이 성립해 있습니다. | E 이전에도 성립해야 한다고 읽습니다. |
-| `whenever A: B`, `A exactly when B` | `whenever A: B`는 한 방향입니다. A가 성립하는 순간에는 B도 성립합니다. A가 성립하지 않으면 B는 어느 쪽이어도 됩니다. `A exactly when B`는 양방향입니다. A와 B가 같은 순간에 함께 성립하거나 함께 성립하지 않습니다. `whenever`의 B는 문장 끝까지, `exactly when`의 양쪽은 `and`까지 묶입니다. 둘 다 `always` 문장, `within` 문장의 조건, `examples`의 `expect`에만 쓰고, 쓰인 절을 따라 읽습니다(`always`는 도달할 수 있는 모든 순간, `within`은 기한 시점, `expect`는 trace가 끝난 뒤). 생애 주기 표의 `when` 칸, 어휘의 정의, 사건의 효과에 쓰면 검사기가 오류로 알립니다. | `whenever`를 거꾸로(B가 성립하면 A도 성립한다고) 읽거나, `exactly when`을 한 방향으로 읽습니다. 한 순간의 관계를 시간 순서(A가 일어난 뒤로 B)로 읽습니다. |
+| `whenever A: B`, `A exactly when B` | `whenever A: B`는 한 방향입니다. A가 성립하는 순간에는 B도 성립합니다. A가 성립하지 않으면 B는 어느 쪽이어도 됩니다. `A exactly when B`는 양방향입니다. A와 B가 같은 순간에 함께 성립하거나 함께 성립하지 않습니다. `whenever`의 조건과 결과, `exactly when`의 양쪽은 저마다 한 칸이고, `and`로 이은 조건은 `((A) and (B))`처럼 괄호를 한 겹 더 두릅니다. 둘 다 `always` 문장, `within` 문장의 조건, `examples`의 `expect`에만 쓰고, 쓰인 절을 따라 읽습니다(`always`는 도달할 수 있는 모든 순간, `within`은 기한 시점, `expect`는 trace가 끝난 뒤). 생애 주기 표의 `when` 칸, 어휘의 정의, 사건의 효과에 쓰면 검사기가 오류로 알립니다. | `whenever`를 거꾸로(B가 성립하면 A도 성립한다고) 읽거나, `exactly when`을 한 방향으로 읽습니다. 한 순간의 관계를 시간 순서(A가 일어난 뒤로 B)로 읽습니다. |
 | `x between 1 and 5 inclusive` | x가 1 이상 5 이하입니다. 1과 5를 포함합니다. `inclusive`는 뺄 수 없습니다. 쓰는 자리와 판정 시점은 위 행과 같고, 표의 `when` 칸과 함수의 `when` 갈래에도 씁니다(결정 300). | 양 끝을 빼고 읽습니다. |
 | `for every x in 모음: 조건` | 모음이 비어 있으면 참입니다. | 하나 이상 있다고 가정합니다. |
 | `orders in Draft, Paid` | 지금 그 상태에 있는 주문들입니다. | 그 상태를 거쳐 간 주문들로 읽습니다. |

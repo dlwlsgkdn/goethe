@@ -1,0 +1,12 @@
+function Use(n: N) : N                        uses Digit  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n less than 5: Rest(n: n) since guard
+  when n at least 5: 0
+
+always
+  none

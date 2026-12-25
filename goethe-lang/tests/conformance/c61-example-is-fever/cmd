@@ -1,0 +1,2 @@
+# C-61(체온 경보): 함수 IsFever 가 열거한 입력 6가지로 통과한다
+check w/is_fever.goethe --world w/ward.world

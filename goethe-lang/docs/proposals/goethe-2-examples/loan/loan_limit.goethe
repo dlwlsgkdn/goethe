@@ -1,0 +1,18 @@
+decision LoanLimit(age: Age, income: Income, overdue: Flag) : Limit, refuses Underage     uses Loan  grammar: 2
+unapproved
+
+table
+  | # | Adult(age: age) | overdue | income                          | result           |
+  | 1 | no              | any     | any                             | refused Underage |
+  | 2 | yes             | yes     | any                             | 0                |
+  | 3 | yes             | no      | less than 2400                  | 300              |
+  | 4 | yes             | no      | between 2400 and 4999 inclusive | 1000             |
+  | 5 | yes             | no      | at least 5000                   | 3000             |
+always
+  I1  whenever overdue equals yes: result equals 0
+      requires checked
+examples
+  E1  call: LoanLimit(age: 18, income: 5000, overdue: no)
+      expect: refused Underage
+  E2  call: LoanLimit(age: 19, income: 4999, overdue: no)
+      expect: result equals 1000

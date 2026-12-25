@@ -349,15 +349,13 @@ class Formatter:
         if " ".join(old) != before + text and again(e, text, read):
             self.src.replace(nos, old, before + text)
 
-    def statements(self, section, bound, fits=lambda e: True):
-        """절의 번호 붙은 문장들의 식. bound 는 (글) → (식 앞의 글, 묶인 이름들) 이고, fits 는 표준형을 써도 되는가이다."""
+    def statements(self, section, bound):
+        """절의 번호 붙은 문장들의 식. bound 는 (글) → (식 앞의 글, 묶인 이름들) 이다."""
         for nos, old in spans(self.lines.get(section, [])).values():
             text = " ".join(old)
             before, names = bound(text)
             read = self.read(names)
-            e = canon(read(text[len(before):]), self.vocab)
-            if fits(e):
-                self.put(nos, old, e, read, before)
+            self.put(nos, old, canon(read(text[len(before):]), self.vocab), read, before)
 
 
 def format_unit(path, f):
@@ -471,13 +469,7 @@ def format_feature(path, feat, vocab):
     def within(text):
         g = WITHIN.match(text)
         return text[:g.start(5)], (g.group(4),)
-
-    def known(e):
-        """closure 는 within 의 '<…>.<상태 필드> is one of …' 의 이름이 이 표의 상태이기를 요구한다. 다른 개체의 같은 이름의 필드를
-        그 꼴로 바꾸면 통과하던 문장이 오류가 된다."""
-        return all(set(n[2]) <= set(vocab.states) for n in walk(e)
-                   if n[0] == "oneof" and n[1][0] == "field" and n[1][2] == vocab.state_field)
-    m.statements("within", within, known)
+    m.statements("within", within)
     return m.src
 
 

@@ -1,0 +1,11 @@
+function Refund(size: Size, bottles: Count) : Won     uses Bottle  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when size equals Small: (bottles times 100) as KRW
+  when size equals Large: (bottles times 150) as KRW
+always
+  I1  result at most 1500
+      requires checked

@@ -1,0 +1,11 @@
+function Warm(temp: Temp) : yes or no         uses Ward  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  either IsFever(temp: temp) equals yes or (temp at least 374)
+
+always
+  none

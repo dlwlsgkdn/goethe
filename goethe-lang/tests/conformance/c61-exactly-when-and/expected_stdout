@@ -1,0 +1,1 @@
+오류: w/iff_and.goethe:18: 식을 해석하지 못했습니다 (exactly when 의 양쪽은 각각 한 칸임. and 로 이은 조건은 괄호를 한 겹 더 둘러 '((A) and (B)) exactly when C' 나 'A exactly when ((B) and (C))' 로 씀): 'for every gauge in gauges: (gauge.level at least 5) exactly when (gauge.level is not 0) and (gauge.level at least 4)', 토큰 24

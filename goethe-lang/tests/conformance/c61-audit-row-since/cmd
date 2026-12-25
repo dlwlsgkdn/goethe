@@ -1,0 +1,2 @@
+# C-61(앞 PR이 넘긴 글): 받은 값을 읽는 행의 since guard 는 도달한 값과 열거한 값에서 확인했다고 적는다(예전에는 도달한 값에서)
+audit w/half_set.goethe --world w/dial.world

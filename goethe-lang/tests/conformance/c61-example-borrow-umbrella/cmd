@@ -1,0 +1,2 @@
+# C-61(예제 84): 기능 BorrowUmbrella 가 상태 7개, 전이 63개로 통과한다
+check w/borrow_umbrella.goethe --world w/umbrella.world

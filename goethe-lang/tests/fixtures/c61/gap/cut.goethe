@@ -1,0 +1,14 @@
+function Cut(n: N) : N                        uses Digit  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  smaller of n and 3
+
+always
+  I1  result at most 3
+      requires checked
+  I2  result at most n
+      requires checked

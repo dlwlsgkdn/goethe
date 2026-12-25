@@ -333,10 +333,12 @@ class FilesTest(unittest.TestCase):
             e = parse_expr(text, f.vocab.enums, names=f.vocab.names, grammar=2, cond=True, bound=())
             self.assertEqual(WRITE(e), text)
 
-    def test_within_keeps_the_state_of_another_entity(self):
-        """within 의 '<…>.state is one of …' 는 표의 상태만 받는다(closure). 다른 개체의 상태를 그 꼴로 바꾸지 않는다(독립 검토)."""
+    def test_within_joins_the_state_of_another_entity(self):
+        """within 의 '<…>.state is one of …' 도 다른 개체의 상태를 받으므로(평가 반복 16바퀴의 오류 2, C-61) always 처럼 그 꼴로
+        바꾼다. 예전에는 표의 상태만 받아(closure) 다른 개체의 상태는 바꾸지 않았다(독립 검토)."""
         c = self.gym(within="either (visit.locker.state equals Free) or (visit.locker.state equals Broken)")
-        self.assertFalse(self.round(c, "visit.goethe", "gym.world"))
+        self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
+        self.assertIn("Opened(visit): visit.locker.state is one of Free, Broken\n", read(c.path("visit.goethe")))
         c = self.gym(within="either (visit.state equals Inside) or (visit.state equals Gone)")
         self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
         self.assertIn("Opened(visit): visit.state is one of Inside, Gone\n", read(c.path("visit.goethe")))

@@ -1,0 +1,2 @@
+# C-61(예제 86): 함수 Adult 가 열거한 입력 4가지로 통과한다
+check w/adult.goethe --world w/loan.world

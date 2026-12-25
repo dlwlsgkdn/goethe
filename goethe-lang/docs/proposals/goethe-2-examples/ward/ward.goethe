@@ -1,0 +1,14 @@
+vocabulary Ward                               owner: human  grammar: 2
+
+-- 병동의 체온 경보를 함수와 기능으로 나누어 적었다(평가 반복 16바퀴의 반영 C-61). 체온은 0.1도 단위의 정수다.
+-- 37.5도 이상이면 열이 있는 것이고, 열이 나기 시작할 때 한 번 FeverAlert 를, 내리면 Cleared 를 알린다.
+type Temp is integer decidegC, between 340 and 420 inclusive
+
+entity Patient
+  state : one of Normal, Flagged
+  last  : Temp (changes)
+
+event Reading(patient, temp: Temp)
+event Recorded(patient, temp: Temp)
+event FeverAlert(patient, temp: Temp)
+event Cleared(patient)

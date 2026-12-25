@@ -1,0 +1,5 @@
+docs/proposals/goethe-2-examples/ward/ward.goethe w/ward.goethe
+docs/proposals/goethe-2-examples/ward/is_fever.goethe w/is_fever.goethe
+tests/fixtures/c61/ward_sparse.world w/ward_sparse.world
+tests/fixtures/c61/watch_ranges.goethe w/watch_ranges.goethe
+tests/fixtures/c61/watch_375.jsonl w/watch_375.jsonl

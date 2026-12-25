@@ -2177,7 +2177,7 @@ class GuideTest(unittest.TestCase):
         end = self.html.index("<li><p><code lang=\"en\" translate=\"no\">or</code>, ", start)
         inner = self.html[start:end]
         self.assertIn('<table class="tb">', inner)
-        self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 A와", inner)
+        self.assertIn("<ul>\n<li><code lang=\"en\" translate=\"no\">whenever</code>의 조건과 결과", inner)
         self.assertTrue(inner.rstrip().endswith("</ul></li>"))
         # 그 목록(guide-ai.md 208–255행)은 CommonMark 의 느슨한 목록이라 항목마다 글이 문단이다. 다른 목록은 빽빽하다
         lists = [b for b in self.blocks if b["kind"] == "list"]
