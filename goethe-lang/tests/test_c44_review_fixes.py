@@ -364,7 +364,7 @@ class EffectNamesTest(unittest.TestCase):
 
 class DocsTest(unittest.TestCase):
     """오류 4와 6의 글. 카운터는 lifecycle 표의 시험 자료를 옮긴 것이고 상태 없는 기능의 본보기는 dispenser/ 다(README,
-    제안 문서 13절과 17.2). 치트북은 옛 꼴만 다루고(3행), 어휘 문법 제안은 대체되었다(7행)."""
+    제안 문서 13절과 17.2). 치트북은 `grammar: 2`를 적는 꼴만 다루고(3행. PG-21 전에는 옛 꼴만 다뤘다), 어휘 문법 제안은 대체되었다(7행)."""
 
     def test_counter_note(self):
         proposal = read(os.path.join(DOCS, "proposals", "goethe-2-core-grammar.md"))
@@ -376,7 +376,8 @@ class DocsTest(unittest.TestCase):
 
     def test_cheatsheet_head(self):
         lines = read(os.path.join(DOCS, "cheatsheet.md")).splitlines()
-        self.assertIn("머리줄에 `grammar: 2`가 없는 옛 꼴만 다룹니다", lines[2])
+        self.assertIn("첫 줄에 `grammar: 2`를 적는 꼴만 다루고", lines[2])
+        self.assertIn("옛 꼴은 검사기가 읽지 못합니다(종료 코드 2)", lines[2])
         self.assertIn("goethe-2-examples/", lines[2])
         self.assertIn("대체되었으므로(결정 129)", lines[6])
         self.assertNotIn("아직 제안 중", lines[6])

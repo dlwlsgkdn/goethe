@@ -207,7 +207,7 @@ def code_blocks(text):
 class GuideHumanTest(unittest.TestCase):
     """발견 5: guide-human.md §4 의 머리 문장이 아래 표와 맞는다."""
 
-    def test_lead_sentence_admits_words_with_two_meanings(self):
+    def test_lead_sentence_says_one_meaning_and_no_word_has_two(self):
         part = section(read(os.path.join(DOCS, "guide-human.md")), "## 4. ", "\n## 5. ")
         lead = part.split("\n\n")[1]
         rows = re.findall(r"^\| `([^`]+)` \(([^)]+)\) \|", part, re.M)
@@ -215,10 +215,11 @@ class GuideHumanTest(unittest.TestCase):
         for word, place in rows:
             seen.setdefault(word, set()).add(place)
         twice = sorted(w for w, places in seen.items() if len(places) > 1)
-        self.assertEqual(twice, ["always"])   # 표가 자리마다 따로 적은 단어. 늘면 머리 문장도 다시 본다
-        self.assertIn("자리", lead)
-        for word in twice:
-            self.assertIn(f"`{word}`", lead)
+        # 자리마다 뜻이 달라 표가 따로 적던 단어는 `always` 하나였고, when 칸의 `always` 가 `any` 가 되면서 없어졌다(PG-21).
+        # 다시 생기면 머리 문장도 다시 본다. 머리 문장은 표에 없는 `requires`(증거와 함수의 절)를 예로 든다
+        self.assertEqual(twice, [])
+        self.assertIn("뜻이 하나입니다(쓰인 자리가 같으면)", lead)
+        self.assertIn("예를 들어 `requires`는", lead)
 
 
 class ProposalTest(unittest.TestCase):
