@@ -530,7 +530,7 @@ def run_diff(args):
                 # (셋째 검토가 찾은 것. 예전에는 여기서 종료 코드 2로 멈춰 나머지 보고가 없어졌다)
                 try:
                     check_world_stocks(world_cmp, vocab_own, new_)
-                    m_cmp = Model(vocab_own, new_, world_cmp)
+                    m_cmp = Model(joined(vocab_own, vocab), new_, world_cmp)      # 위와 같다(joined)
                     found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
                 except GoetheError as e:
                     found.append(diag("old-world-unexplored", new_at, world=rel(world.path),

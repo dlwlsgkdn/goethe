@@ -103,6 +103,11 @@ def part(code, piece, **params):
     return ENTRIES[code].parts[piece].format(**params)
 
 
+def clean(text):
+    """표준 출력에도 JSON 에도 같은 글자로 적을 수 있는 글. 짝 없는 대리 문자(\\ud800)는 UTF-8 이 아니라 그 이스케이프로 적는다."""
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
+
+
 class Diagnostic:
     """진단 하나. at 은 자리(LOCATION_KEYS), who 는 사람용 출력의 [ ] 안에 보이는 문장 이름,
     trace 는 시나리오의 사건열 [(사건, 주문), …] 이다. 나머지 키워드는 문안 틀을 채우는 값이다."""
@@ -116,7 +121,8 @@ class Diagnostic:
         assert not unknown, unknown
         self.who, self.trace = who, trace
         shown = dict(params, **self.entry.shape(params)) if self.entry.shape else params    # 문안에만 쓰는 값(C-59)
-        self.message = self.entry.template(params).format(**shown)   # 틀에 없는 값이 빠지면 여기서 KeyError
+        # 틀에 없는 값이 빠지면 여기서 KeyError. message 는 사람용 출력에 찍히는 글 그대로다(C-63). 원래 값은 params 에 있다
+        self.message = clean(self.entry.template(params).format(**shown))
 
     def to_dict(self):
         from .ir import trace_json      # 받은 사건의 값을 싣는 걸음(C-37 라)
