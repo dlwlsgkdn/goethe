@@ -1,0 +1,2 @@
+# C-63(예제 97): 기능 SellLot 이 상태 41개, 전이 307개로 통과한다
+check w/sell_lot.goethe --world w/auction.world

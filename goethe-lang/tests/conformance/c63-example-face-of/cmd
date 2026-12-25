@@ -1,0 +1,2 @@
+# C-63(예제 100): 함수 FaceOf 가 열거한 입력 24가지로 통과한다
+check w/face_of.goethe --world w/clock.world

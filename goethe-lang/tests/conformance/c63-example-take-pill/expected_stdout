@@ -1,0 +1,33 @@
+기능 TakePill  (어휘 Dose, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 5 × 수신 사건 4 = 20칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 8개, 전이 20개를 모두 확인했습니다
+  통과  불변식 1개, 기한 2개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Remind(a1)
+       ⇒ a1: Planned → Due, emits Reminded(a1)  (lifecycle #1)
+  #2  Remind(a1) → Take(a1)
+       ⇒ a1: Due → Taken, emits Done(a1)  (lifecycle #2)
+  #3  Remind(a1) → Nudge(a1)
+       ⇒ a1: Due → Late, emits Nudged(a1)  (lifecycle #3)
+  #4  Remind(a1) → Nudge(a1) → GiveUp(a1)
+       ⇒ a1: Late → Missed, emits CallFamily(a1)  (lifecycle #4)
+  #5  Take(a1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Remind(a1) → Remind(a1)
+       ⇒ 무시  (lifecycle #6)
+  #7  Remind(a1) → Take(a1) → Take(a1)
+       ⇒ 무시  (lifecycle #7)
+  #8  Remind(a1) → Take(a1) → Nudge(a1)
+       ⇒ 무시  (lifecycle #8)
+  #10 Remind(a1) → Nudge(a1) → Take(a1) → GiveUp(a1)
+       ⇒ 무시  (lifecycle #10)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Remind(a1) → Nudge(a1) → Take(a1) → GiveUp(a1)  ⇒  (a1.state equals Taken) and ((count of CallFamily(a1)) equals 0)
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

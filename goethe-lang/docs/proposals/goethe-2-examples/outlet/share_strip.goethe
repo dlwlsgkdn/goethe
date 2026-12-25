@@ -1,0 +1,34 @@
+feature ShareStrip                            uses Outlet  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  emitted  : TurnedOn, TurnedOff, Overload
+  state    : Plug.state
+
+lifecycle Plug.state                          resting: Off, On
+  | # | in  | on    | when                                                                                                                            | next | does    | emits                       |
+  | 1 | Off | Press | ((sum of other.watts for other in plugs in On where other.strip equals plug.strip) + plug.watts) at most plug.strip.limit       | On   | nothing | TurnedOn()                  |
+  | 2 | Off | Press | not (((sum of other.watts for other in plugs in On where other.strip equals plug.strip) + plug.watts) at most plug.strip.limit) | Off  | nothing | Overload(watts: plug.watts) |
+  | 3 | On  | Press | any                                                                                                                             | Off  | nothing | TurnedOff()                 |
+  requires checked
+
+always
+  I1  for every strip in strips: (sum of plug.watts for plug in plugs in On where plug.strip equals strip.id) at most strip.limit
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Press(heater), Press(kettle), Press(lamp)
+      expect: (heater.state equals On) and (kettle.state equals Off) and (lamp.state equals On)

@@ -1,0 +1,13 @@
+function HourOf(face: Face, half: Half) : Hour  uses Clock  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when half equals Am: remainder of face by 12
+  when half equals Pm: (remainder of face by 12) + 12
+always
+  I1  FaceOf(hour: result) equals face
+      requires checked
+  I2  HalfOf(hour: result) equals half
+      requires checked

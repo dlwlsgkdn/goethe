@@ -1,0 +1,2 @@
+# C-63(예제 99): 기능 TakePill 이 상태 8개, 전이 20개로 통과한다
+check w/take_pill.goethe --world w/dose.world

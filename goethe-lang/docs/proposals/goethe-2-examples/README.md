@@ -157,3 +157,20 @@ goethe 2의 2단계 단위 다(제안 문서 17.3)가 더한 기능 하나다. �
 `Pay`의 근거 `since Net.I1, Delivery.I1, Delivery.I2`는 원고의 `Net.I1, Delivery.I2`에 소유자가 2026-12-25에 `Delivery.I1`을 더한 것이다([결정 331](../../decisions.md#d331)). 입력과 부른 단위의 결과의 짝이 상한을 넘어, 인용한 명제로 보인 것이 아니라 열거한 입력 30가지에서 확인한 것이다("근거 대신 탐색으로 확인"). `Net`의 근거 `Discount.I1`은 선언된 전체에서 보였다.
 
 예시를 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능 셋도 훑고(마흔일곱), 함수와 결정표 파일은 건너뛴다.
+
+## 평가 반복 17바퀴의 함수와 기능(C-63)
+
+평가 반복 17바퀴의 예제 96(멀티탭의 정격), 97(경매 입찰), 99(두 단계 복약 알림), 100(12시간제 시계)이다. 기능 셋과 함수 셋이다. 여섯 모두 아래 명령으로 `check`를 통과하고, 적합성 사례 `c63-example-share-strip`, `c63-example-sell-lot`, `c63-example-take-pill`, `c63-example-face-of`, `c63-example-half-of`, `c63-example-hour-of`가 그 출력을 지킨다.
+
+| 폴더 | 단위 | 명령 |
+| --- | --- | --- |
+| `outlet/` | 멀티탭의 정격 `ShareStrip`(예제 96). 켜면 같은 멀티탭에 켜져 있는 플러그의 와트를 더해 정격을 넘지 않을 때만 켜고, 넘으면 `Overload`를 알린다. 생애 주기 표 하나이고 상태 12개, 전이 48개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/outlet/share_strip.goethe --world docs/proposals/goethe-2-examples/outlet/outlet.world` |
+| `auction/` | 경매 입찰 `SellLot`(예제 97). 첫 입찰은 시작 값 이상, 그 뒤는 가장 높은 값보다 100원 이상 높아야 받고, 모자라면 `TooLow`를 알린다. 마감(타이머 T1)에 입찰이 있으면 팔리고 없으면 유찰된다. 상태 41개, 전이 307개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/auction/sell_lot.goethe --world docs/proposals/goethe-2-examples/auction/auction.world` |
+| `dose/` | 두 단계 복약 알림 `TakePill`(예제 99). 알린 뒤 먹지 않으면 한 번 더 알리고(타이머 T1), 그래도 먹지 않으면 가족에게 알린다(타이머 T2). 상태 8개, 전이 20개다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/dose/take_pill.goethe --world docs/proposals/goethe-2-examples/dose/dose.world` |
+| `clock/` | 12시간제 시계(예제 100). 24시간제의 시를 시계판의 수로 바꾸는 함수 `FaceOf`, 오전과 오후로 가르는 함수 `HalfOf`, 거꾸로 되돌리는 함수 `HourOf`다. `HourOf`의 명제 둘은 앞의 두 함수를 불러 되돌린 값이 맞는지 본다. 셋 다 열거한 입력 24가지다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/clock/hour_of.goethe --world docs/proposals/goethe-2-examples/clock/clock.world` |
+
+`FaceOf`와 `HalfOf`는 `clock/face_of.goethe`와 `clock/half_of.goethe`를 같은 범위로 돌린다. `HalfOf`는 `always`가 `none`이라 통과해도 장부에 기록할 증거가 없다. `SellLot`의 `check`는 `TooLow`의 횟수가 3에서 멈춘다는 주의를 함께 낸다. 판정에는 영향이 없다.
+
+여섯 모두 프로젝트 세션이 넘긴 원고 그대로다. 앞의 예시처럼 표의 칸을 맞추는 빈칸과 머리줄의 낱말 사이 빈칸만 다듬었고, 어휘의 맨 위에 머리 주석 두 줄을 더했으며, 범위 파일은 `<폴더>.world`로 두었다. 폴더 이름은 어휘의 이름(`Outlet`, `Auction`, `Dose`, `Clock`)을 소문자로 쓴 것이고 이미 있는 폴더(배터리 충전의 `power/` 따위)와 겹치지 않는다. 수 타입의 한계와 범위의 값은 소유자가 2026-12-25에 확정했다(표는 [결정 335](../../decisions.md#d335)에 있다).
+
+예시를 훑는 시험은 이 기능 셋도 훑고(쉰), 함수 파일은 건너뛴다. 원고의 나머지 새 예제(93, 94, 95, 98, 101, 102)는 넣지 않았다.
