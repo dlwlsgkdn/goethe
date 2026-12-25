@@ -33,7 +33,7 @@
     {
       "id": "resubmit",
       "title": "되돌아가는 생애 주기에 타이머 다시 걸기",
-      "why": "타이머는 한 번만 걸립니다. 반려된 문서를 다시 올리는 순환에서는 둘째 검토의 기한을 지킬 타이머가 없습니다.",
+      "why": "타이머의 횟수는 되돌아올 때마다가 아니라 모두 합쳐 셉니다. 반려된 문서를 다시 올리는 순환에서는, 횟수를 다 쓴 뒤의 검토에 기한을 지킬 타이머가 없습니다.",
       "sample": "approval",
       "edits": [
         {"file": "feature", "old": "  A1  Approve, Reject: only after ReviewRequested, at most 1 in total", "new": "  A1  Approve, Reject: only after ReviewRequested, at most 3 in total"},

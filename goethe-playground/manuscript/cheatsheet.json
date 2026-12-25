@@ -1,5 +1,5 @@
 {
-  "_about": "코어 문법 치트북의 조판 지시서(PG-13). 원고 goethe-lang/docs/cheatsheet.md 를 건드리지 않고, 원고의 상자(코드 블록)마다 그 상자를 base 의 세 파일 가운데 어디에 넣는지 적는다. 상자는 fence_starts_with 로 찾는다(상자의 첫머리). 넣는 법은 append(파일 끝에 빈 줄 하나를 두고 더함), replace(적은 글을 상자로 바꿈), before(적은 글 바로 앞에 상자와 줄바꿈을 넣음) 가운데 하나이고, 적은 글은 그 파일에 정확히 한 번 나와야 한다. press/build.py 가 상자를 넣고 check 를 돌려, 원고의 상자 바로 뒤 '검사:' 줄(종료 코드와 인용한 오류)과 같은지 본다. 원고의 상자와 이 목록의 항목은 하나씩 짝지어야 하고, 어긋나면 빌드가 멈춘다.",
+  "_about": "코어 문법 치트북의 조판 지시서(PG-13). 원고 goethe-lang/docs/cheatsheet.md 를 건드리지 않고, 원고의 상자(코드 블록)마다 그 상자를 base 의 세 파일 가운데 어디에 넣는지 적는다. 주문 접수에 없는 꼴(reactions 표, 함수, 결정표)의 상자는 항목에 그 예시의 base 를 따로 적는다. 상자는 fence_starts_with 로 찾는다(상자의 첫머리). 넣는 법은 append(파일 끝에 빈 줄 하나를 두고 더함), replace(적은 글을 상자로 바꿈), before(적은 글 바로 앞에 상자와 줄바꿈을 넣음), whole(파일 하나를 통째로 상자로 바꿈) 가운데 하나이고, replace 와 before 에 적은 글은 그 파일에 정확히 한 번 나와야 한다. press/build.py 가 상자를 넣고 check 를 돌려, 원고의 상자 바로 뒤 '검사:' 줄(종료 코드와 인용한 오류)과 같은지 본다. 원고의 상자와 이 목록의 항목은 하나씩 짝지어야 하고, 어긋나면 빌드가 멈춘다.",
   "manuscript": "goethe-lang/docs/cheatsheet.md",
   "file": "cheatsheet.html",
   "base": {
@@ -25,9 +25,9 @@
       "append": true
     },
     {
-      "fence_starts_with": "policies",
+      "fence_starts_with": "outsides",
       "into": "feature",
-      "before": "delegated\n  D1"
+      "replace": "outside\n  O1  latency, throughput, cost, availability: SLO catalog and load tests"
     },
     {
       "fence_starts_with": "  A1  PaymentApproved",
@@ -45,7 +45,28 @@
       "replace": "  | 2  | Draft           | Submit                                           | all_lines_fit(order: order) equals no       | Draft           | nothing | OrderRejected()                                                              |"
     },
     {
-      "fence_starts_with": "  I11 ",
+      "fence_starts_with": "reactions Dispenser",
+      "base": {
+        "dir": "goethe-lang/docs/proposals/goethe-2-examples/dispenser",
+        "vocab": "dispenser.goethe",
+        "world": "dispenser.world",
+        "feature": "issue_ticket.goethe"
+      },
+      "into": "feature",
+      "replace": "reactions Dispenser\n  | # | on   | when                           | does                                          | emits                              |\n  | 1 | Take | dispenser.upcoming less than 3 | dispenser.upcoming increases by 1 since guard | Issued(number: dispenser.upcoming) |\n  | 2 | Take | dispenser.upcoming equals 3    | dispenser.upcoming becomes 1                  | Issued(number: dispenser.upcoming) |"
+    },
+    {
+      "fence_starts_with": "  I11 (remainder of",
+      "into": "feature",
+      "before": "within\n  L1"
+    },
+    {
+      "fence_starts_with": "define even_quantity(line)",
+      "into": "vocab",
+      "append": true
+    },
+    {
+      "fence_starts_with": "  I11 for every order in orders",
       "into": "feature",
       "before": "within\n  L1"
     },
@@ -63,6 +84,28 @@
       "fence_starts_with": "  E3  ",
       "into": "feature",
       "append": true
+    },
+    {
+      "fence_starts_with": "function Delivery",
+      "base": {
+        "dir": "goethe-lang/docs/proposals/goethe-2-examples/market",
+        "vocab": "market.goethe",
+        "world": "market.world",
+        "feature": "delivery.goethe"
+      },
+      "into": "feature",
+      "whole": true
+    },
+    {
+      "fence_starts_with": "table",
+      "base": {
+        "dir": "goethe-lang/docs/proposals/goethe-2-examples/market",
+        "vocab": "market.goethe",
+        "world": "market.world",
+        "feature": "discount.goethe"
+      },
+      "into": "feature",
+      "replace": "table\n  | # | kind     | subtotal       | result                                     |\n  | 1 | NoCoupon | any            | 0                                          |\n  | 2 | Tenth    | any            | subtotal divided by 10 rounded down to 100 |\n  | 3 | Flat     | less than 5000 | 0                                          |\n  | 4 | Flat     | at least 5000  | 1000                                       |"
     }
   ]
 }

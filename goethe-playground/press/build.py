@@ -1306,7 +1306,7 @@ def figure_html(fig, where, live=None, legend=None, live_def=None, caption=None)
 # "show": {dir, file}, "steps": 증거를 쌓는 명령들(check, test, monitor), "audit": 감사 명령, "expect": 열마다 미달 건수}.
 # 열 k 는 한 폴더(빈 장부)에서 steps 의 앞 k 개와 audit 을 차례로 돌린 것이다(figure_runs: 격리 실행 층과 별도 프로세스의 CLI 가
 # 명령마다 글자까지 같아야 한다). 쌓는 명령은 모두 종료 0(증거를 기록함)이어야 하고, 열마다의 미달 건수가 expect 와 다르면
-# 빌드가 멈춘다(조건 3의 8 → 5 → 2 → 0).
+# 빌드가 멈춘다(조건 3의 13 → 5 → 2 → 0).
 #
 # 브라우저의 워커는 이 열을 돌리지 못한다. test --impl 은 구현을 별도 프로세스로 돌리고, audit 도 장부의 test 를 별도 프로세스로
 # 다시 돌려 확인하는데(goethe_lang/evidence.py 의 _test_apart) Pyodide 에는 프로세스가 없다(PG-07b 에서 워커의 test --impl 이
@@ -1912,7 +1912,7 @@ def check_imposition(imp, where, parsed):
 # 글의 목록마다(차례대로) 붙일 id 와, 항목마다 붙일 id 의 머리(items)다. 교정지 머리의 범례 링크(설계 3.4절 4)는 id 가 legend 인
 # 목록을 가리키고, 의뢰서의 문장 번호(5단계의 문답 도판과 연습이 가리킨다)는 항목의 id 로 잡는다.
 #
-# 도판 3-1 은 3장의 "`place_order.goethe`를 열어 놓고 따라 읽습니다"(guide-human.md:31)에 붙이는 기능 전문의 별지다(설계 6.5절).
+# 도판 3-1 은 3장의 "`place_order.goethe`를 열어 놓고 따라 읽습니다"(guide-human.md:32)에 붙이는 기능 전문의 별지다(설계 6.5절).
 # 장의 sheets 가 적는다. 기능 파일 전체의 조판(typeset.feature_html. PG-06c)을 결과 없이 싣고, 절마다 원고의 표(asks 의 두 머리를 가진
 # 표 하나)에서 그 절의 "읽으면서 물을 것"을 절 표제 바로 아래에 싣는다(lifecycle 은 표의 머리줄 아래). 원문은 그 아래 <details> 다.
 
@@ -1989,9 +1989,8 @@ def source_block(text, pid):
 
 def sheet_asks(blocks, asks, where):
     """원고의 장에서 asks 의 두 머리(절의 이름 칸, 물을 것의 칸)를 가진 표 하나를 찾아 {절 이름: 물을 것의 HTML} 과 물을 것의
-    칸 머리(HTML)를 돌려준다. 표가 없거나 둘 이상이면, 절 이름이 겹치면 멈춘다. gone 은 표에는 있으나 문법에서 없앤 절의
-    이름들이다(원고를 고치기 전까지만. 표에 없는 이름이면 멈춘다)."""
-    need_keys(asks, ("section", "ask", "gone"), ("section", "ask"), where)
+    칸 머리(HTML)를 돌려준다. 표가 없거나 둘 이상이면, 절 이름이 겹치면 멈춘다."""
+    need_keys(asks, ("section", "ask"), ("section", "ask"), where)
     hits = []
     for b in blocks:
         if b["kind"] == "table":
@@ -2008,9 +2007,6 @@ def sheet_asks(blocks, asks, where):
         if sec in out:
             raise BuildError(f"{where}: 원고의 표에 절 {sec} 이(가) 두 번 있습니다.")
         out[sec] = r[ai]
-    for sec in asks.get("gone", []):
-        if out.pop(sec, None) is None:
-            raise BuildError(f"{where}: gone 의 절 {sec} 이(가) 원고의 표에 없습니다. imposition.json 에서 지웁니다.")
     return out, b["head"][ai]
 
 
@@ -3847,7 +3843,7 @@ def report_lines(report, source):
 #
 # 원고 goethe-lang/docs/cheatsheet.md 를 한 쪽(site/cheatsheet.html)으로 찍는다. 책과 같은 판면(book.css)이고 살아 있는
 # 도판은 없다(book.js 를 싣지 않는다). 원고의 상자(코드 블록)마다 바로 뒤에 '검사:' 줄이 있고, 조판 지시서
-# manuscript/cheatsheet.json 이 그 상자를 주문 접수 예시의 어느 자리에 넣는지 적는다. 빌드는 상자를 그 자리에 넣고
+# manuscript/cheatsheet.json 이 그 상자를 주문 접수 예시(또는 항목이 따로 적은 예시)의 어느 자리에 넣는지 적는다. 빌드는 상자를 그 자리에 넣고
 # check 를 격리 실행 층으로 돌려, 종료 코드와 '검사:' 줄이 인용한 오류가 원고의 말과 같은지 본다. 다르면 멈춘다.
 # 검사 논리는 없다: 종료 코드와 출력의 줄을 견줄 뿐이다.
 
@@ -3856,7 +3852,7 @@ SHEET = os.path.join(PLAYGROUND, "manuscript", "cheatsheet.json")
 CLAIM = re.compile(r"^검사: (통과합니다\(종료 코드 0\)\.|실패합니다\(종료 코드 1\)\.|읽지 못합니다\(종료 코드 2\)\.)"
                    r"(?: `([^`]+)`)?$")
 CLAIM_EXIT = {"통과": 0, "실패": 1, "읽지": 2}
-SHEET_OPS = ("append", "replace", "before")
+SHEET_OPS = ("append", "replace", "before", "whole")
 
 
 def claim_of(block):
@@ -3885,10 +3881,10 @@ def sheet_files(base, example, box, where):
         raise BuildError(f"{where}: 넣는 법은 {', '.join(SHEET_OPS)} 가운데 하나만 적습니다.")
     op, name = ops[0], names[example["into"]]
     text = files[name]
-    if op == "append":
-        if example["append"] is not True:
-            raise BuildError(f"{where}: append 의 값은 true 입니다.")
-        files[name] = text.rstrip("\n") + "\n\n" + box + "\n"
+    if op in ("append", "whole"):
+        if example[op] is not True:
+            raise BuildError(f"{where}: {op} 의 값은 true 입니다.")
+        files[name] = (text.rstrip("\n") + "\n\n" if op == "append" else "") + box + "\n"
         return names, files
     old = example[op]
     n = text.count(old) if isinstance(old, str) and old else 0
@@ -3999,7 +3995,10 @@ def build_sheets(sheet_text=None, recipe=None, record=None):
     runner.prepare(PROTOTYPE)
     examples = list(rec["examples"])
     for k, ex in enumerate(examples):
-        need_keys(ex, ("fence_starts_with", "into") + SHEET_OPS, ("fence_starts_with", "into"), f"{where} 의 상자 {k + 1}")
+        need_keys(ex, ("fence_starts_with", "base", "into") + SHEET_OPS, ("fence_starts_with", "into"), f"{where} 의 상자 {k + 1}")
+        if "base" in ex:
+            need_keys(ex["base"], ("dir",) + ROLES, ("dir",) + ROLES, f"{where} 의 상자 {k + 1} 의 base")
+    bases = [base]       # 상자를 넣은 예시들. 판에 차례대로 적는다
     used = [0] * len(examples)
     verdicts = set()
     for k, b in enumerate(blocks):
@@ -4025,7 +4024,10 @@ def build_sheets(sheet_text=None, recipe=None, record=None):
                              "fence_starts_with 는 상자의 첫머리입니다.")
         j = hits[0]
         used[j] += 1
-        names, files = sheet_files(base, examples[j], b["text"], f"{where} 의 상자 {j + 1}")
+        own = examples[j].get("base", base)
+        if own not in bases:
+            bases.append(own)
+        names, files = sheet_files(own, examples[j], b["text"], f"{where} 의 상자 {j + 1}")
         got, _out = check_claim(names, files, claim[0], claim[1], bw)
         if record is not None:
             record.append({"line": b["line"], "into": examples[j]["into"], "exit": got, "claim": claim[1]})
@@ -4042,9 +4044,9 @@ def build_sheets(sheet_text=None, recipe=None, record=None):
     body = "\n".join(parts)
     lines = text.split("\n")
     last = len(lines) - (1 if lines and lines[-1] == "" else 0)
-    sources = [("원고", rec["manuscript"], f" 1–{last}행", sha256(text.encode("utf-8"))),
-               ("상자를 넣은 진술", base["dir"] + "/" + base["feature"], "",
-                sha256(read_bytes(os.path.join(REPO, *base["dir"].split("/"), base["feature"]))))]
+    sources = [("원고", rec["manuscript"], f" 1–{last}행", sha256(text.encode("utf-8")))]
+    sources += [("상자를 넣은 진술", at["dir"] + "/" + at["feature"], "",
+                 sha256(read_bytes(os.path.join(REPO, *at["dir"].split("/"), at["feature"])))) for at in bases]
     colophon = colophon_lines(sources)
     colophon += (f'\n<p>상자 {len(examples)}개를 빌드가 check 로 돌려 원고의 \'검사:\' 줄과 견주었습니다. '
                  f'넣은 자리는 <code lang="en" translate="no">goethe-playground/manuscript/cheatsheet.json</code>에 있습니다.</p>')
