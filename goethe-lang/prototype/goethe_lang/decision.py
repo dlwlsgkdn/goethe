@@ -19,7 +19,7 @@ read 가 행마다 칸의 조건을 and 로 이은 조건 하나(칸이 모두 a
 아닌 칸이 있는 머리의 식이다(모든 칸이 any 인 열은 보지 않으므로 세지 않음)."""
 import re
 
-from .errors import GoetheError
+from .errors import GoetheError, whole
 from .expr import BOOL_TAGS, Parser2
 from .ir import walk
 from .fn_examples import read_examples
@@ -261,6 +261,10 @@ def read_row(f, ln, names, seen):
     cond = None
     for c in conds:
         cond = c if cond is None else ("and", cond, c)
+    try:
+        no = whole(rid)
+    except GoetheError as err:
+        raise err.locate(**at)
     rtext = cells[-1]
     if rtext.split()[0] == "refused":
         # result 칸의 'refused <사유>'(14-1 의 답 (가), 사용자가 2026-12-22 에 정함. 결정 292의 1 을 바꿈). 함수의 when 갈래의
@@ -269,7 +273,7 @@ def read_row(f, ln, names, seen):
         words = rtext.split()
         if len(words) != 2 or not NAME.match(words[1]):
             raise f.form_error(at, "refused", row=rid, text=rtext)
-        return {"no": int(rid), "cond": cond, "value": None, "refused": words[1], "line": ln.no,
+        return {"no": no, "cond": cond, "value": None, "refused": words[1], "line": ln.no,
                 "text": str(ln).strip(), "cells": cells[1:-1]}
     try:
         p = parser(f, rtext)
@@ -279,7 +283,7 @@ def read_row(f, ln, names, seen):
         raise err.locate(**at)
     value = bare_calls(value, f.vocab.names, tuple(f.params))
     check_place(value, "decision-result", at, name=f.name, row=rid)     # 독립 검토 semantics-2
-    return {"no": int(rid), "cond": cond, "value": value, "refused": None, "line": ln.no, "text": str(ln).strip(),
+    return {"no": no, "cond": cond, "value": value, "refused": None, "line": ln.no, "text": str(ln).strip(),
             "cells": cells[1:-1]}
 
 

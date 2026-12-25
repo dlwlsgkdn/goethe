@@ -1,0 +1,11 @@
+vocabulary Doses                              owner: human  grammar: 2
+
+entity Dose
+  state : one of Planned, Due, Late, Taken, Missed
+
+event Ring(dose)
+event Swallow(dose)
+event HourPassed(dose)
+event Reminded(dose)
+event Recorded(dose)
+event Warned(dose)

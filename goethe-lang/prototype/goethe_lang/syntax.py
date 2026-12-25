@@ -9,7 +9,7 @@ import io
 import os
 import re
 
-from .errors import GoetheError
+from .errors import GoetheError, whole
 from .expr import Parser, Parser2
 from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
 from .numeric import bare_reason, check_new_form, param_kinds, show, yesno_call
@@ -156,14 +156,16 @@ def parse_world(path, vocab):
                         raise GoetheError("world-field", at_line(s), text=s,
                                           reason=part("world-field", "twice-field", field=named))
                     if ml:
-                        rec["items"].append((ml.group(1), int(ml.group(2))))
+                        rec["items"].append((ml.group(1), whole(ml.group(2), at_line(s))))
                     elif mf:
                         v = mf.group(2)
-                        rec["fields"][mf.group(1)] = int(v) if v.isdecimal() else v   # 위 첨자(²)는 수가 아니다(C-42)
+                        rec["fields"][mf.group(1)] = whole(v, at_line(s)) if v.isdecimal() else v   # 위 첨자(²)는 수가 아니다(C-42)
                     elif mn:
-                        rec["fields"][mn.group(1)] = int(mn.group(2))
-                    else:
-                        raise bad
+                        rec["fields"][mn.group(1)] = whole(mn.group(2), at_line(s))
+                    else:       # 목록 필드가 있는 엔티티면 목록의 항목을 받는 꼴을 알린다(C-63, 평가 반복 17바퀴의 오류 9)
+                        lst = vocab.entities[kinds[m.group(1)]].list_field()
+                        raise GoetheError("world-syntax", at_line(s), text=s,
+                                          **({"form": "item", "item": item, "field": lst} if lst else {}))
             w.ents.setdefault(kinds[m.group(1)], {})[m.group(2)] = rec
     errs.check()
     check_world(w, vocab)
@@ -196,7 +198,9 @@ def check_world(w, vocab):
                     sp = ent.spec(f)
                     if ename == vocab.subject and f == vocab.state_field:
                         raise bad("state", entity=ename, field=f)
-                    if sp is None or sp[0] == "list":
+                    if sp is not None and sp[0] == "list":      # 목록의 이름을 적은 항목(C-63. 예전에는 '없는 필드')
+                        raise bad("list", field=f)
+                    if sp is None:
                         raise bad("unknown", entity=ename, field=f)
                     if sp[0] == "num" and not isinstance(val, int):
                         raise bad("number", field=f)
@@ -308,7 +312,7 @@ def world_values(w, s, vocab):
         if ty in vocab.types:
             if re.match(r"^-?\d+\.\d+$", x):
                 raise bad("fraction", value=x)
-            val = int(x) if re.match(r"^-?\d+$", x) else None
+            val = whole(x, at_line(s)) if re.match(r"^-?\d+$", x) else None
         else:
             val = x
         if val is None or not belongs(val):
@@ -326,7 +330,7 @@ def world_bound(w, s, vocab):
     m = re.match(r"^bound\s+(\w+)\.(\w+)\s*:\s*up to\s+(-?\d+)$", s)
     if not m:
         raise bad("form")
-    ename, field, n = m.group(1), m.group(2), int(m.group(3))
+    ename, field, n = m.group(1), m.group(2), whole(m.group(3), at_line(s))
     ent = vocab.entities.get(ename)
     if ent is None or ent.spec(field) is None:
         raise bad("unknown", entity=ename, field=field)
@@ -994,7 +998,7 @@ def parse_num_type(name, rest, head):
     def number(text, what):
         if "." in text:
             raise bad("fraction", what=what, value=text)
-        return int(text)
+        return whole(text, at_line(head))
 
     unit, _, tail = rest.strip().partition(",")
     unit = unit.strip() or None
@@ -1479,7 +1483,7 @@ def parse_constraint(cid, text, broken, at=None, timer=False):
             else:
                 raise GoetheError("broken-action", at, id=cid, text=x.strip())
     return {"id": cid, "text": text, "events": [x.strip() for x in m.group(1).split(",")],
-            "after": m.group(2), "max": int(m.group(3)), "broken": broken, "broken_emits": emits, "drop": drop}
+            "after": m.group(2), "max": whole(m.group(3), at), "broken": broken, "broken_emits": emits, "drop": drop}
 
 
 def check_opaque_broken(cid, broken, at):
@@ -1548,14 +1552,14 @@ def deadline(amount_text, unit, sid, where, legacy=False):
             raise GoetheError("within-unit", where, id=sid, unit=unit,
                               detail=part("within-unit", "singular", unit=unit, plural=unit + "s"))
         raise GoetheError("within-form", where, id=sid)       # 단위가 아닌 낱말은 예전처럼 꼴의 오류다
-    seconds = int(amount_text) * UNIT_SECONDS[unit]
+    seconds = whole(amount_text, where) * UNIT_SECONDS[unit]
     amount, canon = canonical_deadline(seconds)
     if f"{amount_text} {unit}" != f"{amount} {canon}" and not (legacy and unit == "seconds"):
         written, canonical = f"within {amount_text} {unit}", f"within {amount} {canon}"
         raise GoetheError("within-unit", where, id=sid, unit=unit, written=written, canonical=canonical,
                           seconds=seconds,
                           detail=part("within-unit", "not-canonical", written=written, canonical=canonical))
-    return seconds, int(amount_text), unit
+    return seconds, whole(amount_text), unit
 
 
 def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
@@ -1830,7 +1834,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 trace = []
                 for item in items:     # 읽지 못하는 항목을 말없이 버리지 않는다
                     from .table import parse_trace_item
-                    got = parse_trace_item(item)
+                    got = parse_trace_item(item, stmt_at(s, "examples"))
                     # 6칸 행의 기능에서는 읽지 못한 항목도 그 기능이 받는 꼴(값이 없는 꼴)만 알린다(독립 검토)
                     why = (("old-table" if not f.new_table else "form") if got is None
                            else "old-table" if got[2] and not f.new_table else None)
@@ -1992,6 +1996,7 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors += check_observed_state(vocab, feat)     # observes 의 state 줄의 이름(9-2의 답, 결정 251, C-51)
             errors += check_constraint_events(feat)         # 가정과 타이머의 사건과 observes(11-1의 답, 결정 264, C-55)
             errors += check_count_events(vocab, feat)       # 어휘에도 observes 에도 없는 count of 의 사건(같음)
+            errors += check_state_filters(vocab, feat)      # 상태로 고른 모음의 상태가 아닌 값(C-63)
             from .table import check_rows, check_broken_emits    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
             errors += check_rows(vocab, feat)
             errors += check_broken_emits(vocab, feat)    # if broken 의 emit(1단계의 사, PR #180 남은 질문 38, 결정 226)
@@ -2129,11 +2134,9 @@ def check_observed_state(vocab, feat):
     return out
 
 
-def count_places(vocab, feat):
-    """기능의 식이 읽는 count of 의 자리마다 (사건, 자리의 이름, 자리)를 낸다. 식마다 같은 사건은 처음 한 번만 낸다.
-    lint 의 count-unknown-event 가 보는 자리(불변식, 기한, 예시의 expect, 행의 조건, does 와 emits 칸, 내보내는 사건의 어휘
-    effect:)와 같다."""
-    from .ir import walk
+def feature_exprs(vocab, feat):
+    """기능의 식마다 (식, 자리의 이름, 자리)를 낸다. lint 의 count-unknown-event 가 보는 자리(불변식, 기한, 예시의 expect, 행의
+    조건, does 와 emits 칸과 그 for every 의 모음, 내보내는 사건의 어휘 effect:)와 같다. 효과는 대상과 양을 한 목록으로 낸다."""
     fpath = rel(feat.path)
     table = getattr(feat, "table", "lifecycle")
     places = [(i["expr"], i["id"], {"section": "always", "statement": i["id"], "line": i.get("line")})
@@ -2149,23 +2152,43 @@ def count_places(vocab, feat):
         cells += [s["foreach"][1] for s in r.get("sends", []) if s["foreach"]]
         places += [(e, f"{table} #{r['id']}", {"section": table, "row": r["id"], "line": r.get("line")}) for e in cells]
     for e, who, where in places:
-        seen = set()
-        for n in walk(e):
-            if n[0] == "count" and n[1] not in seen:
-                seen.add(n[1])
-                yield n[1], who, dict(where, file=fpath, role="feature")
+        yield e, who, dict(where, file=fpath, role="feature")
     for nm in dict.fromkeys(feat.emitted):
         eff = vocab.events.get(nm, {}).get("effect")
-        if not eff:
-            continue
-        seen = set()
-        where = {"file": rel(vocab.path) if vocab.path else None, "role": "vocabulary",
-                 "line": getattr(eff["text"], "no", None)}
-        for e in (eff["target"], eff["amount"]):
-            for n in walk(e):
-                if n[0] == "count" and n[1] not in seen:
-                    seen.add(n[1])
-                    yield n[1], f"{nm} 의 effect", where
+        if eff:
+            yield ([eff["target"], eff["amount"]], f"{nm} 의 effect",
+                   {"file": rel(vocab.path) if vocab.path else None, "role": "vocabulary",
+                    "line": getattr(eff["text"], "no", None)})
+
+
+def count_places(vocab, feat):
+    """기능의 식(feature_exprs)이 읽는 count of 의 자리마다 (사건, 자리의 이름, 자리)를 낸다. 식마다 같은 사건은 처음 한 번만
+    낸다."""
+    from .ir import walk
+    for e, who, where in feature_exprs(vocab, feat):
+        for evn in dict.fromkeys(n[1] for n in walk(e) if n[0] == "count"):
+            yield evn, who, where
+
+
+def check_state_filters(vocab, feat):
+    """새 꼴의 식에서 상태로 고른 모음('<복수형> in <상태>')의 in 뒤의 이름은 생애 주기 대상의 상태다. 그 엔티티의 다른 필드의 열거
+    값처럼 상태가 아닌 값은 읽을 때의 오류 unknown-state(collection)다(평가 반복 17바퀴의 오류 3, C-63). 파서는 어휘의 열거
+    값이면 받으므로(expr.coll), 예전에는 모음이 늘 비어 for every 가 언제나 참이었다. 상태가 없는 대상(reactions 표)을 상태로
+    고른 것도 같다. 어휘의 정의에는 모음을 적지 못하므로(define_reads) 기능의 식만 본다. 대상이 아닌 엔티티를 상태로 고른 것은
+    예전처럼 평가할 때의 bad-collection 이다."""
+    from .ir import walk
+    out = []
+    if vocab.state_field is None:
+        known, more = (), {"form": "collection-none", "entity": vocab.subject}
+    else:
+        known, more = vocab.states, {"form": "collection", "field": f"{vocab.subject}.{vocab.state_field}",
+                                     "states": ", ".join(vocab.states)}
+    for e, who, where in feature_exprs(vocab, feat):
+        names = [st for n in walk(e) if n[0] == "ents" and n[1] == vocab.subject for st in n[2] or ()]
+        for st in dict.fromkeys(names):
+            if st not in known:
+                out.append(GoetheError("unknown-state", where, where=who, state=st, **more))
+    return out
 
 
 def check_count_events(vocab, feat):

@@ -3,6 +3,7 @@
 
 여러 명령의 출력이 같은 꼴을 쓰도록 한곳에 둔다.
 """
+import json
 
 
 def fmt_ev(e):
@@ -11,6 +12,14 @@ def fmt_ev(e):
     if not args and len(e) > 2 and isinstance(e[2], dict):     # --json 의 꼴(ir.trace_json)
         args = tuple(e[2].items())
     return f"{e[0]}({', '.join([str(e[1])] + [f'{n}: {v}' for n, v in args])})"
+
+
+def json_text(x):
+    """로그나 구현이 준 값 x 를 글에 적을 JSON. 너무 깊이 겹쳐 글로 옮기지 못하면 줄임표다(C-63. 예전에는 RecursionError)."""
+    try:
+        return json.dumps(x, ensure_ascii=False)
+    except (RecursionError, ValueError, TypeError):
+        return "…"
 
 
 def fmt_em(t):
@@ -55,6 +64,8 @@ def describe(m, pre, r, o, also=()):
                 f"  (lifecycle #{r.row}{kept})")
     if r.kind == "handled":
         return f"{r.info} 기능이 처리  (lifecycle #{r.row})"
+    if r.kind == "impossible" and r.em:     # drop 없는 가정이 깨진 사건이 닿았다: 상태는 그대로이고 경보만 낸다(C-63)
+        return f"{o}: 상태와 필드는 그대로, emits {fmt_ems(r.em)}  ({table} #{r.row}, 일어날 수 없다고 진술한 칸{kept})"
     if r.kind == "impossible":
         return f"일어날 수 없다고 진술한 칸  (lifecycle #{r.row})"
     if r.kind == "wd":

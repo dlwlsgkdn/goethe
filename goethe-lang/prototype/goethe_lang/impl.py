@@ -33,7 +33,7 @@ from .closure import closure
 from .errors import GoetheError, WDViolation
 from .ledger import hashes, impl_hash, ledger_path, ledger_record
 from .explore import exploration_problems, explore
-from .fmt import describe, fmt_em, fmt_ems, fmt_trace
+from .fmt import describe, fmt_em, fmt_ems, fmt_trace, json_text
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
@@ -106,7 +106,7 @@ class ImplProcess:
             raise HostDied(code)
         try:
             reply = json.loads(line.decode("utf-8"))
-        except ValueError:
+        except (ValueError, RecursionError):
             reply = None
         if not isinstance(reply, dict):   # 구현이 답의 통로에 다른 것을 썼다
             self.close()
@@ -235,14 +235,14 @@ def shown(got, decls=None):
         kind = dict(decl).get(k)
         ok = (isinstance(v, int) and not isinstance(v, bool)) if kind == "number" else \
             (isinstance(v, str) if kind == "word" else False)
-        return v if ok else json.dumps(v, ensure_ascii=False)
+        return v if ok else json_text(v)
 
     def one(x):
         t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
         if len(t) > 1 and isinstance(x, (list, tuple)) and isinstance(t[-1], dict) and isinstance(t[0], str) \
                 and t[0] in (decls or {}):
             t = t[:-1] + tuple(f"{k}: {value(decls[t[0]], k, v)}" for k, v in t[-1].items())
-        return fmt_em(t) if t else json.dumps(x, ensure_ascii=False)
+        return fmt_em(t) if t else json_text(x)
     return ", ".join(sorted(one(x) for x in got)) or "nothing"
 
 
@@ -377,7 +377,7 @@ def compare(model, r, got, obs, cache=None, records=False):
         except TypeError:
             legacy = True
         if legacy or dyn or model.state_field is not None:
-            return part("test-mismatch", "observe", value=json.dumps(obs, ensure_ascii=False))
+            return part("test-mismatch", "observe", value=json_text(obs))
         return None
 
     def fields(keys):
@@ -585,9 +585,21 @@ def names_of(model, evn):
     return [d["name"] for d in model.declared(evn)] if model.valued else []
 
 
+# 진술이 구현의 동작을 정하지 않아 견주지 않는 걸음의 갈래(model.Res 의 kind)와 사람용 출력의 글
+SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row": "행이 없는 칸",
+           "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 걸음"}
+
+
+def judged(r):
+    """진술의 걸음 r 이 구현이 할 일을 정하는가. drop 없는 가정을 깬 사건이 impossible 행에 닿은 걸음은 상태가 그대로이고 if broken
+    의 경보만 내는 것이므로 monitor 처럼 견준다(평가 반복 17바퀴의 오류 5, C-63. 예전에는 말없이 건너뛰어, 그 걸음에서 틀린 구현이
+    통과했다)."""
+    return r.kind not in SKIPPED or r.kind == "impossible" and bool(r.em)
+
+
 def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다. ih 는 대조하기 전에 셈한 구현의 해시다."""
-    skip = ("handled", "impossible", "no-row", "guard-error", "wd")
+    skipped = Counter()     # (갈래, 전수 대조인가) → 견주지 않은 걸음의 수
 
     def fail(tr, pre, r, o, what, got=None, obs=None, m=model):
         """m 은 그 걸음을 정한 모형이다. 전수 대조는 탐색의 모형(상한에서 멈춘 횟수), 무작위 실행은 상한 없는 사본이다."""
@@ -646,8 +658,10 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                 # 받은 사건의 값은 표가 읽지 않는 것까지 모든 조합을 넣는다. 모델에는 표가 읽는 값만 넣는다(C-37 마)
                 for vals in combos[evn]:
                     r = safe_step(model, st, evn, o, model.own(evn, vals))
-                    if r.kind not in skip:
+                    if judged(r):
                         cases.append((tr, evn, o, st, r, vals))
+                    else:
+                        skipped[(r.kind, True)] += 1
     exhaustive = len(cases)
     jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
     if jobs:
@@ -676,7 +690,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                 if undefined[1] is None:
                     undefined[1] = ([step_of(e, oo, a) for e, oo, _, _, a in steps] + [step_of(evn, o, vals)], st, o, r)
                 undefined[0] += 1
-            if r.kind in skip:
+            if not judged(r):
+                skipped[(r.kind, False)] += 1
                 continue
             steps.append((evn, o, st, r, vals))
             st = r.st
@@ -728,6 +743,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     cases = exhaustive + sum(len(w) for w in walks)
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
                random=cases - exhaustive, cases=cases)
+    if skipped:     # 견주지 않은 걸음이 있을 때만 둔다(C-63)
+        res["skipped"] = [{"kind": k, "exhaustive": skipped[(k, True)], "random": skipped[(k, False)]}
+                          for k in SKIPPED if skipped[(k, True)] or skipped[(k, False)]]
     # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
     res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                           for (k, f), c in sorted(edges.items())]
@@ -762,7 +780,7 @@ def saturated_mismatch(model, tr, pre, o, got, obs, records):
     try:
         s = walk_real(real, steps[:-1])
         r2 = safe_step(real, s, last[0], o, args_of(last))
-        if r2.kind in ("handled", "impossible", "no-row", "guard-error", "wd"):
+        if not judged(r2):
             return []
         if compare(real, r2, got, obs, None, records) is not None:
             return []
@@ -797,6 +815,9 @@ def print_test(res):
         return
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
+    for x in res.get("skipped", []):
+        print(f"  견주지 않음: {SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다"
+              f"(전수 대조 {x['exhaustive']}건, 무작위 실행 {x['random']}건)")
     for e in res.get("scope_edges", []):
         print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
     # 한 걸음에 내보낸 사건은 어느 기능이든 차례 없이 견준다(compare). 옛 글은 주문 접수의 위임 D1 을 늘 찍었다(C-49)

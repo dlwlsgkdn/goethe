@@ -7,6 +7,8 @@ WDViolation: 잘 정의되지 않은 산술(뺄셈이 음수가 됨). 탐색이 
 """
 from .registry import Diagnostic, part
 
+MAX_DIGITS = 4300   # 파일에 적은 정수의 자릿수의 상한(whole)
+
 
 class GoetheError(Exception):
     def __init__(self, code, at=None, **params):
@@ -39,3 +41,14 @@ class WDViolation(Exception):
 
     def __init__(self, piece, **params):
         super().__init__(part("negative", piece, **params))
+
+
+def whole(text, at=None):
+    """글로 적은 정수 text 를 수로. 자릿수가 MAX_DIGITS 를 넘으면 자리 at 의 number-digits 오류다(없으면 부르는 쪽이 채움).
+
+    Python 은 3.10.7 부터 4300자리를 넘는 글을 정수로 바꾸지 않는다(ValueError). 예전에는 어휘, 범위, 기능, 함수, 결정표에 그런 수를
+    적으면 Traceback 으로 멈췄다(평가 반복 17바퀴의 오류 1, C-63). 상한이 없는 Python 에서도 같은 판정이 되게 여기서 센다."""
+    digits = len(text) - text.startswith("-")
+    if digits > MAX_DIGITS:
+        raise GoetheError("number-digits", at, digits=digits, most=MAX_DIGITS)
+    return int(text)
