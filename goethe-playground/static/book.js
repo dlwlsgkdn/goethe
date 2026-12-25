@@ -1471,7 +1471,7 @@ function markDone(fig) {
 
 function paintDone() {
   const d = doneMap();
-  for (const li of document.querySelectorAll("nav.book-toc li[data-exercise]")) {
+  for (const li of document.querySelectorAll("nav.toc li[data-exercise]")) {
     let m = li.querySelector(":scope > span.done");
     const on = Boolean(d[li.dataset.exercise]);
     if (on && !m) {
@@ -1588,6 +1588,58 @@ addEventListener("storage", (ev) => {
 });
 addEventListener("pageshow", () => { paintDone(); paintLog(); });
 
+// 면주의 "연습 n / 9" (설계 3.2절 면주): 연습이 있는 장에서 쪽 번호의 자리에 지금 읽는 연습의 번호를 보인다. 11장은 창 수십 개 길이라 자리를
+// 잃기 쉽다. 누르면 그 쪽의 연습 차례로 간다. 첫 연습의 머리에 닿기 전에는 없다
+function attachExerciseNo() {
+  const heads = [...document.querySelectorAll("p.ex[id]")];
+  const toc = document.querySelector("nav.ex-toc[id]");
+  const r = document.querySelector(".runhead .r");
+  if (!heads.length || !toc || !r) return;
+  const a = el("a", "exno");
+  a.href = "#" + toc.id;
+  const dot = document.createTextNode(" · ");
+  let shown = 0;
+  let due = false;
+  const paint = () => {
+    due = false;
+    const line = 120;   // 면주(47px)와 머리의 위 여백 아래. 고리로 온 연습의 머리는 이 위에 놓인다
+    let n = 0;
+    while (n < heads.length && heads[n].getBoundingClientRect().top <= line) n++;
+    if (n === shown) return;
+    shown = n;
+    if (!n) { a.remove(); dot.remove(); return; }
+    a.textContent = `연습 ${n} / ${heads.length}`;
+    if (!a.isConnected) r.prepend(a, dot);
+  };
+  const ask = () => { if (!due) { due = true; requestAnimationFrame(paint); } };
+  addEventListener("scroll", ask, { passive: true });
+  addEventListener("resize", ask);
+  paint();
+}
+
+// 이름 풀이(설계 3.4절의 2): 이름을 누르면 행 아래에 정의가 펴진다(양식의 :target. 스크립트 없이도 된다). 펴진 이름을 다시 누르거나 Esc 를
+// 누르면 접는다. 과녁을 그 고리가 든 행으로 옮기고 창은 그대로 둔다
+function closeGloss() {
+  const g = document.querySelector(".gloss:target");
+  if (!g) return false;
+  const back = document.querySelector(`a[href="#${CSS.escape(g.id)}"]`);
+  const row = (back && back.closest("[id]:not(.gloss)")) || document.querySelector("article[id]");
+  const x = window.scrollX, y = window.scrollY;
+  location.replace("#" + row.id);
+  window.scrollTo(x, y);
+  if (back) back.focus({ preventScroll: true });
+  return true;
+}
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest("a[href^='#']");
+  if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+  const g = document.querySelector(".gloss:target");
+  if (g && a.getAttribute("href") === "#" + g.id) { ev.preventDefault(); closeGloss(); }
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && !ev.defaultPrevented && !document.querySelector("details.reading[open]")) closeGloss();
+});
+
 let loadNote = null;
 function paintLoad(engine) {
   const head = document.querySelector(".runhead .wrap");
@@ -1639,6 +1691,7 @@ const columns = [...document.querySelectorAll("figure.plate[data-column]")].map(
 const dialogues = [...document.querySelectorAll("figure.plate[data-qa] div.qa-item")].map((el) => new Dialogue(el));
 paintDone();
 attachLog();
+attachExerciseNo();
 
 if (plates.length && eager() && "IntersectionObserver" in window) {
   const io = new IntersectionObserver((entries) => {
