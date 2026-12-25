@@ -588,6 +588,9 @@ def names_of(model, evn):
 # 진술이 구현의 동작을 정하지 않아 견주지 않는 걸음의 갈래(model.Res 의 kind)와 사람용 출력의 글
 SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row": "행이 없는 칸",
            "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
+# drop 없는 가정을 깬 사건이 handled by 칸에 닿은 걸음. 진술은 if broken 의 경보를 요구하지만(monitor 가 봄, 결정 188의 3) test 는
+# 넘긴 칸을 견주지 않는다. 진술이 정하지 않은 걸음과 섞어 적지 않는다(C-63 의 독립 검토)
+HANDED_ALERT = "handled-alert"
 
 
 def judged(r):
@@ -595,6 +598,11 @@ def judged(r):
     의 경보만 내는 것이므로 monitor 처럼 견준다(평가 반복 17바퀴의 오류 5, C-63. 예전에는 말없이 건너뛰어, 그 걸음에서 틀린 구현이
     통과했다)."""
     return r.kind not in SKIPPED or r.kind == "impossible" and bool(r.em)
+
+
+def skip_kind(r):
+    """견주지 않은 걸음의 갈래. SKIPPED 의 열쇠이거나 HANDED_ALERT 다."""
+    return HANDED_ALERT if r.kind == "handled" and r.em else r.kind
 
 
 def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
@@ -661,7 +669,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                     if judged(r):
                         cases.append((tr, evn, o, st, r, vals))
                     else:
-                        skipped[(r.kind, True)] += 1
+                        skipped[(skip_kind(r), True)] += 1
     exhaustive = len(cases)
     jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
     if jobs:
@@ -691,7 +699,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                     undefined[1] = ([step_of(e, oo, a) for e, oo, _, _, a in steps] + [step_of(evn, o, vals)], st, o, r)
                 undefined[0] += 1
             if not judged(r):
-                skipped[(r.kind, False)] += 1
+                skipped[(skip_kind(r), False)] += 1
                 continue
             steps.append((evn, o, st, r, vals))
             st = r.st
@@ -745,7 +753,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                random=cases - exhaustive, cases=cases)
     if skipped:     # 견주지 않은 걸음이 있을 때만 둔다(C-63)
         res["skipped"] = [{"kind": k, "exhaustive": skipped[(k, True)], "random": skipped[(k, False)]}
-                          for k in SKIPPED if skipped[(k, True)] or skipped[(k, False)]]
+                          for k in (*SKIPPED, HANDED_ALERT) if skipped[(k, True)] or skipped[(k, False)]]
     # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
     res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                           for (k, f), c in sorted(edges.items())]
@@ -816,7 +824,10 @@ def print_test(res):
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
     for x in res.get("skipped", []):
-        print(f"  견주지 않음: {SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다"
+        why = ("가정을 깬 사건이 handled by 칸에 닿은 걸음은 if broken 의 경보까지 test 가 보지 않습니다. 경보는 monitor 가 봅니다"
+               if x["kind"] == HANDED_ALERT else
+               f"{SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다")
+        print(f"  견주지 않음: {why}"
               f"(전수 대조 {x['exhaustive']}건, 무작위 실행 {x['random']}건)")
     for e in res.get("scope_edges", []):
         print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")

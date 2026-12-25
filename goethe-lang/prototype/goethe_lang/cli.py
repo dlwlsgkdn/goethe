@@ -20,6 +20,7 @@ import sys
 
 from .check import print_check, run_check
 from .diff import print_diff, run_diff
+from .errors import MAX_DIGITS
 from .evidence import print_audit, run_audit
 from .expand import print_expand, run_expand
 from .explore import MAX_STATES
@@ -69,6 +70,18 @@ class _RunParser(argparse.ArgumentParser):
         raise UsageError(message, self.format_usage() + f"{self.prog}: error: {message}\n")
 
 
+def whole_arg(text):
+    """정수 인자. 파일의 정수처럼 4300자리까지 받는다. Python 의 상한에 기대지 않아 그 상한이 없는 판과 환경에서도 같다. 더 긴
+    수를 장부에 적으면 다음 명령이 그 장부를 읽지 못한다(C-63 의 독립 검토)."""
+    n = int(text)
+    if abs(n) >= 10 ** MAX_DIGITS:
+        raise ValueError(text)
+    return n
+
+
+whole_arg.__name__ = "int"      # argparse 의 글(invalid int value)은 예전 그대로다
+
+
 def arg_parser(parser_class=argparse.ArgumentParser):
     ap = parser_class(prog=PROG, description="Goethe 프로토타입 검사기")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -82,10 +95,10 @@ def arg_parser(parser_class=argparse.ArgumentParser):
     p.add_argument("--world")
     # 위 한계는 기본값이다(결정 245, C-48). 음수는 받지 않고, 0 은 받되 결과 줄이 tested 로 치지 않는다고 적는다
     # (결정 249, C-49. 감사는 걸음 없는 test 로 무효)
-    p.add_argument("--walks", type=int, default=RUN_MAX["walks"], action=_AtMost, most=RUN_MAX["walks"])
+    p.add_argument("--walks", type=whole_arg, default=RUN_MAX["walks"], action=_AtMost, most=RUN_MAX["walks"])
     # C-20 비교(발견 7): 30에서 60으로. 사건 40개 뒤의 버그에 닿게 한다
-    p.add_argument("--length", type=int, default=RUN_MAX["length"], action=_AtMost, most=RUN_MAX["length"])
-    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--length", type=whole_arg, default=RUN_MAX["length"], action=_AtMost, most=RUN_MAX["length"])
+    p.add_argument("--seed", type=whole_arg, default=0)
     p = sub.add_parser("diff")
     p.add_argument("old")
     p.add_argument("new")
@@ -104,7 +117,7 @@ def arg_parser(parser_class=argparse.ArgumentParser):
                        help="결과를 사람이 읽는 글 대신 JSON 으로 찍습니다. 종료 코드는 같습니다")
     for name in ("check", "test", "questions", "diff"):
         sub.choices[name].add_argument(
-            "--max-states", type=int, default=MAX_STATES,
+            "--max-states", type=whole_arg, default=MAX_STATES,
             help="탐색할 상태의 상한. 여기에 걸리면 통과가 아니라 실패로 처리합니다")
     return ap
 
@@ -153,7 +166,7 @@ def run(argv, progress=None):
     argv = list(argv)
     out, err = io.StringIO(), io.StringIO()
     command = None
-    with any_digits(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             try:
                 args = arg_parser(_RunParser).parse_args(argv)
@@ -167,7 +180,8 @@ def run(argv, progress=None):
                 res["help"] = out.getvalue()
                 return finish(res, e.code if isinstance(e.code, int) else 0)
             command = args.cmd
-            return execute(args, progress)
+            with any_digits():
+                return execute(args, progress)
         except KeyboardInterrupt:
             raise
         except BaseException as e:   # noqa: BLE001  검사기 안에서 난 모든 예외를 여기서 멈춘다
@@ -188,11 +202,12 @@ def show(res, as_json=False):
 
 
 def render(res):
-    """결과를 CLI 가 표준 출력에 찍는 것과 같은 글로 돌려준다. 인자 오류와 internal-error 는 빈 글이다."""
+    """결과를 CLI 가 표준 출력에 찍는 것과 같은 글로 돌려준다. 인자 오류와 internal-error 는 빈 글이다. 짝 없는 대리 문자도 CLI 처럼
+    \\ud800 의 꼴로 적어, 돌려준 글은 늘 UTF-8 로 옮길 수 있다(C-63)."""
     buf = io.StringIO()
     with any_digits(), contextlib.redirect_stdout(buf):
         show(res)
-    return buf.getvalue()
+    return buf.getvalue().encode("utf-8", "backslashreplace").decode("utf-8")
 
 
 def dumps(res, ascii=False):

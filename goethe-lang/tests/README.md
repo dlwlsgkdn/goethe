@@ -1131,12 +1131,12 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 평가 반복 17바퀴의 반영 (C-63)
 
-`cmd`의 주석이 `C-63`으로 시작하는 사례 19개입니다. 소유자가 2026-12-06에 정한 평가 반복의 열일곱째 바퀴(`main`의 `7abd122`)의 발견 가운데 검사기의 것과 결정 332를 고정합니다. 발견과 처리는 `docs/reviews/2026-12-25-review-loop-17.md`에 있습니다. 고정 자료는 `fixtures/c63/`이고, `gauge/`, `charge/`, `digits/`, `billing/`, `kitchen/`의 진술은 저장소의 다른 진술에서 한 자리만 바꾼 사본입니다. `counter/`, `parking/`, `climate/`, `power/`, `billing/`의 나머지 파일은 예시 폴더의 것을, 어휘 `Dial`과 `Delivery`와 그 범위는 `fixtures/c59/`와 `fixtures/c52/delivery/`의 것을 씁니다.
+`cmd`의 주석이 `C-63`으로 시작하는 사례 20개입니다. 소유자가 2026-12-06에 정한 평가 반복의 열일곱째 바퀴(`main`의 `7abd122`)의 발견 가운데 검사기의 것과 결정 332를 고정합니다. 발견과 처리는 `docs/reviews/2026-12-25-review-loop-17.md`에 있습니다. 고정 자료는 `fixtures/c63/`이고, `gauge/`, `charge/`, `digits/`, `billing/`, `kitchen/`의 진술은 저장소의 다른 진술에서 한 자리만 바꾼 사본입니다. `counter/`, `parking/`, `climate/`, `power/`, `billing/`의 나머지 파일은 예시 폴더의 것을, 어휘 `Dial`과 `Delivery`와 그 범위는 `fixtures/c59/`와 `fixtures/c52/delivery/`의 것을 씁니다.
 
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
 | `c63-monitor-log-surrogate`, `c63-json-monitor-log-surrogate` | 오류 1. 사건 이름이 짝 없는 대리 문자인 로그. `log-syntax`이고 그 글자는 `\ud800`으로 적는다. 2 | `UnicodeEncodeError`의 Traceback |
-| `c63-check-digits` | 오류 1. 어휘의 4301자리 정수. `number-digits`. 2 | `ValueError`의 Traceback |
+| `c63-check-digits`, `c63-json-check-digits` | 오류 1. 어휘의 4301자리 정수. `number-digits`. 2 | `ValueError`의 Traceback |
 | `c63-diff-one-sided-field` | 오류 2. 새 진술만 바꾸는 필드. 차이는 `Set(g1, n: 9)`의 `level 0 → 4` 하나. 0 | `KeyError`의 Traceback |
 | `c63-diff-one-sided-event` | 오류 2. 위와 같고 새 어휘에 사건 하나가 더 있다. 0 | 동작이 같은 `n: 0`과 `n: 5`를 차이로 적고 `n: 9`를 빠뜨림(0) |
 | `c63-diff-cells-impossible` | 오류 2와 같은 것. PR #215가 넘긴 짝. 이전 진술이 `check`를 통과하지 못해 1 | `KeyError`의 Traceback |
@@ -1151,7 +1151,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c63-check-world-list-named`, `c63-check-world-list-comma` | 오류 9. 목록 항목을 잘못 적은 인스턴스 줄에 받는 꼴을 붙인다. 2 | 꼴이 없는 글(2) |
 | `c63-diff-when-since` | 결정 332. `when` 칸의 `since I1`을 `since I2`로 바꾼 `diff`(`clause-changed`). 0 | "동치"(0) |
 
-고치기 전(`7abd122`의 검사기)에는 `c63-check-state-filters-used`와 `c63-monitor-broken-impossible`을 뺀 17개가 실패합니다.
+고치기 전(`7abd122`의 검사기)에는 `c63-check-state-filters-used`와 `c63-monitor-broken-impossible`을 뺀 18개가 실패합니다.
 
 기대 출력이 바뀐 기존 사례는 12개이고, 글만 바뀌었습니다(종료 코드는 그대로). 까닭은 다음과 같습니다.
 
@@ -1160,9 +1160,9 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 - 셋(`c03-json-negative-reached`, `c03-json-no-timer`, `c20-f13-json-diff-resting`)은 `timer-exit`의 할 일에 한 문장이 늘었습니다(오류 8).
 - `c61-example-pay`는 `Pay`의 근거에 `Delivery.I1`이 늘었습니다(결정 331). 입력의 수와 판정은 그대로입니다.
 
-`test_c63_review_fixes.py`가 단위 시험입니다. 읽지 못하는 로그와 그 뒤의 `audit`(`StoppedLogTest`), 정수를 적는 자리마다의 자릿수의 상한(`DigitsTest`), 구현이 찍거나 던지거나 돌려준 이상한 값 열하나(`OddImplementationTest`), 옮기지 못하는 글자의 출력(`OutputTest`), 한쪽 진술만 바꾸는 필드의 `diff`(`OneSidedFieldTest`), 상태로 고른 모음의 자리 아홉과 명령마다의 판정(`StateFilterTest`), 아무 일도 하지 않는 전이와 `ignored`(`NothingAndIgnoredTest`), `drop` 없는 가정을 깬 `impossible` 행의 `test`와 `monitor`(`BrokenOnImpossibleTest`), 타이머의 글(`TimerTextTest`), 범위의 목록 항목(`WorldItemTest`), `when` 칸의 `since`(`WhenSinceTest`), 고친 문서의 문장(`DocsTest`)을 봅니다. 여는 대괄호 10만 개짜리 로그는 파일이 커서 사례로 두지 않고 여기서 만듭니다.
+`test_c63_review_fixes.py`가 단위 시험입니다. 읽지 못하는 로그와 그 뒤의 `audit`(`StoppedLogTest`), 정수를 적는 자리마다의 자릿수의 상한(`DigitsTest`), 구현이 찍거나 던지거나 돌려준 이상한 값(`OddImplementationTest`), 옮기지 못하는 글자의 출력과 장부에 적지 못하는 이름(`OutputTest`), 한쪽 진술만 바꾸는 필드의 `diff`(`OneSidedFieldTest`), 상태로 고른 모음의 자리 아홉과 명령마다의 판정, 상태가 없는 대상(`StateFilterTest`), 아무 일도 하지 않는 전이와 `ignored`(`NothingAndIgnoredTest`), `drop` 없는 가정을 깬 `impossible` 행의 `test`와 `monitor`(`BrokenOnImpossibleTest`), 타이머의 글(`TimerTextTest`), 범위의 목록 항목(`WorldItemTest`), `when` 칸의 `since`(`WhenSinceTest`), 고친 문서의 문장(`DocsTest`)을 봅니다. 여는 대괄호 10만 개짜리 로그는 파일이 커서 사례로 두지 않고 여기서 만듭니다.
 
-기존 시험에서 바꾼 것은 `test_c62_check_tools.py`의 `test_different_places` 하나입니다. 관찰하는 자리가 다른 두 모형을 다르다고 하던 옛 동작을 지키던 시험이라, 한쪽에 없는 필드를 범위에 적힌 값으로 채워 견주는 새 동작을 보게 했습니다(오류 2).
+기존 시험에서 바꾼 것은 둘입니다. `test_c21_contract.py`는 사본에서 돌린 결과를 ASCII로 이스케이프한 JSON으로 받습니다(결과에 짝 없는 대리 문자가 있으면 UTF-8로 받을 수 없음. 견주는 것은 그대로). `test_c62_check_tools.py`의 `test_different_places`는 관찰하는 자리가 다른 두 모형을 다르다고 하던 옛 동작을 지키던 시험이라, 한쪽에 없는 필드를 범위에 적힌 값으로 채워 견주는 새 동작을 보게 했습니다(오류 2).
 
 ## 문서 출력 검사
 

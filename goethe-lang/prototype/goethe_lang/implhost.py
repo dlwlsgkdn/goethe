@@ -51,18 +51,23 @@ def _jsonable(v):
     return _text(repr, v)
 
 
-def _plain(v, depth=0):
+def _plain(v, depth=0, above=()):
     """글이 아닌 열쇠를 타입이 드러나는 글로 바꾼다. JSON 은 수 열쇠 1 을 글 "1" 로 바꿔 이름과 같아지게 하므로
     수 열쇠는 "int:1" 이 되어 진술의 이름과 맞지 않는다(observe() 가 이름 대신 수를 쓰면 예전처럼 불일치다).
     DEEP 보다 깊은 곳과 아주 큰 정수는 줄인 글로 바꾼다. 그대로 보내면 이 프로세스나 검사기가 JSON 으로 옮기다 멈춘다(평가 반복
-    17바퀴의 오류 1, C-63)."""
-    if isinstance(v, (dict, list, tuple)) and depth >= DEEP:
-        return "…"
+    17바퀴의 오류 1, C-63). 자기를 담은 값은 예외다(예전의 RecursionError 와 같은 판정). 깊이만 보면 갈래가 둘인 순환에서 2의 50제곱
+    번을 옮긴다. above 는 v 를 담은 값들이다."""
+    if isinstance(v, (dict, list, tuple)):
+        if any(v is x for x in above):
+            raise ValueError("구현이 자기 자신을 담은 값을 돌려주었습니다")
+        if depth >= DEEP:
+            return "…"
+        above = (*above, v)
     if isinstance(v, dict):
-        return {k if isinstance(k, str) else f"{type(k).__name__}:{_text(repr, k)}": _plain(x, depth + 1)
+        return {k if isinstance(k, str) else f"{type(k).__name__}:{_text(repr, k)}": _plain(x, depth + 1, above)
                 for k, x in v.items()}
     if isinstance(v, (list, tuple)):
-        return [_plain(x, depth + 1) for x in v]
+        return [_plain(x, depth + 1, above) for x in v]
     if isinstance(v, int) and abs(v) >= TOO_BIG:
         return f"<{type(v).__name__}, {v.bit_length()} bits>"
     return v
