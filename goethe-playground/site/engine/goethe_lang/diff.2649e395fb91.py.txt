@@ -14,7 +14,7 @@
 
 - 조건 행과 짝인 impossible(결정 263, 2단계의 마): 도달하지 않는다고 주장한 곳(짝인 조건들의 밖)이 줄면 '약화', 늘면 '강화',
   짝의 조건이나 근거가 바뀌면 '변경'이다.
-- 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, 행의 does 와 emits 의 값에
+- 글의 변경: 동작의 비교가 보지 않는 글(칸의 끝, handled by 의 대상, impossible since 의 근거, 행의 when, does, emits 에
   적은 since 의 근거, observes 의 목록, 생애 주기의 대상, 예시, 기능의 이름과 uses)도 견주어 '변경'으로 보인다. 예시의 삭제와 impossible 이 빠진 칸은 '약화',
   예시의 추가는 '추가', 새로 impossible 이 된 칸은 '강화'다. approved: 줄을 unapproved 로 되돌린 것은 '참고'이고
   판정에 세지 않는다(PR #45 의 구멍 2).
@@ -25,6 +25,7 @@
 
 자체 검사의 실패, 예시와의 충돌, 보증의 약화가 있으면 종료 코드 1이다. 판정 줄의 "동치"는 종료 코드 0일 때뿐이다.
 """
+import copy
 import difflib
 import os
 
@@ -179,7 +180,8 @@ def ending_changes(old, new, at, vocabs):
                 (ro, ko, to, _), (rn, kn, tn, rown) = eo[cell], en[cell]
                 if ko == kn:
                     continue
-                # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다). transition 과
+                # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다. 아무 일도 하지 않는
+                # 전이와 ignored 는 같은 동작이라 적을 것이 없다, C-63). transition 과
                 # impossible 사이는 그 칸에 도달하지 않으면 동작이 같으므로 여기서 본다(독립 검토가 찾은 것)
                 was, now = claimed(ko), claimed(kn)
                 if "transition" in (ko[0], kn[0]) and not was and not now:
@@ -209,30 +211,38 @@ NO_BASIS = ((), "(없음)")
 
 
 def row_bases(r):
-    """행의 does 와 emits 가 담는 자리(battery.level, Charged.level)마다 그 값에 적은 since 의 (견주는 열쇠, 보이는 글).
-    since 가 없는 값은 빈 열쇠다(NO_BASIS). 근거는 적은 차례에 뜻이 없다(impossible 의 근거와 같다)."""
+    """행의 when 칸(when)과, does 와 emits 가 담는 자리(battery.level, Charged.level)마다 거기 적은 since 의 (견주는 열쇠, 보이는
+    글). since 가 없으면 빈 열쇠다(NO_BASIS). 근거는 적은 차례에 뜻이 없다(impossible 의 근거와 같다)."""
     found = {}
-    for name, e in [(f"{u['var']}.{u['field']}", u["amount"]) for u in r.get("does", ())] + \
+    for name, e in [("when", r["guard"])] * (r["guard"] is not None) + [(f"{u['var']}.{u['field']}", u["amount"]) for u in r.get("does", ())] + \
             [(f"{s['event']}.{a['name']}", a["expr"]) for s in r.get("sends", ()) for a in s.get("args", ())]:
         found.setdefault(name, []).extend(n[2] for n in walk(e) if n[0] == "since")
     return {name: (tuple(sorted(tuple(sorted(set(x))) for x in refs)), "; ".join(", ".join(x) for x in refs))
             if refs else NO_BASIS for name, refs in found.items()}
 
 
+def without_since(e):
+    """식 e 에서 since 의 근거를 뺀 것."""
+    if isinstance(e, list):
+        return [without_since(x) for x in e]
+    if not isinstance(e, tuple):
+        return e
+    return without_since(e[1]) if e[0] == "since" else tuple(without_since(x) for x in e)
+
+
 def since_changes(old, new, at, vocabs):
-    """행의 does 와 emits 의 값에 적은 since 의 근거의 변경(평가 반복 16바퀴의 오류 6, C-61). 근거는 값을 바꾸지 않아 동작의
-    비교에 드러나지 않으므로, impossible since 의 근거처럼 글로 견주어 '변경'으로 보인다. 두 쪽 모두 transition 행이 있는
-    칸(상태, 사건)만 본다. 칸 안에서 조건이 같은(표준형) 행끼리 자리마다 견주고, 짝이 없는 행(조건을 고치거나 행을 나누고 합친
+    """행의 when 칸과, does 와 emits 의 값에 적은 since 의 근거의 변경(평가 반복 16바퀴의 오류 6, C-61. when 칸은 214-4 의 답에
+    따라 C-63 부터). 근거는 값을 바꾸지 않아 동작의 비교에 드러나지 않으므로, impossible since 의 근거처럼 글로 견주어 '변경'으로 보인다. 두 쪽 모두 transition 행이 있는
+    칸(상태, 사건)만 본다. 칸 안에서 조건이 근거를 빼고 같은(표준형) 행끼리 자리마다 견주고, 짝이 없는 행(조건을 고치거나 행을 나누고 합친
     것)은 그 행들이 자리마다 드는 근거의 모임을 견준다. 그래서 같은 근거를 든 채 행을 나누기만 한 것은 변경이 아니다. 짝이
-    없는 행이 한쪽에만 있으면(행을 더하거나 뺀 것) 근거가 바뀐 것이 아니라 견주지 않는다. 그것은 동작의 차이와 끝의 변경으로 나온다.
-    when 칸의 since 는 조건의 글처럼 견주지 않는다."""
+    없는 행이 한쪽에만 있으면(행을 더하거나 뺀 것) 근거가 바뀐 것이 아니라 견주지 않는다. 그것은 동작의 차이와 끝의 변경으로 나온다."""
     table = getattr(new, "table", "lifecycle")
 
     def cells(feat, vocab):
         out = {}
         for r in feat.rows:
             if r["kind"] == "transition":
-                cond = None if r["guard"] is None else WRITE(canon(r["guard"], vocab))
+                cond = None if r["guard"] is None else WRITE(canon(without_since(r["guard"]), vocab))
                 for st in r["in"]:
                     for ev in r["on"]:
                         out.setdefault((st, ev), {}).setdefault(cond, []).append(r)
@@ -402,6 +412,19 @@ def self_check(vocab, feat, world, max_states, skip=()):
     return probs
 
 
+def joined(vocab, other):
+    """동작을 견줄 때 쓰는 어휘 vocab 의 사본. 바뀌는 필드(vocab.dynamic)는 그 진술이 바꾸는 것만이 아니라 두 진술 가운데 하나라도
+    바꾸는 것이다. 한쪽 진술만 바꾸는 필드는 다른 쪽에서 범위에 적힌 값 그대로다(평가 반복 17바퀴의 오류 2, C-63. 예전에는 새
+    진술만 바꾸는 필드에서 KeyError 로 멈추거나 같은 걸음을 차이로 적었다). 이 어휘에 없는 필드는 넣지 않는다."""
+    out = copy.copy(vocab)
+    out.dynamic = list(vocab.dynamic)
+    for kind, field in other.dynamic:
+        ent = vocab.entities.get(kind)
+        if (kind, field) not in out.dynamic and ent is not None and ent.spec(field) is not None:
+            out.dynamic.append((kind, field))
+    return out
+
+
 def run_diff(args):
     if is_unit(args.old) or is_unit(args.new):      # 함수와 결정표(2단계의 마)
         from .fn_diff import run_unit_diff
@@ -431,7 +454,8 @@ def run_diff(args):
         vocab_own, world_cmp, uncompared, read_old = vocab_new, world, None, True
         if changes and changes[0]["code"] == "vocabulary-changed":
             try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
-                world_read = in_file("world", world.path, parse_world, world.path, vocab_new)
+                # 이전 진술만 바꾸는 필드는 이전 범위에 적지 않아도 된다(0). 그래서 합친 어휘로 읽는다(joined. C-63)
+                world_read = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
                 world_read.path = world.path
                 world_cmp = world_read
                 check_example_orders(old, world_cmp)
@@ -446,19 +470,21 @@ def run_diff(args):
         elif getattr(vocab, "functions", None) or getattr(vocab_new, "functions", None):
             # 기능이 부르는 함수(C-54 가)는 그 기능의 폴더에서 읽어 어휘(vocab.functions)에 둔다. 어휘의 글이 같아도 새
             # 진술은 제 폴더의 함수로 돌리고, 이전 범위는 새 쪽의 어휘로 읽는다(어휘가 바뀐 경우와 같다)
-            world_cmp = in_file("world", world.path, parse_world, world.path, vocab_new)
+            world_cmp = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
             world_cmp.path = world.path
         else:
             vocab_new = vocab
+        # 동작을 견주는 두 어휘. 바뀌는 필드는 두 진술의 것을 합친다(joined)
+        cmp_old, cmp_new = joined(vocab, vocab_own), joined(joined(vocab_new, vocab_own), vocab)
     except GoetheError as e:
         return failed(res, e)
     res.update(old=os.path.basename(args.old), new=os.path.basename(args.new))
     new_at = {"file": rel(new_.path), "role": "feature"}
     hits, cuts = [], [0]
     if uncompared is None:
-        m_old = Model(vocab, old, world)
-        m_new = Model(vocab_new, new_, world_cmp, extra_tracked=m_old.tracked)
-        m_old = Model(vocab, old, world, extra_tracked=m_new.tracked)
+        m_old = Model(cmp_old, old, world)
+        m_new = Model(cmp_new, new_, world_cmp, extra_tracked=m_old.tracked)
+        m_old = Model(cmp_old, old, world, extra_tracked=m_new.tracked)
         try:
             hits = distinguish(m_old, m_new, collect_all=True, max_states=args.max_states, cuts=cuts)
         except GoetheError as e:
@@ -495,7 +521,8 @@ def run_diff(args):
             # 범위를 바꾼 새 진술은 이전 범위(동작을 견준 범위)에서도 탐색한다. 범위를 줄여 실패를 감추지 못하게 한다.
             # 예전 diff 가 새 진술을 이전 범위로 검사하던 보증을 그대로 둔다
             if read_old and uncompared is None:
-                m_cmp = Model(vocab_own, new_, world_cmp)
+                # 이전 진술만 바꾸는 필드를 이전 범위에 적지 않았으면(적지 않으면 0) 새 진술도 그 값을 읽는다(joined)
+                m_cmp = Model(joined(vocab_own, vocab), new_, world_cmp)
                 found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
             elif read_old:
                 # 동작을 견주지 못했어도(생애 주기 대상의 인스턴스가 달라짐) 새 어휘로 읽은 이전 범위에서 탐색한다.

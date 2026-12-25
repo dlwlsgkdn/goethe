@@ -96,16 +96,21 @@ def explore(model, max_states=MAX_STATES):
             cur = model.ostate(st, o)
             if cur in model.f.resting or ("timer-exit", cur) in rep["errors"]:
                 continue
-            ok = False
+            ok, sends = False, []       # sends: 걸린 타이머가 이 인스턴스를 보내는, 머무는 상태가 아닌 곳(C-63)
             for t in model.f.timers:
                 for tev in t["events"]:
                     if model.allowed(st, tev, o):   # 그 사건을 제약하는 다른 가정과 타이머도 함께 본다
                         for args in model.inputs(tev):
                             r = safe_step(model, st, tev, o, args)
-                            if r.kind == "transition" and model.ostate(r.st, o) in model.f.resting:
+                            if r.kind != "transition":
+                                continue
+                            if model.ostate(r.st, o) in model.f.resting:
                                 ok = True
+                            else:
+                                sends.append(part("timer-exit", "send", timer=t["id"], to=model.ostate(r.st, o)))
             if not ok:
-                rep["errors"][("timer-exit", cur)] = ({"state": cur, "order": o}, trace(st))
+                more = {"form": "not-resting", "sends": ", ".join(dict.fromkeys(sends))} if sends else {}
+                rep["errors"][("timer-exit", cur)] = (dict({"state": cur, "order": o}, **more), trace(st))
         # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
         # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
         for w in model.f.within:
