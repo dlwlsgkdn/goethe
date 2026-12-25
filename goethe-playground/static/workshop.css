@@ -658,7 +658,7 @@ h2 { margin: 0 0 6px; font-size: 15px; }
 .runhead {
   position: sticky; top: 0; z-index: 5; box-sizing: border-box; min-height: 46px;   /* 스크립트가 읽기 설정을 붙여도 아래가 밀리지 않는 높이 */
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 1.5em;
-  padding: 7px max(calc(16px + clamp(16px, 2.6vw, 24px)), calc((100% - 1400px) / 2 + 40px)); background: var(--chassis); border-bottom: 1px solid var(--edge);
+  padding: 7px max(calc(var(--out) + var(--pad)), calc((100% - 1400px) / 2 + 40px)); background: var(--chassis); border-bottom: 1px solid var(--edge);
   font-size: 15px; line-height: 1.6;
 }
 .runhead p { margin: 0; }
@@ -695,15 +695,19 @@ details.reading input { appearance: none; margin: 0; width: 8px; height: 8px; bo
 details.reading input:checked { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
 details.reading label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.wrap { max-width: 1400px; box-sizing: border-box; margin: 0 auto; padding: 20px 16px 64px; }
+/* 글의 왼쪽 끝을 한 줄에 세우는 두 값: 쪽의 옆 여백(--out)과, 패널과 영수증의 안쪽 여백(--pad). 좁은 폭에서는 책과 같다(면은 창의 끝에서
+   6px, 글은 16px. book.css 의 --rx 와 --slot) */
+body { --out: 16px; --pad: clamp(16px, 2.6vw, 24px); }
+@media (max-width: 767px) { body { --out: 6px; --pad: 10px; --slot: 6px; } }
+.wrap { max-width: 1400px; box-sizing: border-box; margin: 0 auto; padding: 20px var(--out) 64px; }
 section { margin: 0 0 22px; }
 
 /* 틀 카드와 회색 패널(결정 270, 271): 틀 카드(.card)는 제목과 설명, 틀과 견본의 탭, 파일을 들이는 단추를 담는다. 제목의
    자리라 바탕(--chassis)과 다른 면으로 가르지 않는다(결정 271 의 1: 270 의 회색 제목 패와, 그 테와 그림자만 뺀 평평한 패를
    뺐다). 옆 여백은 아래 패널의 안쪽 여백과 같아 제목과 패널 안의 글이 한 줄에 선다. 의뢰, 원고 세 파일, 단추 줄은 회색 패널
    하나(.panel)에 담고, 패널은 솟은 면 그대로다. 주황은 그 안의 주 동작 [찍기] 하나에만 쓴다 */
-.card { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px) 0; }
-.panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
+.card { margin: 0 0 22px; padding: 18px var(--pad) 0; }
+.panel { margin: 0 0 22px; padding: 18px var(--pad); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
 .panel > section { margin: 0 0 18px; }
 .card-top .lede { margin: 0 0 14px; max-width: 40em; }
 .pick { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
@@ -794,7 +798,7 @@ body.dragging .files textarea { outline: 2px dashed var(--ink); outline-offset: 
    한 화면에 하나다. 단축키는 그 안의 픽셀 12px 이다. 누르면 1px 내려가 파인 그림자가 된다(60ms. 동작 줄이기에서는 바로). 끈
    단추는 면도 그림자도 없는 보조색 글이다(결정 271. 그 전에는 점선 테) */
 .bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
-  margin: 0 calc(-1 * clamp(16px, 2.6vw, 24px)) -18px; padding: 10px clamp(16px, 2.6vw, 24px) 12px;
+  margin: 0 calc(-1 * var(--pad)) -18px; padding: 10px var(--pad) 12px;
   background: var(--panel); border-top: 1px solid var(--edge); border-radius: 0 0 var(--r-panel) var(--r-panel); }
 @media (max-height: 479px) { .bar { position: static; } }   /* 낮은 창(크게 확대한 화면, 가로로 든 전화기)에서는 붙지 않는다(WCAG 기법 C34) */
 /* 좁은 화면: 붙는 줄에는 지금 누를 수 있는 단추만 두고, 면주에서는 틀의 이름을 뺀다(틀은 위의 탭에 있다) */
@@ -825,7 +829,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
    출력구 아래부터 차례로 드러낸다(clip-path 의 inset 을 8단으로. 첫 조각 180ms, 뒤 조각들은 120ms 뒤에 320ms. 자리와 크기, DOM,
    글은 그대로다. 동작 줄이기와 인쇄에서는 돌지 않고, 돌더라도 맨 아래 덩이의 clip-path: none 이 덮는다) */
 .verdict, .proof { position: relative; background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
-.verdict { margin: 22px 0 calc(var(--zig) + 12px); padding: 12px clamp(16px, 2.6vw, 24px) 8px; scroll-margin: 64px 0 24px; }   /* 옆 여백은 패널의 안쪽 여백과 같다: 제목, 패널, 판정, 교정지의 글이 한 줄에 선다 */
+.verdict { margin: 22px 0 calc(var(--zig) + 12px); padding: 12px var(--pad) 8px; scroll-margin: 64px 0 24px; }   /* 옆 여백은 패널의 안쪽 여백과 같다: 제목, 패널, 판정, 교정지의 글이 한 줄에 선다 */
 .verdict { font: 400 24px/1.5 var(--pixel); }
 .verdict .lab { font-weight: 400; }
 .verdict::before, .verdict::after, .proof::before, .proof::after { content: ""; position: absolute; pointer-events: none; }
@@ -835,7 +839,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
 .verdict.is-stale { color: var(--ink-soft); }
 .verdict.is-stale .lab { color: var(--ink-soft); }
-.verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 clamp(16px, 2.6vw, 24px) 10px;
+.verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 var(--pad) 10px;
   background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
 .verdict + .spot-line::after { content: ""; position: absolute; pointer-events: none; left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
@@ -885,7 +889,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 
 /* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절). 교정지 한 칸이 영수증이고, 머리
    (교정지와 [전문 | 달라진 줄만])는 책의 교정지 머리 줄처럼 작은 픽셀 글꼴(12px), 머리 아래는 점선 하나다 */
-.proof { margin-top: 22px; padding: 12px clamp(16px, 2.6vw, 24px) 16px; }
+.proof { margin-top: 22px; padding: 12px var(--pad) 16px; }
 .proof-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--edge); margin-bottom: 8px; }
 .proof-head { font: 400 12px/1.75 var(--pixel); }
 .proof-head h2 { margin: 0; font: inherit; color: var(--ink-soft); }

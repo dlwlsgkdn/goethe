@@ -1580,8 +1580,8 @@ class PageStyleTest(unittest.TestCase):
                 self.assertEqual([sel for sel, body in heads if fill.search(body)], [])
         self.assertTrue(any(sel == "h1 .no" for sels, _ in re.findall(r"([^{}]+)\{([^{}]*)\}", book) for sel in selectors(sels)))
         self.assertIn("\nh1 .no.chap { margin-bottom: 8px; font-size: 24px;", book)
-        self.assertIn("\n.card { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px) 0; }", wsb)
-        self.assertIn("\n.panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); "
+        self.assertIn("\n.card { margin: 0 0 22px; padding: 18px var(--pad) 0; }", wsb)
+        self.assertIn("\n.panel { margin: 0 0 22px; padding: 18px var(--pad); background: var(--panel); "
                       "border-radius: var(--r-panel); box-shadow: var(--raise); }", wsb)
         self.assertIn(".quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }", book)
         self.assertIn("\nfigure.plate div.perror .scroll { margin-left: -3px; margin-right: 0; padding-left: 3px; }", book)
@@ -1624,6 +1624,20 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn(".runhead, .bar, .runhead .toast { position: static; }", wpaper)
         self.assertIn("p.verdict, .sheet > p.verdict, .contents > .start, p.away, div.perror, .proof { background: none;", paper)
         self.assertIn("table.lc thead, table.lc tr.grp { break-after: avoid; }", paper)
+
+    def test_workshop_starts_its_text_where_the_book_does_on_narrow_screens(self):
+        """좁은 폭(767px 이하)에서 책과 작업실의 글은 창의 끝에서 16px, 패널과 영수증은 6px 에서 시작한다(PG-22. 그 전에는 작업실의 글만 32px
+        이었다). 작업실의 면주, 제목, 패널, 단추 줄, 영수증은 같은 두 변수(--out, --pad)를 쓰므로 글의 왼쪽 끝이 한 줄이다."""
+        ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
+        book = re.search(r"@media \(max-width: 767px\) \{ :root \{ --rx: (\d+)px; --slot: (\d+)px; \} \}", self.css)
+        shop = re.search(r"@media \(max-width: 767px\) \{ body \{ --out: (\d+)px; --pad: (\d+)px; --slot: (\d+)px; \} \}", ws)
+        self.assertEqual((shop[2], shop[3]), (book[1], book[2]))
+        self.assertIn("--padl: 16px;", self.css)
+        self.assertEqual(int(shop[1]) + int(shop[2]), 16)
+        for rule in (".wrap", ".card", ".panel", ".bar", ".verdict", ".verdict + .spot-line", ".proof"):
+            body = re.search(r"(?m)^" + re.escape(rule) + r" \{(.*?)\}", ws, re.S)[1]
+            self.assertIn("var(--out)" if rule == ".wrap" else "var(--pad)", re.search(r"padding: ([^;]*);", body)[1], rule)
+        self.assertIn("padding: 7px max(calc(var(--out) + var(--pad)),", ws)   # 면주
 
     def test_changed_lines_stay_told_apart_in_forced_colours(self):
         """기기가 색을 정하는 화면(강제 색)에서는 투명한 테도 칠해진다. 달라지지 않은 줄의 테를 바탕색으로 두어 달라진 줄만 막대가 보이게
