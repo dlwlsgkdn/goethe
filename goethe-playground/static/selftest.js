@@ -1610,6 +1610,15 @@ async function specimenChecks(fidelity) {
     out.click(); await api.settled("s-1");   // 수와 그 이름도 누르는 자리다: 하나 늘린다(PG-22)
     row("책: 수 자리의 [+] [-] 로 재고를 2, 0 으로 바꾸면 교정되고, 수를 눌러 1 로 돌리면 인쇄 상태다", two && zero && back() && out.textContent === "1",
       `2: ${two} · 0: ${zero} · 되돌림 ${back()} (${out.textContent})`);
+    // 수의 이름을 옮겨 적으려고 끌어 고른 것은 누른 것이 아니다. 빠르게 이어 누른 것은 누른 것이라 브라우저가 낱말을 고르지 못하게 한다(PG-22)
+    w.getSelection().selectAllChildren(out);
+    out.click();
+    const dragged = out.textContent, kept = dragged === "1" && back();
+    w.getSelection().removeAllRanges();
+    if (!kept) { minus.click(); await api.settled("s-1"); }
+    const held = [1, 2].map((detail) => { const ev = new w.MouseEvent("mousedown", { bubbles: true, cancelable: true, detail }); out.dispatchEvent(ev); return ev.defaultPrevented; });
+    row("책: 수를 끌어 고르면 늘지 않고, 빠르게 이어 누른 것은 낱말을 고르지 않는다", kept && !held[0] && held[1],
+      `끌어 고른 뒤 ${dragged} · 첫 누름을 막음 ${held[0]} · 이어 누름을 막음 ${held[1]}`);
   }
 
   // (4) 한 행 짓기: 칸을 다 고르면 11행이 하나 더 지어지고, 11행을 지우면 지은 행이 그 자리에 선다. 원문 한 줄로 지으면

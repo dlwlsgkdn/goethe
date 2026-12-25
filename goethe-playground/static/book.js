@@ -582,8 +582,9 @@ class Plate {
       };
       minus.addEventListener("click", () => step(-1));
       plus.addEventListener("click", () => step(1));
-      // 이름과 수도 누르는 자리다(설계 3.2절 "살아 있는 자리"의 on_hand 1): 누르면 하나 늘린다. 글을 끌어 고른 것은 누른 것이 아니다. 자판은 두
-      // 단추를 쓴다
+      // 이름과 수도 누르는 자리다(설계 3.2절 "살아 있는 자리"의 on_hand 1): 누르면 하나 늘린다. 글을 끌어 고른 것은 누른 것이 아니다. 빠르게 이어
+      // 누른 것은 누른 것이므로 브라우저가 낱말을 고르지 않게 막는다. 자판은 두 단추를 쓴다
+      num.addEventListener("mousedown", (e) => { if (e.detail > 1 && !e.target.closest("button")) e.preventDefault(); });
       num.addEventListener("click", (e) => {
         if (e.target.closest("button") || String(getSelection())) return;
         this.pressed = controlKey(plus);
