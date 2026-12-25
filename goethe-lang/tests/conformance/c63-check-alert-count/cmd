@@ -1,0 +1,2 @@
+# C-63(결정 333): drop 없는 가정을 깬 걸음의 when 칸은 그 걸음의 경보를 세지 않은 횟수를 읽는다. E1 이 통과한다
+check w/ring_once.goethe --world w/bell.world

@@ -229,8 +229,11 @@ guide("names", "`알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없
       "식이 어휘와 범위에 없는 것을 가리킨다.",
       ["어휘와 범위에 있는 이름으로 고친다.", "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."],
       ["edit-human-files"], "conditional")
-guide("limit", "`탐색이 상태 상한 … 에 걸려 끝나지 않았습니다`", "탐색이 끝나지 않아 통과의 근거가 없다.",
-      ["`--max-states`를 늘려 다시 실행한다.", "범위를 줄여야 하면 사람에게 제안한다."],
+guide("limit", "`탐색이 상태 상한 … 에 걸려 끝나지 않았습니다`, `… 은(는) 탐색이 셀 수 있는 수 … 을(를) 넘습니다`",
+      "탐색이 끝나지 않아 통과의 근거가 없다. 가정이나 타이머의 `at most <n> in total`에 탐색이 셀 수 있는 것보다 큰 수를 "
+      "적어도 그렇다.",
+      ["`--max-states`를 늘려 다시 실행한다.", "범위를 줄여야 하면 사람에게 제안한다.",
+       "`at most`의 수가 크다는 글이면 그 수를 스스로 줄이지 말고 사람에게 묻는다."],
       ["edit-human-files"], "conditional")
 guide("section", "`절 '…' 이(가) 없습니다`", "있어야 하는 절이 빠졌다.",
       ["절을 더한다.", "내용이 없으면 `none`이라고 적는다."], ["move-out"])
@@ -1197,6 +1200,10 @@ entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word}
       "없으면 emitted 줄을 뺍니다", "form")
 entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(if broken)이 없습니다", "if-broken",
       parts={"assumption": "가정", "timer": "타이머"})
+# 17-2 의 답 (가)(결정 334, C-63): 탐색은 가정과 타이머가 제약하는 사건을 적힌 수까지 센다. 그 수의 상한이다
+entry("assumption-over-cap", "error", "오류",
+      "{what} {id} 의 at most {max} in total 은(는) 탐색이 셀 수 있는 수 {most} 을(를) 넘습니다. 넘은 뒤의 판정은 확인할 수 없습니다",
+      "limit", parts={"assumption": "가정", "timer": "타이머"})
 entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit")
 entry("sub-no-since", "error", "오류", "정의 {name}: 뺄셈에 since 근거가 없습니다", "sub-basis")
 entry("sub-unknown-basis", "error", "오류", "정의 {name}: 근거 {since} 이(가) 없습니다", "sub-basis")

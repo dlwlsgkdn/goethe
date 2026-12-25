@@ -1,0 +1,2 @@
+# C-63(결정 334): at most 의 수가 탐색이 셀 수 있는 수(100)를 넘으면 닫힘 검사의 오류다
+check w/use_unit_over.goethe --world w/lend.world

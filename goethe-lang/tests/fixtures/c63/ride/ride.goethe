@@ -1,0 +1,12 @@
+vocabulary Ticket                             owner: human  grammar: 2
+
+type Uses is integer times, between 0 and 9 inclusive
+
+entity Pass
+  used : Uses (changes)
+
+event Buy(pass)
+event Ride(pass)
+event Bought(pass)
+event Rode(pass)
+event Alarm(pass)

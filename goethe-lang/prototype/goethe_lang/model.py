@@ -229,6 +229,18 @@ def stored_member(ty, what, value):
 
 # ───────────────────────── 모델 ─────────────────────────
 
+def raised_caps(constraints):
+    """가정과 타이머들 constraints 가 CAP 보다 큰 수로 제약하는 사건마다의 상한 {사건: 적힌 수 가운데 가장 큰 것}. 문장이
+    'at most <n> in total' 을 판정하려면 그 사건들을 n 까지 세면 된다. only after 뒤의 사건은 한 번 일어났는지만 보므로 뺀다.
+    MOST 를 넘는 수는 닫힘 검사의 오류다(assumption-over-cap). 탐색은 그 사건도 MOST 까지만 센다."""
+    out = {}
+    for c in constraints:
+        if c["max"] > Model.CAP:
+            for e in c["events"]:
+                out[e] = max(out.get(e, 0), min(c["max"], Model.MOST))
+    return out
+
+
 Res = namedtuple("Res", "st em row kind info")
 
 
@@ -258,7 +270,8 @@ class View:
 
 
 class Model:
-    CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한.
+    CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한. 사건마다의 상한은 cap_of 다
+    MOST = 100  # 가정과 타이머의 at most 에 적어 탐색이 끝까지 셀 수 있는 가장 큰 수(결정 334 의 초안, C-63)
 
     def __init__(self, vocab, feat, world, extra_tracked=(), memo=None):
         """memo 를 주면 조건, 불변식, 기한의 참거짓을 그 사전에 모아 같은 memo 를 받은 모델끼리 나눠 쓴다.
@@ -306,6 +319,10 @@ class Model:
         self._cellkeys = {}
         self.cidx = {(e, o): i for i, (e, o) in
                      enumerate((e, o) for e in self.tracked for o in self.order_ids)}
+        # 가정과 타이머가 'at most <n> in total' 로 제약하는 사건은 n 까지 센다(17-2 의 답 (가), 결정 334, C-63). 예전에는 그
+        # 사건도 CAP 에서 멈춰, n 이 4 이상이면 탐색이 그 문장을 끝까지 지켜진 것으로 보고 다 쓴 뒤의 걸음도 넣었다
+        self.raised = raised_caps(self.constraints)
+        self.caps = [self.cap_of(e) for e, _ in self.cidx]      # 칸(cidx)마다의 상한
         # 사건마다 그 사건을 제약하는 가정과 타이머 모두(적힌 순서). 예전에는 마지막 하나만 남겨
         # 앞의 것이 말없이 빠졌다(PR #45 의 '검사기에서 찾은 것' 4번). 모두 함께 적용한다.
         self.constraints_for = {}
@@ -313,7 +330,7 @@ class Model:
             for e in c["events"]:
                 if c not in self.constraints_for.setdefault(e, []):
                     self.constraints_for[e].append(c)
-        self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
+        self.last_saturated = []   # 마지막 step 에서 상한(cap_of)에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
         self.last_cited = []       # 마지막 step 의 행이 다른 단위의 명제를 근거로 든 부름들(cite)
         self.citing = None         # 행의 does 와 emits 를 셈하는 동안 그 값을 감싼 since 의 근거들(step_new). 그 밖에는 None
         self.where = expr_places(feat)
@@ -380,11 +397,20 @@ class Model:
     def count(self, st, evn, o):
         return st[2][self.count_index(evn, o)]
 
+    def cap_of(self, evn):
+        """탐색이 사건 evn 의 횟수를 세는 상한. 가정이나 타이머가 적힌 수로 제약하는 사건은 그 수까지다(raised_caps)."""
+        return max(self.CAP, self.raised.get(evn, 0))
+
+    def at_cap(self, st):
+        """상태 st 에 상한에 이른 횟수가 있는가. 없으면 그 상태까지 어느 횟수도 포화되지 않았다(횟수는 줄지 않음)."""
+        return any(n >= cap for n, cap in zip(st[2], self.caps))
+
     def uncapped(self):
-        """횟수를 상한(CAP) 없이 세는 사본. 예시의 걸음(explore.run_example)과 포화된 위반의 다시 걷기(saturated_reads)가
+        """횟수를 상한(caps) 없이 세는 사본. 예시의 걸음(explore.run_example)과 포화된 위반의 다시 걷기(saturated_reads)가
         쓴다. 원래 모델과 그 memo 는 건드리지 않는다(memo 의 열쇠에는 상한이 없어 나눠 쓰면 걸음이 섞인다)."""
         real = copy.copy(self)
         real.CAP, real.memo, real.last_saturated = float("inf"), None, []
+        real.caps = [real.CAP] * len(self.caps)
         real.own_memo = None    # 횟수가 끝없이 늘어 같은 열쇠가 드물다. 긴 로그를 걷는 monitor 가 결과를 쌓지 않는다
         real.handed = dict(self.handed)     # 상태 밖의 셈은 사본마다 따로 둔다(오류 2, C-52)
         return real
@@ -645,9 +671,9 @@ class Model:
         def bump(e, who=None):
             i = self.cidx.get((e, o if who is None else who))
             if i is not None:
-                if cs[i] >= self.CAP:
+                if cs[i] >= self.caps[i]:
                     self.last_saturated.append(e)
-                cs[i] = min(self.CAP, cs[i] + 1)
+                cs[i] = min(self.caps[i], cs[i] + 1)
 
         bad = self.broken(st, evn, o) if constraints else []
         if bad:
@@ -659,15 +685,19 @@ class Model:
                 for a in c["broken_emits"]:
                     most[a] = max(most.get(a, 0), c["broken_emits"].count(a))
             em = [(a, o) for a in most for _ in range(most[a])]
+            info = ", ".join(c["id"] for c in bad)
+            r = Res(st, [], None, "broken", info)
+            if not any(c.get("drop", True) for c in bad):
+                # drop 이 없으면 깨진 사건도 표대로 처리하고, if broken 의 사건을 함께 내보낸다(C-20 비교, 발견 12). 표를 먼저
+                # 걷고 경보는 나중에 센다. 행의 식이 읽는 횟수는 다른 값처럼 사건이 오기 전의 값이다(17-1 의 답 (가), 결정 333,
+                # C-63). 예전에는 경보를 먼저 세어, 그 걸음의 when 칸이 count of 로 읽는 횟수에 그 걸음의 경보가 들어갔다
+                r = self.step(st, evn, o, constraints=False, args=args)
+            cs[:] = r.st[2]
             for a, _ in em:
                 bump(a)
-            info = ", ".join(c["id"] for c in bad)
-            if any(c.get("drop", True) for c in bad):
-                return Res((st[0], st[1], tuple(cs)), em, None, "broken", info)
-            # drop 이 없으면 깨진 사건도 표대로 처리하고, if broken 의 사건을 함께 내보낸다(C-20 비교, 발견 12)
-            sat = self.last_saturated
-            r = self.step((st[0], st[1], tuple(cs)), evn, o, constraints=False, args=args)
-            self.last_saturated = sat + self.last_saturated
+            r = r._replace(st=(r.st[0], r.st[1], tuple(cs)))
+            if r.kind == "broken":
+                return r._replace(em=em)
             if r.kind in ("transition", "ignored"):
                 return Res(r.st, em + r.em, r.row, r.kind, info)
             # 표가 전이가 아닌 칸(impossible 행, handled by 행, 행이 없는 칸 따위)에 닿아도 if broken 의 사건은 내보낸다.

@@ -1,0 +1,36 @@
+feature RingOnce                              uses Bell  grammar: 2
+unapproved
+
+assumes
+  A1  Ping: only after Open, at most 2 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : Ping, Open, Smoke
+  emitted  : Alarm, First, Again
+  state    : Unit.a
+
+reactions Unit
+  | # | on    | when                              | does             | emits   |
+  | 1 | Ping  | (count of Alarm(unit)) equals 0   | unit.a becomes 1 | First() |
+  | 2 | Ping  | (count of Alarm(unit)) is not 0   | unit.a becomes 2 | Again() |
+  | 3 | Open  | ignored |
+  | 4 | Smoke | any                               | nothing          | Alarm() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Ping(u1)
+      expect: u1.a equals 1

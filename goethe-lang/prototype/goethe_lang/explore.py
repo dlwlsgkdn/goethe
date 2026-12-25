@@ -2,7 +2,7 @@
 """유한 범위 탐색: 한 진술이 범위 안에서 도달하는 모든 상태를 너비 우선으로 훑으며 문제를 모은다.
 
 상태 상한(MAX_STATES, --max-states)에 걸린 탐색은 통과의 근거가 되지 않는다.
-사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
+사건의 횟수가 상한(Model.cap_of)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
 """
 import copy
 from collections import Counter, deque
@@ -362,24 +362,23 @@ def walk_real(real, tr):
 def over_cap(model, reads, st, s):
     """읽은 횟수 reads 가운데 탐색의 상태 st 에서 상한에 있고(st 가 None 이면 보지 않음) 상한 없이 걸은 상태 s 에서 상한을
     넘은 것들("사건(인스턴스)", 읽은 차례)."""
-    cap = model.CAP
+    cap = {(e, o): model.caps[model.count_index(e, o)] for e, o in reads}
     return [f"{e}({o})" for e, o in reads
-            if (st is None or st[2][model.count_index(e, o)] >= cap) and s[2][model.count_index(e, o)] > cap]
+            if (st is None or model.count(st, e, o) >= cap[e, o]) and s[2][model.count_index(e, o)] > cap[e, o]]
 
 
 def saturated_reads(model, expr, st, tr, var=None, o=None):
     """불변식이나 기한의 조건 expr 이 위반한 상태 st 에서 읽은 횟수 가운데 포화된 것들("사건(인스턴스)", 읽은 차례). 판정은
     바꾸지 않는다. 기한은 var 에 인스턴스 o 를 둔다(평가 반복 9바퀴의 오류 2, C-50).
 
-    상태의 횟수는 상한(Model.CAP)에서 멈춘 수다. 그 문장이 읽은 횟수가 상한에 있으면 시나리오 tr 을 상한 없이 다시 걸어
+    상태의 횟수는 상한(Model.cap_of)에서 멈춘 수다. 그 문장이 읽은 횟수가 상한에 있으면 시나리오 tr 을 상한 없이 다시 걸어
     실제 횟수를 세고, 상한을 넘은 것만 고른다. 횟수끼리 더하거나 견주는 문장은 그래서 거짓 위반이 날 수 있다
     (평가 반복 7바퀴의 오류 1, C-48). 상한에 이른 횟수가 없으면 다시 걷지 않는다.
 
     다시 걸은 상태에서 그 문장이 참일 때만 고른다. 실제 횟수로도 거짓이면 진짜 위반이라 알리지 않는다. 상한 없는 사본은
     행의 조건과 가정도 실제 횟수로 다시 가르므로 탐색이 걷지 않은 길로 갈 수 있다. 그 길에서 평가가 멈추면(평가할 때만 나는
     unknown-field 따위. C-49 전에는 탐색이 추적하지 않는 횟수도) 알리지 않을 뿐 판정은 그대로다(C-48 의 독립 검토)."""
-    cap = model.CAP
-    if st is None or not any(c >= cap for c in st[2]):
+    if st is None or not model.at_cap(st):
         return []       # 횟수는 줄지 않으므로 이 상태까지 어느 횟수도 상한을 넘은 적이 없다
     reads = recording(model)
     try:
@@ -402,7 +401,7 @@ def saturated_guard(model, at, tr):
     """'조건이 정확히 하나만' 의 걸음(at = 앞 상태, 인스턴스, 값)에서 행의 조건이 읽은 횟수 가운데 포화된 것들. 시나리오 tr 을
     상한 없이 다시 걸어 그 걸음의 조건이 정확히 하나만 성립할 때만 고른다(saturated_reads 와 같은 다시 걷기, 평가 반복
     9바퀴의 오류 1, C-50). 판정은 바꾸지 않는다."""
-    if at is None or not any(c >= model.CAP for c in at[0][2]):
+    if at is None or not model.at_cap(at[0]):
         return []
     st, o, args = at
     reads = recording(model)
@@ -427,7 +426,7 @@ def saturated_wd(model, at, tr):
     """값이 정해지지 않는 걸음(at = 앞 상태, 인스턴스, 값)에서 읽은 횟수 가운데 포화된 것들. 시나리오 tr 을 상한 없이 다시 걸어
     그 걸음의 값이 정해질 때만 고른다(saturated_guard 와 같은 다시 걷기, 평가 반복 10바퀴의 오류 4, C-52). 판정은 바꾸지
     않는다."""
-    if at is None or not any(c >= model.CAP for c in at[0][2]):
+    if at is None or not model.at_cap(at[0]):
         return []
     st, o, args = at
     reads = recording(model)
@@ -460,7 +459,7 @@ def false_cites(model, key):
 def saturated_cited(model, at, tr, key):
     """인용한 명제가 거짓인 걸음(at = 앞 상태, 인스턴스, 값)에서 읽은 횟수 가운데 포화된 것들. 시나리오 tr 을 상한 없이 다시 걸어
     그 걸음의 인용이 참일 때만 고른다(saturated_wd 와 같은 다시 걷기, C-60)."""
-    if at is None or not any(c >= model.CAP for c in at[0][2]):
+    if at is None or not model.at_cap(at[0]):
         return []
     st, o, args = at
     reads = recording(model)
@@ -480,7 +479,7 @@ def saturated_cited(model, at, tr, key):
 
 
 def diverged(model, tr):
-    """시나리오 tr 을 횟수를 상한(Model.CAP)에서 멈춰 세는 model 과 상한 없는 사본으로 나란히 걸어, 처음 갈린 걸음(결과의
+    """시나리오 tr 을 횟수를 상한(Model.cap_of)에서 멈춰 세는 model 과 상한 없는 사본으로 나란히 걸어, 처음 갈린 걸음(결과의
     갈래나 행이나 내보낸 사건이 다르거나, 횟수 밖의 상태인 상태와 필드가 다름)에서 읽어 상한을 넘은 횟수들("사건(인스턴스)",
     읽은 차례). 갈리지 않았으면 빈 목록이다. 두 모델은 상한을 넘은 횟수만 다르므로 처음 갈린 걸음은 그런 횟수를 읽은
     걸음이다. 포화된 횟수를 읽은 칸이 정한 필드나 상태를 뒤의 걸음이 읽어 난 판정의 까닭을 적는다(C-50의 독립 검토)."""
@@ -506,7 +505,7 @@ def real_search(model, rep, seeds, goal, wanted):
     횟수는 그 걸음에서 읽어 상한을 넘은 횟수이고, 없으면 그 시나리오에서 상한 있는 걸음과 처음 갈린 걸음의 것이다(diverged).
     REAL_STEPS 걸음에서 그친다. 탐색처럼 가정 아래의 사건만 넣고, 범위의 끝을 넘은 상태에서는 더 걷지 않는다(C-50).
 
-    탐색의 상태는 사건의 횟수를 상한(Model.CAP)에서 멈춰 세므로 상한 너머의 횟수를 읽는 조건과 칸은 거기서 갈리지 않는다.
+    탐색의 상태는 사건의 횟수를 상한(Model.cap_of)에서 멈춰 세므로 상한 너머의 횟수를 읽는 조건과 칸은 거기서 갈리지 않는다.
     그래서 공허함이나 담는 자리의 한계처럼 '그런 걸음이 없다'는 판정은 실제 횟수로 다시 걸어 보아야 한다. 시나리오는 앞
     걸음을 가리키는 고리로 두고 찾았을 때만 잇는다(걸음마다 시나리오를 베끼면 깊이의 제곱으로 느려짐. C-50의 독립 검토)."""
     real = model.uncapped()
@@ -653,10 +652,10 @@ def other_within(model, rep, w):
 def capped_seeds(model, rep, events=None):
     """상한 없이 더 걸어 볼 탐색의 상태들(너비 우선의 차례, REAL_SEEDS 개까지): 사건의 횟수가 상한에 이른 상태다. events 를
     주면 그 사건들의 횟수가 상한에 이른 상태만이다."""
-    cap, out = model.CAP, []
+    out = []
     idx = [i for (e, _), i in model.cidx.items() if events is None or e in events]
     for st in rep["order"]:
-        if any(st[2][i] >= cap for i in idx):
+        if any(st[2][i] >= model.caps[i] for i in idx):
             out.append(st)
             if len(out) >= REAL_SEEDS:
                 break
@@ -823,5 +822,5 @@ def saturation_notes(model, rep):
     """
     at = {"file": rel(model.f.path), "role": "feature", "section": "lifecycle",
           "line": model.f.section_lines.get("lifecycle")}
-    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP)
+    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.cap_of(e))
             for e, (o, tr) in sorted(rep["saturated"].items())]

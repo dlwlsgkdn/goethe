@@ -8,6 +8,7 @@ import re
 
 from .core import Transition, expand, impossible_pair
 from .ir import REQUIRED_SECTIONS
+from .model import Model
 from .numeric import Units, basis_problems, instance_env
 from .registry import diag, part
 from .syntax import rel
@@ -142,6 +143,13 @@ def closure(feat, vocab, core=None, world=None):
         if not t["broken"]:
             problems.append(diag("no-if-broken", at(section="observes", statement=t["id"], line=t.get("line")),
                                  what=part("no-if-broken", "timer"), id=t["id"]))
+    for kind, c, line in ([("assumption", a["constraint"], a.get("line")) for a in feat.assumptions if a["constraint"]]
+                          + [("timer", t, t.get("line")) for t in feat.timers]):
+        if c["max"] > Model.MOST:   # 탐색이 다 세지 못하는 수는 통과의 근거가 없다(17-2 의 답 (가), 결정 334, C-63)
+            problems.append(diag("assumption-over-cap",
+                                 at(section="assumes" if kind == "assumption" else "observes", statement=c["id"],
+                                    line=line), what=part("assumption-over-cap", kind), id=c["id"], max=c["max"],
+                                 most=Model.MOST))
     non_resting = [s for s in vocab.states if s not in feat.resting]
     if non_resting and not (feat.timers and feat.within):
         problems.append(diag("no-exit", sec("lifecycle"), states=", ".join(non_resting),

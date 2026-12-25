@@ -781,7 +781,7 @@ def saturated_mismatch(model, tr, pre, o, got, obs, records):
     다시 걸어 그 걸음의 기대가 구현이 한 것(got, obs)과 맞을 때만 고른다(explore.saturated_reads 와 같은 다시 걷기, 평가 반복
     9바퀴의 오류 1, C-50). 판정은 바꾸지 않는다. 모델에는 표가 읽는 값만 넣는다(model.own)."""
     from .explore import over_cap, recording, walk_real
-    if not any(c >= model.CAP for c in pre[2]):
+    if not model.at_cap(pre):
         return []
     steps = [step_of(x[0], x[1], model.own(x[0], args_of(x))) for x in tr]
     last = steps[-1]

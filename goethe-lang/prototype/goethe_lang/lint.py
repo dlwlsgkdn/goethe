@@ -7,12 +7,13 @@
 """
 from .errors import GoetheError
 from .ir import walk
-from .model import Model
+from .model import Model, raised_caps
 from .numeric import VALUE_OF, Units, interval, value_env
 from .registry import diag
 from .syntax import load as load_files, rel
 
 FAR = 10 ** 30      # 횟수의 실제 값의 위 끝을 대신하는 수(count_mixed)
+UNBOUND = {}        # 가정과 타이머가 묶은 사건이 없음(bounded_events 와 event_caps 의 빈 값)
 EVIDENCE = ("proved", "checked", "tested", "monitored", "assumed")
 
 
@@ -137,7 +138,10 @@ def warnings(vocab, feat, world):
     events = set(feat.received) | set(feat.emitted)
     # 불변식, 기한, 행의 조건은 탐색이 멈춘 횟수로 평가한다(bounded_events). 예시는 횟수를 상한 없이 세므로(결정 247)
     # 예시의 expect 에는 포화의 주의가 없다. 예시를 돌릴 때 평가하는 행의 조건도 실제 횟수를 읽는다
-    exact = bounded_events(feat)
+    exact, caps = bounded_events(feat), event_caps(feat)
+
+    def cap_at(names=()):   # 주의에 적는 상한: 멈추는 횟수들의 상한 가운데 가장 작은 것
+        return min([caps.get(e, Model.CAP) for e in names if e not in exact] or [Model.CAP])
     # 예시의 trace 에 받지 않는 사건을 적으면 읽을 때의 오류다(example-trace, 1단계의 사. 예전에는 여기의 주의)
 
     # 식 안의 횟수: 없는 사건과 포화(Model.CAP)
@@ -163,37 +167,43 @@ def warnings(vocab, feat, world):
                 out.append(diag("count-unknown-event", where, where=who, event=n[1]))
             if id(e) in uncapped:
                 continue
-            if n[0] == "cmp" and over_cap(n):
+            if n[0] == "cmp" and over_cap(n, caps):
                 op, num = n[1], (n[3] if n[3][0] == "num" else n[2])[1]
-                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=op, n=num))
-            elif n[0] == "cmp" and count_terms(n, exact):   # 횟수끼리 견주거나 횟수를 더한 비교(C-48)
-                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
-                                events=", ".join(count_terms(n, exact)), form="terms"))
+                out.append(diag("count-over-cap", where, where=who, cap=cap_at([over_cap(n, caps)]), op=op, n=num))
+            elif n[0] == "cmp" and count_terms(n, exact, caps):   # 횟수끼리 견주거나 횟수를 더한 비교(C-48)
+                names = count_terms(n, exact, caps)
+                out.append(diag("count-over-cap", where, where=who, cap=cap_at(names), op=n[1],
+                                events=", ".join(names), form="terms"))
             elif n[0] == "cmp" and count_field(n, exact):   # 횟수와 필드의 비교(평가 반복 9바퀴의 오류 1, C-50)
-                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
-                                events=", ".join(count_field(n, exact)), form="field"))
-            elif n[0] == "cmp" and count_mixed(n, ways[id(n)], vocab, exact):   # 횟수와 필드가 같은 쪽(2단계의 마)
-                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=n[1],
-                                events=", ".join(count_mixed(n, ways[id(n)], vocab, exact)), form="mixed"))
-            elif n[0] == "oneof" and count_oneof(n, ways[id(n)][0], exact):     # 손으로 쓴 '횟수 is one of 수들'(2단계의 바)
-                out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op="is one of",
+                names = count_field(n, exact)
+                out.append(diag("count-over-cap", where, where=who, cap=cap_at(names), op=n[1],
+                                events=", ".join(names), form="field"))
+            elif n[0] == "cmp" and count_mixed(n, ways[id(n)], vocab, exact, caps):   # 횟수와 필드가 같은 쪽(2단계의 마)
+                names = count_mixed(n, ways[id(n)], vocab, exact, caps)
+                out.append(diag("count-over-cap", where, where=who, cap=cap_at(names), op=n[1],
+                                events=", ".join(names), form="mixed"))
+            elif n[0] == "oneof" and count_oneof(n, ways[id(n)][0], exact, caps):     # 손으로 쓴 '횟수 is one of 수들'(2단계의 바)
+                out.append(diag("count-over-cap", where, where=who, cap=cap_at([n[1][1]]), op="is one of",
                                 n=", ".join(map(str, n[2]))))
             if n[0] == "between":   # 두 끝을 각각 비교로 본다(C-05). 아래 끝은 at least, 위 끝은 at most 다
                 for op, end, text in (("at least" if n[4] else "more than", n[2], "between"),
                                       ("at most" if n[5] else "less than", n[3], "between … and")):
                     c = ("cmp", op, n[1], end)
-                    if over_cap(c):   # 수는 횟수가 아닌 쪽이다(x 가 수이고 끝이 횟수일 수도 있다)
+                    if over_cap(c, caps):   # 수는 횟수가 아닌 쪽이다(x 가 수이고 끝이 횟수일 수도 있다)
                         num = (c[3] if c[3][0] == "num" else c[2])[1]
-                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text, n=num))
-                    elif count_terms(c, exact):
-                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
-                                        events=", ".join(count_terms(c, exact)), form="terms"))
+                        out.append(diag("count-over-cap", where, where=who, cap=cap_at([over_cap(c, caps)]), op=text, n=num))
+                    elif count_terms(c, exact, caps):
+                        names = count_terms(c, exact, caps)
+                        out.append(diag("count-over-cap", where, where=who, cap=cap_at(names), op=text,
+                                        events=", ".join(names), form="terms"))
                     elif count_field(c, exact):     # at most 와 같다(C-50의 독립 검토)
-                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
-                                        events=", ".join(count_field(c, exact)), form="field"))
-                    elif count_mixed(c, ways[id(n)], vocab, exact):
-                        out.append(diag("count-over-cap", where, where=who, cap=Model.CAP, op=text,
-                                        events=", ".join(count_mixed(c, ways[id(n)], vocab, exact)), form="mixed"))
+                        names = count_field(c, exact)
+                        out.append(diag("count-over-cap", where, where=who, cap=cap_at(names), op=text,
+                                        events=", ".join(names), form="field"))
+                    elif count_mixed(c, ways[id(n)], vocab, exact, caps):
+                        names = count_mixed(c, ways[id(n)], vocab, exact, caps)
+                        out.append(diag("count-over-cap", where, where=who, cap=cap_at(names), op=text,
+                                        events=", ".join(names), form="mixed"))
 
     # does 와 emits 칸의 식이 읽는 횟수도 탐색이 센다(model.table_exprs, C-49). 없는 사건의 횟수는 늘 0 이므로 행의 조건과
     # 같은 주의를 낸다. 예전에는 그 자리의 횟수가 untracked-count 로 멈췄다(독립 검토가 찾음)
@@ -214,7 +224,7 @@ def warnings(vocab, feat, world):
                              ("emits", [a["expr"] for s in r.get("sends", []) for a in s["args"]])):
             names = [n[1] for e in exprs_ for n in walk(e) if n[0] == "count" and n[1] not in exact]
             if names:
-                out.append(diag("count-over-cap", where, where=f"{table} #{r['id']}", cap=Model.CAP, cell=cell,
+                out.append(diag("count-over-cap", where, where=f"{table} #{r['id']}", cap=cap_at(names), cell=cell,
                                 events=", ".join(dict.fromkeys(names)), form="cell"))
     # 내보내는 사건의 어휘 effect: 도 걸음에서 평가한다. 그 양이 읽는 횟수도 같다
     for nm in dict.fromkeys(feat.emitted):
@@ -274,25 +284,37 @@ def warnings(vocab, feat, world):
     return out
 
 
+def constraints(feat):
+    return [a["constraint"] for a in feat.assumptions if a["constraint"]] + list(feat.timers)
+
+
 def bounded_events(feat):
-    """가정과 타이머의 'at most N in total' 이 N < Model.CAP 으로 묶는 받는 사건들. 탐색은 가정을 깨는 사건을 넣지 않으므로
-    (explore 의 allowed) 이 사건의 횟수는 상한에 닿지 않고, 멈춘 수가 실제 횟수와 같다. 표가 내보내기도 하는 사건은 뺀다(C-48).
-    예시의 trace 는 가정을 깨는 사건을 넣을 수 있지만, 예시는 횟수를 상한 없이 세므로(결정 247) 따로 보지 않는다."""
+    """가정과 타이머의 'at most N in total' 이 묶는 받는 사건들과 그 횟수가 이를 수 있는 가장 큰 수. 탐색은 가정을 깨는 사건을
+    넣지 않고(explore 의 allowed) N 이 Model.CAP 보다 크면 그 사건을 N 까지 세므로(model.raised_caps, 결정 334) 이 사건의 횟수는
+    멈추지 않고 실제 횟수와 같다. 표가 내보내기도 하는 사건과 Model.MOST 를 넘는 수로 묶은 사건은 뺀다(C-48). 예시의 trace 는
+    가정을 깨는 사건을 넣을 수 있지만, 예시는 횟수를 상한 없이 세므로(결정 247) 따로 보지 않는다."""
     emitted = set(feat.emitted)
-    out = set()
-    for c in [a["constraint"] for a in feat.assumptions if a["constraint"]] + list(feat.timers):
-        if c["max"] < Model.CAP:
-            out.update(e for e in c["events"] if e not in emitted)
+    out = {}
+    for c in constraints(feat):
+        if c["max"] <= Model.MOST:
+            for e in c["events"]:
+                if e not in emitted:
+                    out[e] = min(out.get(e, FAR), c["max"])
     return out
 
 
-def count_terms(n, exact=frozenset()):
+def event_caps(feat):
+    """상한이 Model.CAP 이 아닌 사건마다의 상한 {사건: 수}(결정 334). 멈추지 않는 사건(bounded_events)은 FAR 다."""
+    return dict(raised_caps(constraints(feat)), **{e: FAR for e in bounded_events(feat)})
+
+
+def count_terms(n, exact=UNBOUND, caps=UNBOUND):
     """비교 n 이 횟수끼리 견주거나 횟수를 더해, 포화 때문에 실제 횟수와 답이 달라질 수 있으면 그 사건들(적힌 차례, 겹침
     없이), 아니면 빈 목록(C-48). 횟수 하나와 수의 비교는 over_cap 이 본다.
 
     횟수는 상한(Model.CAP)에서 멈추므로 횟수를 더하거나(sum of 포함) 견주는 비교는 거짓 위반이 날 수 있다(평가 반복 7바퀴의
-    오류 1). 다만 가정이 상한 아래로 묶은 사건(exact, bounded_events)의 횟수는 멈추지 않는다. 쓰인 횟수가 모두 그렇거나,
-    맨 횟수끼리의 비교에서 한쪽이 그러면 답이 달라지지 않으므로 알리지 않는다."""
+    오류 1). 다만 가정이 묶어 멈추지 않는 사건(exact, bounded_events)의 횟수는 실제와 같다. 쓰인 횟수가 모두 그렇거나, 맨
+    횟수끼리의 비교에서 한쪽이 그러하고 다른 쪽의 상한(caps, event_caps)보다 작으면 답이 달라지지 않으므로 알리지 않는다."""
     names, many = [], False
     for side in (n[2], n[3]):
         for x in walk(side):
@@ -304,19 +326,21 @@ def count_terms(n, exact=frozenset()):
         return []
     if all(e in exact for e in names):
         return []
-    if not many and n[2][0] == "count" and n[3][0] == "count" and (n[2][1] in exact or n[3][1] in exact):
+    if not many and n[2][0] == "count" and n[3][0] == "count" and any(
+            a in exact and exact[a] < caps.get(b, Model.CAP) for a, b in (names, names[::-1])):
         return []
     # 횟수만 더한 쪽과 수의 비교는 한 횟수와 수의 비교와 같은 문턱에서만 답이 갈린다(합의 각 항이 상한 아래면 멈추지 않음)
+    least = min(caps.get(e, Model.CAP) for e in names if e not in exact)
     for side, num, op in ((n[2], n[3], n[1]), (n[3], n[2], FLIP[n[1]])):
-        if num[0] == "num" and added_counts(side) and not differs(op, num[1]):
+        if num[0] == "num" and added_counts(side) and not differs(op, num[1], least):
             return []
     return list(dict.fromkeys(names))
 
 
-def count_field(n, exact=frozenset()):
+def count_field(n, exact=UNBOUND):
     """비교 n 의 한쪽이 횟수를 읽고 다른 쪽이 횟수 없이 필드를 읽으면 그 횟수의 사건들(적힌 차례, 겹침 없이), 아니면 빈
     목록(평가 반복 9바퀴의 오류 1, C-50). 필드의 값은 범위마다 달라 상한을 넘는지 미리 알 수 없으므로 늘 알린다. 가정이
-    상한 아래로 묶은 사건(exact)의 횟수는 뺀다. 횟수끼리의 비교와 횟수와 수의 비교는 count_terms 와 over_cap 이 본다."""
+    묶은 사건(exact)의 횟수는 뺀다. 횟수끼리의 비교와 횟수와 수의 비교는 count_terms 와 over_cap 이 본다."""
     sides = []
     for side in (n[2], n[3]):
         nodes = list(walk(side))
@@ -328,7 +352,7 @@ def count_field(n, exact=frozenset()):
     return []
 
 
-def count_mixed(n, place, vocab, exact=frozenset()):
+def count_mixed(n, place, vocab, exact=UNBOUND, caps=UNBOUND):
     """횟수와 필드가 한쪽에 섞인 비교 n(count_terms 와 count_field 가 보지 않는 것)에서, 상한에서 멈춘 횟수로는 참이고 실제
     횟수로는 거짓일 수 있는 횟수의 사건들(적힌 차례, 겹침 없이). 2단계의 마가 더했다(PR #205 의 넘길 것 6). count_field 처럼
     비교에 바로 적은 필드만 본다. 횟수를 부름, 받은 값, 수와만 셈한 비교는 탐색의 포화 줄이 맡는다.
@@ -352,37 +376,39 @@ def count_mixed(n, place, vocab, exact=frozenset()):
                 continue
             # 멈춘 수(상한)로는 답이 holds 이고 실제 수(상한 너머)로는 그 반대일 수 있어야 한다
             other = ("cmp", CONTRARY[n[1]]) + tuple(n[2:])
-            if can_hold(n if holds else other, event, Model.CAP, env, vocab, exact) and \
-                    can_hold(other if holds else n, event, None, env, vocab, exact):
+            if can_hold(n if holds else other, event, True, env, vocab, exact, caps) and \
+                    can_hold(other if holds else n, event, False, env, vocab, exact, caps):
                 out.append(event)
                 break
     return out
 
 
-def count_oneof(n, way, exact=frozenset()):
+def count_oneof(n, way, exact=UNBOUND, caps=UNBOUND):
     """'횟수 is one of 수들'(n)이 상한에서 멈춘 횟수로는 문장을 지키고 실제 횟수로는 깨뜨릴 수 있는가(PR #208 의 남은 질문 19 의
     뒤쪽, 2단계의 바). 멈춘 횟수 cap 은 cap 과 그보다 큰 모든 수를 대신한다. 목록에 cap 이 있으면 참이라 답하지만 더 큰 수는 목록에
     없을 수 있고, cap 없이 더 큰 수가 있으면 거짓이라 답하지만 참일 수 있다. way(polarity)가 1 이면 앞의 것만, -1 이면 뒤의 것만
     거짓 통과이고, 0 이면 둘 다 알린다. 거짓으로 깨지기만 하는 쪽에는 내지 않는다(count_mixed 와 같음). 왼쪽이 횟수 하나인 것만
-    본다(가장 좁은 꼴). 가정이 상한 아래로 묶은 사건(exact)의 횟수는 멈추지 않는다."""
+    본다(가장 좁은 꼴). 가정이 묶은 사건(exact)의 횟수는 멈추지 않는다."""
     if n[1][0] != "count" or n[1][1] in exact or not all(isinstance(v, int) for v in n[2]):
         return False
-    stuck = Model.CAP in n[2]
-    return stuck and way >= 0 or not stuck and way <= 0 and any(v > Model.CAP for v in n[2])
+    cap = caps.get(n[1][1], Model.CAP)
+    stuck = cap in n[2]
+    return stuck and way >= 0 or not stuck and way <= 0 and any(v > cap for v in n[2])
 
 
 CONTRARY = {"at most": "more than", "more than": "at most", "less than": "at least", "at least": "less than",
             "equals": "is not", "is not": "equals"}
 
 
-def can_hold(n, event, capped, env, vocab, exact):
-    """사건 event 의 횟수가 capped 일 때(None 이면 상한을 넘은 실제 횟수일 때) 비교 n 이 타입의 한계 안에서 참일 수 있는가. 다른
-    횟수는 0 부터이고, 가정이 상한 아래로 묶은 것(exact)은 상한보다 작다. 범위를 모르는 식이 있으면 그럴 수 있다고 본다. 필드의
+def can_hold(n, event, capped, env, vocab, exact, caps):
+    """사건 event 의 횟수가 상한에 멈췄을 때(capped 가 거짓이면 상한을 넘은 실제 횟수일 때) 비교 n 이 타입의 한계 안에서 참일 수
+    있는가. 다른 횟수는 0 부터이고, 가정이 묶어 멈추지 않는 것(exact)은 묶은 수까지다. 범위를 모르는 식이 있으면 그럴 수 있다고 본다. 필드의
     값은 부를 때마다 따로 보므로, 횟수에 필드를 곱한 식에서는 같은 필드 값으로 두 답이 갈리지 않아도 알릴 수 있다."""
-    top = Model.CAP if capped is not None else FAR
+    def cap(e):
+        return caps.get(e, Model.CAP)
     names = {x[1] for x in walk(n) if x[0] == "count"}
-    env = dict(env, **{f"count {e}": (VALUE_OF, None, (0, Model.CAP - 1 if e in exact else top)) for e in names})
-    env[f"count {event}"] = (VALUE_OF, None, (capped, capped) if capped is not None else (Model.CAP + 1, FAR))
+    env = dict(env, **{f"count {e}": (VALUE_OF, None, (0, exact.get(e, cap(e) if capped else FAR))) for e in names})
+    env[f"count {event}"] = (VALUE_OF, None, (cap(event), cap(event)) if capped else (cap(event) + 1, FAR))
 
     def named(e):
         if isinstance(e, tuple):
@@ -462,21 +488,20 @@ FLIP = {"at least": "at most", "at most": "at least", "more than": "less than",
         "less than": "more than", "equals": "equals", "is not": "is not"}
 
 
-def over_cap(n):
-    """횟수와 수의 비교 가운데 포화 때문에 실제 횟수와 답이 달라질 수 있는 것."""
+def over_cap(n, caps):
+    """횟수와 수의 비교 n 이 포화 때문에 실제 횟수와 답이 달라질 수 있으면 그 사건, 아니면 None."""
     a, b = n[2], n[3]
     if a[0] == "count" and b[0] == "num":
-        op, k = n[1], b[1]
+        op, k, event = n[1], b[1], a[1]
     elif b[0] == "count" and a[0] == "num":
-        op, k = FLIP[n[1]], a[1]
+        op, k, event = FLIP[n[1]], a[1], b[1]
     else:
-        return False
-    return differs(op, k)
+        return None
+    return event if differs(op, k, caps.get(event, Model.CAP)) else None
 
 
-def differs(op, k):
-    """횟수(또는 횟수만 더한 합) op k 의 답이 멈춘 수와 실제 수에서 갈릴 수 있는가."""
-    cap = Model.CAP
+def differs(op, k, cap):
+    """상한 cap 에서 멈추는 횟수(또는 횟수만 더한 합) op k 의 답이 멈춘 수와 실제 수에서 갈릴 수 있는가."""
     # 횟수 c 는 min(실제, cap) 이다. c 로 본 답과 실제로 본 답이 갈리는 비교를 찾는다.
     return {"at least": k > cap, "more than": k >= cap, "at most": k >= cap,
             "less than": k > cap, "equals": k >= cap, "is not": k >= cap}[op]   # is not: 새 꼴(C-37 나)

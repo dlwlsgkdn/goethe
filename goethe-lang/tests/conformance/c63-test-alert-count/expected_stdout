@@ -1,0 +1,8 @@
+구현 ring_wrong.py 을(를) 기능 RingOnce 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Ping(u1)
+  진술이 요구하는 것: u1: a 0 → 1, emits Alarm(u1), First(u1)  (reactions #1, 가정 A1 위반이지만 사건을 버리지 않음)
+  구현이 한 것      : emits Again(u1), Alarm(u1)
+
+결과: 실패. 증거를 기록하지 않았습니다.
