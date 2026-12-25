@@ -389,6 +389,32 @@ class OneSidedFieldTest(unittest.TestCase):
             self.assertEqual(re.findall(r"Set\(g1, n: \d+\)", out), ["Set(g1, n: 9)"])
             self.assertIn("level 0 → 4", out)
 
+    def test_the_old_world_when_the_subject_changes(self):
+        """대상이 달라 동작을 견주지 못해도 새 진술은 이전 범위에서 탐색한다. 이전 범위에 적지 않은 필드(0)는 거기서도 읽는다(둘째 독립
+        검토. 범위를 읽고도 읽지 못했다고 했다). 탐색에서 난 진짜 실패는 그대로 알린다."""
+        for kept, want in (("none", (0, [])), ("I1  for every gauge in gauges: gauge.level at least 1\n      requires checked",
+                                               (1, ["invariant-broken"]))):
+            new, old = self.pair()
+            old.edit("small.world", "gauge g1: level 0", "gauge g1:\n  box b1: gauge g1")
+            new.edit("small.world", "gauge g1: level 0", "gauge g1: level 1\n  box b1: gauge g1")
+            for c in (old, new):
+                c.append("dial.goethe", "\nentity Box\n  gauge : Gauge\n\nevent Open(box)\nevent Told(box, value: Small)\n")
+            new.edit("dial.goethe", "level : Small (changes)", "level : Small")
+            text = read(new.path("half_set.goethe"))
+            table = text[text.index("reactions Gauge"):text.index("always\n")]
+            for a, b in ((table, "reactions Box\n  | # | on   | when | does    | emits                        |\n"
+                          "  | 1 | Open | any  | nothing | Told(value: box.gauge.level) |\n  requires checked\n\n"),
+                         ("received : Set", "received : Open"), ("emitted  : Shown", "emitted  : Told"),
+                         ("state    : Gauge.level", "state    : none"), ("always\n  none", "always\n  " + kept)):
+                self.assertIn(a, text)
+                text = text.replace(a, b)
+            new.write("half_set.goethe", text)
+            for c in (old, new):
+                self.assertEqual(c.check("half_set.goethe")["exit"], 0)
+            res = old.run("diff", "half_set.goethe", new.path("half_set.goethe"))
+            self.assertIsNone(res["behaviour"])
+            self.assertEqual((res["exit"], [d["code"] for d in res["self_check"]]), want)
+
     def test_a_field_only_the_new_vocabulary_has(self):
         """새 어휘가 더한 필드 ups 를 3행이 바꾼다. 관찰하는 자리가 달라 지름길을 쓰지 않는 길이다. 갈리는 시나리오는 정말 다른 걸음
         하나뿐이고 두 방향이 같다. 앞의 것은 ups 만, 뒤의 것은 함께 있는 필드 value 만 다르다."""
@@ -523,16 +549,34 @@ class BrokenOnImpossibleTest(unittest.TestCase):
         self.assertEqual([(s["kind"], s["exhaustive"]) for s in res["skipped"]], [("handled", 1)])
         self.assertGreater(res["skipped"][0]["random"], 0)
 
-    def test_the_alert_of_a_handed_cell_is_told_apart(self):
-        """넘긴 칸의 경보는 진술이 요구한다(monitor 가 봄). 정하지 않은 걸음이라고 적지 않는다(독립 검토). 여전히 견주지는 않는다."""
-        c = kitchen(self).edit("kitchen_alert.goethe", "| 6  | Placed, Cooking                                | Pickup | impossible since A1 |",
-                               "| 6  | Placed, Cooking                                | Pickup | handled by RiderFlow |")
+    def test_the_alert_of_a_handed_cell(self):
+        """넘긴 칸에 닿은 Pickup 이 가정을 깨면 경보는 내야 하고 monitor 가 본다(독립 검토). test 가 그 걸음이 가정을 깼는지 아는 꼴(6행을
+        넘긴 것)과 모르는 꼴(4행의 두 번째 Pickup) 모두에서 그렇게 적는다. 견주지는 않는다."""
+        wide = kitchen(self).edit("kitchen_alert.goethe", "| 6  | Placed, Cooking                                | Pickup | impossible since A1 |",
+                                  "| 6  | Placed, Cooking                                | Pickup | handled by RiderFlow |")
+        for c, count in ((kitchen(self), 1), (wide, 3)):
+            res = self.judge(c, "kitchen_right.py")
+            self.assertEqual((res["exit"], [(s["kind"], s["exhaustive"], s["alerts"]) for s in res["skipped"]]),
+                             (0, [("handled", count, ["Pickup"])]))
+        # 가정의 경보가 걸리지 않은 사건만 닿으면 그 줄을 적지 않는다
+        c = kitchen(self).edit("kitchen_alert.goethe", "| 4  | Ready                                          | Pickup | handled by RiderFlow |",
+                               "| 4  | Ready                                          | Pickup | ignored |")
+        c.edit("kitchen_alert.goethe", "| 9  | Placed, Ready, OnTheWay, Delivered, Cancelled  | Finish | ignored |",
+               "| 9  | Placed, Ready, OnTheWay, Delivered, Cancelled  | Finish | handled by RiderFlow |")
         res = self.judge(c, "kitchen_right.py")
-        self.assertEqual((res["exit"], [(s["kind"], s["exhaustive"]) for s in res["skipped"]]),
-                         (0, [("handled", 1), ("handled-alert", 2)]))
-        code, out, _ = shell(c, "test", "kitchen_alert.goethe", "--world", "delivery.world", "--impl", "kitchen_right.py", "--walks", "20")
-        self.assertEqual(code, 0)
-        self.assertIn("경보는 monitor 가 봅니다(전수 대조 2건", out)
+        self.assertEqual([(s["kind"], "alerts" in s) for s in res["skipped"]], [("handled", False)], messages(res))
+
+    def test_the_right_one_is_right_in_the_handed_cell(self):
+        """바른 구현이 낸 그대로의 로그에서 monitor 는 가정이 깨졌다고만 하고, 빠지거나 남는 출력은 없다."""
+        c = kitchen(self)
+        code = ("import json; from kitchen_right import Service; s = Service({'entities': {'Order': ['o1']}}); n = 0\n"
+                "for e in ('Pickup', 'Accept', 'Finish', 'Pickup', 'Pickup', 'Pickup'):\n"
+                "    for way, x in [('in', e)] + [('out', y) for y, _ in s.handle(e, 'o1')]:\n"
+                "        print(json.dumps({'v': 2, 'seq': n, 't': 0, 'dir': way, 'event': x, 'args': {'order': 'o1'}})); n += 1")
+        log = subprocess.run([sys.executable, "-B", "-c", code], cwd=c.dir, stdout=subprocess.PIPE, check=True).stdout.decode()
+        res = c.write("log.jsonl", log).run("monitor", "kitchen_alert.goethe", c.path("log.jsonl"), "--world", "delivery.world")
+        self.assertEqual((res["exit"], log.count("AssumptionAlert")), (1, 3))
+        self.assertFalse([m for m in messages(res) if "출력" in m])
 
     def test_monitor_says_the_same(self):
         c = kitchen(self)

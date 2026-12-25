@@ -588,9 +588,6 @@ def names_of(model, evn):
 # 진술이 구현의 동작을 정하지 않아 견주지 않는 걸음의 갈래(model.Res 의 kind)와 사람용 출력의 글
 SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row": "행이 없는 칸",
            "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
-# drop 없는 가정을 깬 사건이 handled by 칸에 닿은 걸음. 진술은 if broken 의 경보를 요구하지만(monitor 가 봄, 결정 188의 3) test 는
-# 넘긴 칸을 견주지 않는다. 진술이 정하지 않은 걸음과 섞어 적지 않는다(C-63 의 독립 검토)
-HANDED_ALERT = "handled-alert"
 
 
 def judged(r):
@@ -600,14 +597,22 @@ def judged(r):
     return r.kind not in SKIPPED or r.kind == "impossible" and bool(r.em)
 
 
-def skip_kind(r):
-    """견주지 않은 걸음의 갈래. SKIPPED 의 열쇠이거나 HANDED_ALERT 다."""
-    return HANDED_ALERT if r.kind == "handled" and r.em else r.kind
+def alerting(model, evn):
+    """사건 evn 이 가정이나 타이머를 깨면 진술이 if broken 의 경보를 요구하는가. handled by 칸에 닿은 걸음에서도 그렇고, 그 경보는
+    monitor 가 본다(결정 188의 3). test 는 넘긴 칸을 견주지 않고, 그 칸에 닿은 받은 사건을 세지 않아(결정 327의 1) 그 걸음이 가정을
+    깼는지도 다 알지 못한다. 그래서 걸음이 아니라 사건을 알린다(C-63 의 독립 검토)."""
+    return any(c["broken_emits"] for c in model.constraints_for.get(evn, ()))
 
 
 def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다. ih 는 대조하기 전에 셈한 구현의 해시다."""
     skipped = Counter()     # (갈래, 전수 대조인가) → 견주지 않은 걸음의 수
+    alerts = set()          # 그런 걸음 가운데 handled by 칸에 닿은 사건으로, if broken 의 경보가 걸린 것(alerting)
+
+    def skip(m, evn, r, exhaustive):
+        skipped[(r.kind, exhaustive)] += 1
+        if r.kind == "handled" and alerting(m, evn):
+            alerts.add(evn)
 
     def fail(tr, pre, r, o, what, got=None, obs=None, m=model):
         """m 은 그 걸음을 정한 모형이다. 전수 대조는 탐색의 모형(상한에서 멈춘 횟수), 무작위 실행은 상한 없는 사본이다."""
@@ -669,7 +674,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                     if judged(r):
                         cases.append((tr, evn, o, st, r, vals))
                     else:
-                        skipped[(skip_kind(r), True)] += 1
+                        skip(model, evn, r, True)
     exhaustive = len(cases)
     jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
     if jobs:
@@ -699,7 +704,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                     undefined[1] = ([step_of(e, oo, a) for e, oo, _, _, a in steps] + [step_of(evn, o, vals)], st, o, r)
                 undefined[0] += 1
             if not judged(r):
-                skipped[(skip_kind(r), False)] += 1
+                skip(real, evn, r, False)
                 continue
             steps.append((evn, o, st, r, vals))
             st = r.st
@@ -752,8 +757,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     res.update(states=rep["states"], exhaustive=exhaustive, walks=args.walks, length=args.length,
                random=cases - exhaustive, cases=cases)
     if skipped:     # 견주지 않은 걸음이 있을 때만 둔다(C-63)
-        res["skipped"] = [{"kind": k, "exhaustive": skipped[(k, True)], "random": skipped[(k, False)]}
-                          for k in (*SKIPPED, HANDED_ALERT) if skipped[(k, True)] or skipped[(k, False)]]
+        res["skipped"] = [{"kind": k, "exhaustive": skipped[(k, True)], "random": skipped[(k, False)],
+                           **({"alerts": sorted(alerts)} if k == "handled" and alerts else {})}
+                          for k in SKIPPED if skipped[(k, True)] or skipped[(k, False)]]
     # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
     res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                           for (k, f), c in sorted(edges.items())]
@@ -824,11 +830,11 @@ def print_test(res):
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
     for x in res.get("skipped", []):
-        why = ("가정을 깬 사건이 handled by 칸에 닿은 걸음은 if broken 의 경보까지 test 가 보지 않습니다. 경보는 monitor 가 봅니다"
-               if x["kind"] == HANDED_ALERT else
-               f"{SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다")
-        print(f"  견주지 않음: {why}"
+        print(f"  견주지 않음: {SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다"
               f"(전수 대조 {x['exhaustive']}건, 무작위 실행 {x['random']}건)")
+        if x.get("alerts"):
+            print(f"               다만 {', '.join(x['alerts'])} 이(가) 가정이나 타이머를 깨면 if broken 의 경보는 내야 합니다. "
+                  "그 경보는 test 가 아니라 monitor 가 봅니다")
     for e in res.get("scope_edges", []):
         print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
     # 한 걸음에 내보낸 사건은 어느 기능이든 차례 없이 견준다(compare). 옛 글은 주문 접수의 위임 D1 을 늘 찍었다(C-49)
