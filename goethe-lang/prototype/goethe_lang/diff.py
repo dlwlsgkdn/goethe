@@ -180,7 +180,8 @@ def ending_changes(old, new, at, vocabs):
                 (ro, ko, to, _), (rn, kn, tn, rown) = eo[cell], en[cell]
                 if ko == kn:
                     continue
-                # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다). transition 과
+                # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다. 아무 일도 하지 않는
+                # 전이와 ignored 는 같은 동작이라 적을 것이 없다, C-63). transition 과
                 # impossible 사이는 그 칸에 도달하지 않으면 동작이 같으므로 여기서 본다(독립 검토가 찾은 것)
                 was, now = claimed(ko), claimed(kn)
                 if "transition" in (ko[0], kn[0]) and not was and not now:
@@ -453,7 +454,8 @@ def run_diff(args):
         vocab_own, world_cmp, uncompared, read_old = vocab_new, world, None, True
         if changes and changes[0]["code"] == "vocabulary-changed":
             try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
-                world_read = in_file("world", world.path, parse_world, world.path, vocab_new)
+                # 이전 진술만 바꾸는 필드는 이전 범위에 적지 않아도 된다(0). 그래서 합친 어휘로 읽는다(joined. C-63)
+                world_read = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
                 world_read.path = world.path
                 world_cmp = world_read
                 check_example_orders(old, world_cmp)
@@ -468,7 +470,7 @@ def run_diff(args):
         elif getattr(vocab, "functions", None) or getattr(vocab_new, "functions", None):
             # 기능이 부르는 함수(C-54 가)는 그 기능의 폴더에서 읽어 어휘(vocab.functions)에 둔다. 어휘의 글이 같아도 새
             # 진술은 제 폴더의 함수로 돌리고, 이전 범위는 새 쪽의 어휘로 읽는다(어휘가 바뀐 경우와 같다)
-            world_cmp = in_file("world", world.path, parse_world, world.path, vocab_new)
+            world_cmp = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
             world_cmp.path = world.path
         else:
             vocab_new = vocab

@@ -30,6 +30,20 @@ def example(test, folder):
     return copy(test, src, *os.listdir(src))
 
 
+# half_set.goethe 가 부르는 함수. 준 값을 그대로 낸다
+SAME = """function Same(n: Small) : Small               uses Dial  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n
+always
+  I1  result equals n
+      requires checked
+"""
+
+
 def kitchen(test):
     """drop 없는 가정 A1 과 그 가정을 근거로 든 impossible 행이 있는 기능, 바른 구현과 틀린 구현."""
     c = copy(test, os.path.join(C63, "kitchen"), "kitchen_alert.goethe", "kitchen_right.py", "kitchen_wrong.py")
@@ -101,16 +115,25 @@ class DigitsTest(unittest.TestCase):
               ("climate", "climate.world", "values Temp: ", "values Temp: @, ", "hold_temperature.goethe"),
               ("basics", "divide.goethe", "b is not 0", "b is not @", "divide.goethe"),
               ("market", "discount.goethe", " 5000 ", " @ ", "discount.goethe"),
-              ("parking", "count_spaces.goethe", "E1  trace: ", "E1  trace: Enter(p1, plate: @), ", "count_spaces.goethe")]
+              ("parking", "count_spaces.goethe", "E1  trace: ", "E1  trace: Enter(p1, plate: @), ", "count_spaces.goethe"),
+              ("market", "discount.goethe", "| 3 | Flat ", "| @ | Flat ", "discount.goethe"),
+              ("market", "discount.goethe", "rounded down to 100", "rounded down to @", "discount.goethe"),
+              ("climate", "climate.world", "values Temp: ", "values Temp: -@, ", "hold_temperature.goethe"),
+              ("c63/stove", "stove.world", "egg x 2", "egg x @", "cook.goethe"),
+              ("c63/stove", "stove.world", "world stove_two\n", "world stove_two\n  bound Dish.time: up to @\n", "cook.goethe"),
+              ("c63/timer", "take_dose.goethe", "at most 1 in total", "at most @ in total", "take_dose.goethe"),
+              ("c63/timer", "take_dose.goethe", "within 1 hours", "within @ hours", "take_dose.goethe")]
 
     def test_every_place(self):
         for folder, name, old, new, unit in self.PLACES:
             with self.subTest(place=new):
-                c = example(self, folder)
+                src = os.path.join(FIX if folder.startswith("c63/") else EXAMPLES, folder)
+                c = copy(self, src, *os.listdir(src))
                 text = read(c.path(name))
                 self.assertIn(old, text)
                 c.write(name, text.replace(old, new.replace("@", HUGE), 1))
-                code, out, err = shell(c, "check", unit, "--world", folder + ".world")
+                world = "doses.world" if folder == "c63/timer" else os.path.basename(folder) + ".world"
+                code, out, err = shell(c, "check", unit, "--world", world)
                 self.assertEqual((code, err), (2, ""))
                 self.assertIn("정수는 4300자리까지 적습니다(받은 수는 4301자리)", out)
                 self.assertRegex(out, rf"오류: {re.escape(name)}:\d+: ")
@@ -128,6 +151,18 @@ class DigitsTest(unittest.TestCase):
         c.edit("add.goethe", "a + b", f"(a times {big}) + (b times {big})")
         code, out, err = shell(c, "check", "add.goethe", "--world", "basics.world")
         self.assertEqual((code, err), (1, ""))
+
+    def test_the_numbers_of_the_command_line(self):
+        """인자의 정수도 4300자리까지다. 받으면 장부에 적어 다음 명령이 장부를 읽지 못한다(독립 검토). Python 의 상한을 꺼도 같다."""
+        c = example(self, "counter").write("impl.py", SERVICE % RIGHT)
+        at = ("count_up_down.goethe", "--world", "counter.world")
+        for argv in (("check", *at, "--max-states", HUGE), ("test", *at, "--impl", "impl.py", "--walks", "5", "--seed", HUGE)):
+            for more in ((), ("--json",)):
+                for env in ({}, {"PYTHONINTMAXSTRDIGITS": "0"}):
+                    code, _, err = shell(c, *argv, *more, env=env)
+                    self.assertEqual(code, 2)
+                    self.assertIn("invalid int value", err)
+                    self.assertFalse(os.path.exists(c.path(".goethe-evidence.json")))
 
     def test_the_limit_of_python_is_put_back(self):
         if not hasattr(sys, "get_int_max_str_digits"):
@@ -173,6 +208,37 @@ RIGHT = {"top": "", "first": "pass", "out": '[("Incremented", c)]',
          "seen": '{"Counter.state": {k: "Active" for k in self.v}, "Counter.value": dict(self.v)}'}
 
 
+# Charging 에서 받은 Tick 에 값 %s 를 실은 Charged 를 돌려주는 구현. 나머지는 그 걸음까지 바르다
+BATTERY = '''def deep(n):
+    x = 1
+    for _ in range(n):
+        x = [x]
+    return x
+
+
+class Service:
+    def __init__(self, world):
+        self.level = {k: r["level"] for k, r in world["entities"]["Battery"].items()}
+        self.state = dict.fromkeys(self.level, "Idle")
+
+    def handle(self, event, b):
+        if event == "Plug" and self.state[b] == "Idle" and self.level[b] < 100:
+            self.state[b] = "Charging"
+        elif event == "Unplug" and self.state[b] == "Charging":
+            self.state[b] = "Idle"
+        elif event == "Drain" and self.state[b] == "Idle":
+            self.level[b] = max(0, self.level[b] - 10)
+            return [("Flat", b)] if self.level[b] == 0 else []
+        elif event == "Tick" and self.state[b] == "Charging" and self.level[b] < 90:
+            self.level[b] += 10
+            return [("Charged", b, %s)]
+        return []
+
+    def observe(self):
+        return {"Battery.state": dict(self.state), "Battery.level": dict(self.level)}
+'''
+
+
 class OddImplementationTest(unittest.TestCase):
     """오류 1: 구현이 찍거나 던지거나 돌려준 것이 무엇이든 test 는 멈추지 않고 판정을 낸다."""
 
@@ -181,11 +247,14 @@ class OddImplementationTest(unittest.TestCase):
            "읽을 때의 sys.exit": ({"top": r'sys.exit("bye\ud800")'}, 2),
            "사건 이름": ({"out": r'[("Inc\ud800", c)]'}, 1),
            "인스턴스": ({"out": r'[("Incremented", "\ud800")]'}, 1),
-           "값의 열쇠": ({"out": r'[("Incremented", c, {"\ud800": 1})]'}, 1),
-           "observe 의 글": ({"seen": r'{"Counter.state": {k: "\ud800" for k in self.v}, "Counter.value": dict(self.v)}'}, 1),
+           "observe 가 돌려준 글": ({"seen": r'"\ud800"'}, 1),
+           "observe 가 돌려준 목록": ({"seen": r'["\ud800"]'}, 1),
+           "관찰한 값": ({"seen": r'{"Counter.state": {k: "\ud800" for k in self.v}, "Counter.value": dict(self.v)}'}, 1),
            "900겹의 값": ({"out": '[("Incremented", c, deep(900))]'}, 1),
            "900겹의 사건 목록": ({"out": "deep(900)"}, 1),
            "900겹의 관찰": ({"seen": '{"Counter.state": {k: deep(900) for k in self.v}, "Counter.value": dict(self.v)}'}, 1),
+           "갈래가 둘인 순환": ({"top": "a = {}\nb = {'prev': a, 'self': None}\na.update(next=b, self=a)\nb['self'] = b",
+                              "seen": '{"Counter.state": a}'}, 1),
            "큰 정수": ({"out": '[("Incremented", c, 10 ** 5000)]'}, 1)}
 
     def test_each(self):
@@ -197,6 +266,19 @@ class OddImplementationTest(unittest.TestCase):
                 self.assertEqual((code, err), (want, ""), out[-400:])
                 code, out, err = shell(c, *argv, "--json")
                 self.assertEqual((code, err, json.loads(out)["exit"]), (want, "", want))
+
+
+    def test_the_values_of_an_event(self):
+        """값을 싣는다고 선언한 사건의 값의 열쇠와 값."""
+        for name, value in (("열쇠", r'{"\ud800": 1}'), ("900겹의 값", '{"level": deep(900)}'), ("글", r'{"level": "\ud800"}')):
+            with self.subTest(name):
+                c = power(self).write("impl.py", BATTERY % value)
+                argv = ("test", "charge.goethe", "--world", "power.world", "--impl", "impl.py", "--walks", "5")
+                code, out, err = shell(c, *argv)
+                self.assertEqual((code, err), (1, ""), out[-400:])
+                self.assertIn("Tick(", out)
+                code, out, err = shell(c, *argv, "--json")
+                self.assertEqual((code, err, codes(json.loads(out))), (1, "", ["test-mismatch"]))
 
 
 class OutputTest(unittest.TestCase):
@@ -214,14 +296,44 @@ class OutputTest(unittest.TestCase):
         code, _, err = shell(c, "check", odd, "--world", "counter.world")
         self.assertEqual((code, err), (0, ""))
 
+    def test_an_implementation_whose_name_is_not_utf8(self):
+        """장부는 UTF-8 로 적으므로 그런 이름의 증거를 적지 못한다고 알린다."""
+        if sys.platform == "darwin" or os.name == "nt":
+            self.skipTest("이 파일 시스템은 UTF-8 이 아닌 이름을 받지 않는다")
+        c = kitchen(self)
+        odd = os.fsdecode(b"k\xff.py")
+        shutil.copy(c.path("kitchen_right.py"), os.path.join(c.dir, odd))
+        argv = ("test", "kitchen_alert.goethe", "--world", "delivery.world", "--impl", odd, "--walks", "20")
+        code, out, err = shell(c, *argv)
+        self.assertEqual((code, err), (2, ""))
+        self.assertIn("파일 이름이 UTF-8 이 아니어서", out)
+        code, out, err = shell(c, *argv, "--json")
+        self.assertEqual((code, err, codes(json.loads(out))), (2, "", ["ledger-write"]))
+
+    def test_render_can_be_encoded(self):
+        """run() 과 render() 를 쓰는 쪽도 CLI 와 같은 글을 받는다."""
+        c = example(self, "counter").write("log.jsonl", line("\ud800"))
+        out = shell(c, "monitor", "count_up_down.goethe", "log.jsonl", "--world", "counter.world")[1]
+        self.assertIn("\\ud800", out)
+        code = ("import sys; sys.path.insert(0, sys.argv[1]); import goethe; "
+                "sys.stdout.buffer.write(goethe.render(goethe.run(sys.argv[2:])).encode('utf-8'))")
+        p = subprocess.run([sys.executable, "-B", "-c", code, conformance.PROTOTYPE, "monitor", "count_up_down.goethe", "log.jsonl",
+                            "--world", "counter.world"], cwd=c.dir, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.assertEqual((p.stdout.decode("utf-8"), p.stderr), (out, b""))
+
     def test_an_ascii_terminal(self):
         c = power(self)
         env = {"PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0"}
         code, out, err = shell(c, "check", "charge.goethe", "--world", "power.world", env=env)
         self.assertEqual((code, err), (0, ""))
         self.assertIn("\\u", out)
-        code, out, err = shell(c, "check", "charge.goethe", "--world", "power.world", "--json", env=env)
-        self.assertEqual((code, err, json.loads(out)["exit"]), (0, "", 0))
+        # × (U+00D7)는 backslashreplace 가 JSON 이 아닌 \\xd7 로 적는 글자다. 그 글자가 나오는 결과도 JSON 으로 읽힌다
+        c = copy(self, os.path.join(FIX, "c54", "cells"), "kiosk.goethe", "kiosk.world", "life_impossible_any.goethe")
+        argv = ("check", "life_impossible_any.goethe", "--world", "kiosk.world", "--json")
+        code, out, err = shell(c, *argv, env=env)
+        self.assertEqual((code, err), (1, ""))
+        self.assertEqual(json.loads(out), json.loads(shell(c, *argv)[1]))
+        self.assertRegex(out, r"\\u00[89a-f]")
 
 
 class OneSidedFieldTest(unittest.TestCase):
@@ -260,6 +372,38 @@ class OneSidedFieldTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotIn("Set(g1", out)
         self.assertIn("같은 동작을 허용합니다", out)
+
+    def test_a_field_the_old_world_leaves_out(self):
+        """이전 진술만 바꾸는 필드는 이전 범위에 적지 않아도 된다(0). 함수를 부르거나 어휘가 달라도 새 진술이 그 값을 읽는다(독립 검토)."""
+        for called, event in ((False, ""), (True, ""), (False, "event Idle(gauge)\n")):
+            new, old = self.pair()      # 여기서는 새 진술이 아무 필드도 바꾸지 않는다
+            old.edit("small.world", "gauge g1: level 0", "gauge g1:")
+            new.append("dial.goethe", event)
+            if called:
+                for c in (old, new):
+                    c.edit("half_set.goethe", "Shown(value: 1)", "Shown(value: Same(n: n))")
+                    c.write("same.goethe", SAME)
+            code, out, err = shell(old, "diff", "half_set.goethe", new.path("half_set.goethe"))
+            self.assertEqual((code, err), (0, ""), out)
+            self.assertEqual(re.findall(r"Set\(g1, n: \d+\)", out), ["Set(g1, n: 9)"])
+            self.assertIn("level 0 → 4", out)
+
+    def test_a_field_only_the_new_vocabulary_has(self):
+        """새 어휘가 더한 필드 ups 를 3행이 바꾼다. 관찰하는 자리가 달라 지름길을 쓰지 않는 길이다. 갈리는 시나리오는 정말 다른 걸음
+        하나뿐이고 두 방향이 같다. 앞의 것은 ups 만, 뒤의 것은 함께 있는 필드 value 만 다르다."""
+        kept = "counter.value decreases by 1 since guard"
+        for does, trace, step in ((kept + "; counter.ups becomes 1", "Increment(c1) → Decrement(c1)", "ups 0 → 1"),
+                                  ("counter.value becomes 0; counter.ups becomes 0",
+                                   "Increment(c1) → Increment(c1) → Decrement(c1)", "value 2 → 0")):
+            old, new = example(self, "counter"), example(self, "counter")
+            new.edit("counter.goethe", "  value : Number (changes)\n", "  value : Number (changes)\n  ups : Number (changes)\n")
+            new.edit("count_up_down.goethe", kept, does)
+            new.edit("count_up_down.goethe", "Counter.state, Counter.value", "Counter.state, Counter.value, Counter.ups")
+            for a, b in ((old, new), (new, old)):
+                code, out, err = shell(a, "diff", "count_up_down.goethe", b.path("count_up_down.goethe"), "--world", "counter.world")
+                self.assertEqual(err, "", out)
+                self.assertEqual(re.findall(r"시나리오: (.*)", out), [trace], out)
+                self.assertIn(step, out)
 
     def test_the_cells_of_the_two_life_statements(self):
         names = ["kiosk.goethe", "kiosk.world", "life_impossible.goethe", "life_impossible_any.goethe"]
@@ -304,6 +448,16 @@ class StateFilterTest(unittest.TestCase):
         res = c.check("manage_plan.goethe", "--world", "billing.world")
         self.assertEqual((res["exit"], codes(res)), (2, ["unknown-state"]))
 
+    def test_a_subject_without_a_state(self):
+        """reactions 표의 대상에는 상태가 없다. 예전에는 늘 빈 모음이라 거짓인 불변식이 통과했다."""
+        c = example(self, "cafe")
+        text = read(c.path("serve.goethe"))
+        old = re.search(r"for every till in tills: .*", text).group()
+        c.write("serve.goethe", text.replace(old, "for every till in tills in Small: till.free equals 7"))
+        res = c.check("serve.goethe", "--world", "cafe.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["unknown-state"]))
+        self.assertIn("Till 에는 상태가 없습니다", messages(res)[0])
+
     def test_the_other_commands(self):
         for command in ("questions", "audit", "expand"):
             c = self.stove().edit("cook.goethe", *self.PLACES["for every"][:2])
@@ -338,7 +492,7 @@ class NothingAndIgnoredTest(unittest.TestCase):
         self.assertRegex(out, r"시나리오 : Reading\(h1, temp: -100\) → Reading\(h1, temp: 200\).*\n.*emits HeaterOff.*\n\s*변이     : 무시")
 
     def test_diff(self):
-        """ignored 행을 any | nothing | nothing 으로 바꾼 것은 동작의 차이가 아니다. 행의 끝이 바뀐 것은 글의 변경으로 나온다."""
+        """ignored 행을 any | nothing | nothing 으로 바꾼 것은 동작의 차이가 아니다. 행의 끝이 바뀐 것도 적지 않고 동치다."""
         c = power(self)
         text = read(c.path("charge.goethe"))
         row = "  | 12 | Full           | Tick         | ignored |\n"
@@ -348,6 +502,7 @@ class NothingAndIgnoredTest(unittest.TestCase):
             code, out, err = shell(c, "diff", a, b, "--world", "power.world")
             self.assertEqual((code, err), (0, ""))
             self.assertIn("이 범위에서 두 진술은 같은 동작을 허용합니다", out)
+            self.assertIn("동치", out.strip().split("\n")[-1])
 
 
 class BrokenOnImpossibleTest(unittest.TestCase):
@@ -366,6 +521,17 @@ class BrokenOnImpossibleTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0)
         self.assertEqual([(s["kind"], s["exhaustive"]) for s in res["skipped"]], [("handled", 1)])
         self.assertGreater(res["skipped"][0]["random"], 0)
+
+    def test_the_alert_of_a_handed_cell_is_told_apart(self):
+        """넘긴 칸의 경보는 진술이 요구한다(monitor 가 봄). 정하지 않은 걸음이라고 적지 않는다(독립 검토). 여전히 견주지는 않는다."""
+        c = kitchen(self).edit("kitchen_alert.goethe", "| 6  | Placed, Cooking                                | Pickup | impossible since A1 |",
+                               "| 6  | Placed, Cooking                                | Pickup | handled by RiderFlow |")
+        res = self.judge(c, "kitchen_right.py")
+        self.assertEqual((res["exit"], [(s["kind"], s["exhaustive"]) for s in res["skipped"]]),
+                         (0, [("handled", 1), ("handled-alert", 2)]))
+        code, out, _ = shell(c, "test", "kitchen_alert.goethe", "--world", "delivery.world", "--impl", "kitchen_right.py", "--walks", "20")
+        self.assertEqual(code, 0)
+        self.assertIn("경보는 monitor 가 봅니다(전수 대조 2건", out)
 
     def test_monitor_says_the_same(self):
         c = kitchen(self)
@@ -434,6 +600,18 @@ class WorldItemTest(unittest.TestCase):
         self.assertEqual(code, "world-field")
         self.assertIn("목록 parts 의 이름은 적지 않고 항목마다 '<이름> x <수>' 로 적습니다", text)
 
+    def test_a_list_that_does_not_take_that_form(self):
+        """항목이 이름 하나와 수 하나가 아닌 목록에는 받지 않는 꼴을 알리지 않는다(독립 검토)."""
+        for items, code, word in (("mood Calm, time 2, egg 2 3", "world-syntax", None),
+                                  ("mood Calm, time 2, parts egg", "world-field", "Part 은(는) 그렇지 않습니다")):
+            with self.subTest(items):
+                c = copy(self, os.path.join(C63, "stove"), "stove.goethe", "stove.world", "cook.goethe")
+                c.edit("stove.goethe", "  quantity : Count\n", "  quantity : Count\n  spare    : Count\n")
+                res = c.edit("stove.world", "mood Calm, time 2, egg x 2, rice x 1", items).check("cook.goethe", "--world", "stove.world")
+                self.assertEqual((res["exit"], codes(res)[0]), (2, code))
+                self.assertNotIn("목록 parts 의", messages(res)[0])
+                self.assertIn(word or "세계 파일을 해석하지 못했습니다", messages(res)[0])
+
     def test_an_entity_without_a_list(self):
         c = power(self).edit("power.world", "level 80", "level x 80 y")
         res = c.check("charge.goethe", "--world", "power.world")
@@ -476,8 +654,20 @@ class WhenSinceTest(unittest.TestCase):
                 res = self.diff(old, new)
                 self.assertEqual((self.changes(res), res["changed"]), ([], False))
 
-    def test_a_basis_of_the_next_cell_still_pairs(self):
-        """when 의 근거만 다른 두 행은 짝이 되어, 그 행의 does 의 근거의 변경도 그 자리로 나온다."""
+    def test_two_rows_of_a_cell_swap_their_bases(self):
+        """한 칸의 두 행이 근거를 맞바꾼 것. 조건을 근거 없이 견주어 짝을 지어야 보인다."""
+        eight = "((battery.level - 10) since {}) equals 0".format
+        more = "((battery.level - 10) since {}) more than 0".format
+        c = power(self)
+        text = read(c.path("charge.goethe"))
+        self.assertIn("battery.level equals 10 ", text)
+        for name, a, b in (("old.goethe", "I1", "I2"), ("new.goethe", "I2", "I1")):
+            c.write(name, text.replace(self.CELL, more(a) + " ").replace("battery.level equals 10 ", eight(b) + " "))
+        res = c.run("diff", "old.goethe", c.path("new.goethe"), "--world", "power.world")
+        self.assertEqual(self.changes(res), [("lifecycle #7", "when 의 since", "I1", "I2"), ("lifecycle #8", "when 의 since", "I2", "I1")])
+
+    def test_the_basis_of_does_changes_too(self):
+        """when 의 근거와 does 의 근거가 함께 바뀌면 둘 다 그 행의 변경으로 나온다."""
         more = "((battery.level - 10) since {}) more than 0".format
         res = self.diff(more("I1"), more("I2"), ("decreases by 10 since guard", "decreases by 10 since guard, I1"))
         self.assertEqual([c[1] for c in self.changes(res)], ["battery.level 의 since", "when 의 since"])
@@ -503,15 +693,16 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(c.check("cook.goethe", "--world", "stove.world")["exit"], 0)
 
     def test_the_rules_nobody_reports(self):
-        """지침이 어겨도 알리지 않는다고 적은 셋이 정말 그런지 본다."""
+        """지침이 어겨도 알리지 않는다고 적은 넷이 정말 그런지 본다."""
         text = read(os.path.join(DOCS, "guide-ai.md"))
-        self.assertIn("셋은 어겨도 검사기가 알리지 않으므로", text)
+        self.assertIn("다음처럼 어겨도 검사기가 알리지 않는 것이 있으므로", text)
         c = power(self)
         body = read(c.path("charge.goethe"))
         assumed = "  A1  opaque: the plug is fine\n      if broken: panic now\n      requires assumed"
         for new in (body.replace("  I1  ", "  Z1  ").replace("since I1", "since Z1"),
                     body.replace("Charging: battery.level less than 100", "Charging: battery.level less than 100 -- 글"),
-                    body.replace("assumes\n  none", "assumes\n" + assumed)):
+                    body.replace("assumes\n  none", "assumes\n" + assumed),
+                    body.replace("| Flat()  ", "| Flat(battery: battery)  ", 1)):
             self.assertNotEqual(new, body)
             res = c.write("charge.goethe", new).check("charge.goethe", "--world", "power.world")
             self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"] if d["code"] != "saturated"]), (0, []))
@@ -528,7 +719,8 @@ class DocsTest(unittest.TestCase):
             part = text.split(f'<a id="d{n}"></a>\n', 1)[1].split('<a id="', 1)[0]
             who = "프로젝트 세션이" if n == 332 else "사용자가 직접 정했다"
             self.assertIn(f"누가: {who}", part)
-            self.assertRegex(text, rf"(?m)^\| \[{n}\]\(#d{n}\) \| .+ \| 채택 \| 2026-12-\d\d \|$")
+            state = r"채택\(일부 대체됨\)" if n == 327 else "채택"
+            self.assertRegex(text, rf"(?m)^\| \[{n}\]\(#d{n}\) \| .+ \| {state} \| 2026-12-\d\d \|$")
 
     def test_pay(self):
         """결정 331의 3: Pay 는 배송비의 두 명제를 모두 든다. 수는 그대로다."""

@@ -610,7 +610,8 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
     cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11).
 
     동작은 다음 상태, 바뀌는 필드의 값, 내보낸 사건이다. 아무 일도 하지 않는 전이와 ignored 는 같은 동작이다(평가 반복 17바퀴의
-    오류 4, C-63. 예전에는 행의 끝의 종류까지 견주어 동작이 같은 시나리오로 물었다)."""
+    오류 4, C-63. 예전에는 행의 끝의 종류까지 견주어 동작이 같은 시나리오로 물었다). 버린 걸음(broken)과 impossible 행에 닿은
+    걸음처럼 그 밖의 끝은 여전히 가른다."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
     cases = {}

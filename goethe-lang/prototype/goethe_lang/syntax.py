@@ -163,7 +163,7 @@ def parse_world(path, vocab):
                     elif mn:
                         rec["fields"][mn.group(1)] = whole(mn.group(2), at_line(s))
                     else:       # 목록 필드가 있는 엔티티면 목록의 항목을 받는 꼴을 알린다(C-63, 평가 반복 17바퀴의 오류 9)
-                        lst = vocab.entities[kinds[m.group(1)]].list_field()
+                        lst = item_list(vocab, vocab.entities[kinds[m.group(1)]])
                         raise GoetheError("world-syntax", at_line(s), text=s,
                                           **({"form": "item", "item": item, "field": lst} if lst else {}))
             w.ents.setdefault(kinds[m.group(1)], {})[m.group(2)] = rec
@@ -175,6 +175,13 @@ def parse_world(path, vocab):
     w.stocks = {i: r["fields"].get("on_hand", 0) for i, r in w.ents.get("Stock", {}).items()}
     w.order_lines = {i: r["line"].no for i, r in w.ents.get(vocab.subject, {}).items()}   # lint 가 쓴다
     return w
+
+
+def item_list(vocab, ent):
+    """범위 파일에서 '<이름> x <수>' 로 항목을 적는 목록 필드. 목록 필드가 하나이고 그 항목이 이름 필드 하나와 수 필드 하나일 때다."""
+    lst = ent.list_field()
+    kinds = sorted(sp[0] for _, sp in vocab.entities[ent.spec(lst)[1]].fields) if lst else None
+    return lst if kinds in (["name", "num"], ["num", "ref"]) else None
 
 
 def check_world(w, vocab):
@@ -199,6 +206,8 @@ def check_world(w, vocab):
                     if ename == vocab.subject and f == vocab.state_field:
                         raise bad("state", entity=ename, field=f)
                     if sp is not None and sp[0] == "list":      # 목록의 이름을 적은 항목(C-63. 예전에는 '없는 필드')
+                        if item_list(vocab, ent) is None:       # 이 목록의 항목은 '<이름> x <수>' 로 적지 못한다
+                            raise bad("item-shape", entity=sp[1]) if lst else bad("no-list", entity=ename)
                         raise bad("list", field=f)
                     if sp is None:
                         raise bad("unknown", entity=ename, field=f)
@@ -226,7 +235,7 @@ def check_world(w, vocab):
                         raise bad("no-list", entity=ename)
                     elem = vocab.entities[ent.spec(lst)[1]]
                     kinds = [sp[0] for _, sp in elem.fields]
-                    if sorted(kinds) not in (["name", "num"], ["num", "ref"]):
+                    if item_list(vocab, ent) is None:
                         raise bad("item-shape", entity=elem.name)
                     # 항목을 어휘의 필드 순서로 둔다. 이름은 이름 필드로, 수는 수 필드로 간다.
                     rec["items"] = [tuple(b if k == "num" else a for k in kinds) for a, b in rec["items"]]
