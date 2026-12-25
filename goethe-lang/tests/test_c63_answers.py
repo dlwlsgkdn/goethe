@@ -12,8 +12,8 @@ import unittest
 
 from tests.test_c42_review_fixes import errors, read
 from tests.test_c61_review_fixes import DOCS, EXAMPLES, copy, messages
-from tests.test_c63_review_fixes import C63
-from goethe_lang import lint, syntax
+from tests.test_c63_review_fixes import C63, shell
+from goethe_lang import syntax
 from goethe_lang.model import Model, raised_caps
 
 
@@ -30,6 +30,17 @@ def ride(test, most=4, event="Ride"):
     c = copy(test, os.path.join(C63, "ride"), "ride.goethe", "ride.world", "ride_four.goethe")
     return c.edit("ride_four.goethe", "Ride: only after Bought, at most 4 in total",
                   f"{event}: only after Bought, at most {most} in total")
+
+
+def pairs(test, most, row="", buy="any"):
+    """Ride 마다 Rode 를 하나 내보내는 진술. 두 횟수는 늘 같다. row 는 Buy 의 둘째 행이다."""
+    c = ride(test, most).edit("ride_four.goethe", "  state    : Pass.used", "  state    : none")
+    lines = [ln for ln in read(c.path("ride_four.goethe")).split("\n") if ln.startswith(("  | 1 ", "  | 2 ", "  | 3 "))]
+    new = [f"  | 1 | Buy  | {buy} | nothing | Bought() |", "  | 2 | Ride | any | nothing | Rode() |"]
+    if row:
+        new.append(f"  | 3 | Buy  | {row}" + ("" if row.endswith("|") else " |"))
+    c.edit("ride_four.goethe", "\n".join(lines), "\n".join(new))
+    return c.edit("ride_four.goethe", "p1.used equals 1", "(count of Rode(p1)) equals 1")
 
 
 def check(c, name, world):
@@ -119,10 +130,10 @@ class AlertIsCountedAfterTheRowTest(unittest.TestCase):
 
 
 class CountedToTheWrittenNumberTest(unittest.TestCase):
-    """17-2 의 답 (가): 가정이나 타이머가 제약하는 사건은 적힌 수까지 센다. 그 밖의 횟수는 3 에서 멈춘다."""
+    """17-2 의 답 (가): 가정과 타이머는 적힌 수까지 세어 판정한다. 식이 읽는 횟수는 예전대로 3 에서 멈춘다."""
 
     def test_a_timer_used_up(self):
-        """다섯째 Start 는 갇힌다. at most 3 일 때와 같은 실패다."""
+        """타이머를 다 쓴 뒤의 Start 는 갇힌다. at most 3 일 때와 같은 실패다."""
         for most, states in ((3, (13, 20)), (4, (18, 30)), (9, (43, 80))):
             with self.subTest(most=most):
                 res = check(lend(self, most), "use_unit.goethe", "lend.world")
@@ -146,14 +157,22 @@ class CountedToTheWrittenNumberTest(unittest.TestCase):
                 self.assertEqual(wrong(check(ride(self, most, "Ride, Ride"), "ride_four.goethe", "ride.world")), found)
 
     def test_which_events(self):
-        """max(3, n)이고, only after 뒤의 사건과 그 밖의 사건은 3 이다. 한 사건에 여럿이 걸리면 가장 큰 수다."""
+        """max(3, n)이고, only after 뒤의 사건과 그 밖의 사건은 3 이다. 한 사건에 여럿이 걸리면 가장 큰 수다. 식이 읽는 값은 모두
+        3 에서 멈춘다."""
         c = ride(self).edit("ride_four.goethe", "always\n  none", "always\n  I1  for every pass in passs: (count of Rode(pass)) at most 9\n"
                                                                  "      requires checked")
         m = model(c, "ride_four.goethe", "ride.world")
-        self.assertEqual({e: m.cap_of(e) for e in ("Ride", "Bought", "Rode")}, {"Ride": 4, "Bought": 3, "Rode": 3})
+        self.assertEqual({e: m.caps[m.count_index(e, "p1")] for e in ("Ride", "Bought", "Rode")},
+                         {"Ride": 4, "Bought": 3, "Rode": 3})
+        st = m.initial()
+        for ev in ("Buy", "Ride", "Ride", "Ride", "Ride"):
+            st = m.step(st, ev, "p1").st
+        self.assertEqual((st[2][m.count_index("Ride", "p1")], m.count(st, "Ride", "p1")), (4, 3))
+        self.assertEqual(m.uncapped().count(st, "Ride", "p1"), 4)
         self.assertEqual(set(m.uncapped().caps), {float("inf")})
         self.assertEqual(raised_caps([{"events": ["A", "B"], "max": 4}, {"events": ["B", "C"], "max": 6},
                                       {"events": ["C"], "max": 5}, {"events": ["D"], "max": 3}]), {"A": 4, "B": 6, "C": 6})
+        self.assertEqual(raised_caps([{"events": ["A"], "max": Model.MOST + 400}]), {"A": Model.MOST})
 
     def test_the_other_counts_still_stop_at_three(self):
         c = ride(self).edit("ride_four.goethe", "always\n  none",
@@ -163,30 +182,88 @@ class CountedToTheWrittenNumberTest(unittest.TestCase):
         self.assertEqual(sorted(codes(res)), ["count-over-cap", "saturated"])
         self.assertTrue(all("Bought" in m or "'at most 5'" in m for m in messages(res)))
 
-    def test_no_warning_for_a_count_that_does_not_stop(self):
-        """탐색이 끝까지 세는 횟수의 비교에는 읽을 때의 주의도 포화의 주의도 없고, 판정은 실제 횟수의 것이다."""
-        for most, limit, code in ((4, 4, 0), (4, 3, 1), (3, 3, 0), (2, 5, 0)):
-            with self.subTest(most=most, limit=limit):
-                c = ride(self, most).edit("ride_four.goethe", "always\n  none", f"""always
-  I1  for every pass in passs: (count of Ride(pass)) at most {limit}
-      requires checked
-  I2  for every pass in passs: (count of Ride(pass)) equals pass.used
+    def test_what_an_expression_reads_is_as_before(self):
+        """제약하는 사건도 식의 count of 로는 3 에서 멈춰 읽는다. 그래서 늘 같은 두 횟수를 견준 참인 불변식은 n 이 커져도 통과하고,
+        3 을 넘는 비교의 주의와 포화의 주의는 예전처럼 나온다(C-63 의 독립 검토. 한쪽만 n 까지 읽으면 여기서 깨졌다)."""
+        for most in (3, 4, 9):
+            with self.subTest(most=most):
+                c = pairs(self, most, "")
+                c.edit("ride_four.goethe", "always\n  none", """always
+  I1  for every pass in passs: (count of Ride(pass)) equals (count of Rode(pass))
       requires checked""")
                 res = check(c, "ride_four.goethe", "ride.world")
-                self.assertEqual((res["exit"], [d["statement"] for d in (x["location"] for x in res["diagnostics"]
-                                                                         if x["severity"] == "error")]),
-                                 (code, ["I1"] if code else []))
-                self.assertNotIn("count-over-cap", codes(res))
-                self.assertFalse([m for m in messages(res) if "사건 Ride 의 횟수가" in m])
+                self.assertEqual((res["exit"], wrong(res)), (0, []), messages(res))
+                self.assertEqual(c.run("questions", "ride_four.goethe", "--world", "ride.world")["exit"], 0)
+        c = ride(self).edit("ride_four.goethe", "always\n  none", "always\n  I1  for every pass in passs: "
+                            "(count of Ride(pass)) at most 4\n      requires checked")
+        res = check(c, "ride_four.goethe", "ride.world")
+        self.assertEqual((res["exit"], sorted(codes(res))), (0, ["count-over-cap", "saturated", "saturated"]))
+        # 더 세는 사건의 포화의 글은 더 세지 않았다고 적지 않는다
+        notes = {d["message"].split()[1]: d["message"] for d in res["diagnostics"] if d["code"] == "saturated"}
+        self.assertIn("더 세지 않았습니다", notes["Bought"])
+        self.assertNotIn("더 세지 않았습니다", notes["Ride"])
+        self.assertIn("4 까지 세어 판정하지만, 식이 읽는 횟수는 3 에서 멈추므로", notes["Ride"])
 
-    def test_the_warning_names_the_cap_of_the_event(self):
-        """표가 내보내기도 하는 사건은 가정이 묶지 못하므로 적힌 수에서 멈춘다. 주의의 수도 그 수다."""
-        c = ride(self).edit("ride_four.goethe", "Bought, Rode, Alarm", "Bought, Rode, Alarm, Ride")
-        c.edit("ride_four.goethe", "always\n  none",
-               "always\n  I1  for every pass in passs: (count of Ride(pass)) at most 4\n      requires checked")
-        vocab, feat, world = syntax.load(c.path("ride_four.goethe"), c.path("ride.world"))
-        self.assertEqual((lint.event_caps(feat), lint.bounded_events(feat)), ({"Ride": 4}, {}))
-        self.assertEqual([d["params"]["cap"] for d in lint.warnings(vocab, feat, world) if d["code"] == "count-over-cap"], [4])
+    def test_a_row_that_cannot_be_reached(self):
+        """두 횟수가 늘 같으면 '같지 않음' 행은 닿을 수 없다. 공허함도 impossible 도 n 이 작을 때와 같게 판정한다."""
+        same = "(count of Ride(pass)) equals (count of Rode(pass))"
+        for most in (3, 9):
+            for row, found in ((f"not ({same}) | nothing | Bought(), Alarm()", ["vacuous"]),
+                               ("impossible since A1 |", [])):
+                with self.subTest(most=most, row=row):
+                    c = pairs(self, most, row, same)
+                    self.assertEqual(wrong(check(c, "ride_four.goethe", "ride.world")), found)
+
+    def test_a_count_added_up(self):
+        """표가 횟수를 값으로 읽어 필드에 쌓으면 멈춘 수(0+1+2+3+3)를 더한다. 실제 합 10 은 I1 을 깨지만 check 는 주의만 달고
+        통과한다(결정 334 의 이유가 적은 대가). 예시의 걸음은 실제 횟수로 센다."""
+        c = pairs(self, 5).edit("ride_four.goethe", "  state    : none", "  state    : Pass.used")
+        c.edit("ride_four.goethe", "| Ride | any | nothing |",
+               "| Ride | any | pass.used increases by ((count of Ride(pass)) as times) since A1 |")
+        c.edit("ride.goethe", "between 0 and 9 inclusive", "between 0 and 40 inclusive")
+        c.edit("ride_four.goethe", "always\n  none", "always\n  I1  for every pass in passs: pass.used at most 9\n      requires checked")
+        res = check(c, "ride_four.goethe", "ride.world")
+        self.assertEqual((res["exit"], wrong(res)), (0, []), messages(res))
+        self.assertIn("count-over-cap", codes(res))
+        text = read(c.path("ride_four.goethe"))
+        c.write("ride_four.goethe", text[:text.index("examples")] + "examples\n  E1  trace: Buy(p1), Ride(p1), Ride(p1), Ride(p1), "
+                "Ride(p1), Ride(p1)\n      expect: p1.used equals 10\n")
+        self.assertEqual(check(c, "ride_four.goethe", "ride.world")["exit"], 0)
+
+    def test_a_statement_without_drop(self):
+        """diff 는 가정을 깨는 사건도 넣는다. drop 이 없으면 그 사건도 세므로 실제 횟수는 n 을 넘는다. 넘은 뒤에만 갈리는 두 조건을
+        견주면 예전처럼 주의가 나온다."""
+        c = ring(self)
+        os.mkdir(c.path("new"))
+        for n in ("bell.goethe", "bell.world"):
+            c.write(os.path.join("new", n), read(c.path(n)))
+        text = read(c.path("ring_once.goethe"))
+        for name, most in (("ring_once.goethe", 4), (os.path.join("new", "ring_once.goethe"), 5)):
+            c.write(name, text.replace("(count of Alarm(unit)) equals 0", f"(count of Ping(unit)) less than {most}")
+                    .replace("(count of Alarm(unit)) is not 0", f"(count of Ping(unit)) at least {most}")
+                    .replace("at most 2 in total", "at most 4 in total"))
+        res = c.run("diff", c.path("ring_once.goethe"), c.path(os.path.join("new", "ring_once.goethe")), "--world",
+                    c.path("bell.world"))
+        self.assertIn("count-over-cap", codes(res))
+
+    def test_a_removed_statement_is_no_change_of_values(self):
+        """두 진술의 가정의 수가 달라도 같은 횟수를 같은 값으로 읽는다. 없는 차이를 적지 않는다."""
+        c = ring(self).edit("bell.goethe", "event First(unit)", "event First(unit, n: N)")
+        text = read(c.path("ring_once.goethe"))
+        rows = [ln for ln in text.split("\n") if ln.startswith(("  | 1 ", "  | 2 "))]
+        text = text.replace("\n".join(rows), "  | 1 | Ping  | any | nothing | First(n: 0) |")
+        text = text.replace("First, Again", "First").replace("u1.a equals 1", "(count of First(u1)) equals 1")
+        a1 = "  A1  Ping: only after Open, at most 2 in total\n      if broken: emit Alarm\n      requires monitored"
+        self.assertEqual(text.count(a1), 1)
+        a2 = a1.replace("A1", "A2").replace("at most 2", "at most 9")
+        os.mkdir(c.path("new"))
+        for n in ("bell.goethe", "bell.world"):
+            c.write(os.path.join("new", n), read(c.path(n)))
+        new = os.path.join("new", "ring_once.goethe")
+        c.write("ring_once.goethe", text.replace(a1, a1.replace("at most 2", "at most 20") + "\n" + a2))
+        c.write(new, text.replace(a1, a2))
+        res = c.run("diff", c.path("ring_once.goethe"), c.path(new), "--world", c.path("bell.world"))
+        self.assertEqual(res["behaviour"], [], messages(res))
 
     def test_diff_sees_the_number_change(self):
         """예전에는 4 와 5 를 같은 동작이라고 적었다."""
@@ -207,16 +284,25 @@ class CountedToTheWrittenNumberTest(unittest.TestCase):
         self.assertEqual((res["exit"], wrong(res)[0]), (1, "assumption-over-cap"))
         self.assertIn(f"타이머 T1 의 at most {Model.MOST + 1} in total", messages(res)[0])
         self.assertEqual(res["diagnostics"][0]["location"]["section"], "observes")
+        # 끝까지 지키지 못한 문장이 있으니 모든 상태에서 성립한다고 적지 않는다(적합성 c63-check-assumption-over-cap)
+        shown = {n: shell(lend(self, n), "check", "use_unit.goethe", "--world", "lend.world")[1] for n in (3, Model.MOST + 1)}
+        self.assertIn("모두 확인했습니다", shown[3])
+        self.assertIn("까지만 확인했습니다", shown[Model.MOST + 1])
+        self.assertNotIn("모든 상태에서 성립합니다", shown[Model.MOST + 1])
         res = check(ride(self, 500), "ride_four.goethe", "ride.world")
         d = [x for x in res["diagnostics"] if x["code"] == "assumption-over-cap"][0]
         self.assertEqual((d["location"]["section"], d["location"]["statement"], d["location"]["line"]), ("assumes", "A1", 5))
         self.assertIn("가정 A1 ", d["message"])
 
     def test_the_commands_that_need_a_checked_statement(self):
-        c = ride(self, 500)
+        """상한을 넘는 것 말고는 틀린 데가 없는 진술. 예전에는 questions 가 0 이었다."""
+        c = pairs(self, Model.MOST + 1)
+        self.assertEqual(wrong(check(c, "ride_four.goethe", "ride.world")), ["assumption-over-cap"])
         for argv in (("questions", "ride_four.goethe"), ("test", "ride_four.goethe", "--impl", "none.py")):
             with self.subTest(command=argv[0]):
-                self.assertEqual(c.run(*argv, "--world", "ride.world")["exit"], 1)
+                res = c.run(*argv, "--world", "ride.world")
+                self.assertEqual(res["exit"], 1)
+                self.assertEqual(wrong(res)[0], "spec-not-checked")
 
     def test_monitor_counts_them_all(self):
         """monitor 는 처음부터 실제 횟수로 세므로 상한과 상관없이 판정한다."""

@@ -1153,10 +1153,10 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c63-check-alert-count` | 오류 6(결정 333). `drop` 없는 가정을 깬 `Ping(u1)`의 행은 그 걸음의 경보를 세지 않은 횟수로 고른다. 예시 E1이 통과한다. 0 | E1의 충돌(1) |
 | `c63-test-alert-count` | 오류 6. 경보를 먼저 세고 행을 고르는 틀린 구현. `Ping(u1)` 하나의 반례. 1 | 통과(0) |
 | `c63-monitor-alert-count` | 오류 6. 바른 로그. 가정이 깨졌다는 발견 하나만 적는다. 1 | "진술에 없는 출력"과 "요구한 출력이 없습니다"가 더 붙음(1) |
-| `c63-check-timer-four` | 오류 7(결정 334). 타이머를 네 번 다 쓴 뒤의 다섯째 `Start`가 갇힌다. `timer-exit`와 L1. 1 | 통과(0) |
+| `c63-check-timer-four` | 오류 7(결정 334). 타이머를 네 번 다 쓴 뒤의 `Start`가 갇힌다. `timer-exit`와 L1. 1 | 통과(0) |
 | `c63-check-assumption-four` | 오류 7. `at most 4`의 가정이 막는 `impossible` 행에 닿지 않는다. 0 | 닿는다는 실패(1) |
 | `c63-diff-timer-number` | 오류 7. 타이머의 수를 4에서 5로 바꾼 `diff`는 동작의 차이를 보인다. 두 진술이 모두 `check`를 통과하지 못해 1 | 동작의 차이 "없음"(0) |
-| `c63-check-assumption-over-cap`, `c63-json-check-assumption-over-cap` | 결정 334의 2. `at most 101 in total`은 `assumption-over-cap`. 1 | 통과(0) |
+| `c63-check-assumption-over-cap`, `c63-json-check-assumption-over-cap` | 결정 334의 3. `at most 101 in total`은 `assumption-over-cap`. 1 | 통과(0) |
 | `c63-example-share-strip`, `c63-example-sell-lot`, `c63-example-take-pill`, `c63-example-face-of`, `c63-example-half-of`, `c63-example-hour-of` | 결정 335. 예제 96, 97, 99, 100. 원고가 적은 상태와 전이와 입력의 수. 0 | 같은 출력 |
 
 고치기 전(`7abd122`의 검사기)에는 `c63-check-state-filters-used`와 `c63-monitor-broken-impossible`과 예제 여섯을 뺀 26개가 실패합니다.
@@ -1166,12 +1166,12 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 - 여섯(`c01-demo-3-test`, `c03-json-demo-3-test`, `c06-booking-test`, `c49-walks-zero`, `c50-test-saturated`, `c51-test-walk-undefined`)은 `test`가 견주지 않은 걸음의 수를 적습니다(오류 5). `prototype/demo_output.txt`도 같은 한 줄이 늘었습니다.
 - 둘(`c03-json-diff-guarantees`, `c20-compare-diff-no-drop`)은 `drop` 없는 가정을 깬 사건이 `impossible` 행에 닿은 걸음을 "일어날 수 없다고 진술한 칸" 대신 그대로인 상태와 경보로 적습니다(오류 5).
 - 셋(`c03-json-negative-reached`, `c03-json-no-timer`, `c20-f13-json-diff-resting`)은 `timer-exit`의 할 일에 한 문장이 늘었습니다(오류 8).
-- 둘(`c03-json-truncated`, `c03-json-questions-truncated`)은 상한의 할 일에 한 문장이 늘었습니다(`at most`의 수가 크다는 글이면 스스로 줄이지 않고 사람에게 물음. 결정 334).
+- 둘(`c03-json-truncated`, `c03-json-questions-truncated`)은 상한의 할 일이 바뀌었습니다. `--max-states`를 늘리라는 것에 "상태 상한에 걸렸다는 글이면"이 붙고, `at most`의 수가 크다는 글이면 스스로 줄이지 않고 사람에게 물으라는 문장이 늘었습니다(결정 334).
 - `c61-example-pay`는 `Pay`의 근거에 `Delivery.I1`이 늘었습니다(결정 331). 입력의 수와 판정은 그대로입니다.
 
 `test_c63_review_fixes.py`가 단위 시험입니다. 읽지 못하는 로그와 그 뒤의 `audit`(`StoppedLogTest`), 정수를 적는 자리마다의 자릿수의 상한(`DigitsTest`), 구현이 찍거나 던지거나 돌려준 이상한 값(`OddImplementationTest`), 옮기지 못하는 글자의 출력과 장부에 적지 못하는 이름(`OutputTest`), 한쪽 진술만 바꾸는 필드의 `diff`(`OneSidedFieldTest`), 상태로 고른 모음의 자리 아홉과 명령마다의 판정, 상태가 없는 대상(`StateFilterTest`), 아무 일도 하지 않는 전이와 `ignored`(`NothingAndIgnoredTest`), `drop` 없는 가정을 깬 `impossible` 행의 `test`와 `monitor`(`BrokenOnImpossibleTest`), 타이머의 글(`TimerTextTest`), 범위의 목록 항목(`WorldItemTest`), `when` 칸의 `since`(`WhenSinceTest`), 고친 문서의 문장(`DocsTest`)을 봅니다. 여는 대괄호 10만 개짜리 로그는 파일이 커서 사례로 두지 않고 여기서 만듭니다.
 
-`test_c63_answers.py`는 소유자의 세 답의 시험입니다. 경보를 세는 때와 그대로인 것(`AlertIsCountedAfterTheRowTest`), 가정과 타이머의 수 3, 4, 9와 상한 100, 겹쳐 적은 이름, 3에서 멈추는 나머지 횟수, `diff`와 `monitor`(`CountedToTheWrittenNumberTest`), 예제 넷의 수(`NewExamplesTest`), 기록과 안내서의 글(`DocsTest`)을 봅니다.
+`test_c63_answers.py`는 소유자의 세 답의 시험입니다. 경보를 세는 때와 그대로인 것(`AlertIsCountedAfterTheRowTest`), 가정과 타이머의 수 3, 4, 9와 상한 100, 겹쳐 적은 이름, 예전대로 3에서 멈춰 읽는 식의 횟수(늘 같은 두 횟수의 비교, 닿을 수 없는 행, `drop` 없는 가정의 `diff`), `diff`와 `monitor`(`CountedToTheWrittenNumberTest`), 예제 넷의 수(`NewExamplesTest`), 기록과 안내서의 글(`DocsTest`)을 봅니다.
 
 기존 시험에서 바꾼 것은 셋입니다. `test_c51_review_answers.py`의 예시를 훑는 시험은 새 예제의 기능 셋을 더해 쉰을 봅니다. `test_c21_contract.py`는 사본에서 돌린 결과를 ASCII로 이스케이프한 JSON으로 받습니다(결과에 짝 없는 대리 문자가 있으면 UTF-8로 받을 수 없음. 견주는 것은 그대로). `test_c62_check_tools.py`의 `test_different_places`는 관찰하는 자리가 다른 두 모형을 다르다고 하던 옛 동작을 지키던 시험이라, 한쪽에 없는 필드를 범위에 적힌 값으로 채워 견주는 새 동작을 보게 했습니다(오류 2).
 

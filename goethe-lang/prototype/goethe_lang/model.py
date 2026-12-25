@@ -232,7 +232,8 @@ def stored_member(ty, what, value):
 def raised_caps(constraints):
     """가정과 타이머들 constraints 가 CAP 보다 큰 수로 제약하는 사건마다의 상한 {사건: 적힌 수 가운데 가장 큰 것}. 문장이
     'at most <n> in total' 을 판정하려면 그 사건들을 n 까지 세면 된다. only after 뒤의 사건은 한 번 일어났는지만 보므로 뺀다.
-    MOST 를 넘는 수는 닫힘 검사의 오류다(assumption-over-cap). 탐색은 그 사건도 MOST 까지만 센다."""
+    MOST 를 넘는 수는 닫힘 검사의 오류다(assumption-over-cap). 탐색은 그 사건도 MOST 까지만 센다. 식의 count of 가 읽는 값은
+    이 상한과 무관하게 CAP 에서 멈춘다(Model.count)."""
     out = {}
     for c in constraints:
         if c["max"] > Model.CAP:
@@ -270,7 +271,7 @@ class View:
 
 
 class Model:
-    CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한. 사건마다의 상한은 cap_of 다
+    CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한.
     MOST = 100  # 가정과 타이머의 at most 에 적어 탐색이 끝까지 셀 수 있는 가장 큰 수(결정 334 의 초안, C-63)
 
     def __init__(self, vocab, feat, world, extra_tracked=(), memo=None):
@@ -320,9 +321,13 @@ class Model:
         self.cidx = {(e, o): i for i, (e, o) in
                      enumerate((e, o) for e in self.tracked for o in self.order_ids)}
         # 가정과 타이머가 'at most <n> in total' 로 제약하는 사건은 n 까지 센다(17-2 의 답 (가), 결정 334, C-63). 예전에는 그
-        # 사건도 CAP 에서 멈춰, n 이 4 이상이면 탐색이 그 문장을 끝까지 지켜진 것으로 보고 다 쓴 뒤의 걸음도 넣었다
+        # 사건도 CAP 에서 멈춰, n 이 4 이상이면 탐색이 그 문장을 지켜진 것으로 보고 다 쓴 뒤의 걸음도 넣곤 했다. n 까지 센
+        # 수는 그 문장의 판정(constraint_ok)만 쓴다. 식이 읽는 횟수는 모두 CAP 에서 멈춘다(count). 한쪽만 n 까지 읽으면 늘 같은
+        # 두 횟수를 견준 참인 문장이 깨진다(C-63 의 독립 검토)
         self.raised = raised_caps(self.constraints)
-        self.caps = [self.cap_of(e) for e, _ in self.cidx]      # 칸(cidx)마다의 상한
+        self.caps = [max(self.CAP, self.raised.get(e, 0)) for e, _ in self.cidx]    # 칸(cidx)마다의 상한
+        # n 까지 세어 문장의 판정에만 쓰고 식은 읽지 않는 사건. CAP 을 넘어도 멈춘 수를 읽는 확인이 없으니 포화로 알리지 않는다
+        self.unread = set(self.raised) - {n[1] for e in exprs for n in walk(e) if n[0] == "count"}
         # 사건마다 그 사건을 제약하는 가정과 타이머 모두(적힌 순서). 예전에는 마지막 하나만 남겨
         # 앞의 것이 말없이 빠졌다(PR #45 의 '검사기에서 찾은 것' 4번). 모두 함께 적용한다.
         self.constraints_for = {}
@@ -330,7 +335,7 @@ class Model:
             for e in c["events"]:
                 if c not in self.constraints_for.setdefault(e, []):
                     self.constraints_for[e].append(c)
-        self.last_saturated = []   # 마지막 step 에서 상한(cap_of)에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
+        self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
         self.last_cited = []       # 마지막 step 의 행이 다른 단위의 명제를 근거로 든 부름들(cite)
         self.citing = None         # 행의 does 와 emits 를 셈하는 동안 그 값을 감싼 since 의 근거들(step_new). 그 밖에는 None
         self.where = expr_places(feat)
@@ -395,18 +400,11 @@ class Model:
         return i
 
     def count(self, st, evn, o):
-        return st[2][self.count_index(evn, o)]
-
-    def cap_of(self, evn):
-        """탐색이 사건 evn 의 횟수를 세는 상한. 가정이나 타이머가 적힌 수로 제약하는 사건은 그 수까지다(raised_caps)."""
-        return max(self.CAP, self.raised.get(evn, 0))
-
-    def at_cap(self, st):
-        """상태 st 에 상한에 이른 횟수가 있는가. 없으면 그 상태까지 어느 횟수도 포화되지 않았다(횟수는 줄지 않음)."""
-        return any(n >= cap for n, cap in zip(st[2], self.caps))
+        """식의 count of 가 읽는 횟수. 가정이나 타이머를 판정하려고 더 센 사건(raised)도 CAP 까지만 읽는다."""
+        return min(self.CAP, st[2][self.count_index(evn, o)])
 
     def uncapped(self):
-        """횟수를 상한(caps) 없이 세는 사본. 예시의 걸음(explore.run_example)과 포화된 위반의 다시 걷기(saturated_reads)가
+        """횟수를 상한(CAP) 없이 세는 사본. 예시의 걸음(explore.run_example)과 포화된 위반의 다시 걷기(saturated_reads)가
         쓴다. 원래 모델과 그 memo 는 건드리지 않는다(memo 의 열쇠에는 상한이 없어 나눠 쓰면 걸음이 섞인다)."""
         real = copy.copy(self)
         real.CAP, real.memo, real.last_saturated = float("inf"), None, []
@@ -671,7 +669,7 @@ class Model:
         def bump(e, who=None):
             i = self.cidx.get((e, o if who is None else who))
             if i is not None:
-                if cs[i] >= self.caps[i]:
+                if cs[i] >= self.CAP:
                     self.last_saturated.append(e)
                 cs[i] = min(self.caps[i], cs[i] + 1)
 
