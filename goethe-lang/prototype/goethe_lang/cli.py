@@ -109,6 +109,21 @@ def arg_parser(parser_class=argparse.ArgumentParser):
     return ap
 
 
+@contextlib.contextmanager
+def any_digits():
+    """이 안에서는 정수를 글로 바꿀 때 자릿수의 상한(Python 3.10.7 부터 4300)을 두지 않는다. 파일에 적는 수는 읽을 때 4300자리까지만
+    받지만(errors.whole), 그 수로 셈한 값(한계를 넘은 값 따위)은 글에 적다가 ValueError 로 멈출 수 있다(C-63)."""
+    if not hasattr(sys, "set_int_max_str_digits"):
+        yield
+        return
+    old = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(0)
+    try:
+        yield
+    finally:
+        sys.set_int_max_str_digits(old)
+
+
 def execute(args, progress=None):
     """해석한 인자로 명령 하나를 돌려 결과를 돌려준다. 아무것도 찍지 않는다. progress 는 questions 만 쓴다."""
     fn = COMMANDS[args.cmd][0]
@@ -138,7 +153,7 @@ def run(argv, progress=None):
     argv = list(argv)
     out, err = io.StringIO(), io.StringIO()
     command = None
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+    with any_digits(), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
             try:
                 args = arg_parser(_RunParser).parse_args(argv)
@@ -164,7 +179,8 @@ def show(res, as_json=False):
     if "help" in res:
         print(res["help"], end="")
     elif as_json:
-        print(dumps(res))
+        # UTF-8 이 아닌 표준 출력에는 글자를 모두 JSON 의 이스케이프로 적는다(backslashreplace 의 \\xd7 은 JSON 이 아님)
+        print(dumps(res, ascii=not (getattr(sys.stdout, "encoding", None) or "utf-8").lower().startswith("utf")))
     elif not any(d["code"] in QUIET for d in res["errors"]):
         print_warnings(res)
         COMMANDS[res["command"]][1](res)
@@ -174,13 +190,13 @@ def show(res, as_json=False):
 def render(res):
     """결과를 CLI 가 표준 출력에 찍는 것과 같은 글로 돌려준다. 인자 오류와 internal-error 는 빈 글이다."""
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
+    with any_digits(), contextlib.redirect_stdout(buf):
         show(res)
     return buf.getvalue()
 
 
-def dumps(res):
-    return json.dumps(res, ensure_ascii=False, indent=2)
+def dumps(res, ascii=False):
+    return json.dumps(res, ensure_ascii=ascii, indent=2)
 
 
 def main(argv=None):
@@ -194,16 +210,23 @@ def main(argv=None):
         res = run(argv)
         if "usage" in res:
             sys.stderr.write(res["usage"])
-        _show_to_pipe(res, as_json=True)
+        with any_digits():
+            _show_to_pipe(res, as_json=True)
         return res["exit"]
-    res = execute(arg_parser().parse_args(argv))
-    _show_to_pipe(res)
+    args = arg_parser().parse_args(argv)
+    with any_digits():
+        res = execute(args)
+        _show_to_pipe(res)
     return res["exit"]
 
 
 def _show_to_pipe(res, as_json=False):
     """결과를 표준 출력에 찍는다. 받는 쪽이 먼저 닫히면(questions … | head -1 따위) Traceback 대신 표준 오류에 한 줄을
-    적고 나머지를 버린다. 결과는 다 만들었으므로 종료 코드는 그 결과의 것이다(평가 반복 8바퀴의 오류 9, C-49)."""
+    적고 나머지를 버린다. 결과는 다 만들었으므로 종료 코드는 그 결과의 것이다(평가 반복 8바퀴의 오류 9, C-49).
+    표준 출력의 부호로 적을 수 없는 글자(로그나 구현이 준 짝 없는 대리 문자, UTF-8 이 아닌 파일 이름)는 \\ud800 처럼 이스케이프로
+    적는다(평가 반복 17바퀴의 오류 1, C-63. 예전에는 UnicodeEncodeError). JSON 에서도 같은 글자의 이스케이프다."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         show(res, as_json=as_json)
         sys.stdout.flush()

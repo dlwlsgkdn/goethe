@@ -8,6 +8,7 @@
 함께 지킨다. site/ 일치 검사의 시간 제한(결정 324)은 tests/test_c57_review_fixes.py 의 CheckTimeTest 와
 scripts/test_check.py 가, 묶음 PR 검사의 모드는 tools/test_changes.py 의 BundlePrTest 가 본다.
 """
+import copy
 import os
 import re
 import unittest
@@ -216,13 +217,15 @@ class DistinguishTest(unittest.TestCase):
         self.assertEqual(self.compare(base, Model(vocab, feat, scope)), [])
 
     def test_different_places(self):
-        """바뀌는 필드의 자리가 다르면 예전처럼 관찰끼리 견준다. 상태의 칸은 같아도 관찰이 다르다."""
+        """바뀌는 필드의 자리가 다르면 한쪽에 없는 필드를 처음 값으로 채워 견준다(C-63, 평가 반복 17바퀴의 오류 2). C-62 에서는
+        예전처럼 관찰의 열쇠가 다르다는 것만으로 모든 걸음을 차이로 보았다."""
         vocab, feat, scope = parts(*STATEMENTS[0])
-        m1, m2 = Model(vocab, feat, scope), Model(vocab, feat, scope)
-        m2.dyn = [(k, i, f + "_new") for k, i, f in m2.dyn]
-        m2.observe = lambda st: (m1.observe(st)[0], {"Stock.other": {}})
-        want = self.compare(m1, m2)
-        self.assertTrue(want)
+        wide = copy.copy(vocab)
+        wide.dynamic = [("Stock", "on_hand")] + vocab.dynamic      # 아무도 바꾸지 않는 필드를 한쪽에만 둔다
+        m1, m2 = Model(vocab, feat, scope), Model(wide, feat, scope)
+        self.assertNotEqual(m1.dyn, m2.dyn)
+        self.assertEqual(questions_mod.distinguish(m1, m2, collect_all=True, max_states=5000), [])
+        self.assertEqual(questions_mod.distinguish(m2, m1, collect_all=True, max_states=5000), [])
 
     def test_inputs_are_listed_once_per_event(self):
         vocab, feat, scope = parts(*STATEMENTS[0])

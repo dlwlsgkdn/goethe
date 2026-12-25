@@ -43,18 +43,35 @@ import io  # noqa: E402
 import json  # noqa: E402
 
 
+DEEP = 50               # 돌려준 값을 옮기는 깊이. 진술의 값은 이보다 얕으므로 더 깊은 값은 어떤 기대와도 다르다(impl.DEEP)
+TOO_BIG = 10 ** 4300    # 자릿수가 4300을 넘는 정수는 글로 바꾸지 못한다(ValueError). 진술의 수도 4300자리까지다(errors.whole)
+
+
 def _jsonable(v):
-    return repr(v)
+    return _text(repr, v)
 
 
-def _plain(v):
+def _plain(v, depth=0):
     """글이 아닌 열쇠를 타입이 드러나는 글로 바꾼다. JSON 은 수 열쇠 1 을 글 "1" 로 바꿔 이름과 같아지게 하므로
-    수 열쇠는 "int:1" 이 되어 진술의 이름과 맞지 않는다(observe() 가 이름 대신 수를 쓰면 예전처럼 불일치다)."""
+    수 열쇠는 "int:1" 이 되어 진술의 이름과 맞지 않는다(observe() 가 이름 대신 수를 쓰면 예전처럼 불일치다).
+    DEEP 보다 깊은 곳과 아주 큰 정수는 줄인 글로 바꾼다. 그대로 보내면 이 프로세스나 검사기가 JSON 으로 옮기다 멈춘다(평가 반복
+    17바퀴의 오류 1, C-63)."""
+    if isinstance(v, (dict, list, tuple)) and depth >= DEEP:
+        return "…"
     if isinstance(v, dict):
-        return {k if isinstance(k, str) else f"{type(k).__name__}:{k!r}": _plain(x) for k, x in v.items()}
+        return {k if isinstance(k, str) else f"{type(k).__name__}:{_text(repr, k)}": _plain(x, depth + 1)
+                for k, x in v.items()}
     if isinstance(v, (list, tuple)):
-        return [_plain(x) for x in v]
+        return [_plain(x, depth + 1) for x in v]
+    if isinstance(v, int) and abs(v) >= TOO_BIG:
+        return f"<{type(v).__name__}, {v.bit_length()} bits>"
     return v
+
+
+def _events(got):
+    """handle 이 돌려준 사건들. 목록이나 사전을 실은 사건만 _plain 으로 옮긴다."""
+    return [_plain(x) if isinstance(x, dict) or isinstance(x, (list, tuple))
+            and any(isinstance(y, (list, tuple, dict)) for y in x) else x for x in got]
 
 
 def _handle(svc, step):
@@ -77,7 +94,7 @@ def _call(fn, given, buf):
     값의 이름과 같은 글을 내는 객체가 이름으로 보이지 않게)."""
     try:
         got = fn(**given)
-        if isinstance(got, int) and got.bit_length() > 4096:    # 아주 큰 정수는 글로 바꾸지 못한다(ValueError)
+        if isinstance(got, int) and abs(got) >= TOO_BIG:
             return ["huge", got.bit_length(), buf.tell()]
         if isinstance(got, (int, str)) and not isinstance(got, bool):
             return ["value", got, buf.tell()]
@@ -115,7 +132,7 @@ def main(path, unit=None):
             spec.loader.exec_module(mod)
             service = getattr(mod, unit or "Service")
     except BaseException as e:   # noqa: BLE001 — SystemExit 를 포함해 불러오기의 실패는 모두 검사기에 알린다
-        send({"loaded": False, "exception": type(e).__name__, "detail": str(e)[:300], "out": buf.getvalue()})
+        send({"loaded": False, "exception": type(e).__name__, "detail": _text(str, e), "out": buf.getvalue()})
         return
     send({"loaded": True, "out": buf.getvalue()})
     world = None
@@ -151,9 +168,9 @@ def main(path, unit=None):
                         step = len(trace)
                         got = _handle(svc, last)
                         obs = _plain(svc.observe())
-                        results.append([list(got), obs, buf.tell()])
+                        results.append([_events(got), obs, buf.tell()])
                     except BaseException as e:   # noqa: BLE001
-                        fail = {"at": [i, step], "exception": type(e).__name__, "detail": str(e)[:300]}
+                        fail = {"at": [i, step], "exception": type(e).__name__, "detail": _text(str, e)}
                         break
             else:
                 for i, walk in enumerate(msg["walks"]):
@@ -162,11 +179,11 @@ def main(path, unit=None):
                         svc = service(world)
                         for step, s in enumerate(walk):
                             got = _handle(svc, s)
-                            out.append([list(got), _plain(svc.observe()), buf.tell()])
+                            out.append([_events(got), _plain(svc.observe()), buf.tell()])
                         results.append(out)
                     except BaseException as e:   # noqa: BLE001
                         results.append(out)
-                        fail = {"at": [i, step], "exception": type(e).__name__, "detail": str(e)[:300]}
+                        fail = {"at": [i, step], "exception": type(e).__name__, "detail": _text(str, e)}
                         break
         send({"results": results, "out": buf.getvalue(), "fail": fail})
 

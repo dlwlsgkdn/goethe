@@ -26,7 +26,8 @@ BAD_HANDLER = ("handled-no-target", "handled-form", "handled-self")
 
 def row_order(rid):
     """행 번호의 차례. 수가 아닌 번호(8a 따위)는 수인 번호 뒤에 글자 차례로 둔다."""
-    return (0, int(rid), "") if rid.isdigit() else (1, 0, rid)
+    n = rid.lstrip("0")     # 자릿수와 글자로 견준다. 아주 큰 번호도 정수로 바꾸지 않는다(C-63)
+    return (0, len(n), n) if rid.isdigit() else (1, 0, rid)
 
 
 def run_check(args):

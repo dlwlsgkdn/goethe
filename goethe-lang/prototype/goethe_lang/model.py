@@ -672,8 +672,8 @@ class Model:
                 return Res(r.st, em + r.em, r.row, r.kind, info)
             # 표가 전이가 아닌 칸(impossible 행, handled by 행, 행이 없는 칸 따위)에 닿아도 if broken 의 사건은 내보낸다.
             # 예전에는 그 사건을 잊어 모니터가 진술이 요구한 경보를 '진술에 없는 출력'으로 짚었다(평가 반복 10바퀴의 오류 3,
-            # C-52). 칸의 갈래와 상태는 그대로다
-            return Res(r.st, em + r.em, r.row, r.kind, r.info)
+            # C-52). 칸의 갈래와 상태는 그대로다. impossible 행이면 info 에 깨진 가정을 둔다(걸음의 글, fmt.describe)
+            return Res(r.st, em + r.em, r.row, r.kind, info if r.kind == "impossible" else r.info)
         cur = os_[self.oidx[o]]
         entries = self.core.cells.get((cur, evn), [])
         if not entries:

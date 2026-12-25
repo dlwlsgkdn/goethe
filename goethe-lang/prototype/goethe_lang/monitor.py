@@ -20,8 +20,8 @@ import json
 import os
 from collections import Counter
 
-from .errors import GoetheError
-from .fmt import fmt_em, fmt_ems, fmt_ev
+from .errors import GoetheError, whole
+from .fmt import fmt_em, fmt_ems, fmt_ev, json_text
 from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
@@ -50,9 +50,13 @@ def read_record(line, no, lpath, key="order", valued=False, old_ok=True):
     갖춘 줄은 "v" 가 있어도 옛 꼴로 읽는다(고치기 전의 검사기가 받던 판정)."""
     at = {"file": lpath, "role": "log", "line": no}
     try:
-        rec = json.loads(line)
+        rec = json.loads(line, parse_int=whole)
     except ValueError:
         rec = None
+    except RecursionError:      # 너무 깊이 겹친 JSON(평가 반복 17바퀴의 오류 1, C-63. 예전에는 Traceback)
+        raise bad_line(no, at, "deep") from None
+    except GoetheError as e:    # 자릿수의 상한을 넘은 정수(whole)
+        raise bad_line(no, at, "digits", **e.diagnostics[0].params) from None
     if not isinstance(rec, dict):
         raise bad_line(no, at, "not-json")
     if not old_ok:      # 새 꼴: "v" 키가 있으면 2판(PR #174의 남은 질문 (2)의 10의 권고, 1단계의 사)
@@ -81,12 +85,12 @@ def integer(x):
 
 def shown(x):
     """글에 적는 로그의 값: 글은 그대로, 그 밖은 JSON 으로. 꼴이 맞는 값(범위가 열지 않는 값, 어휘에 없는 사건의 인자)에 쓴다."""
-    return x if isinstance(x, str) else json.dumps(x, ensure_ascii=False)
+    return x if isinstance(x, str) else json_text(x)
 
 
 def raw(x):
     """꼴이 틀린 값을 오류의 글에 적는 꼴: 로그에 쓴 그대로의 JSON. 글은 따옴표를 붙여 수와 가른다("2" 와 2, 독립 검토)."""
-    return json.dumps(x, ensure_ascii=False)
+    return json_text(x)
 
 
 def read_v2(rec, no, at):
