@@ -622,12 +622,16 @@ async function main() {
     const printed = v.textContent;
     put(other);
     await api.compare();
+    const said = v.textContent;
+    const cut = api.print();
+    api.state().engine.stop();
+    const left = (await cut).error === "cut" && v.textContent === said && !v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 결과는");
     put(other + "\n");
     const moved = v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 뒤에");
     put(first);
     const back = v.textContent === printed && at("stale").hidden && !v.classList.contains("is-stale") && !w.document.querySelector('#runs figure[data-kind="diff"]');
-    row("견준 뒤의 원고: 더 고치면 누구의 판정인지 말하고, 찍은 판으로 되돌리면 그 판의 판정으로 돌아간다", moved && back,
-      `더 고친 뒤 ${moved} · 되돌린 뒤 ${back} "${v.textContent}"`);
+    row("견준 뒤의 원고: 찍다가 그만두면 견준 판정이 남고, 더 고치면 누구의 판정인지 말하고, 찍은 판으로 되돌리면 그 판의 판정으로 돌아간다", left && moved && back,
+      `그만둔 뒤 ${left} · 더 고친 뒤 ${moved} · 되돌린 뒤 ${back} "${v.textContent}"`);
     put(typo);
     const e = await api.print();
     put(first);
@@ -772,6 +776,32 @@ async function main() {
       && !w.document.getElementById("history").hidden;
     const ok = Object.values(steps).every(Boolean);
     row("원고의 저장: 사람이 쓴 글을 잃지 않는다 (새로 고침 포함)", ok, Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(" · "));
+  }
+
+  // 넣어 보는 동안의 되돌리기(PG-22): ⌘Z 는 [내 원고로 돌아가기]와 같고 ⇧⌘Z 는 듣지 않는다. 사건은 초점이 아니라 마지막에 친 칸에서 나므로 의뢰
+  // 칸에서도 본다. 넣은 줄의 띠는 찍으면 거둔다: 찍은 뒤의 띠는 틀린 줄이다. 카드의 제목은 역따옴표를 빼고 적는다.
+  {
+    const at = (id) => w.document.getElementById(id);
+    const x = frames.pitfalls.find((p) => p.case && p.case.frame === "order" && p.outcome.exit === 0);
+    const tryIt = () => api.tryCase(x.title, "order", x.case.sample, x.case.edits);
+    const press = (id, inputType) => { const e = new w.InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true }); at(id).dispatchEvent(e); return e.defaultPrevented; };
+    const lit = () => Boolean(w.document.querySelector("textarea.src.lit"));
+    api.switchFrame("order", "place-order");
+    const mine = at("f-feature").value;
+    const back = ["f-feature", "request"].filter((id) => {
+      tryIt();
+      const there = at("f-feature").value;
+      const redo = press(id, "historyRedo") && at("f-feature").value === there && !at("trial-bar").hidden;
+      return redo && there !== mine && press(id, "historyUndo") && at("f-feature").value === mine && at("trial-bar").hidden;
+    });
+    tryIt();
+    const words = !(at("trial-bar").textContent + at("toast").textContent).includes("`");
+    const before = lit();
+    const r = await api.print();
+    const dim = before && Boolean(r.run) && r.run.exit === 0 && !lit();
+    at("btn-back").click();
+    row("넣어 보는 동안: 되돌리기는 내 원고로 돌아가고, 다시 하기는 듣지 않고, 찍어서 통과하면 넣은 줄의 띠를 거둔다", back.length === 2 && dim && words,
+      `되돌리기와 다시 하기 ${back.join(", ") || "듣지 않음"} · 띠를 거둠 ${dim} · 역따옴표 없음 ${words}`);
   }
 
   // 탭 둘: 아무것도 고치지 않은 옛 탭은 새 원고를 덮지 않고, 고치면 다른 탭의 원고를 지난 원고에 남긴다. 둘째 탭이 새로 읽고 두 탭이

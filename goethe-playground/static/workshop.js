@@ -531,7 +531,7 @@ function markEdited() {
   if (S.trial && sameFiles(S.trial.files, currentFiles()) && S.trial.request === $("request").value) return;
   S.dirty = true;
   if (S.trial) {
-    const why = `'${S.trial.label}'${josa(S.trial.label, "을", "를")} 넣고 고치기 전의 원고`;
+    const why = `${withTried(S.trial.label)} 넣고 고치기 전의 원고`;
     S.trial = null;
     renderTrialBar();
     saveDraft(why);
@@ -547,7 +547,7 @@ function renderTrialBar() {
   const o = S.trial.origin;
   const here = S.frame.title + (S.frame.samples.length > 1 ? ` (${S.sample.title})` : "");
   const elsewhere = o.frame !== S.frame.id || o.sample !== S.sample.id;
-  bar.replaceChildren(`원고 칸에 '${S.trial.label}'${josa(S.trial.label, "을", "를")} 넣어 보고 있습니다. 고치기 전에는 저장되지 않습니다. 고치기 시작하면(의뢰 칸 포함) 이 글이 '${here}' 자리의 원고가 되고, 그 자리의 전 원고는 "지난 원고"에 남습니다.`
+  bar.replaceChildren(`원고 칸에 ${withTried(S.trial.label)} 넣어 보고 있습니다. 고치기 전에는 저장되지 않습니다. 고치기 시작하면(의뢰 칸 포함) 이 글이 '${here}' 자리의 원고가 되고, 그 자리의 전 원고는 "지난 원고"에 남습니다.`
     + (elsewhere ? " 넣기 전에 보던 틀의 원고는 그 틀에 그대로 있습니다. " : " "),
     el("button", { type: "button", class: "try", id: "btn-back", onclick: backToOrigin }, "내 원고로 돌아가기"));
 }
@@ -575,6 +575,10 @@ function renderStorageNote() {
   $("storage-note").hidden = storageOK;
 }
 
+// 카드의 제목을 글로만 적는 자리(넣어 보는 띠, 알림, 지난 원고의 까닭)에서는 코드를 감싼 역따옴표를 뺀다
+const plain = (title) => title.replaceAll("`", "");
+const withTried = (label) => `'${label}'${/[가-힣]$/.test(label) ? josa(label, "을", "를") : "의 입력을"}`;
+
 // 견본이나 카드의 입력을 원고 칸에 넣어 본다. 지금 원고는 먼저 저장한다(고친 것이 있을 때만).
 function startTrial(frameId, sampleId, makeFiles, label) {
   saveDraft();
@@ -582,7 +586,7 @@ function startTrial(frameId, sampleId, makeFiles, label) {
   S.trial = null;
   selectFrame(frameId, sampleId, { fresh: true, keepRequest: true, noSave: true, trial: true });
   if (makeFiles) loadFiles(makeFiles());
-  S.trial = { key: draftKey(), label, origin, files: currentFiles(), request: $("request").value };
+  S.trial = { key: draftKey(), label: plain(label), origin, files: currentFiles(), request: $("request").value };
   S.dirty = false;
   renderTrialBar();
 }
@@ -703,7 +707,7 @@ function renderVocabCard() {
 }
 
 // 넣어 본 줄로 쪽을 굴리면 "넣어 보고 있습니다 … [내 원고로 돌아가기]"가 화면 위로 밀리므로, 내 원고가 남아 있다는 말을 알림에도 적는다
-const triedText = (label) => `원고 칸에 '${label}'의 입력을 넣었습니다. [찍기]를 눌러 보십시오. 내 원고는 그대로 있습니다(위쪽의 [내 원고로 돌아가기]).`;
+const triedText = (label) => `원고 칸에 '${plain(label)}'의 입력을 넣었습니다. [찍기]를 눌러 보십시오. 내 원고는 그대로 있습니다(위쪽의 [내 원고로 돌아가기]).`;
 
 function tryVocabItem(item) {
   const frame = S.frame;
@@ -1442,11 +1446,15 @@ function printedParts(p) {
   return est !== null && est > AUTO_QUESTIONS_MS ? [...parts, { t: " · 질문 뽑기 전" }] : parts;
 }
 
-// 판정 줄을 찍은 판의 것으로 되돌린다. 끊기거나 실패한 작업의 말은 조판자 주에만 싣는다.
-function restorePrintedVerdict(fallback) {
-  setVerdict(S.printed ? printedParts(S.printed) : S.engine.quit ? NOT_YET : [{ t: fallback, spot: true }]);
-  if (S.printed) { S.judged = S.printed.files; updateButtons(); }   // 앞서 견준 판정이 있던 자리면 알림도 찍은 판의 것으로 바뀐다
+// 판정 줄을 작업을 맡기기 전의 것으로 되돌린다: 찍은 판의 것이고, 찍지 않고 견준 뒤였으면 그 견준 결과다. 끊기거나 실패한 작업의 말은 조판자
+// 주에만 싣는다. 견준 결과가 남으면 누구의 것인지는 단추 줄의 알림(STALE)이 말한다
+const comparedRun = () => S.printed && S.judged && !sameFiles(S.judged, S.printed.files) && S.shown.find((e) => e.kind === "diff" && sameFiles(e.files, S.judged));
+function restoreVerdict(fallback) {
+  const d = comparedRun();
+  setVerdict(d ? verdictParts(d.run, "diff") : S.printed ? printedParts(S.printed) : S.engine.quit ? NOT_YET : [{ t: fallback, spot: true }]);
+  if (S.printed) updateButtons();
 }
+const keptText = () => (S.printed && !comparedRun() ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "");
 
 // 엔진을 받지 못한 까닭. 작업실의 말이면 그대로 앞에 두고, 브라우저의 말(영어 오류와 주소)이면 우리말 뒤에 둔다.
 // [찍기]를 누르면 엔진을 다시 받는다(EngineClient.submit)
@@ -1465,19 +1473,19 @@ function handleJobError(e, what) {
     const why = e.cut === "timeout" ? `${what}${josa(what, "이", "가")} ${s}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
       : e.cut === "idle" ? `${what}${josa(what, "이", "가")} ${done} ${idle ? idle + "초" : "정한 시간"} 동안 진전이 없어 끊었습니다. 변이 하나의 탐색이 그만큼 걸리는 범위입니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
       : e.cut === "stopped" ? `${what}${josa(what, "을", "를")} 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${lastLine(e.detail)}).`;
-    S.extraNotes = [why + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")];
+    S.extraNotes = [why + keptText()];
     setNotes(S.extraNotes);
     toast(why);   // 조판자 주는 화면 밖일 수 있고 소리로 알려지지 않는다
-    restorePrintedVerdict("결과: 끊었습니다");
+    restoreVerdict("결과: 끊었습니다");
     return "cut";
   }
   if (e && e.failed) {
-    restorePrintedVerdict("검사기를 띄우지 못했습니다");
+    restoreVerdict("검사기를 띄우지 못했습니다");
     S.extraNotes = [failedText(e.failed)];
     setNotes(S.extraNotes);
     return "failed";
   }
-  restorePrintedVerdict("검사기에 맡기지 못했습니다");
+  restoreVerdict("검사기에 맡기지 못했습니다");
   S.extraNotes = [`작업실이 이 작업을 검사기에 맡기지 못했습니다 (${lastLine(e && e.error ? e.error : e)}).`];
   setNotes(S.extraNotes);
   return "error";
@@ -1518,6 +1526,7 @@ async function print() {
   const entries = [{ run, kind: "check", prev: prevCheck, skeleton: isVocabFrame() }];
   if (keepQ) entries.push({ run: keepQ, kind: "questions", prev: keepQ });
   showRuns(entries);
+  dimLines();   // 넣어 본 줄의 띠를 거둔다. 찍은 뒤의 띠는 틀린 줄만 가리킨다(pickSpot)
   showSpot(run, f);
   const est = estimateMs(S.printed);
   setVerdict(printedParts(S.printed));
@@ -1692,7 +1701,7 @@ async function importFiles(fileList) {
   const boms = took.filter((r) => got[r].text.startsWith("﻿")).map((r) => got[r].name);
   if (took.length) {
     saveDraft();  // 아직 저장하지 않은 입력을 먼저 저장한다
-    const why = S.trial ? `'${S.trial.label}'${josa(S.trial.label, "을", "를")} 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
+    const why = S.trial ? `${withTried(S.trial.label)} 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
     S.trial = null;
     renderTrialBar();
     S.gen += 1;
@@ -1921,8 +1930,8 @@ async function main() {
     onStart: () => { if (S.failNote) { S.failNote = false; S.extraNotes = []; setNotes([]); if (!S.printed) setVerdict(NOT_YET); } },
     onFailed: (why) => {
       S.failNote = true;
-      restorePrintedVerdict("검사기를 띄우지 못했습니다");
-      setNotes([failedText(why) + (S.printed ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "")]);
+      restoreVerdict("검사기를 띄우지 못했습니다");
+      setNotes([failedText(why) + keptText()]);
     },
   });
 
@@ -1935,8 +1944,15 @@ async function main() {
   for (const r of ROLES) ta(r).addEventListener("scroll", () => rollNums(r), { passive: true });
   for (const r of ROLES) ta(r).addEventListener("input", () => { dimLines(); if (r === "vocab") syncSkeleton(); markEdited(); invalidate(); });   // 고친 원고에서는 줄이 어긋난다
   $("request").addEventListener("input", () => markEdited());
-  // 넣어 보는 동안의 되돌리기는 넣은 것을 되돌리는 일이다: [내 원고로 돌아가기]와 같다. 사건은 초점이 아니라 마지막에 고친 칸에서 난다
-  for (const t of [...ROLES.map(ta), $("request")]) t.addEventListener("beforeinput", (e) => { if (S.trial && e.inputType === "historyUndo") { e.preventDefault(); backToOrigin(); } });
+  // 넣어 보는 동안의 되돌리기는 넣은 것을 되돌리는 일이다: [내 원고로 돌아가기]와 같다. 다시 하기는 앞 원고에 친 것이라 듣지 않는다(두면 넣은 글이
+  // 내 원고가 된다). 사건은 초점이 아니라 마지막에 고친 칸에서 난다
+  for (const t of [...ROLES.map(ta), $("request")]) {
+    t.addEventListener("beforeinput", (e) => {
+      if (!S.trial || !/^history/.test(e.inputType)) return;
+      e.preventDefault();
+      if (e.inputType === "historyUndo") backToOrigin();
+    });
+  }
   // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)을 저장한다.
   window.addEventListener("pagehide", () => saveDraft());
   window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) { renderHistory(); noticeOtherTab(); } });
