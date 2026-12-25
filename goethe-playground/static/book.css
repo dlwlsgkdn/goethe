@@ -881,7 +881,7 @@ p.verdict .lab { font-size: inherit; }
 /* 스크립트가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend, 12px)와 독해 기록의 수(LCD, 24px), 상태 표시창(LCD,
    12px. 도판의 알림, 교정지의 띠, 면주의 적재 표시. 아래 "상태 표시창"). 글이 book.js 와 reading.js 의 글이라 빌드가 픽셀 갈래로도 대조한다.
    이 선택자는 press/build.py 의 PIXEL_KEYS 와 같다(시험이 본다) */
-details.reading legend, .contents .readlog .count, figure.plate .side .engnote, .proof .band, .runhead .loadnote { font-family: var(--pixel); }
+details.reading legend, .contents .readlog .count, figure.plate .engnote, .proof .band, .runhead .loadnote { font-family: var(--pixel); }
 
 /* 결과의 영수증 (결정 258, 270, 271): 판정 줄(p.verdict), 그 뒤의 "이 도판 밖"(p.away), 해석 오류(div.perror. 독자가 고친
    원문을 검사기가 읽지 못했을 때 book.js 가 교정지 앞에 넣는다. 결정 271 부터 영수증의 조각)와 교정지(.proof)를 한 장의 종이(--paper)로
@@ -939,14 +939,14 @@ pre.out .pl { display: block; padding-left: calc(var(--h, 2ch) + 6px); text-inde
 pre.out .pl.chg { border-left-color: var(--ink); }
 
 /* 살아 있는 도판 (설계 3.2절 "살아 있는 자리", 3.6절 도판의 네 상태. 10절 3단계, PG-05c).
-   static/book.js 가 붙이는 것(행 지우기 단추, 방주의 안내와 알림, 교정지의 띠와 전환)의 양식이다. 스크립트가 없으면
+   static/book.js 가 붙이는 것(행 지우기 단추, 방주의 안내, 판정 줄 앞의 알림, 교정지의 띠와 전환)의 양식이다. 스크립트가 없으면
    이 가운데 아무것도 쪽에 없다. 고칠 수 있는 곳은 점선 밑줄(먹) 하나이고, 누르는 범위는 24px 이상이다.
    달라진 판정 줄은 자리를 누른 뒤 스크롤 없이 보이도록, 독자가 고친 뒤(.touched)에는 도판 안에서 화면 아래에 붙는다
    (3단계 조건 4). 별색은 쓰지 않는다: 교정지와 판정 줄의 별색은 조판기가 짓는 그대로다 */
 figure.plate[data-plate] { position: relative; }
 figure.plate .side { margin: 0 0 8px; font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
 figure.plate .side p { margin: 0; }
-figure.plate .side .engnote[hidden] { display: none; }
+figure.plate .engnote[hidden] { display: none; }
 @media (min-width: 1000px) {
   /* 방주 단: 판면에서 2.5em 떨어진 15em */
   figure.plate .side { position: absolute; top: 0; left: calc(100% + var(--gap)); width: var(--side); margin: 0; }
@@ -967,6 +967,13 @@ table.lc tr.struck button.slot { color: var(--ink); }
 .proof.stale pre.out { color: var(--ink-soft); }
 .proof.stale pre.out .lab.spot { color: inherit; }
 figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; }
+figure.plate.touched > p.verdict.hush { pointer-events: none; }
+@media (max-height: 479px) { figure.plate.touched > p.verdict { position: relative; } figure.plate > .engnote { bottom: 8px; } }   /* 낮은 창에서는 판정 줄을 붙이지 않는다(작업실의 단추 줄과 같다) */
+/* 붙은 판정 줄이 초점을 받은 조작을 덮지 않게 그 높이만큼 더 민다(WCAG 2.4.11) */
+figure.plate.touched > :not(p.verdict, .engnote) :is(a, button, select, textarea, summary, input) { scroll-margin-bottom: calc(var(--vb, 60px) + 16px); }
+/* 일하는 동안의 판정 줄과 힌트는 고치기 전의 것이다: 교정지처럼 보조색으로 내린다 */
+figure.plate:is([data-state="loading"], [data-state="checking"]) > :is(p.verdict, p.away, .hints),
+figure.plate:is([data-state="loading"], [data-state="checking"]) > :is(p.verdict, p.away, .hints) :is(a, .lab, .spot, code) { color: var(--ink-soft); }
 /* 붙어 있는 판정은 z-index 로 위에 그려지므로 아래 톱니가 뒤 조각의 점선을 덮는다. 뒤 조각이 있으면 톱니를 뺀다(:has 가 없는 기기에서는 점선이 가려질 뿐이다) */
 figure.plate.touched > p.verdict:has(+ p.away, + div.perror, + .proof)::after { content: none; }
 /* 자리 줄(5단계 PG-07a): 낱말, 수, 한 행 짓기, 원문 입력. 원문의 그 줄을 고정폭으로 놓고 자리에 조작을 끼운다.
@@ -988,20 +995,21 @@ figure.plate .slots select, figure.plate .slots textarea {
   font: inherit; color: var(--ink); background: var(--recess); border: 1px solid transparent; box-shadow: var(--well); min-height: 24px;
 }
 figure.plate .slots select { padding: 0 2px; border-radius: var(--r-small); font-family: var(--mono); font-size: 14px; }
-figure.plate .slots .num { white-space: nowrap; }
+figure.plate .slots .num { white-space: nowrap; cursor: pointer; }
 figure.plate .slots .num output { display: inline-block; min-width: 2ch; padding: 0 5px; text-align: center; line-height: 22px;
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-small);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 figure.plate .slots .step { min-width: 24px; min-height: 24px; padding: 0 4px; margin: 0 2px; font: 14px/1 var(--mono); color: var(--ink);
   background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid transparent; border-radius: var(--r-small);
   box-shadow: var(--key-raise); cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
-figure.plate .slots .step:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
+figure.plate .slots .step:active:not(:disabled, [aria-disabled="true"]) { transform: translateY(1px); box-shadow: var(--press); }
 figure.plate .slots .tin { display: flex; gap: 8px; align-items: flex-start; }
+@media (max-width: 639px) { figure.plate .slots .tin { flex-wrap: wrap; } figure.plate .slots .tin textarea { flex: 1 1 100%; } }   /* [찍기]를 칸 아래에 두어 글이 잘리지 않게 한다 */
 figure.plate .slots textarea { flex: 1 1 auto; min-width: 0; min-height: 42px; box-sizing: border-box; padding: 9px 10px;
   border-radius: var(--r-field); font-family: var(--mono); font-size: 14px; line-height: 1.5; white-space: pre; overflow-x: auto; resize: vertical; }
 figure.plate .slots :is(select, textarea):focus { background: var(--paper); }
 figure.plate .slots button.print { flex: none; }
-figure.plate .slots :disabled { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
+figure.plate .slots :is(:disabled, [aria-disabled="true"]) { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
 figure.plate .slots :is(select, textarea, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* 진술을 읽지 못한 판: 표는 마지막으로 읽은 판을 흐리게 남긴다(설계 3.4절 표의 1). 해석 오류의 자리는 교정지 앞이다 */
 figure.plate.unread table.lc { color: var(--ink-soft); }
@@ -1061,18 +1069,21 @@ figure.plate:is([data-state="loading"], [data-state="checking"]) .engnote::befor
   background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow);
 }
 /* 상태 표시창 (결정 271): 단추나 입력 때문에 바뀌는 지금의 상태는 LCD 에 보인다. 독해 기록의 수, 작업실 면주의 범위와 같은 창이다:
-   검은 창(--lcd)에 밝은 글(--lcd-ink), --edge 의 테, 모서리 9px, 위의 밝은 선과 아래의 어두운 선(안쪽 그림자). 방주의 알림
+   검은 창(--lcd)에 밝은 글(--lcd-ink), --edge 의 테, 모서리 9px, 위의 밝은 선과 아래의 어두운 선(안쪽 그림자). 도판의 알림
    (받는 중, 검사 중, 그만둠, 멈춤. 도판과 열 도판), 교정지의 띠(고치기 전의 결과), 면주의 적재 표시는 픽셀 12px 이고, 자리 줄의
    수(output)는 원문 줄의 열을 흔들지 않게 고정폭 14px 그대로다(위 "자리 줄"). 켠 표시등은 창 안에 켠다. 창의 글은 창마다
    색을 적는다(보조색과 문제의 글색은 창에서 3:1 에 못 미친다). 창 안의 [그만두기]의 초점 윤곽은 창의 밝은 글색이다(먹의 윤곽은
    창에서 1.07:1). 종이에는 찍지 않는다(아래 인쇄 덩이에서 셋 다 감춘다) */
-figure.plate .side .engnote, .proof .band, .runhead .loadnote {
+figure.plate .engnote, .proof .band, .runhead .loadnote {
   width: fit-content; max-width: 100%; box-sizing: border-box; padding: 3px 10px 1px; font-size: 12px; line-height: 1.75; font-weight: 400;
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
-figure.plate .side .engnote { margin-top: 6px; }
-figure.plate .side .engnote .stop { margin: 2px 0 3px; }
-figure.plate .side .engnote .stop:focus-visible { outline-color: var(--lcd-ink); }
+/* 도판의 알림은 판정 줄 바로 앞에 있고, 보이는 동안 도판 안에서 창의 아래에 붙는다: 누른 자리가 도판의 어디든 지금의 상태와 [그만두기]가
+   창 안에 있다(PG-22). 고친 도판에서는 붙어 있는 판정 줄 위에 선다(--vb 는 그 줄의 높이. static/book.js) */
+figure.plate > .engnote { position: sticky; bottom: calc(var(--vb, 0px) + 8px); z-index: 2; margin: 14px 0 0; }
+figure.plate .answer + .engnote { margin: 10px 0 0; }
+figure.plate .engnote .stop { margin: 2px 0 3px; }
+figure.plate .engnote .stop:focus-visible { outline-color: var(--lcd-ink); }
 /* 교정지의 [달라진 줄만 | 전문]: 전문은 DOM 에 그대로 있고 감출 뿐이다 */
 .proof.only-changed pre.out .pl:not(.chg) { display: none; }
 
@@ -1567,8 +1578,11 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 /* 면주의 줄(책 이름 · 쪽 / 차례 · 읽기 설정 · 판)을 밀지 않도록 면주 아래 오른쪽에 붙인다. 상태 표시창이다(위 "상태 표시창") */
+.runhead .wrap.full { position: relative; }
 .runhead .loadnote { position: absolute; top: calc(100% + 6px); right: 16px; margin: 0; white-space: nowrap; }
+@media (min-width: 1000px) { .runhead .loadnote { right: 0; } }   /* 면주의 글이 끝나는 자리에 맞춘다 */
 @media (max-width: 639px) { .runhead .loadnote { display: none; } }
+body:has(figure.plate[data-state="loading"]) .runhead .loadnote { display: none; }   /* 누른 도판의 알림이 같은 말을 한다 */
 
 @media print {
   :root:not([data-print]) {   /* 어두운 지면의 두 규칙(:root:not(…), :root[data-theme]) 과 같은 무게이고 뒤에 있어 이긴다.

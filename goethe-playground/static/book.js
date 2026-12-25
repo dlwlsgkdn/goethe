@@ -14,7 +14,7 @@
 // 검사는 찍었을 때만 돈다.
 //
 // 도판의 네 상태(설계 3.6절): 인쇄(print) → 받는 중(loading) → 검사 중(checking) → 교정(proofed).
-//   받는 중과 검사 중: 교정지에 aria-busy 와 "아래는 고치기 전의 결과입니다" 띠, 글자는 보조색. 방주에 알림, 3초 뒤 [그만두기].
+//   받는 중과 검사 중: 교정지에 aria-busy 와 "아래는 고치기 전의 결과입니다" 띠, 글자는 보조색. 판정 줄 바로 앞에 알림, 3초 뒤 [그만두기].
 //   받는 중에 그만두거나 엔진이 뜨지 않으면 자리의 조작을 되돌린 뒤에 "이 기기에서는 예제를 고쳐 볼 수 없습니다.
 //   인쇄된 결과는 정확합니다"를 띄운다. 모든 자리를 되살리면 워커에 묻지 않고 인쇄 상태로 돌아간다(그 판이 인쇄 상태다).
 //
@@ -83,7 +83,7 @@ const session = {
 
 async function getJSON(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url} 을(를) 받지 못했습니다 (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   return r.json();
 }
 
@@ -359,6 +359,14 @@ function el(tag, cls, text) {
   return e;
 }
 
+const SLOT_LINE = "자리 줄";   // 안내에서 고리가 되는 말
+// 고치는 조작(행 번호, 낱말, 수, 원문 칸, [찍기])과, 그것을 도판 안에서 다시 찾는 선택자. 표와 자리의 요소는 결과가 올 때 갈린다
+const CONTROL = "button.slot, button.step, button.print, select.slot, textarea.src-in";
+function controlKey(c) {
+  const data = ["slot", "step", "field"].filter((k) => c.dataset[k] !== undefined).map((k) => `[data-${k}="${CSS.escape(c.dataset[k])}"]`);
+  return `${c.tagName.toLowerCase()}.${c.classList[0]}${data.join("")}`;
+}
+
 class Plate {
   constructor(figure, engine) {
     this.el = figure;
@@ -394,7 +402,7 @@ class Plate {
     engine.on(() => this.paint());
   }
 
-  // 방주의 안내와 알림 자리, 자리 줄. 스크립트가 붙이므로 스크립트가 꺼진 화면에는 없다(설계 3.2절 "살아 있는 자리").
+  // 방주의 안내, 자리 줄, 판정 줄 앞의 알림 자리. 스크립트가 붙이므로 스크립트가 꺼진 화면에는 없다(설계 3.2절 "살아 있는 자리").
   build() {
     const rows = this.rowMarks.map((m) => Number(m.row)).sort((a, b) => a - b);
     const side = el("div", "side");
@@ -409,7 +417,11 @@ class Plate {
     } else if (kinds.size) {
       says.push("▸ 아래 자리 줄에서 낱말과 수를 바꾸고, 행을 짓고, 원문을 고쳐 볼 수 있습니다. 원문 칸은 Enter(여러 줄이면 Ctrl+Enter나 Command+Enter)나 [찍기]로 찍습니다.");
     }
-    hint.textContent = says.join(" ");
+    // "자리 줄"은 그 줄로 가는 고리다: 도판의 표가 길어 한 창 넘게 떨어져 있다
+    says.join(" ").split(SLOT_LINE).forEach((s, i) => {
+      if (i) { const a = el("a", "", SLOT_LINE); a.href = `#${this.fid}-slots`; hint.append(a); }
+      hint.append(s);
+    });
     this.hint = hint;
     this.status = el("p", "engnote");
     this.status.setAttribute("aria-live", "polite");
@@ -419,22 +431,31 @@ class Plate {
     this.stopBtn.hidden = true;
     this.stopBtn.addEventListener("click", () => this.engine.stop(this.id));
     this.status.append(this.statusText, " ", this.stopBtn);
-    side.append(hint, this.status);
+    side.append(hint);
     this.el.querySelector("figcaption").after(side);
     this.band = el("p", "band", "아래는 고치기 전의 결과입니다");
+    this.pressed = null;   // 마지막으로 누른 조작(고르개). 표는 갈아 끼우므로 요소가 아니라 찾는 글로 든다
     this.el.addEventListener("click", (ev) => {
+      const c = ev.target.closest(CONTROL);
+      if (c && this.el.contains(c)) this.pressed = controlKey(c);
       const b = ev.target.closest("table.lc button.slot");
       if (b && this.el.contains(b)) this.toggle(b.dataset.slot);
-    });
+      this.openProofFor(ev.target.closest("a[href^='#']"));
+    }, true);
+    this.el.addEventListener("focusin", (ev) => { if (ev.target.matches(CONTROL)) this.pressed = controlKey(ev.target); });
     const others = this.marks.filter((m) => kindOf(m) !== "row");
     if (others.length) {
       const strip = el("div", "slots");
+      strip.id = `${this.fid}-slots`;
       strip.setAttribute("role", "group");
       strip.setAttribute("aria-label", "고칠 수 있는 자리");
       for (const m of others) strip.append(this.slotLine(m));
       this.strip = strip;
       this.el.querySelector("p.verdict").before(strip);
     }
+    // 진행과 [그만두기]와 실패의 알림은 판정 줄 바로 앞에 두고, 보이는 동안 도판 안에서 창의 아래에 붙인다(book.css). 도판은 길어서
+    // 캡션 곁의 방주에 두면 누른 자리에서 보이지 않는다(설계 3.4절 1, 3.6절. PG-22)
+    this.el.querySelector("p.verdict").before(this.status);
   }
 
   // ── 자리 줄: 낱말, 수, 한 행 짓기, 원문 입력 ──
@@ -479,22 +500,29 @@ class Plate {
       minus.setAttribute("aria-label", `${m.file} ${m.line}행의 수를 하나 줄이기`);
       plus.setAttribute("aria-label", `${m.file} ${m.line}행의 수를 하나 늘리기`);
       out.setAttribute("aria-live", "polite");
-      num.append(minus, out, plus);
+      const name = /\S+\s+$/.exec(m.text.slice(0, m.at));   // 수의 이름(on_hand)
+      const from = name ? name.index : m.at;
+      num.append(m.text.slice(from, m.at), minus, out, plus);
+      // 끝값의 단추는 꺼졌다고 알리고(aria-disabled) 누름은 아래 step 이 흘린다. disabled 로 끄면 방금 누른 단추에서 초점이 사라진다
       const show = (v) => {
         out.textContent = String(v);
-        minus.disabled = this.disabled || v <= m.min;
-        plus.disabled = this.disabled || v >= m.max;
+        for (const [b, end] of [[minus, v <= m.min], [plus, v >= m.max]]) {
+          b.disabled = this.disabled;
+          if (end) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+        }
       };
       const step = (d) => {
         const v = this.chosen[m.id].value + d;
-        if (v < m.min || v > m.max) return this.op || Promise.resolve();
+        if (this.disabled || v < m.min || v > m.max) return this.op || Promise.resolve();
         show(v);
         return this.set(m.id, { value: v });
       };
       minus.addEventListener("click", () => step(-1));
       plus.addEventListener("click", () => step(1));
+      // 이름과 수도 누르는 자리다(설계 3.2절 "살아 있는 자리"의 on_hand 1): 누르면 하나 늘린다. 자판은 두 단추를 쓴다
+      num.addEventListener("click", (e) => { if (!e.target.closest("button")) step(1); });
       show(Number(m.old));
-      box.append(this.codeLine(m.text, m.at, m.old.length, num));
+      box.append(this.codeLine(m.text, from, m.at + m.old.length - from, num));
       this.controls.set(m.id, { reset: (v) => show(v.value), all: [minus, plus], show });
     } else if (kind === "compose") {
       const sels = {};
@@ -563,7 +591,7 @@ class Plate {
     ta.setAttribute("autocomplete", "off");
     ta.setAttribute("autocorrect", "off");
     ta.setAttribute("aria-label", label);
-    ta.rows = Math.max(1, lines.length);
+    ta.rows = Math.max(multiline ? 2 : 1, lines.length);   // 여러 줄을 적는 칸은 처음부터 두 줄 높이다
     ta.wrap = "off";
     ta.value = lines.join("\n");
     if (!multiline) ta.setAttribute("aria-multiline", "false");
@@ -707,6 +735,7 @@ class Plate {
 
   settle(mine, r) {
     if (mine !== this.seq || r.superseded) return r;   // 더 새 조작이 있다. 그 결과를 기다린다
+    const held = this.el.contains(document.activeElement);
     if (r.result) {
       this.apply(r.result);
       this.state = "proofed";
@@ -728,8 +757,43 @@ class Plate {
       this.last = { error: r };
     }
     this.paint();
-    if (r.result) feed(this.el.querySelectorAll(RECEIPT));
+    if (r.result) { this.uncover(); feed(this.el.querySelectorAll(RECEIPT)); }
+    else if (held) this.refocus();
+    if (this.quiz) this.quiz.echo();
     return r;
+  }
+
+  // 결과가 오면 판정 줄이 창의 아래에 붙는다(.touched). 방금 누른 조작을 덮으면 그만큼 창을 민다. 가만히 있던 포인터가 판정 줄의 고리
+  // 위에 놓이므로, 포인터가 움직이거나 잠깐 지날 때까지 판정 줄은 누름을 받지 않는다(같은 자리를 다시 눌러 엉뚱한 줄로 뛰지 않게)
+  uncover() {
+    const c = this.pressed && this.el.querySelector(this.pressed);
+    const v = this.el.querySelector("p.verdict");
+    if (!c || getComputedStyle(v).position !== "sticky") return;
+    const a = c.getBoundingClientRect(), b = v.getBoundingClientRect();
+    if (a.top >= b.bottom || a.bottom <= b.top) return;
+    window.scrollBy({ top: a.bottom - b.top + 12, behavior: "instant" });
+    v.classList.add("hush");
+    const back = () => { v.classList.remove("hush"); removeEventListener("pointermove", back); clearTimeout(t); };
+    const t = setTimeout(back, 900);
+    addEventListener("pointermove", back);
+  }
+
+  // 되돌리거나 닫은 뒤에 초점이 갈 곳을 잃었으면 누르던 조작으로, 그것도 닫혔으면 알림으로 옮긴다
+  refocus() {
+    const now = document.activeElement;
+    if (now && now !== document.body && !now.disabled && now.getClientRects().length) return;
+    const c = this.pressed && this.el.querySelector(this.pressed);
+    if (c && !c.disabled) { c.focus({ preventScroll: true }); return; }
+    if (this.status.hidden) return;
+    this.status.tabIndex = -1;
+    this.status.focus({ preventScroll: true });
+  }
+
+  // 감춘 줄([달라진 줄만])로 가는 고리를 누르면 전문을 먼저 편다. 고리는 그 뒤에 브라우저가 따라간다
+  openProofFor(link) {
+    if (!link || !this.el.contains(link)) return;
+    const to = document.getElementById(decodeURIComponent(link.getAttribute("href").slice(1)));
+    if (to && to.closest(".proof.only-changed") && !to.getClientRects().length) this.setDiffView(false);
   }
 
   // 자리 줄의 조작을 지금 고른 값으로 되돌린다. 엔진이 뜨지 않았으면 조작을 닫는다. keepText 이면 원문 칸(원문 입력과 한 행
@@ -866,7 +930,9 @@ class Plate {
   setDiffView(only) {
     this.diffOnly = Boolean(only);
     const proof = this.el.querySelector(".proof");
-    proof.classList.toggle("only-changed", this.diffOnly && this.el.classList.contains("touched"));
+    const some = Boolean(proof.querySelector("pre.out .pl.chg"));   // 달라진 줄이 하나도 없으면 전문을 보인다(빈 종이를 두지 않는다)
+    const now = this.diffOnly && some;
+    proof.classList.toggle("only-changed", now && this.el.classList.contains("touched"));
     let sw = proof.querySelector(".view");
     if (!this.el.classList.contains("touched")) { if (sw) sw.remove(); return; }
     if (!sw) {
@@ -883,11 +949,13 @@ class Plate {
       proof.querySelector(".ph").append(sw);
     }
     const [a, b] = sw.querySelectorAll("button");
-    a.setAttribute("aria-pressed", String(this.diffOnly));
-    b.setAttribute("aria-pressed", String(!this.diffOnly));
+    a.setAttribute("aria-pressed", String(now));
+    b.setAttribute("aria-pressed", String(!now));
+    a.disabled = !some;
+    a.title = some ? "" : "달라진 줄이 없습니다";
   }
 
-  // 상태를 화면에 옮긴다: 교정지의 띠와 aria-busy, 방주의 알림과 [그만두기].
+  // 상태를 화면에 옮긴다: 교정지의 띠와 aria-busy, 판정 줄 앞의 알림과 [그만두기].
   paint() {
     if (this.state === "loading" && this.engine.state === "ready") this.state = "checking";
     this.el.dataset.state = this.state;
@@ -913,9 +981,14 @@ class Plate {
       text = mineRunning && cur.slow ? "아직 탐색하고 있습니다" : "검사하고 있습니다";
       stop = Boolean(mineRunning && cur.slow);
     }
+    const onStop = document.activeElement === this.stopBtn;
     this.statusText.textContent = text;
     this.stopBtn.hidden = !stop;
     this.status.hidden = !text;
+    if (onStop && !stop) this.refocus();
+    // 고친 도판에서는 판정 줄이 이미 창의 아래에 붙어 있으므로 그 위에 선다. 초점을 받은 조작도 그 높이만큼 비켜 선다(book.css)
+    const touched = this.el.classList.contains("touched");
+    if (text || touched) this.el.style.setProperty("--vb", (touched ? this.el.querySelector("p.verdict").offsetHeight : 0) + "px");
   }
 }
 
@@ -987,6 +1060,11 @@ class Quiz {
     this.btn.type = "submit";
     bar.append(this.btn);
     this.form.append(bar);
+    // 위의 도판이 채점하는 연습(7, 9)은 판정이 창 몇 개 위에 놓인다. 그 도판에 지금 보이는 힌트(합격)를 단추 아래에 한 번 더 보인다
+    this.echoed = el("div", "hints echo");
+    this.echoed.setAttribute("aria-live", "polite");
+    this.echoed.hidden = true;
+    bar.after(this.echoed);
     this.faceAt = {};   // 문항마다 마지막으로 답을 고를 때 보이던 얼굴(독해 기록. PG-07f)
     this.given = {};    // 마지막으로 [답 내기]를 한 답. 위의 도판(연습 7, 9)이 워커의 요청에 싣는다(PG-18)
     this.plate = null;
@@ -1027,7 +1105,10 @@ class Quiz {
     try {
       const p = (await proofs()).lessons.find((x) => x.lesson === this.lesson);
       got = p && key in p.table ? p.table[key] : undefined;
-    } catch (e) { got = undefined; }
+      this.say("");
+    } catch (e) { got = undefined; this.say("채점표를 받지 못했습니다. 인터넷 연결을 확인하고 [답 내기]를 다시 누르십시오."); }
+    this.sent = true;
+    this.echo();
     this.explains.forEach((d) => { d.hidden = false; });
     // 답을 낸 뒤의 결과(판정 줄과 교정지)는 처음 펼 때 영수증으로 나온다(결정 271)
     const reveal = Boolean(this.after && this.after.hidden);
@@ -1046,6 +1127,27 @@ class Quiz {
     if (!this.hints) return;
     for (const p of this.hints.querySelectorAll("p.hint")) p.hidden = p.dataset.hint !== id;
     this.el.dataset.hint = id || "";
+  }
+
+  // [답 내기] 아래의 알림(상태 표시창). 글이 없으면 요소도 없다
+  say(text) {
+    if (!text) { if (this.said) this.said.remove(); this.said = null; return; }
+    if (!this.said) { this.said = el("p", "engnote"); this.said.setAttribute("role", "status"); this.echoed.before(this.said); }
+    this.said.textContent = text;
+  }
+
+  // 위의 도판에 지금 보이는 힌트(합격)를 단추 아래에 옮겨 보인다. 앞에 그 도판의 이름을 고리로 단다. 답을 한 번 낸 뒤에만 한다
+  echo() {
+    if (!this.plate || !this.sent) return;
+    const now = this.plate.hints && this.plate.hints.querySelector("p.hint:not([hidden])");
+    this.echoed.hidden = !now;
+    if (!now) { this.echoed.replaceChildren(); return; }
+    const cap = this.plate.el.querySelector("figcaption").textContent.split(" · ")[0];
+    const p = now.cloneNode(true);
+    const a = el("a", "from", cap);
+    a.href = "#" + this.plate.el.id;
+    p.prepend(a, " ");
+    if (this.echoed.textContent !== p.textContent) this.echoed.replaceChildren(p);
   }
 }
 
@@ -1209,8 +1311,9 @@ class Column {
     this.status = el("p", "engnote");
     this.status.setAttribute("aria-live", "polite");
     this.status.hidden = true;
-    side.append(this.hint, this.status);
+    side.append(this.hint);
     figure.querySelector("figcaption").after(side);
+    figure.querySelector("p.verdict").before(this.status);   // 도판의 알림과 같은 자리다(판정 줄 바로 앞. PG-22)
     this.buttons = this.heads.map((th, k) => {
       const b = el("button", "stage");
       b.type = "button";
@@ -1265,12 +1368,14 @@ class Column {
       this.state = "print";
       unfeed(this.el.querySelectorAll(RECEIPT));
       this.swap(this.printed);
+      this.el.classList.remove("touched");
       this.note = FAILED_NOTE;
       this.paint();
       return { failed: true, from: was };
     }
     this.swap(st.html);
     this.state = "proofed";
+    this.el.classList.add("touched");   // 바뀐 판정 줄이 창 안에 보이게 도판 안에서 창의 아래에 붙는다(book.css)
     this.paint();
     if (!same) feed(this.el.querySelectorAll(RECEIPT));
     return { stage: k, unmet: st.unmet };

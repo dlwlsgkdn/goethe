@@ -4359,7 +4359,7 @@ PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None,
 # 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의
 # 단추([찍기], [답 내기])는 결정 270 부터 산세리프다
 PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count",
-              "figure.plate .side .engnote", ".proof .band", ".runhead .loadnote")
+              "figure.plate .engnote", ".proof .band", ".runhead .loadnote")
 # 커밋된 글꼴에 없어 기기의 글꼴로 찍힌다는 것을 알고 둔 글자. {(갈래, 글자): 까닭}. 여기에 없는 글자가 글꼴에 없으면 멈춘다
 KNOWN_FALLBACK = {
     ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). IBM Plex Sans KR 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "
