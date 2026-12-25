@@ -11,6 +11,7 @@ from collections import namedtuple
 from fractions import Fraction
 
 from itertools import product
+from operator import itemgetter
 
 from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
@@ -265,6 +266,8 @@ class Model:
         식의 글이 들어가므로 뜻이 같은 식만 나눈다."""
         self.vocab, self.f, self.world, self.enums = vocab, feat, world, vocab.enums
         self.memo, self._ekeys, self._elem, self._cidx = memo, {}, {}, {}
+        # memo 를 받지 않은 모델이 자기 식의 참거짓을 모으는 곳(C-62). None 이면 모으지 않는다
+        self.own_memo, self._reads = {}, {}
         # 상태 밖에서 센 받은 사건: {(사건, 인스턴스): 횟수}. 모니터가 handled by 칸으로 간 받은 사건을 여기에 센다. 그 칸은
         # 상태를 그대로 두지만(결정 188의 3) 가정의 판정은 그 사건도 받은 것으로 센다(평가 반복 10바퀴의 오류 2, C-52).
         # 비었으면 예전과 같다. 식의 count of 는 상태의 횟수만 읽으므로 이것을 보지 않는다
@@ -358,7 +361,7 @@ class Model:
 
     def beyond(self, st):
         """상태 st 의 수 필드가 범위의 bound 를 넘는가(범위의 끝, 결정 138). bound 가 없으면 늘 False 다."""
-        return any(st[1][j] > n for j, n in self.bounds.items())
+        return bool(self.bounds) and any(st[1][j] > n for j, n in self.bounds.items())
 
     def initial(self):
         return (tuple(self.vocab.states[0] for _ in self.order_ids),
@@ -382,6 +385,7 @@ class Model:
         쓴다. 원래 모델과 그 memo 는 건드리지 않는다(memo 의 열쇠에는 상한이 없어 나눠 쓰면 걸음이 섞인다)."""
         real = copy.copy(self)
         real.CAP, real.memo, real.last_saturated = float("inf"), None, []
+        real.own_memo = None    # 횟수가 끝없이 늘어 같은 열쇠가 드물다. 긴 로그를 걷는 monitor 가 결과를 쌓지 않는다
         real.handed = dict(self.handed)     # 상태 밖의 셈은 사본마다 따로 둔다(오류 2, C-52)
         return real
 
@@ -510,22 +514,43 @@ class Model:
         env = dict(args)
         if var:
             env[var] = self.ref(o)
-        if self.memo is None:
+        memo = self.own_memo if self.memo is None else self.memo
+        if memo is None:
             return bool(ev(expr, env, View(self, st)))
-        k = self._ekeys.get(id(expr))
-        if k is None:
-            k = self._ekeys[id(expr)] = repr(expr)
-        key = (self.memo_key, k, var, o, st, args)
-        r = self.memo.get(key)
+        got = self._ekeys.get(id(expr))
+        if got is None:     # 식을 함께 들고 있어 그 id 가 다른 식에 다시 쓰이지 않는다
+            got = self._ekeys[id(expr)] = (repr(expr), self.reader(expr), expr)
+        key = (self.memo_key, got[0], var, o, got[1](st), args)
+        r = memo.get(key)
         if r is None:
             try:
                 r = bool(ev(expr, env, View(self, st)))
             except WDViolation as w:
                 r = w
-            self.memo[key] = r
+            memo[key] = r
         if isinstance(r, WDViolation):
-            raise r
+            raise r.with_traceback(None)
         return r
+
+    def reader(self, expr):
+        """상태에서 식 expr 의 값을 정하는 부분만 뽑는 함수(C-62). 그 부분이 같은 두 상태에서 식의 값은 같으므로, 모은 참거짓의
+        열쇠에 상태 전체 대신 쓴다. 상태를 읽지 않는 식(범위에 적힌 목록만 보는 불변식 따위)은 한 번만 셈한다."""
+        reads = state_reads(expr, self.vocab, self.state_field)
+        if reads is None:       # 모르는 노드가 든 식: 상태 전체
+            return lambda st: st
+        state, fields, events = reads
+        picks = []
+        for k, idx, size in ((0, range(len(self.order_ids)) if state else (), len(self.order_ids)),
+                             (1, [j for j, d in enumerate(self.dyn) if d[2] in fields], len(self.dyn)),
+                             (2, [i for (e, _), i in self.cidx.items() if e in events], len(self.cidx))):
+            if len(idx):        # 다 읽으면 그 칸을 그대로 쓴다. 자리가 하나면 itemgetter 는 튜플 없이 그 값을 준다
+                picks.append((k, None if len(idx) == size else itemgetter(*idx)))
+        if not picks:
+            return lambda st: None
+        if len(picks) == 1:
+            k, pick = picks[0]
+            return itemgetter(k) if pick is None else (lambda st: pick(st[k]))
+        return lambda st: tuple([st[k] if pick is None else pick(st[k]) for k, pick in picks])
 
     def define_at(self, d):
         """어휘의 정의 d 의 자리."""
@@ -544,20 +569,24 @@ class Model:
             env = dict(zip(d["params"], ent))
         else:
             env = {d["params"][0]: ent} if d["params"] else {}
-        if self.memo is None:
+        memo = self.own_memo if self.memo is None else self.memo
+        if memo is None:
             check_stored(d, name, ev(d["expr"], env, v))
             return
-        key = ("wd", self.memo_key, name, ent, st)
-        r = self.memo.get(key, False)
+        read = self._reads.get(name)
+        if read is None:
+            read = self._reads[name] = self.reader(d["expr"])
+        key = ("wd", self.memo_key, name, ent, read(st))
+        r = memo.get(key, False)
         if r is False:
             try:
                 check_stored(d, name, ev(d["expr"], env, v))
                 r = None
             except WDViolation as w:
                 r = w
-            self.memo[key] = r
+            memo[key] = r
         if r is not None:
-            raise r
+            raise r.with_traceback(None)
 
     def entities_for(self, param, kind=None):
         """매개변수 param 에 올 수 있는 범위의 개체들. kind 는 정의가 적은 매개변수의 엔티티다(C-37 다의 ptypes).
@@ -737,9 +766,11 @@ class Model:
         내보낸 사건마다 그 사건의 효과를 같은 환경에서 셈한다. 바뀐 칸과 내보낸 사건의 값은 담는 자리라 타입의
         한계 안이어야 한다(결정 109). 내보낸 사건은 (사건, 인스턴스, 엔티티 인자…, 이름 붙은 값…)이다."""
         me = env[self.subj_var]
-        where = {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
-                 "section": getattr(self.f, "table", "lifecycle"), "row": t.id, "line": t.line}
         set_to, limits = {}, {}
+
+        def where():    # 오류의 자리. 걸음마다 지나는 길이라 오류일 때만 짓는다(C-62)
+            return {"file": rel(self.f.path) if self.f.path else None, "role": "feature",
+                    "section": getattr(self.f, "table", "lifecycle"), "row": t.id, "line": t.line}
 
         def touch(entity, target, field, i):
             ty = self.vocab.types.get(self.vocab.field_types.get((entity, field)))
@@ -760,7 +791,7 @@ class Model:
                     rs[i] += sum(sign * ev(u.amount, e2, v) for e2 in each(u.foreach, env))
                 touch(self.subject, me[1], u.field, i)
         except GoetheError as err:
-            raise self.place(err, where)
+            raise self.place(err, where())
         rs = [set_to.get(i, x) for i, x in enumerate(rs)]
         em = []
         for j, e in enumerate(t.emits):
@@ -768,13 +799,13 @@ class Model:
             try:
                 envs = each(e.foreach, env)
             except GoetheError as err:
-                raise self.place(err, where)
+                raise self.place(err, where())
             for e2 in envs:
                 try:
                     ents = [(p, ev(src, e2, v)) for p, src in e.args]
                     vals = [NV(n, ev(x, e2, v)) for n, x in e.values]
                 except GoetheError as err:
-                    raise self.place(err, where)
+                    raise self.place(err, where())
                 # 사건의 첫 엔티티 인자가 표의 대상 엔티티의 인스턴스이면 그 인스턴스가 사건의 대상이다. 인스턴스 자리와
                 # 사건의 셈을 그 인스턴스에 둔다(for every x in machines: Vended(machine: x)). 다른 엔티티이면 지금처럼
                 # 내보낸 인스턴스에 둔다(셈은 대상의 인스턴스마다만 있다)
@@ -836,6 +867,37 @@ class Model:
         d = self.vocab.events.get(evn) or {}
         ty = next((x["type"] for x in d.get("values", []) if x["name"] == name), None)
         return self.vocab.types.get(ty) if ty else None
+
+
+# 식의 노드 가운데 상태를 읽는 것(ev, Model.field, Model.coll)과, 상태를 읽지 않는 줄 아는 것. 새 노드는 여기에 넣기 전까지
+# 상태 전체를 읽는 것으로 본다(state_reads).
+STATE_NODES = {"field", "listof", "ents", "count"}
+PLAIN_NODES = {"num", "var", "bin", "cmp", "oneof", "not", "and", "or", "implies", "iff", "between", "forall", "forsome",
+               "sum", "lookup", "call", "pathcoll"} | NEW_NODES
+
+
+def state_reads(expr, vocab, state_field):
+    """식 expr 이 상태에서 읽을 수 있는 것: (대상의 상태를 읽는가, {필드 이름}, {횟수를 세는 사건}). 모르는 노드가 있으면 None.
+    글만 보고 넉넉하게 잡는다(C-62). 필드는 이름으로만 가리므로 이름이 같은 다른 엔티티의 필드도 든다. 부른 정의는 그 본문도
+    본다. 함수와 결정표(vocab.functions)는 상태를 읽지 않고 인자만 받으므로 부름의 인자만 본다."""
+    state, fields, events, seen, todo = False, set(), set(), set(), [expr]
+    while todo:
+        for n in walk(todo.pop()):
+            k = n[0] if n else None
+            if k not in STATE_NODES and k not in PLAIN_NODES:
+                return None
+            if k == "field":
+                fields.add(n[2])
+            elif k == "listof":
+                fields.add(n[1])
+            elif k == "ents":
+                state = state or n[2] is not None
+            elif k == "count":
+                events.add(n[1])
+            elif k == "call" and n[1] in vocab.defines and n[1] not in seen:
+                seen.add(n[1])
+                todo.append(vocab.defines[n[1]]["expr"])
+    return state or state_field in fields, fields, events
 
 
 def step_key(x):

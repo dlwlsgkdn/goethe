@@ -542,13 +542,13 @@ class ReadmeTest(unittest.TestCase):
         self.text = read(os.path.join(ROOT, "README.md"))
 
     def test_the_old_sentences_are_gone(self):
-        for old in ("예시 기능 하나입니다", "주문 접수 예시 하나를", "예시가 하나뿐입니다", "승인 절차, `policy` 결정표",
+        for old in ("예시 기능 하나입니다", "주문 접수 예시 하나를", "예시가 하나뿐입니다", "`policy` 결정표",
                     "가장 얇은 작업실까지 구현"):
             self.assertNotIn(old, self.text)
 
     def test_what_it_says_now_is_there(self):
         """README 가 가리키는 예시와 승인 기록이 저장소에 있다. 예시의 수는 적지 않는다(낡지 않게)."""
-        self.assertIn("**`policy` 결정표와 기능 사이의 합성이 없습니다.**", self.text)
+        self.assertIn("**기능 사이의 합성이 없습니다.**", self.text)
         for target in ("goethe-lang/prototype/place_order.approval", "goethe-lang/docs/proposals/goethe-2-examples/",
                        "goethe-lang/docs/proposals/goethe-2-core-grammar.md"):
             self.assertIn(f"]({target})", self.text)

@@ -206,9 +206,10 @@ def checks():
         # goethe-playground: ci.yml 의 goethe-playground 작업
         Check("pg-version", "goethe-playground", "VERSION과 CHANGELOG의 일치", func="version",
               versions="one", cost=1, in_repo=True),
-        # 3.9 판이 --full 안에서 1491초까지 걸렸다(2026-12-18). 40분까지 기다린다(199-0 의 답 (가), 결정 282)
+        # 3.9 판이 --full 안에서 1491초(2026-12-18)에서 2384초(2026-12-25, PR #214)까지 늘었고, PR #213 의 한 실행은 40분을
+        # 넘겼다. 60분까지 기다린다(사용자가 2026-12-25 에 정함, 결정 324. 그 전에는 40분, 결정 282)
         Check("pg-site", "goethe-playground", "커밋된 site/ 와 원본의 일치",
-              ["{py}", "goethe-playground/press/build.py", "--check"], versions="press", cost=60, min_timeout=40),
+              ["{py}", "goethe-playground/press/build.py", "--check"], versions="press", cost=60, min_timeout=60),
         Check("pg-press", "goethe-playground", "빌드의 테스트",
               ["{py}", "-m", "unittest", "test_press"], cwd="goethe-playground/press",
               # 연습 7~9(PG-07e)의 증명이 questions 를 서른 번 남짓 돌려, 3.9 판이 --full 안에서 20분을 넘는다(2026-11-29.

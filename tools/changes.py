@@ -15,7 +15,7 @@
       선별 표, 문서 버전과 변경 기록, 상태 표를 고친 뒤 묶은 조각을 지운다.
   python3 tools/changes.py pr-check --base REV [--head REV] [--branch 이름] [--body-file 경로]
       PR 하나를 새 규칙으로 본다(scripts/check.sh 의 PR 규칙 검사). 브랜치가 bundle/ 로 시작하면 묶음 PR로 보고,
-      그 PR의 내용이 묶음 전의 트리에서 이 스크립트를 다시 돌린 결과와 같은지 본다.
+      그 PR의 내용과 파일의 모드가 묶음 전의 트리에서 이 스크립트를 다시 돌린 결과와 같은지 본다.
 
 Python 3.9 의 표준 라이브러리만 쓴다.
 """
@@ -485,12 +485,27 @@ def bump(version, kind):
     return "%d.%d.%d" % (major, minor, patch + 1)
 
 
-def git(repo, *args):
+def git_bytes(repo, *args):
     p = subprocess.run(["git", "-C", repo] + list(args), stdout=subprocess.PIPE,
                        stderr=subprocess.PIPE)
     if p.returncode != 0:
         raise Problem("git %s: %s" % (" ".join(args), p.stderr.decode("utf-8", "replace").strip()))
-    return p.stdout.decode("utf-8")
+    return p.stdout
+
+
+def git(repo, *args):
+    return git_bytes(repo, *args).decode("utf-8")
+
+
+def git_fields(repo, *args):
+    """-z 를 준 git 의 출력의 칸들. -z 가 없으면 한글 따위가 든 이름을 git 이 따옴표와 \\355 꼴로 바꾸어 그 파일을 찾지
+    못한다(C-62). 이름은 UTF-8 이 아닐 수도 있어 바이트를 잃지 않게 푼다. 찍을 때는 shown 을 거친다."""
+    return git_bytes(repo, *args).decode("utf-8", "surrogateescape").split("\0")[:-1]
+
+
+def shown(text):
+    """찍을 수 있는 글. git_fields 가 푼 이름에 UTF-8 이 아닌 바이트가 있으면 \\udc.. 꼴로 적는다."""
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
 def history(repo, rev):
@@ -758,12 +773,24 @@ def extract(repo, rev, dest):
 
 
 def changed(repo, a, b):
-    out = git(repo, "diff", "--no-renames", "--name-status", a, b)
-    res = []
-    for line in out.splitlines():
-        status, path = line.split("\t", 1)
-        res.append((status[0], path))
-    return res
+    out = git_fields(repo, "diff", "--no-renames", "--name-status", "-z", a, b)
+    return [(status[0], path) for status, path in zip(out[::2], out[1::2])]
+
+
+def tree(repo, rev):
+    """rev 의 파일마다 (git 의 모드, 개체의 해시). 모드는 100644, 실행 권한이 있으면 100755, 심볼릭 링크는 120000, 서브모듈은
+    160000 이다."""
+    out = {}
+    for entry in git_fields(repo, "ls-tree", "-r", "-z", rev):
+        meta, path = entry.split("\t", 1)
+        mode, _, sha = meta.split()
+        out[path] = mode, sha
+    return out
+
+
+def blob(repo, mode, sha):
+    """tree 가 준 파일의 내용. 심볼릭 링크는 가리키는 이름이고, 서브모듈은 커밋의 해시다."""
+    return sha.encode("ascii") if mode == "160000" else git_bytes(repo, "cat-file", "blob", sha)
 
 
 def is_fragment_path(path):
@@ -890,17 +917,16 @@ def check_bundle_pr(repo, base, head, report):
     if not removed:
         errors.append("묶음 PR이 지운 조각이 없습니다")
         return
-    a, b = tempfile.mkdtemp(), tempfile.mkdtemp()
+    a = tempfile.mkdtemp()
     try:
         extract(repo, base, a)
-        extract(repo, head, b)
         date = None
         for mod in modules(a):
-            new = read(os.path.join(b, mod, "VERSION")).strip()
+            new = (show(repo, head, mod + "/VERSION") or "").strip()
             if new == read(os.path.join(a, mod, "VERSION")).strip():
                 continue
             m = re.search(r"^## %s \((\d{4}-\d{2}-\d{2})\)" % re.escape(new),
-                          read(os.path.join(b, mod, "CHANGELOG.md")), re.M)
+                          show(repo, head, mod + "/CHANGELOG.md") or "", re.M)
             if m:
                 date = m.group(1)
                 break
@@ -912,16 +938,31 @@ def check_bundle_pr(repo, base, head, report):
         except Problem as e:
             errors.append("묶음을 다시 만들지 못했습니다: %s" % e)
             return
-        paths = sorted(set(s["touched"]) | {p for _, p in files})
-        for p in paths:
-            pa, pb = os.path.join(a, p), os.path.join(b, p)
-            ta = read_bytes(pa) if os.path.exists(pa) else None
-            tb = read_bytes(pb) if os.path.exists(pb) else None
-            if ta == tb:
+        # 파일이 있는지, 모드, 내용은 모두 git 에서 읽고, 스크립트가 고치거나 지운 파일만 다시 돌린 결과를 읽는다(C-62).
+        # 예전에는 푼 트리의 내용만 견주어, 실행 권한만 바뀐 묶음과 가리키는 파일이 없는 심볼릭 링크를 더한 묶음을 받았다.
+        # 스크립트는 모드를 바꾸지 않으므로 묶음 전의 모드 그대로여야 한다. 바뀐 파일도 두 트리를 견주어 찾는다(git diff 는
+        # 설정에 따라 서브모듈의 변경을 숨긴다)
+        before, after = tree(repo, base), tree(repo, head)
+        differ = {p for p in set(before) | set(after) if before.get(p) != after.get(p)}
+        for p in sorted(differ | set(s["touched"])):
+            ma, sha = before.get(p, (None, None))
+            mb, shb = after.get(p, (None, None))
+            made = os.path.join(a, p) if p in s["touched"] else None
+            if made and ma not in ("100644", "100755"):
+                errors.append("%s: 스크립트가 고치는 파일이 심볼릭 링크이거나 링크를 거칩니다. 보통 파일로 두십시오" % p)
                 continue
-            if ta is None or tb is None:
-                errors.append("%s: 스크립트의 결과에서는 %s, 이 PR에서는 %s" % (
-                    p, "없음" if ta is None else "있음", "없음" if tb is None else "있음"))
+            if made and not os.path.exists(made):
+                ma = None
+            if ma is None or mb is None:
+                if ma != mb:
+                    errors.append("%s: 스크립트의 결과에서는 %s, 이 PR에서는 %s" % (
+                        p, "없음" if ma is None else "있음", "없음" if mb is None else "있음"))
+                continue
+            if ma != mb:
+                errors.append("%s: 파일의 모드가 스크립트의 결과와 다릅니다(스크립트 %s, 이 PR %s). "
+                              "묶음 PR은 실행 권한도 바꾸지 않습니다" % (p, ma, mb))
+            ta, tb = read_bytes(made) if made else blob(repo, ma, sha), blob(repo, mb, shb)
+            if ta == tb:
                 continue
             try:
                 ta, tb = ta.decode("utf-8"), tb.decode("utf-8")
@@ -936,7 +977,6 @@ def check_bundle_pr(repo, base, head, report):
             "%s %s → %s" % (m, v[0], v[2]) for m, v in s["modules"].items()))
     finally:
         shutil.rmtree(a)
-        shutil.rmtree(b)
 
 
 def pr_check(repo, base, head="HEAD", branch="", body=""):
@@ -996,10 +1036,10 @@ def cmd_pr_check(args):
     body = read(args.body_file) if args.body_file else ""
     r = pr_check(args.root, args.base, args.head, args.branch or "", body)
     for n in r["notes"]:
-        print(n)
-    for w in r["warnings"]:
+        print(shown(n))
+    for w in map(shown, r["warnings"]):
         print("::warning::" + w.replace("\n", "%0A") if args.github else "주의: " + w)
-    for e in r["errors"]:
+    for e in map(shown, r["errors"]):
         print("::error::" + e.replace("\n", "%0A") if args.github else "오류: " + e)
     if r["errors"]:
         print("새 규칙(CONVENTIONS.md의 '변경 조각과 버전 묶음')에 맞지 않습니다.")
