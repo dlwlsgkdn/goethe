@@ -138,7 +138,7 @@ def explore(model, max_states=MAX_STATES):
                 def tr():   # 시나리오는 처음 기록할 때만 만든다(변이마다 탐색하는 questions 가 빨라진다)
                     return trace(st) + [step_of(evn, o, args)]
                 for sat in model.last_saturated:
-                    if sat not in rep["saturated"]:
+                    if sat not in rep["saturated"] and sat not in model.unread:
                         rep["saturated"][sat] = (o, tr())
                 # 이 걸음의 행이 근거로 든 다른 단위의 명제가 넘긴 인자에서 거짓인가(결정 313 의 2, 314. C-60). 값이 정해지지
                 # 않은 걸음(wd)도 그 앞에 셈한 부름은 본다. 근거가 거짓인 것이 탓일 수 있기 때문이다
@@ -823,5 +823,6 @@ def saturation_notes(model, rep):
     """
     at = {"file": rel(model.f.path), "role": "feature", "section": "lifecycle",
           "line": model.f.section_lines.get("lifecycle")}
-    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP)
+    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP,
+                 **({"form": "raised", "most": model.raised[e]} if e in model.raised else {}))
             for e, (o, tr) in sorted(rep["saturated"].items())]
