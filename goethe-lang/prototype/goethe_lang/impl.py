@@ -587,7 +587,7 @@ def names_of(model, evn):
 
 # 진술이 구현의 동작을 정하지 않아 견주지 않는 걸음의 갈래(model.Res 의 kind)와 사람용 출력의 글
 SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row": "행이 없는 칸",
-           "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 걸음"}
+           "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
 
 
 def judged(r):

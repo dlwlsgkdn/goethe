@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 5): 같은 걸음을 monitor 는 처음부터 상태는 그대로이고 경보만으로 본다
+monitor w/kitchen_alert.goethe w/early_pickup.jsonl --world w/delivery.world

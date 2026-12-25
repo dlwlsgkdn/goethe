@@ -65,7 +65,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
   구현이 한 것      : emits nothing
 ```
 
-검사기의 명령은 여섯 개입니다.
+검사기의 명령은 여덟 개입니다.
 
 | 명령 | 하는 일 |
 | --- | --- |
@@ -75,6 +75,8 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 | `diff` | 두 판 사이의 동작 차이와 보증의 변화를 보여줍니다 |
 | `monitor` | 운영 사건 로그를 진술과 대조합니다 |
 | `audit` | 문장별 요구 증거와 달성 증거를 보여줍니다 |
+| `expand` | 표와 함수, 결정표를 검사기가 판정하는 펼친 꼴로 보여줍니다 |
+| `fmt` | 식을 표준형으로 바꿔 쓴 글을 찍습니다. 파일은 고치지 않습니다 |
 
 나머지 실행 예와 언어 개요는 [`goethe-lang/README.md`](goethe-lang/README.md)에 있습니다.
 

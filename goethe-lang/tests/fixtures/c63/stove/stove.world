@@ -1,0 +1,3 @@
+world stove_two
+  dish d1: mood Calm, time 2, egg x 2, rice x 1
+  dish d2: mood Rush, time 3

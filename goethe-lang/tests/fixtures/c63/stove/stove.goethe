@@ -1,0 +1,19 @@
+vocabulary Stove                              owner: human  grammar: 2
+
+type Count is integer, between 0 and 20 inclusive
+type Mood is one of Calm, Rush
+
+entity Part
+  item     : Item
+  quantity : Count
+
+entity Dish
+  parts : list of Part
+  mood  : Mood
+  time  : Count (changes)
+  state : one of Raw, Done
+
+event Cook(dish)
+event Stir(dish)
+event Served(dish, part)
+event Ringed(dish, total: Count)

@@ -106,7 +106,7 @@ $ python3 $GOETHE check share_basket.goethe
 
 검사: 읽지 못합니다(종료 코드 2). `E4: trace 의 Cancle(b1) 을(를) 읽지 못했습니다. 사건 Cancle 은(는) 이 기능의 observes 의 received 에 없습니다`
 
-받는 사건이 아닌 이름은 읽지 못합니다. 선반처럼 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙여도, 필드 뒤에 다시 필드를 이어도(`b1.state.zzz`) 읽지 못합니다. 이런 `expect`는 정의를 거쳐 씁니다(E5의 `free`).
+받는 사건이 아닌 이름은 읽지 못합니다. 선반처럼 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙여도, 다른 엔티티를 가리키지 않는 필드 뒤에 다시 필드를 이어도(`b1.state.zzz`) 읽지 못합니다. 다른 엔티티를 가리키는 필드 뒤에는 한 번 더 이을 수 있습니다(`b1.home.on_hand`, 6장 2절). 이런 `expect`는 정의를 거쳐 씁니다(E5의 `free`).
 
 ```
       expect: rice.set_aside equals 0
