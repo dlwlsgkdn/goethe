@@ -125,7 +125,7 @@ ENGINE_DIR = os.path.join(SITE, "engine")
 FRAME_ORDER = ["order", "machine", "seats", "booking", "newvocab"]
 ROLES = ("vocab", "world", "feature")
 PAGES = ["workshop.html", "selftest.html"]
-ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js", "book.css", "book.js"]
+ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js", "book.css", "book.js", "reading.js", "icon.svg"]
 
 STEP_LINE = re.compile(r'^step\s+"([^"]*)"\s+"([^"]*)"\s*$')
 PICK = re.compile(r"^(오류: |  오류  |  충돌  )")
@@ -1787,8 +1787,8 @@ def fence_cites(blocks, fences, where):
     return out
 
 
-# 읽기 설정(static/book.js)이 고른 값을 첫 그림 전에 html 에 단다. book.js 는 모듈이라 쪽을 읽은 뒤에 돌므로, 이것이 없으면
-# 기기의 설정과 다른 지면을 고른 독자에게 쪽마다 기기의 지면이 잠깐 그려진다. 값과 저장 열쇠는 book.js 의 READING 과 같다
+# 읽기 설정(static/reading.js)이 고른 값을 첫 그림 전에 html 에 단다. reading.js 는 모듈이라 쪽을 읽은 뒤에 돌므로, 이것이 없으면
+# 기기의 설정과 다른 지면을 고른 독자에게 쪽마다 기기의 지면이 잠깐 그려진다. 값과 저장 열쇠는 reading.js 의 READING 과 같다
 # (test_press 의 PageStyleTest 가 견준다). 저장소가 막혀 있거나 값이 낯설면 아무것도 달지 않는다(그러면 기본값이다).
 READING_BOOT = ('<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},'
                 'r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;'
@@ -1796,10 +1796,10 @@ READING_BOOT = ('<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:
 
 
 def book_page(book, head, article_id, data_src, body_html, colophon, comment, pager, article_class="wrap prose"):
-    """책의 쪽 하나. 면주(책 이름 · 쪽 이름 / 차례 · 판), 본문, 앞뒤 쪽의 고리, 끝의 판이다(설계 3.1절, 3.2절).
+    """책의 쪽 하나. 면주(책 이름 · 쪽 이름 / 차례 · 작업실 · 판), 본문, 앞뒤 쪽의 고리, 끝의 판이다(설계 3.1절, 3.2절).
 
-    쪽마다 book.js 를 싣는다. 면주의 읽기 설정(차례 · 읽기 설정 · 판)은 그 스크립트가 붙이므로 스크립트가 꺼진 화면에는
-    없다(PG-06d). colophon 이 None 이면 끝의 판을 두지 않는다(판권 쪽)."""
+    쪽마다 book.js 를 싣는다. 면주의 읽기 설정(차례 · 작업실 · 읽기 설정 · 판)은 그 스크립트가 들이는 reading.js 가 붙이므로 스크립트가
+    꺼진 화면에는 없다(PG-06d). colophon 이 None 이면 끝의 판을 두지 않는다(판권 쪽)."""
     js = '\n<script type="module" src="static/book.js"></script>'
     foot = f'\n<footer class="colophon" id="colophon">\n{colophon}\n</footer>' if colophon is not None else ""
     return f"""<!doctype html>
@@ -1814,14 +1814,15 @@ def book_page(book, head, article_id, data_src, body_html, colophon, comment, pa
 {comment}
 -->
 {READING_BOOT}
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">{js}
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">{html_escape(book)} · </span><span class="ch">{html_escape(head)}</span></p>
-    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
+    <p class="l"><span class="book">{html_escape(book)} · </span><a class="ch" href="#{article_id}">{html_escape(head)}</a></p>
+    <div class="r"><a href="./">차례</a> · <span class="ws"><a href="workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -3914,13 +3915,14 @@ def check_claim(names, files, code, quote, where):
 def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon, data_src=None,
                   root="", book=None, contents="./", pager=""):
     """문서 한 벌의 쪽(치트북, AI용 작성법, 어휘 정리, 언어 안내서). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다.
+    스크립트는 면주의 읽기 설정(static/reading.js) 하나다(PG-22).
 
     comment 는 머리의 주석 줄들이다. data_src 를 주지 않으면 원고 한 벌의 자리(<원고>:<첫 줄>-<끝 줄>)를 적는다.
     root 는 site/ 아래 폴더의 쪽이 양식과 글꼴을 찾는 머리("../")다. book 을 주면 면주와 제목에 문서의 이름을 쪽 이름 앞에
     적는다(책의 면주와 같은 꼴). contents 는 면주의 "차례" 가 가리키는 곳이고, pager 는 판 앞에 두는 앞뒤 쪽의 고리다."""
     data_src = f"{source_rel}:{first}-{last}" if data_src is None else data_src
     head = f"{html_escape(title)} · {html_escape(book)}" if book else html_escape(title)
-    run = (f'<span class="book">{html_escape(book)} · </span>' if book else "") + f'<span class="ch">{html_escape(title)}</span>'
+    run = (f'<span class="book">{html_escape(book)} · </span>' if book else "") + f'<a class="ch" href="#{article_id}">{html_escape(title)}</a>'
     return f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -3932,14 +3934,17 @@ def document_page(title, comment, article_class, article_id, source_rel, first, 
 <!--
 {comment}
 -->
+{READING_BOOT}
+<link rel="icon" href="{root}static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="{root}fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}static/book.css">
+<script type="module" src="{root}static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
     <p class="l">{run}</p>
-    <p class="r"><a href="{contents}">차례</a> · <a href="#colophon">판</a></p>
+    <div class="r"><a href="{contents}">차례</a> · <span class="ws"><a href="{root}workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -4348,9 +4353,9 @@ PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"), ("
 # 이 안의 상태 낱말(.lab)은 픽셀이 아니라 둘레의 글꼴을 따른다(font-family: inherit). 교정지의 줄(pre. 고정폭 그대로),
 # 힌트(.hint)와 이름 풀이(.gh)와 읽으면서 물을 것(.ask)과 조판자 주(.tnote)의 머리 낱말(책의 글이지 결과가 아니다)
 PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None, "tnote"))
-# static/book.js 가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend)와 독해 기록의 수(LCD), 상태 표시창(결정 271:
-# 방주의 알림, 교정지의 띠, 면주의 적재 표시). 찍힌 쪽에는 없으므로 FontText 가 아니라 book.js 의 글(book_chars 가 본문과
-# 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의
+# 스크립트가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend. static/reading.js)와 독해 기록의 수(LCD), 상태 표시창(결정
+# 271: 도판의 알림, 교정지의 띠, 면주의 적재 표시. static/book.js). 찍힌 쪽에는 없으므로 FontText 가 아니라 두 스크립트의 글(book_chars 가
+# 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의
 # 단추([찍기], [답 내기])는 결정 270 부터 산세리프다
 PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count",
               "figure.plate .side .engnote", ".proof .band", ".runhead .loadnote")
@@ -4795,7 +4800,7 @@ def glyph_inputs(chapters, live, book_js=None):
     fragments = {f"{g['chapter']} 의 도판 {g['plate']['id']} 견본 {s['id']}": "\n".join(v for v in s["expected"]["html"].values() if v)
                  for g in live for s in g["samples"]}
     js = read_text(os.path.join(STATIC, "book.js")) if book_js is None else book_js
-    return pages, fragments, {"static/book.js": js}
+    return pages, fragments, {"static/book.js": js, "static/reading.js": read_text(os.path.join(STATIC, "reading.js"))}
 
 
 def workshop_glyph_inputs():
@@ -4830,8 +4835,8 @@ def workshop_glyph_inputs():
     fragments = {name(p): "\n".join(f"<p>{html_escape(t)}</p>" for t in strings(read_json(p))) for p in cards}
     text = read_text(page)
     fragments[name(page)] = "\n".join(f"<p>{t}</p>" for t in re.findall(r'\splaceholder="([^"]*)"', text))
-    js = os.path.join(STATIC, "workshop.js")
-    return {name(page): text}, fragments, {name(js): read_text(js)}
+    scripts = [os.path.join(STATIC, n) for n in ("workshop.js", "reading.js")]
+    return {name(page): text}, fragments, {name(js): read_text(js) for js in scripts}
 
 
 def book_fonts(chapters, live, book_js=None):
