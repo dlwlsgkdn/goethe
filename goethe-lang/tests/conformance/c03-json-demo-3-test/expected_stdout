@@ -43,5 +43,12 @@
   "length": 60,
   "random": 117931,
   "cases": 135835,
+  "skipped": [
+    {
+      "kind": "handled",
+      "exhaustive": 576,
+      "random": 2069
+    }
+  ],
   "scope_edges": []
 }
