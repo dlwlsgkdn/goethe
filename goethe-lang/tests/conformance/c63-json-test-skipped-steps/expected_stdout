@@ -16,13 +16,13 @@
   "mismatch": null,
   "evidence": {
     "kind": "tested",
-    "detail": "tested 2880 cases, kitchen_right.py@3ac74d6f6ad9",
+    "detail": "tested 2880 cases, kitchen_right.py@499019dcb191",
     "statements": [
       "lifecycle",
       "I1",
       "I2"
     ],
-    "impl_hash": "3ac74d6f6ad9"
+    "impl_hash": "499019dcb191"
   },
   "spec_ok": true,
   "impl_output": {
@@ -39,7 +39,10 @@
     {
       "kind": "handled",
       "exhaustive": 1,
-      "random": 139
+      "random": 139,
+      "alerts": [
+        "Pickup"
+      ]
     }
   ],
   "scope_edges": []

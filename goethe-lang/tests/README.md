@@ -1145,7 +1145,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c63-questions-parking`, `c63-questions-climate` | 오류 4. 질문의 두 선택지가 정말 갈리는 시나리오로 묻는다. 0 | 아무 일도 하지 않는 전이와 무시를 가르는 시나리오(0) |
 | `c63-diff-ignored-nothing` | 오류 4. `ignored` 행을 `any \| nothing \| nothing`으로 바꾼 `diff`는 동치다. 0 | 동작의 차이(0) |
 | `c63-test-broken-impossible` | 오류 5. `drop` 없는 가정을 깬 `Pickup(o1)`에서만 틀린 구현을 잡는다. 1 | 통과(0) |
-| `c63-test-skipped-steps`, `c63-json-test-skipped-steps` | 오류 5. 바른 구현은 통과하고, 견주지 않은 걸음의 까닭과 수를 적는다(`skipped`). 0 | 그 걸음을 말없이 건너뜀(0) |
+| `c63-test-skipped-steps`, `c63-json-test-skipped-steps` | 오류 5. 바른 구현은 통과하고, 견주지 않은 걸음의 까닭과 수를 적는다(`skipped`). 넘긴 칸에 닿은 사건에 `if broken`의 경보가 걸려 있으면 그 경보는 `monitor`가 본다고 적는다(`alerts`). 0 | 그 걸음을 말없이 건너뜀(0) |
 | `c63-monitor-broken-impossible` | 오류 5. 같은 걸음을 보는 `monitor`. 1 | 같은 출력 |
 | `c63-check-timer-not-resting` | 오류 8. 걸린 타이머가 보내는 상태가 머무는 상태가 아니라고 적는다. 1 | 타이머가 걸려 있지 않다는 글(1) |
 | `c63-check-world-list-named`, `c63-check-world-list-comma` | 오류 9. 목록 항목을 잘못 적은 인스턴스 줄에 받는 꼴을 붙인다. 2 | 꼴이 없는 글(2) |
