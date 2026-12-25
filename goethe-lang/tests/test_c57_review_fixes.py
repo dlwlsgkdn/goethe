@@ -595,7 +595,8 @@ class CheckTimeTest(unittest.TestCase):
     않았다(약화 없음)."""
 
     def test_the_limits(self):
-        """scripts/test_check.py 의 test_long_checks_wait_longer 와 같은 값을 여기서도 본다."""
+        """scripts/test_check.py 의 test_long_checks_wait_longer 와 같은 값을 여기서도 본다. pg-site 는 C-62 가 60분으로
+        늘렸다(결정 324)."""
         scripts = os.path.join(REPO, "scripts")
         sys.path.insert(0, scripts)
         self.addCleanup(sys.path.remove, scripts)
@@ -606,7 +607,7 @@ class CheckTimeTest(unittest.TestCase):
         class Args(object):
             timeout = 20
         by = {c.cid: c.timeout(Args) for c in mod.checks()}
-        self.assertEqual((by["lang-unit"], by["pg-site"], by["pg-press"]), (40, 40, 90))
+        self.assertEqual((by["lang-unit"], by["pg-site"], by["pg-press"]), (40, 60, 90))
 
     def test_the_bad_inputs_wait_longer(self):
         from tests import test_c21_contract
