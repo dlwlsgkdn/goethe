@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 4): ignored 행을 any | nothing | nothing 으로 바꾼 것은 동작의 차이가 아니다
+diff w/charge.goethe w/charge_full_nothing.goethe --world w/power.world

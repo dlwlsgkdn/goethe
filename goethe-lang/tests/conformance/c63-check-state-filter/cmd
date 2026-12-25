@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 3): 상태가 아닌 열거 값으로 고른 모음은 unknown-state 다(예전에는 늘 빈 모음이라 통과)
+check w/manage_plan_yearly.goethe --world w/billing.world

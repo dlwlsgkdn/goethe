@@ -71,7 +71,7 @@ goethe 2의 2단계 단위 가(제안 문서 17.3)가 더한 함수 셋이다. �
 | `basics/` | 덧셈 `Add`와 나눗셈 `Divide`(제안 문서 1절). 나눗셈은 나누는 수가 0이면 `refused DivisionByZero`로 거절하고, 아니면 0 쪽으로 반올림한 몫을 `since guard`로 낸다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/basics/divide.goethe --world docs/proposals/goethe-2-examples/basics/basics.world` |
 | `weather/` | 온도 변환 `ToFahrenheit`(6절). 섭씨 0.1도를 화씨 0.1도로 바꾼다 | `python3 prototype/goethe.py check docs/proposals/goethe-2-examples/weather/to_fahrenheit.goethe --world docs/proposals/goethe-2-examples/weather/weather.world` |
 
-덧셈은 `basics/add.goethe`를 같은 범위로 돌린다. 나눗셈과 온도 변환의 머리줄, 절, 식은 제안 문서 그대로이고 머리줄에 `grammar: 2`만 더했다. 덧셈은 제안 문서에 함수의 글이 없어(1절은 덧셈을 말로만 들고, 13절의 표 1행은 줄 수를 "4줄"이라고만 적음) 나눗셈의 꼴로 새로 썼다. `Weather`의 두 타입은 6절 그대로다. 제안 문서에 없어 새로 고른 값(사람이 정할 값, 결정 128)은 어휘 `Basics`의 `Int`(-100~100)와 `Sum`(-200~200)의 한계, 범위 `basics.world`의 `Int` 값 여덟과 `weather.world`의 `Celsius` 값 여섯이다. 초안이며 소유자가 확인한다.
+덧셈은 `basics/add.goethe`를 같은 범위로 돌린다. 나눗셈과 온도 변환의 머리줄, 절, 식은 제안 문서 그대로이고 머리줄에 `grammar: 2`만 더했다. 덧셈은 제안 문서에 함수의 글이 없어(1절은 덧셈을 말로만 들고, 13절의 표 1행은 줄 수를 "4줄"이라고만 적음) 나눗셈의 꼴로 새로 썼다. `Weather`의 두 타입은 6절 그대로다. 제안 문서에 없어 새로 고른 값(사람이 정할 값, 결정 128)은 어휘 `Basics`의 `Int`(-100~100)와 `Sum`(-200~200)의 한계, 범위 `basics.world`의 `Int` 값 여덟과 `weather.world`의 `Celsius` 값 여섯이다. 이 값들과 덧셈의 글은 2026-12-19에 소유자가 확정했다([결정 329](../../decisions.md#d329)).
 
 ## 2단계의 결정표(C-54 나)
 
@@ -154,6 +154,6 @@ goethe 2의 2단계 단위 다(제안 문서 17.3)가 더한 기능 하나다. �
 
 수 타입의 한계와 범위의 값은 원고 그대로이고 소유자가 정했다. 체온 경보의 것(`Temp` 0.1도 단위로 340~420, `Temp` 여섯, `p1`의 `last 365`)은 2026-12-20에, 84~87의 것은 2026-12-25에 정했다(표는 [결정 323](../../decisions.md#d323)에 있다).
 
-`Pay`의 근거 `since Net.I1, Delivery.I2`는 입력과 부른 단위의 결과의 짝이 상한을 넘어, 인용한 명제로 보인 것이 아니라 열거한 입력 30가지에서 확인한 것이다("근거 대신 탐색으로 확인"). `Net`의 근거 `Discount.I1`은 선언된 전체에서 보였다.
+`Pay`의 근거 `since Net.I1, Delivery.I1, Delivery.I2`는 원고의 `Net.I1, Delivery.I2`에 소유자가 2026-12-25에 `Delivery.I1`을 더한 것이다([결정 331](../../decisions.md#d331)). 입력과 부른 단위의 결과의 짝이 상한을 넘어, 인용한 명제로 보인 것이 아니라 열거한 입력 30가지에서 확인한 것이다("근거 대신 탐색으로 확인"). `Net`의 근거 `Discount.I1`은 선언된 전체에서 보였다.
 
 예시를 훑는 시험(`tests/test_c51_review_answers.py`)은 이 기능 셋도 훑고(마흔일곱), 함수와 결정표 파일은 건너뛴다.

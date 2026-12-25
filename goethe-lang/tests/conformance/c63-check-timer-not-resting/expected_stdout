@@ -1,0 +1,35 @@
+기능 TakeDose  (어휘 Doses, 범위 doses: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 5 × 수신 사건 3 = 15칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 5개, 전이 12개를 모두 확인했습니다
+  오류  [L1] 상태 Due 에 타이머가 걸려 있지만, T1 이(가) 보내는 Late 은(는) 머무는 상태(resting)가 아닙니다 (인스턴스 d1)
+        시나리오: Ring(d1)
+  오류  [L1] Reminded(d1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (d1 의 상태 Due)
+        시나리오: Ring(d1)
+  오류  [L1] 상태 Late 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 d1)
+        시나리오: Ring(d1) → HourPassed(d1)
+  주의  lifecycle #4: 이 행이 묶는 칸 가운데 상태 Missed 에서 사건 Ring 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
+  주의  lifecycle #5: 이 행이 묶는 칸 가운데 상태 Missed 에서 사건 Swallow 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
+  주의  lifecycle #6: 이 행이 묶는 칸 가운데 상태 Planned 에서 사건 HourPassed, 상태 Late 에서 사건 HourPassed, 상태 Missed 에서 사건 HourPassed 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Ring(d1)
+       ⇒ d1: Planned → Due, emits Reminded(d1)  (lifecycle #1)
+  #2  Ring(d1) → Swallow(d1)
+       ⇒ d1: Due → Taken, emits Recorded(d1)  (lifecycle #2)
+  #3  Ring(d1) → HourPassed(d1)
+       ⇒ d1: Due → Late, emits Warned(d1)  (lifecycle #3)
+  #4  Ring(d1) → Ring(d1)
+       ⇒ 무시  (lifecycle #4)
+  #5  Swallow(d1)
+       ⇒ 무시  (lifecycle #5)
+  #6  Ring(d1) → Swallow(d1) → HourPassed(d1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

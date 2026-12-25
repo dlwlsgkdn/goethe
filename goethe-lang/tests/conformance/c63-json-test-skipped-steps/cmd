@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 5): 위의 --json(skipped)
+test w/kitchen_alert.goethe --world w/delivery.world --impl w/kitchen_right.py --walks 50 --json

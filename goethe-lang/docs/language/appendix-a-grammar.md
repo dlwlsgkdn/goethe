@@ -12,7 +12,7 @@
 | `{ a }` | a가 없거나 여럿 |
 | `( a )` | 묶음 |
 | `이름` | 영문자나 `_`로 시작하고 영문자, 숫자, `_`가 이어지는 낱말 |
-| `수` | 0 이상의 정수 |
+| `수` | 정수. 타입의 한계, 식의 수, 범위의 필드의 값과 `values`, `bound` 줄, 사건열의 값에는 음수도 적습니다(`-5`, `-`와 숫자는 붙입니다). 그 밖의 자리(목록 항목의 수, 횟수, 기한, 번호)는 0 이상입니다. 4300자리까지 적습니다 |
 | `글` | 줄 끝까지의 아무 글 |
 | `⏎` | 줄바꿈. 줄의 맨 앞에서 시작하는 줄과 들여 쓴 줄을 가릅니다 |
 
@@ -147,7 +147,7 @@
 | 어휘 머리 | `syntax.py`의 `parse_vocab` | `owner:`마다 값이 `human`인지 보고, `grammar: 2`가 없으면 오류입니다 |
 | 타입, 한계 | `syntax.py`의 `parse_vocab`, `parse_num_type` | `integer` 뒤의 이름은 단위입니다. 수 타입은 아래와 위 한계가 다 있어야 합니다(`one of`로 값을 모두 적으면 그것이 한계입니다). 한쪽만 적거나 빼면 오류이고, `decimal`과 그 밖의 글도 오류입니다 |
 | 엔티티, 필드 타입 | `syntax.py`의 `parse_vocab`, `field_line_ok`, `field_kind` | 필드 타입 뒤에 쉼표를 두고 덧붙인 글은 오류입니다(`one of`의 값은 빼고) |
-| 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. 머리줄의 이름과 여는 괄호 사이에는 빈칸을 두지 않습니다(`define fits(basket)`). 사건의 머리줄은 빈칸을 두어도 됩니다 |
+| 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. 머리줄의 이름과 여는 괄호 사이에는 정의와 사건 모두 빈칸을 두어도 됩니다(`define fits (basket)`) |
 | 결과 타입 | `syntax.py`의 `result_kind` | `yes or no`는 낱말 사이의 빈칸 수를 가리지 않습니다 |
 | 사건, 효과 | `syntax.py`의 `parse_vocab`, `bind_subject`, `target_kind` | 효과의 대상은 `expr.py`의 `Parser.term`으로, 양은 `Parser2.expr`로 읽습니다 |
 | 범위 파일, 인스턴스, 항목 | `syntax.py`의 `parse_world`, `check_world` | 인스턴스 줄은 낱말, 빈칸 하나, 낱말, 콜론입니다. 항목은 쉼표로 나누고, 빈칸 하나를 사이에 둔 두 낱말이거나 `x`를 사이에 둔 이름과 수입니다 |
@@ -168,7 +168,7 @@
 | 비교 | `expr.py`의 `Parser2.unit` | 비교는 하나만 읽습니다 |
 | 식, 항, 부름 | `expr.py`의 `Parser2.operand`, `Parser2.term3`, `Parser2.call` | `엔티티 of`는 어휘의 엔티티 이름일 때만 찾기로 읽습니다 |
 | 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 검사는 한 번만 받고 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 받습니다(6장 2절) |
-| 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태가 어휘의 어느 `one of` 값도 아니면 오류입니다 |
+| 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태가 생애 주기 대상의 상태가 아니면 오류입니다(기능의 식은 `syntax.py`의 `check_state_filters`) |
 | 이름, 수, 기호 | `expr.py`의 `tokenize2`, `Parser.__init__` | 영문자가 아닌 글자(한글 따위)는 오류입니다 |
 | 쓸 수 있는 자리 | `syntax.py`의 `check_place`, `CONSTRUCTS` | `whenever`, `exactly when`, `between`을 정의, 효과에서 막고, `when` 칸에서는 `whenever`, `exactly when`만 막습니다(결정 300) |
 

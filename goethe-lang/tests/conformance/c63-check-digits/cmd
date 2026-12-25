@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 1): 어휘의 정수가 4300자리를 넘으면 number-digits 다(예전에는 Traceback)
+check w/count_up_down.goethe --world w/counter.world

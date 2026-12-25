@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 2): 새 어휘에 사건이 더 있어도 같은 걸음을 차이로 적지 않고 진짜 차이를 적는다
+diff w/old/half_none.goethe w/new/half_set.goethe
