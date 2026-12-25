@@ -1610,7 +1610,7 @@ class PageStyleTest(unittest.TestCase):
     def test_pinned_parts_let_go_in_low_windows_and_on_paper(self):
         """창에 붙는 것은 면주와, 지금의 조작에 딸린 것(고친 도판의 판정 줄과 알림, 살아 있는 별지의 전환, 작업실의 단추 줄)뿐이다(설계 3.1절).
         480px 에 못 미치는 창(크게 확대한 화면, 가로로 든 전화기)과 종이에서는 조작에 딸린 것이 붙지 않는다(PG-22). 다만 낮은 창에서도 도판의
-        알림은 붙는다: 도는 동안만 있는 한 줄이고, 누른 자리에서 상태를 말하는 것은 그것뿐이다. 종이에는 시작하는 곳과
+        알림(진행, 그만둠, 실패)은 붙는다: 짧고, 누른 자리에서 상태를 말하는 것은 그것뿐이다. 종이에는 시작하는 곳과
         문서의 '검사:' 줄의 면도 찍지 않고, 표의 머리와 상태의 이름을 쪽 끝에 홀로 남기지 않는다."""
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         def pinned(css):
@@ -1618,7 +1618,13 @@ class PageStyleTest(unittest.TestCase):
             return [" ".join(sel.split("{")[-1].split()) for sel in re.findall(r"([^;}]+)\{[^{}]*position:\s*(?:sticky|fixed)", bare)]
         self.assertEqual(pinned(self.css), [".runhead", "figure.plate.touched > p.verdict", "figure.plate > .engnote", "figure.plate.sheet > .leaf > .verview"])
         self.assertEqual(pinned(ws), [".runhead", ".bar"])
-        for rule in ("figure.plate.touched > p.verdict { position: relative; }", "figure.plate > .engnote { bottom: 8px; }",
+        # 붙는 판정 줄은 창 높이의 40%까지다. 읽지 못한 원고의 판정은 오류의 글 전체라, 그대로 붙이면 전화기에서는 고칠 칸을 다 덮는다
+        self.assertIn("figure.plate.touched { --vs: min(var(--vb, 60px), 40vh); }", self.css)
+        self.assertIn("figure.plate.touched > p.verdict { position: sticky; bottom: calc(var(--vs) - var(--vb, 60px));", self.css)
+        self.assertIn("figure.plate > .engnote { position: sticky; bottom: calc(var(--vs, 0px) + 8px);", self.css)
+        # 고리로 온 도판은 면주 아래에 뜨는 적재 표시보다 아래에 선다: 표시가 방주 안내의 첫 줄(무엇을 해 볼 수 있는지)을 덮지 않는다
+        self.assertIn("figure.plate:is([data-slots], [data-column]) { scroll-margin-top: 88px; }", self.css)
+        for rule in ("figure.plate.touched > p.verdict { position: relative; bottom: 0; }", "figure.plate > .engnote { bottom: 8px; }",
                      "figure.plate.sheet > .leaf > .verview { position: static; }"):
             low = self.css.index("@media (max-height: 479px) { " + rule + " }")
             self.assertGreater(low, self.css.index("\n" + rule.split("{")[0] + "{ position: sticky;"), rule)   # 무게가 같으므로 뒤에 있어야 듣는다
@@ -1654,6 +1660,11 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("pre.out .pl:not(.chg) { border-left-color: Canvas; }", forced)
         self.assertIn("figure[data-answered] .leaf :is(pre.src .l.chg, pre.stx .l.chg, .ev.chg, table.lc tr.chg > :first-child) "
                       "{ border-left: 3px solid CanvasText; }", forced)
+        # 쌓은 표(720px 미만)에서는 첫 칸이 행의 머리줄뿐이라, 보통 색에서와 같이 행 전체에 긋는다
+        narrow = self.css[self.css.index("@media (forced-colors: active) and (max-width: 719px) {"):]
+        narrow = narrow[:narrow.index("\n}\n")]
+        self.assertIn("figure[data-answered] .leaf table.lc tr.chg { border-left: 3px solid CanvasText; }", narrow)
+        self.assertIn("figure[data-answered] .leaf table.lc tr.chg > :first-child { border-left: 0; }", narrow)
 
     def test_reading_settings_in_script_match_the_style(self):
         """읽기 설정(설계 3.2절): 지면, 맞춤, 문단. reading.js 가 html 에 다는 값마다 양식에 규칙이 있고, 기본값(첫 값)은 속성을

@@ -1163,8 +1163,8 @@ function isOld(e) {
 function proofText() {
   return S.shown.map((e) => (!isOld(e) ? "" : e.kind === "diff" ? "# 견준 뒤에 원고를 고쳤다. 아래는 고치기 전의 원고를 견준 결과다.\n"
     : "# 찍은 뒤에 원고를 고쳤다. 아래는 고치기 전에 찍은 판의 결과다.\n")
-    + (e.kind === "diff" ? `# ${e.run.argv[1]} 은(는) 직전 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
-    + (e.skeleton ? `# ${e.run.argv[1]} 은(는) 작업실이 댄 뼈대다(사람이 쓴 기능이 아니다). 기능 쪽의 오류는 뼈대의 것이다.\n` : "")
+    + (e.kind === "diff" ? `# ${e.run.argv[1]}: 직전 판의 기능 파일이다(작업실 안에서만 있는 이름).\n` : "")
+    + (e.skeleton ? `# ${e.run.argv[1]}: 작업실이 댄 뼈대다(사람이 쓴 기능이 아니다). 기능 쪽의 오류는 뼈대의 것이다.\n` : "")
     + `$ python3 goethe.py ${cmdLine(e.run.argv)}\n${e.run.stdout}${e.run.stderr}(종료 코드 ${e.run.exit})\n`
     + (e.run.crash ? `[조판자 주] 검사기가 이 원고를 읽다가 멈췄습니다 (${e.run.crash.exception}, ${e.run.crash.function}).\n` : "")).join("\n");
 }

@@ -677,6 +677,7 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-
 .scroll a:focus-visible { outline-offset: -2px; }   /* 가로로 미는 상자 안의 링크는 상자의 가장자리에 윤곽이 잘리지 않게 안쪽에 긋는다 */
 ::placeholder { color: var(--ink-soft); opacity: 1; }   /* 입력 칸의 예시 글도 보조의 대비(4.5:1 이상)다 */
 [id] { scroll-margin-top: 64px; }
+figure.plate:is([data-slots], [data-column]) { scroll-margin-top: 88px; }   /* 고리로 온 도판은 면주 아래에 뜨는 적재 표시(52~79px)보다 아래에 선다. 표시가 방주 안내의 첫 줄을 덮지 않는다(PG-22) */
 figure.plate.sheet > .leaf [id] { scroll-margin-top: 104px; }   /* 별지의 전환 탭이 면주 아래에 붙어 있다 */
 code, pre {
   font-family: var(--mono); font-size: 14px; font-weight: 400;
@@ -1000,10 +1001,13 @@ table.lc tr.struck button.slot { color: var(--ink); }
 .proof .band { margin: 0 0 6px; }
 .proof.stale pre.out { color: var(--ink-soft); }
 .proof.stale pre.out .lab.spot { color: inherit; }
-figure.plate.touched > p.verdict { position: sticky; bottom: 0; z-index: 1; }
-@media (max-height: 479px) { figure.plate.touched > p.verdict { position: relative; } }   /* 낮은 창에서는 판정 줄을 붙이지 않는다(작업실의 단추 줄과 같다) */
+/* 읽지 못한 원고의 판정은 오류의 글 전체라 전화기에서는 창을 거의 다 덮는다. 창에 붙는 것(--vs)은 위쪽부터 창 높이의 40%까지이고 나머지는 창 아래로
+   이어진다. 고칠 칸과 [찍기]가 그 위에 보인다(PG-22). --vb 는 판정 줄의 높이다(static/book.js) */
+figure.plate.touched { --vs: min(var(--vb, 60px), 40vh); }
+figure.plate.touched > p.verdict { position: sticky; bottom: calc(var(--vs) - var(--vb, 60px)); z-index: 1; }
+@media (max-height: 479px) { figure.plate.touched > p.verdict { position: relative; bottom: 0; } }   /* 낮은 창에서는 판정 줄을 붙이지 않는다(작업실의 단추 줄과 같다) */
 /* 붙은 판정 줄이 초점을 받은 조작을 덮지 않게 그 높이만큼 더 민다(WCAG 2.4.11) */
-figure.plate.touched > :not(p.verdict, .engnote) :is(a, button, select, textarea, summary, input) { scroll-margin-bottom: calc(var(--vb, 60px) + 16px); }
+figure.plate.touched > :not(p.verdict, .engnote) :is(a, button, select, textarea, summary, input) { scroll-margin-bottom: calc(var(--vs) + 16px); }
 /* 일하는 동안의 판정 줄과 힌트는 고치기 전의 것이다: 교정지처럼 보조색으로 내린다 */
 figure.plate:is([data-state="loading"], [data-state="checking"]) > :is(p.verdict, p.away, .hints),
 figure.plate:is([data-state="loading"], [data-state="checking"]) > :is(p.verdict, p.away, .hints) :is(a, .lab, .spot, code) { color: var(--ink-soft); }
@@ -1114,9 +1118,9 @@ figure.plate .engnote, .proof .band, .runhead .loadnote {
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 /* 도판의 알림은 판정 줄 바로 앞에 있고, 보이는 동안 도판 안에서 창의 아래에 붙는다: 누른 자리가 도판의 어디든 지금의 상태와 [그만두기]가
-   창 안에 있다(PG-22). 고친 도판에서는 붙어 있는 판정 줄 위에 선다(--vb 는 그 줄의 높이. static/book.js) */
-figure.plate > .engnote { position: sticky; bottom: calc(var(--vb, 0px) + 8px); z-index: 2; margin: 14px 0 0; }
-@media (max-height: 479px) { figure.plate > .engnote { bottom: 8px; } }   /* 낮은 창에서는 판정 줄이 붙지 않는다. 알림은 도는 동안만 있는 한 줄이라 붙는다 */
+   창 안에 있다(PG-22). 고친 도판에서는 붙어 있는 판정 줄 위에 선다(--vs) */
+figure.plate > .engnote { position: sticky; bottom: calc(var(--vs, 0px) + 8px); z-index: 2; margin: 14px 0 0; }
+@media (max-height: 479px) { figure.plate > .engnote { bottom: 8px; } }   /* 낮은 창에서는 판정 줄이 붙지 않는다. 알림(진행, 그만둠, 실패)은 짧아 그대로 붙는다 */
 figure.plate .answer + .engnote { margin: 10px 0 0; }
 figure.plate .engnote .stop { margin: 2px 0 3px; }
 figure.plate .engnote .stop:focus-visible { outline-color: var(--lcd-ink); }
@@ -1601,6 +1605,10 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
   /* 별지의 달라진 줄은 그림자로 그은 세로줄이라 이 모드에서 사라진다. 테로 긋고, 원문의 글이 밀리지 않게 그만큼 당긴다 */
   figure[data-answered] .leaf :is(pre.src .l.chg, pre.stx .l.chg, .ev.chg, table.lc tr.chg > :first-child) { border-left: 3px solid CanvasText; }
   figure[data-answered] .leaf :is(pre.src, pre.stx) .l.chg { margin-left: -3px; }
+}
+@media (forced-colors: active) and (max-width: 719px) {   /* 쌓은 표에서는 보통 색과 같이 행의 높이만큼 긋는다 */
+  figure[data-answered] .leaf table.lc tr.chg { border-left: 3px solid CanvasText; }
+  figure[data-answered] .leaf table.lc tr.chg > :first-child { border-left: 0; }
 }
 
 /* 인쇄용 (설계 10절 4단계의 "인쇄용 CSS". PG-06d). 종이에는 밝은 지면의 먹과 별색 2도로 찍고(읽기 설정과 기기의 어두운

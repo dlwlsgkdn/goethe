@@ -44,7 +44,7 @@ async function sha256Hex(buf) {
 
 async function fetchChecked(url, sha) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url} 을(를) 받지 못했습니다 (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
   const buf = await r.arrayBuffer();
   const got = await sha256Hex(buf);
   if (got !== sha) throw new Error(`${url} 의 해시가 manifest 와 다릅니다 (받은 것 ${got.slice(0, 12)}, manifest ${sha.slice(0, 12)})`);

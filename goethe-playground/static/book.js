@@ -15,8 +15,9 @@
 //
 // 도판의 네 상태(설계 3.6절): 인쇄(print) → 받는 중(loading) → 검사 중(checking) → 교정(proofed).
 //   받는 중과 검사 중: 교정지에 aria-busy 와 "아래는 고치기 전의 결과입니다" 띠, 글자는 보조색. 판정 줄 바로 앞에 알림, 3초 뒤 [그만두기].
-//   받는 중에 그만두거나 엔진이 뜨지 않으면 자리의 조작을 되돌린 뒤에 "이 기기에서는 예제를 고쳐 볼 수 없습니다.
-//   인쇄된 결과는 정확합니다"를 띄운다. 모든 자리를 되살리면 워커에 묻지 않고 인쇄 상태로 돌아간다(그 판이 인쇄 상태다).
+//   엔진이 뜨지 않으면 자리의 조작을 되돌린 뒤에 "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다"를
+//   띄우고 자리를 닫는다. 받는 중에 그만두면 조작만 되돌리고, 다시 누르면 다시 받는다고 알린다(PG-22). 모든 자리를
+//   되살리면 워커에 묻지 않고 인쇄 상태로 돌아간다(그 판이 인쇄 상태다).
 //
 // 엔진(설계 4절): 쪽마다 모듈 워커 하나(static/worker.js, 작업실과 같은 파일). 첫 살아 있는 도판이 화면에 들어오고
 // 쪽의 첫 그리기가 끝난 뒤에 받기 시작한다(글꼴과 본문이 먼저다). 640px 미만, 터치 기기, 데이터 절약 설정에서는 독자가
@@ -125,8 +126,8 @@ function uncover(fig, c) {
   const sticks = (e) => e && !e.hidden && getComputedStyle(e).position === "sticky";
   const a = c.getBoundingClientRect();
   const over = [v, fig.querySelector(":scope > .engnote")].filter(sticks).map((e) => e.getBoundingClientRect());
-  if (!over.some((b) => a.top < b.bottom && a.bottom > b.top)) return;
-  const line = innerHeight - (sticks(v) ? v.offsetHeight : 0) - NOTE_ROOM;
+  if (!over.some((b) => a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left)) return;
+  const line = innerHeight - (sticks(v) ? v.offsetHeight + parseFloat(getComputedStyle(v).bottom) : 0) - NOTE_ROOM;   // 긴 판정은 창의 40%까지만 붙는다
   const by = Math.min(a.bottom - line + 4, a.top - headBottom() - 8);
   if (by > 0) window.scrollBy({ top: by, behavior: "instant" });
   hush(fig);
@@ -518,6 +519,7 @@ class Plate {
     // 진행과 [그만두기]와 실패의 알림은 판정 줄 바로 앞에 두고, 보이는 동안 도판 안에서 창의 아래에 붙인다(book.css). 도판은 길어서
     // 캡션 곁의 방주에 두면 누른 자리에서 보이지 않는다(설계 3.4절 1, 3.6절. PG-22)
     this.el.querySelector("p.verdict").before(this.status);
+    new ResizeObserver(() => this.measure()).observe(this.el.querySelector("p.verdict"));   // 창의 폭이 바뀌면 판정 줄의 높이도 바뀐다
   }
 
   // ── 자리 줄: 낱말, 수, 한 행 짓기, 원문 입력 ──
@@ -582,9 +584,9 @@ class Plate {
       };
       minus.addEventListener("click", () => step(-1));
       plus.addEventListener("click", () => step(1));
-      // 이름과 수도 누르는 자리다(설계 3.2절 "살아 있는 자리"의 on_hand 1): 누르면 하나 늘린다. 글을 끌어 고른 것은 누른 것이 아니다. 빠르게 이어
-      // 누른 것은 누른 것이므로 브라우저가 낱말을 고르지 않게 막는다. 자판은 두 단추를 쓴다
-      num.addEventListener("mousedown", (e) => { if (e.detail > 1 && !e.target.closest("button")) e.preventDefault(); });
+      // 이름과 수도 누르는 자리다(설계 3.2절 "살아 있는 자리"의 on_hand 1): 누르면 하나 늘린다. 글을 끌어 고른 것은 누른 것이 아니다. 수를 빠르게
+      // 이어 누른 것은 누른 것이므로 브라우저가 낱말을 고르지 않게 막는다. 자판은 두 단추를 쓴다
+      num.addEventListener("mousedown", (e) => { if (e.detail > 1 && e.target.closest("output")) e.preventDefault(); });
       num.addEventListener("click", (e) => {
         if (e.target.closest("button") || String(getSelection())) return;
         this.pressed = controlKey(plus);
@@ -770,7 +772,7 @@ class Plate {
       // 영수증으로 나온다(결정 271). 받는 중이나 검사 중에 되돌리면 인쇄된 결과가 내내 보였으므로 내지 않는다
       this.engine.drop(this.id);
       const shown = this.el.classList.contains("touched");
-      this.restore();
+      this.steady(() => this.restore());
       this.state = "print";
       this.paint();
       if (this.quiz) this.quiz.echo();
@@ -814,7 +816,7 @@ class Plate {
     if (mine !== this.seq || r.superseded) return r;   // 더 새 조작이 있다. 그 결과를 기다린다
     const held = this.el.contains(document.activeElement);
     if (r.result) {
-      this.apply(r.result);
+      this.steady(() => this.apply(r.result));
       this.state = "proofed";
       this.last = { clickToProofMs: performance.now() - this.clickedAt, workerMs: r.result.ms, grade: r.result.grade };
     } else {
@@ -823,8 +825,8 @@ class Plate {
       for (const m of this.marks) this.chosen[m.id] = defaultValue(m);
       // 엔진이 뜨지 않았으면 이 기기에서는 고쳐 볼 수 없다고 알리므로 자리도 닫는다(쪽을 다시 열면 다시 해 본다)
       if (r.failed) { this.disabled = true; this.hint.hidden = true; }
-      this.restore();
-      const kept = this.resetControls(!r.failed);
+      let kept = false;
+      this.steady(() => { this.restore(); kept = this.resetControls(!r.failed); });
       this.state = "print";
       this.note = r.failed ? FAILED_NOTE
         : r.cut === "timeout" ? cutNote(kept)
@@ -839,6 +841,22 @@ class Plate {
     else if (held) this.refocus();
     if (this.quiz) this.quiz.echo();
     return r;
+  }
+
+  // 고친 도판에서는 판정 줄이 창의 아래에 붙는다. 그 높이를 양식에 알려 알림이 그 위에 서고, 초점을 받은 조작이 비켜 서고, 긴 판정은 창의
+  // 40%까지만 붙게 한다(book.css 의 --vb)
+  measure() {
+    if (this.el.classList.contains("touched")) this.el.style.setProperty("--vb", this.el.querySelector("p.verdict").offsetHeight + "px");
+  }
+
+  // 결과를 갈아 끼우면 위의 진술에 붙은 문장이 생기거나 사라져 그 아래가 밀린다. 방금 누른 조작이 창에
+  // 보이고 있었으면 그 자리에 붙들어 둔다. 고쳐 쓰고 다시 누를 것이 손가락 밑에서 달아나지 않는다(PG-22)
+  steady(change) {
+    const at = () => { const c = this.pressed && this.el.querySelector(this.pressed); return c && c.getClientRects().length ? c.getBoundingClientRect() : null; };
+    const was = at();
+    change();
+    const now = at();
+    if (was && now && was.bottom > headBottom() && was.top < innerHeight && now.top !== was.top) window.scrollBy({ top: now.top - was.top, behavior: "instant" });
   }
 
   // 되돌리거나 닫은 뒤에 초점이 갈 곳을 잃었으면 누르던 조작으로, 그것도 닫혔으면 알림으로 옮긴다
@@ -1055,9 +1073,7 @@ class Plate {
     this.stopBtn.hidden = !stop;
     this.status.hidden = !text;
     if (onStop && !stop) this.refocus();
-    // 고친 도판에서는 판정 줄이 이미 창의 아래에 붙어 있으므로 그 위에 선다. 초점을 받은 조작도 그 높이만큼 비켜 선다(book.css)
-    const touched = this.el.classList.contains("touched");
-    if (text || touched) this.el.style.setProperty("--vb", (touched ? this.el.querySelector("p.verdict").offsetHeight : 0) + "px");
+    this.measure();
     if (came) uncover(this.el, this.pressed && this.el.querySelector(this.pressed));
   }
 }

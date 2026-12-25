@@ -1938,14 +1938,21 @@ async function columnChecks(fidelity) {
       row(`책: 도판 ${g.plate} 의 ${s.title}(${s.stage ? "앞서 명령 " + (s.expected.exits.length - 1) + "개" : "빈 장부"}) — 판정 줄, 교정지가 빌드와 같다`,
         diffs.length === 0, diffs.join("\n") || `미달 ${r.unmet}건 · ${fig.querySelector("p.verdict").textContent}`);
     }
-    // 되돌린 도판의 첫 열 머리를 창의 아래 끝에서 눌러도 판정 줄에 덮이지 않는다(PG-22)
+    // 되돌린 도판의 첫 열 머리를 창의 아래 끝에서 눌러도 판정 줄에 덮이지 않는다. 판정 줄의 오른쪽 밖에 있는 열 머리에서는 창이 그대로다(PG-22)
     await api.stage(g.plate, g.samples.length - 1);
     const head = fig.querySelector("button.stage");
     fig.classList.remove("touched");
     toEdge(w, head);
     await api.stage(g.plate, 0);
     const clear = uncovered(w, fig, head);
-    row(`책: 도판 ${g.plate} 의 판정 줄이 방금 누른 열 머리를 덮지 않는다`, clear.ok, clear.note);
+    const second = fig.querySelectorAll("button.stage")[1];
+    toEdge(w, second);
+    const sy = w.scrollY;
+    await api.stage(g.plate, 1);
+    const apart = second.getBoundingClientRect().left >= fig.querySelector("p.verdict").getBoundingClientRect().right;
+    const calm = apart ? w.scrollY === sy : uncovered(w, fig, second).ok;
+    row(`책: 도판 ${g.plate} 의 판정 줄이 방금 누른 열 머리를 덮지 않고, 비켜 선 열 머리에서는 창을 밀지 않는다`, clear.ok && calm,
+      `${clear.note} · 둘째 열은 판정 줄의 ${apart ? "밖" : "위"}, 창 ${Math.round(w.scrollY - sy)}px`);
     const want = g.samples.map((s) => s.expected.unmet);
     row(`책: 도판 ${g.plate} 에서 열 머리를 차례로 누르면 미달이 ${want.join(" → ")} 으로 준다(워커에 묻지 않음)`,
       JSON.stringify(seen) === JSON.stringify(want) && api.engineState() === "idle",
@@ -2089,6 +2096,7 @@ async function writingChecks(fidelity, proofsData) {
   if (!info) { row("책: 연습 7~9 의 엔진이 뜬다", false, "엔진이 뜨지 않았습니다"); return; }
   const verdictOf = (s) => (s.expected.lesson ? (s.expected.lesson.pass ? "pass" : s.expected.lesson.hint) : null);
   const priorText = (fig) => [...fig.querySelectorAll(".proof > div.prior pre.out")].map((p) => p.textContent);
+  const drift = [];   // 찍은 뒤에 원문 칸이 창 안에서 움직인 거리와, 칸을 붙들어 두려고 창을 민 거리
   for (const id of ids) {
     const g = groups[id];
     const start = g.samples.find((s) => s.id === "시작 상태");
@@ -2112,10 +2120,13 @@ async function writingChecks(fidelity, proofsData) {
     const m = api.marks(id)[0];
     const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
     const orig = ta.value;
+    ta.scrollIntoView({ block: "center" });
     ta.focus();
     ta.value = ref.slots[m.id].text;
+    const y = ta.getBoundingClientRect().top, sy = w.scrollY;
     const e = key(ta, m.multiline ? { ctrlKey: true } : {});
     await api.settled(id);
+    drift.push([id, Math.round(ta.getBoundingClientRect().top - y), Math.round(w.scrollY - sy)]);
     const got = fig.querySelector("pre.out").textContent;
     const st = api.state(id);
     const first = qfig ? before : ref;   // 문항이 있는 연습은 아직 답하지 않았다
@@ -2147,6 +2158,9 @@ async function writingChecks(fidelity, proofsData) {
       && (echo === null || echo.endsWith(fig.querySelector("p.hint:not([hidden])").textContent)),
       `도판 ${api.state(id).state} · 보인 문단 ${api.hint(id)}${echo === null ? "" : ` · 단추 곁 "${echo.slice(0, 60)}"`}`);
   }
+  // 연습 9 의 모범 답안은 위의 진술에 붙은 문장을 바꿔 그 아래를 민다. 칸은 누른 자리에 남고 창이 그만큼 따라간다(PG-22)
+  row("책: 찍은 결과가 위의 진술을 늘리거나 줄여도 원문 칸은 창의 그 자리에 있다", drift.every((d) => Math.abs(d[1]) <= 1) && drift.some((d) => d[2] !== 0),
+    drift.map(([id, by, scrolled]) => `도판 ${id} 칸 ${by}px, 창 ${scrolled}px`).join(" · "));
   // 작업 전체에 30초를 걸던 때(PG-07e) 브라우저에서 끊기던 견본(selftest.json 의 cut. 연습 9 의 "기점 사건을 Submit 으로 바꿈", 네이티브
   // 에서 명령 둘이 약 22초): 쪽에서 실제로 찍어 본다. 감시 장치가 명령 하나마다 30초를 거는 뒤로(PG-18) 판정이 빌드와 같아야 한다. 그래도
   // 끊기면 "기준 넘음"이고, 그때 도판은 인쇄 상태로 돌아가고 원문 칸의 글은 남으며 끊었다는 알림(CUT_NOTE)이 뜬다. 기대는 문항에 정답을
@@ -2194,6 +2208,26 @@ async function writingChecks(fidelity, proofsData) {
       `끊김 ${r && r.cut} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}"`);
     ta.value = orig;
     await api.settled(id);
+  }
+  // 읽지 못한 원고의 판정은 오류의 글 전체라 전화기에서는 창을 거의 다 덮는다. 창에 붙는 것은 위쪽 40%까지라, 고칠 칸과 [찍기]가 그 위에 보인다(PG-22)
+  {
+    const id = "11-9";
+    const fig = w.document.getElementById("fig-" + id);
+    const ta = fig.querySelector("textarea.src-in"), btn = ta.nextElementSibling;
+    const box = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; };
+    Object.assign(bookFrame.style, { width: "320px", height: "568px" });
+    await until(() => w.innerWidth === 320, 2000);
+    ta.value = ta.value.replace("at most 2", "at most two");
+    toEdge(w, btn);
+    btn.click();
+    await api.settled(id);
+    const said = fig.querySelector("p.verdict");
+    const v = box(said), t = box(ta), b = box(btn);   // 찍은 바로 뒤
+    toEdge(w, btn);   // 판정 줄이 제자리에 있지 못하고 창에 붙는 자리
+    const share = 1 - said.getBoundingClientRect().top / w.innerHeight;
+    row("책: 오류의 글이 창의 절반을 넘어도 판정은 창의 40%까지만 붙고, 고칠 칸과 [찍기]가 그 위에 보인다", fig.classList.contains("unread")
+      && v[1] - v[0] > w.innerHeight / 2 && t[0] >= box(w.document.querySelector(".runhead"))[1] && t[1] <= v[0] && b[1] <= v[0] && Math.abs(share - 0.4) < 0.01,
+      `판정 ${v[1] - v[0]}px, 창 ${w.innerHeight}px · 찍은 뒤 칸 y ${t.join("–")}, [찍기] y ${b.join("–")}, 판정의 머리 y ${v[0]} · 붙었을 때 창의 ${Math.round(share * 100)}%`);
   }
   bookFrame.remove();
   bookFrame = null;
