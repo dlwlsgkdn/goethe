@@ -29,7 +29,7 @@ from .impl import print_test, run_test
 from .ledger import RUN_MAX
 from .monitor import print_monitor, run_monitor
 from .questions import print_questions, run_questions
-from .registry import diag
+from .registry import clean, diag
 from .result import add, finish, new, print_errors, print_warnings
 
 
@@ -207,7 +207,7 @@ def render(res):
     buf = io.StringIO()
     with any_digits(), contextlib.redirect_stdout(buf):
         show(res)
-    return buf.getvalue().encode("utf-8", "backslashreplace").decode("utf-8")
+    return clean(buf.getvalue())
 
 
 def dumps(res, ascii=False):

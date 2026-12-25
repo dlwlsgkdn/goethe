@@ -61,8 +61,9 @@
      단위의 열거가 닿지 않는 경계. 이 범위에서 열거하지 못하면 None 이고 까닭인 unexamined 가 values, limit, check 가운데 하나). 기능의
      questions 는 원본이 check 를 통과하지 못하면 mutants 대신 refusal(spec-not-checked)과 problems(check 의 오류)를 둔다
      C-63 이 판을 올리지 않고 더한 것(평가 반복 17바퀴). 기능의 test 의 skipped([{kind, exhaustive, random}]. 진술이 구현의
-     동작을 정하지 않아 견주지 않은 걸음의 갈래와 수. 갈래 handled-alert 는 넘긴 칸이 if broken 의 경보를 요구하는 걸음. 그런
-     걸음이 있을 때만 있음)
+     동작을 정하지 않아 견주지 않은 걸음의 갈래와 수. 갈래 handled 의 alerts 는 넘긴 칸에 닿은 사건 가운데
+     if broken 의 경보가 걸린 것. 그런 걸음과 사건이 있을 때만 있음). 진단의 message 는 사람용 출력에 찍히는 글과 같게, 짝 없는 대리 문자를 \\ud800 처럼 적는다(params 는
+     원래 값)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4
