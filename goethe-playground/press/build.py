@@ -3998,7 +3998,7 @@ def document_page(title, comment, article_class, article_id, source_rel, first, 
 <header class="runhead">
   <div class="wrap full">
     <p class="l">{run}</p>
-    <div class="r"><a href="{contents}">차례</a> · <span class="ws"><a href="{root}workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
+    <div class="r" data-reading="theme justify"><a href="{contents}">차례</a> · <span class="ws"><a href="{root}workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -4199,8 +4199,8 @@ def lexicon_section(number, source, lex):
                         else '<td class="empty" data-label="타입"></td>') for f in fields]
             head = f'<th scope="rowgroup" rowspan="{len(fields)}">{code_html(ent["name"])}</th>'
             rows.append("<tbody>" + "".join(f"<tr>{head if k == 0 else ''}{c}</tr>" for k, c in enumerate(cells)) + "</tbody>")
-        parts.append("<h3>엔티티와 필드</h3>")
-        parts.append('<div class="scroll"><table class="tb ents"><thead><tr><th scope="col">엔티티</th><th scope="col">필드</th>'
+        parts.append(f'<h3 id="s{number}-entities">엔티티와 필드</h3>')
+        parts.append(f'<div class="scroll"><table class="tb ents" aria-labelledby="s{number} s{number}-entities"><thead><tr><th scope="col">엔티티</th><th scope="col">필드</th>'
                      '<th scope="col">타입</th></tr></thead>' + "".join(rows) + "</table></div>")
     if lex["events"]:
         rows = []
@@ -4210,8 +4210,8 @@ def lexicon_section(number, source, lex):
             ecell = (f'<td data-label="효과">{code_html(ev["effect"])}</td>' if ev["effect"]
                      else '<td class="empty" data-label="효과"></td>')
             rows.append(f'<tr><th scope="row">{code_html(ev["name"])}</th>{pcell}{ecell}</tr>')
-        parts.append("<h3>사건</h3>")
-        parts.append('<div class="scroll"><table class="tb"><thead><tr><th scope="col">사건</th><th scope="col">인자</th>'
+        parts.append(f'<h3 id="s{number}-events">사건</h3>')
+        parts.append(f'<div class="scroll"><table class="tb" aria-labelledby="s{number} s{number}-events"><thead><tr><th scope="col">사건</th><th scope="col">인자</th>'
                      '<th scope="col">효과</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
     if lex["defines"]:
         parts.append("<h3>낱말의 정의</h3>")

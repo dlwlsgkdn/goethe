@@ -1224,7 +1224,7 @@ def audit_html(result, text, fig):
         trs.append(f'<tr id="{esc(fig)}-a{esc(r["statement"])}"><th scope="row">{code(r["statement"])}</th>'
                    f'<td>{code(", ".join(r.get("requires") or []) or "-")}</td>'
                    f'<td>{proof_link(fig, k, lab_html(word, bool(spot)))}</td>'
-                   f'<td>{code(shown)}</td></tr>')
+                   f'<td>{code(shown).replace("@", "@<wbr>")}</td></tr>')   # 파일의 이름과 지문 사이에서 꺾인다
     cap = esc(lines[0]) if lines else ""
     out.append(f'<div class="scroll"><table class="tb audit"><caption>{proof_link(fig, 0 if lines else None, cap)}</caption>'
                '<thead><tr>' + "".join(f'<th scope="col">{esc(h)}</th>' for h in AUDIT_HEAD) + '</tr></thead>'

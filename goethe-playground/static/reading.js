@@ -40,7 +40,8 @@ reading.apply(readingNow);
 function attachReading() {
   const r = document.querySelector(".runhead .r");
   if (!r || r.querySelector("details.reading")) return;
-  // 쪽이 쓰는 묶음만 붙인다. 작업실에는 책의 문단이 없어 지면만 고른다(data-reading="theme")
+  // 쪽이 쓰는 묶음만 붙인다. 문서의 쪽은 문단을 들여 쓰지 않으므로 지면과 맞춤만(data-reading="theme justify"), 작업실에는 책의 문단이 없어
+  // 지면만 고른다(data-reading="theme")
   const only = r.dataset.reading ? r.dataset.reading.split(" ") : READING.map((s) => s.key);
   const now = readingNow;
   const d = document.createElement("details");
@@ -73,7 +74,7 @@ function attachReading() {
     panel.append(fs);
   }
   d.append(sum, panel);
-  // "차례 · 판" 의 판 앞에 둔다: 차례 · 읽기 설정 · 판 (설계 3.1절 와이어프레임)
+  // "차례 · 작업실 · 판" 의 판 앞에 둔다: 차례 · 작업실 · 읽기 설정 · 판 (설계 3.1절 와이어프레임)
   const ban = r.querySelector('a[href="#colophon"]');
   if (ban) r.insertBefore(d, ban), r.insertBefore(document.createTextNode(" · "), ban);
   else r.prepend(d);
@@ -83,6 +84,7 @@ function attachReading() {
     if (ev.key !== "Escape" || !d.open) return;
     const inside = d.contains(document.activeElement);
     d.open = false;
+    ev.preventDefault();   // Esc 한 번은 하나만 닫는다: 책의 이름 풀이(book.js)는 다음 Esc 가 접는다
     if (inside) sum.focus();
   });
   document.addEventListener("click", (ev) => { if (d.open && !d.contains(ev.target)) d.open = false; });

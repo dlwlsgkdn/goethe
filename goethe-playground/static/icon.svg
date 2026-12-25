@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- 탭의 그림: 검은 표시창 위의 톱니 영수증과 켠 표시등(결정 270 의 --lcd, --paper, --orange) -->
+  <!-- 탭의 그림: 검은 표시창 위의 톱니 영수증과 켠 표시등(결정 270 의 lcd, paper, orange 토큰의 값) -->
   <rect width="32" height="32" rx="7" fill="#141414"/>
   <path d="M7 6h18v17l-3 3-3-3-3 3-3-3-3 3-3-3z" fill="#fbfbf8"/>
   <circle cx="16" cy="14" r="4.5" fill="#ff5a1f"/>

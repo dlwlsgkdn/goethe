@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
+import xml.dom.minidom
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -93,7 +94,7 @@ class RunnerTest(unittest.TestCase):
             self.assertEqual(res["exit"], r["exit"])
             self.assertEqual(goethe.render(res), r["stdout"])
             self.assertIsNone(r["crash"])
-        # 틀린 줄은 구조화된 결과의 자리로 온다(2단계 조건 4, 6). 작업실이 원문 입력에서 이 줄을 고른다.
+        # 틀린 줄은 구조화된 결과의 자리로 온다(2단계 조건 4, 6). 작업실이 원문 입력에서 이 줄을 가리킨다.
         first = [d for d in runs[1]["result"]["diagnostics"] if d["severity"] == "error"][0]
         self.assertEqual((first["code"], first["location"]["role"], first["location"]["line"]), ("empty-cell", "feature", 18))
 
@@ -780,7 +781,7 @@ class ChapterTest(unittest.TestCase):
         self.assertTrue(self.html.startswith("<!doctype html>\n<html lang=\"ko\">"))
 
     def test_running_head_names_the_book_and_the_chapter(self):
-        """면주는 sticky 한 줄이다: 책 이름 · 장 제목 / 차례 · 판 (설계 3.2절)."""
+        """면주는 sticky 한 줄이다: 책 이름 · 장 제목 / 차례 · 작업실 · 판 (설계 3.2절)."""
         self.assertIn('<header class="runhead">', self.html)
         self.assertIn('<span class="book">Goethe 읽는 법 · </span><a class="ch" href="#ch05">5장 생애 주기 표 읽기</a>', self.html)
         self.assertIn('<a href="#colophon">판</a>', self.html)
@@ -1608,7 +1609,8 @@ class PageStyleTest(unittest.TestCase):
 
     def test_pinned_parts_let_go_in_low_windows_and_on_paper(self):
         """창에 붙는 것은 면주와, 지금의 조작에 딸린 것(고친 도판의 판정 줄과 알림, 살아 있는 별지의 전환, 작업실의 단추 줄)뿐이다(설계 3.1절).
-        480px 에 못 미치는 창(크게 확대한 화면, 가로로 든 전화기)과 종이에서는 조작에 딸린 것이 붙지 않는다(PG-22). 종이에는 시작하는 곳과
+        480px 에 못 미치는 창(크게 확대한 화면, 가로로 든 전화기)과 종이에서는 조작에 딸린 것이 붙지 않는다(PG-22). 다만 낮은 창에서도 도판의
+        알림은 붙는다: 도는 동안만 있는 한 줄이고, 누른 자리에서 상태를 말하는 것은 그것뿐이다. 종이에는 시작하는 곳과
         문서의 '검사:' 줄의 면도 찍지 않고, 표의 머리와 상태의 이름을 쪽 끝에 홀로 남기지 않는다."""
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         def pinned(css):
@@ -1616,7 +1618,10 @@ class PageStyleTest(unittest.TestCase):
             return [" ".join(sel.split("{")[-1].split()) for sel in re.findall(r"([^;}]+)\{[^{}]*position:\s*(?:sticky|fixed)", bare)]
         self.assertEqual(pinned(self.css), [".runhead", "figure.plate.touched > p.verdict", "figure.plate > .engnote", "figure.plate.sheet > .leaf > .verview"])
         self.assertEqual(pinned(ws), [".runhead", ".bar"])
-        self.assertIn("@media (max-height: 479px) { figure.plate.touched > p.verdict { position: relative; } figure.plate > .engnote { bottom: 8px; } }", self.css)
+        for rule in ("figure.plate.touched > p.verdict { position: relative; }", "figure.plate > .engnote { bottom: 8px; }",
+                     "figure.plate.sheet > .leaf > .verview { position: static; }"):
+            low = self.css.index("@media (max-height: 479px) { " + rule + " }")
+            self.assertGreater(low, self.css.index("\n" + rule.split("{")[0] + "{ position: sticky;"), rule)   # 무게가 같으므로 뒤에 있어야 듣는다
         self.assertIn("@media (max-height: 479px) { .bar { position: static; } }", ws)
         paper, wpaper = self.css[self.css.index("@media print {"):], ws[ws.index("@media print {"):]
         self.assertIn("figure.plate.touched > p.verdict { position: static; }", paper)
@@ -1637,13 +1642,18 @@ class PageStyleTest(unittest.TestCase):
         for rule in (".wrap", ".card", ".panel", ".bar", ".verdict", ".verdict + .spot-line", ".proof"):
             body = re.search(r"(?m)^" + re.escape(rule) + r" \{(.*?)\}", ws, re.S)[1]
             self.assertIn("var(--out)" if rule == ".wrap" else "var(--pad)", re.search(r"padding: ([^;]*);", body)[1], rule)
-        self.assertIn("padding: 7px max(calc(var(--out) + var(--pad)),", ws)   # 면주
+        self.assertIn("--side: max(calc(var(--out) + var(--pad)),", ws)   # 면주. 글이 끝나는 자리에 읽기 설정의 판과 알림의 끝도 맞춘다
+        self.assertIn("padding: 7px var(--side);", ws)
+        self.assertEqual(ws.count("right: var(--side);"), 2)
 
     def test_changed_lines_stay_told_apart_in_forced_colours(self):
         """기기가 색을 정하는 화면(강제 색)에서는 투명한 테도 칠해진다. 달라지지 않은 줄의 테를 바탕색으로 두어 달라진 줄만 막대가 보이게
-        한다(PG-22)."""
+        한다(PG-22). 별지의 달라진 줄은 그림자로 그은 세로줄이라 사라지므로 테로 긋는다."""
         forced = self.css[self.css.index("@media (forced-colors: active) {"):]
-        self.assertIn("pre.out .pl:not(.chg) { border-left-color: Canvas; }", forced[:forced.index("\n}\n")])
+        forced = forced[:forced.index("\n}\n")]
+        self.assertIn("pre.out .pl:not(.chg) { border-left-color: Canvas; }", forced)
+        self.assertIn("figure[data-answered] .leaf :is(pre.src .l.chg, pre.stx .l.chg, .ev.chg, table.lc tr.chg > :first-child) "
+                      "{ border-left: 3px solid CanvasText; }", forced)
 
     def test_reading_settings_in_script_match_the_style(self):
         """읽기 설정(설계 3.2절): 지면, 맞춤, 문단. reading.js 가 html 에 다는 값마다 양식에 규칙이 있고, 기본값(첫 값)은 속성을
@@ -1684,6 +1694,10 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn('<script type="module" src="static/reading.js"></script>', page)
         self.assertIn('data-reading="theme"', page)
         self.assertIn(boot, page)
+        # 문서의 쪽은 문단을 들여 쓰지 않는다(빈 줄로 띄운다). 지면과 맞춤만 고른다
+        doc = build.read_text(os.path.join(build.SITE, "cheatsheet.html"))
+        self.assertIn('<div class="r" data-reading="theme justify">', doc)
+        self.assertNotIn("data-reading", build.read_text(os.path.join(build.SITE, "ch01.html")))
         self.assertIn(':root[data-theme="dark"]', build.read_text(os.path.join(build.STATIC, "workshop.css")))
 
     def test_print_style_hides_screen_things_and_keeps_two_colours(self):
@@ -2600,6 +2614,7 @@ def vocab_sections(html_text):
     """쪽의 어휘 절마다 (머리의 이름, 어휘 파일의 자리, 엔티티, 사건, 정의). 꼴은 declared 와 같다."""
     body = html_text[html_text.index("</nav>"):html_text.index('<footer class="colophon"')]
     out = []
+    body = re.sub(r'<h3 id="s\d+-\w+">', "<h3>", body)   # 표의 이름이 가리키는 자리(PG-22)
     for sec in re.split(r'<h2 id="s\d+">', body)[1:]:
         name = text_of(sec[:sec.index("</h2>")]).split(None, 1)[1]
         src = text_of(re.search(r'<p class="src">(.*?)</p>', sec).group(1))
@@ -2741,7 +2756,7 @@ class VocabularyPageTest(unittest.TestCase):
                 self.assertEqual(sec.count('<td data-label="필드">'), sum(len(f) for _e, f in want["entities"]))
                 self.assertEqual(sec.count("<pre"), len(want["defines"]))
                 for h3, n in (("엔티티와 필드", want["entities"]), ("사건", want["events"]), ("낱말의 정의", want["defines"])):
-                    self.assertEqual(sec.count(f"<h3>{h3}</h3>"), 1 if n else 0)
+                    self.assertEqual(len(re.findall(rf'<h3(?: id="s\d+-\w+")?>{h3}</h3>', sec)), 1 if n else 0)
                 self.assertEqual(sec.count("<table"), bool(want["entities"]) + bool(want["events"]))
                 counts.append((len(want["entities"]), sum(len(f) for _e, f in want["entities"]),
                                len(want["events"]), len(want["defines"])))
@@ -3526,6 +3541,9 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertEqual(head.split(), " ".join(typeset.AUDIT_HEAD).split())
         for r in result["rows"]:
             self.assertTrue(any(ln.split()[:1] == [r["statement"]] and f" {typeset.STATUS[r['status']]}  [" in ln for ln in lines))
+        # 증거의 이름은 길고 끊을 데가 없다. 지문 앞에서 꺾이게 해 휴대 전화 폭에 표가 들어맞는다(PG-22). 글자는 그대로다
+        self.assertRegex(fig, r"order_service\.py@<wbr>[0-9a-f]{12}")
+        self.assertRegex(text_of(fig), r"order_service\.py@[0-9a-f]{12}")
         self.assertIn("이 단위가 기대는 것", text_of(fig))   # 신뢰 목록의 묶음. C-37 의 검사기가 머리줄을 바꿨다
 
     def test_monitor_findings_sit_under_their_statements(self):
@@ -4745,23 +4763,30 @@ class DocumentPagesTest(unittest.TestCase):
                 self.assertIn(build.READING_BOOT, h)
                 self.assertEqual([t for t, _ in p.order if t in ("button", "input", "select", "textarea")], [])
                 self.assertIn(f'<link rel="icon" href="{up}static/icon.svg" type="image/svg+xml">', h)
-                self.assertRegex(h, r'<div class="r"><a href="(?:\./|\.\./)">차례</a> · <span class="ws"><a href="' + re.escape(up)
+                self.assertRegex(h, r'<div class="r" data-reading="theme justify"><a href="(?:\./|\.\./)">차례</a> · <span class="ws"><a href="' + re.escape(up)
                                  + r'workshop\.html">작업실</a> · </span><a href="#colophon">판</a></div>')
                 article = next(a for t, a in p.order if t == "article")
                 self.assertIn(f'<a class="ch" href="#{article["id"]}">', h)
 
+    def test_the_tab_icon_is_well_formed(self):
+        """브라우저는 SVG 를 XML 로 읽는다. 주석 안의 붙임표 둘처럼 XML 에서 오류인 것이 하나라도 있으면 탭의 그림이 뜨지 않는다."""
+        root = xml.dom.minidom.parse(os.path.join(build.STATIC, "icon.svg")).documentElement
+        self.assertEqual((root.tagName, root.getAttribute("viewBox")), ("svg", "0 0 32 32"))
+
     def test_every_table_is_named_by_the_heading_before_it(self):
-        """원고의 표에는 이름이 없으므로 바로 앞 제목을 이름으로 삼는다(설계 3.8절). 이름이 가리키는 자리는 그 쪽의 제목이고 표보다 앞이다."""
+        """원고의 표에는 이름이 없으므로 바로 앞 제목을 이름으로 삼는다(설계 3.8절). 이름이 가리키는 자리는 그 쪽의 제목이고 표보다 앞이다.
+        어휘 정리의 표는 어휘마다 같은 제목이 되풀이되므로 어휘의 제목을 앞에 붙인다."""
         n = 0
         for name, h in self.html.items():
-            heads = {m.group(1): m.start() for m in re.finditer(r'<h[1-6]\b[^>]*\bid="([^"]+)"', h)}
+            heads = [(m.start(), (re.search(r'\bid="([^"]+)"', m.group(0)) or [None, None])[1]) for m in re.finditer(r"<h[1-6]\b[^>]*>", h)]
             for m in re.finditer(r"<table\b[^>]*>", h):
                 n += 1
                 by = re.search(r'aria-labelledby="([^"]+)"', m.group(0))
                 with self.subTest(page=name, table=m.group(0)):
                     self.assertTrue(by, "이름 없는 표")
-                    before = [i for i, at in sorted(heads.items(), key=lambda x: x[1]) if at < m.start()]
-                    self.assertEqual(by.group(1), before[-1])
+                    before = [i for at, i in heads if at < m.start()]
+                    self.assertEqual(by.group(1).split()[-1], before[-1])
+                    self.assertLessEqual(set(by.group(1).split()), set(before))
         self.assertGreater(n, 60)
         # 제목이 없으면 그대로 두고, 이름(caption)이 있는 표는 건드리지 않는다
         self.assertEqual(build.name_tables('<table class="tb"><thead>'), '<table class="tb"><thead>')

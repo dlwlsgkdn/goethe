@@ -240,11 +240,12 @@ async function main() {
       `초점 ${w.document.activeElement && w.document.activeElement.id} · 자리 줄 ${spot.hidden ? "감춤" : spot.textContent} · 띠 ${at.lit} · 별색 번호 ${at.nums.length}개`);
   }
 
-  // 직전 판(칸에 없는 파일)이 깨져 diff 가 종료 2로 끝나도, 지금 판의 틀린 자리는 그대로 남는다.
+  // diff 의 첫 오류가 직전 판(칸에 없는 파일)의 자체 검사에서 났어도, 지금 판의 틀린 자리는 그대로 남는다. 직전 판은 늘 읽힌 판이다
+  // (PG-22. 그 전에는 읽지 못한 판도 직전 판이 되어 diff 가 종료 2로 끝났다).
   {
     api.selectFrame("order", "place-order");
     const broken = api.sampleFiles("order", "place-order");
-    broken.feature.text = examples.files["place_order_missing_row.goethe"].replace("stock.reserved at most", "stock.reserved at most at most");
+    broken.feature.text = broken.feature.text.split("\n").filter((l) => !/^\s*\| 7 /.test(l)).join("\n").replace("\n", "\n-- 한 줄 밀린 직전 판\n");
     api.loadFiles(broken);
     await api.print();
     const ff = w.document.getElementById("f-feature");
@@ -254,8 +255,11 @@ async function main() {
     const before = w.document.getElementById("spot").textContent;
     const r = await api.compare();
     const spot = w.document.getElementById("spot");
-    row("틀린 줄: 직전 판에서 난 diff 의 오류가 지금 판의 틀린 자리를 지우지 않는다", Boolean(r.run) && r.run.exit === 2 && before.includes("번째 줄") && !spot.hidden && spot.textContent === before,
-      `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 전 "${before}" · 뒤 "${spot.hidden ? "감춤" : spot.textContent}"`);
+    const first = r.run && r.run.result.diagnostics.find((d) => d.severity === "error");
+    const mine = w.document.getElementById("n-feature").textContent;
+    row("틀린 줄: 직전 판에서 난 diff 의 오류가 지금 판의 틀린 자리를 지우지 않는다", Boolean(first) && r.run.exit === 1 && first.location.file !== mine && before.includes("번째 줄")
+      && !before.includes(`${first.location.line}번째 줄`) && !spot.hidden && spot.textContent === before,
+      `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 첫 오류 ${first ? `${first.location.file}:${first.location.line}` : "없음"} · 전 "${before}" · 뒤 "${spot.hidden ? "감춤" : spot.textContent}"`);
   }
 
   // 새 어휘 틀(설계 10절 "새 어휘 틀", PG-11). 견본이 없는 틀이다. 사람은 어휘와 범위 두 칸만 쓰고, 기능 칸에는
@@ -307,12 +311,13 @@ async function main() {
       const item = nv.catches.find((x) => x.id === id);
       api.tryVocabItem(nv.id, "catches", id);
       const t = at("f-" + item.mark.file);
+      const quiet = !doc.querySelector("textarea.src.lit");   // 견본을 고친 입력이 아니라 통째로 다른 어휘라, 찍기 전에는 가리킬 줄이 없다
       t.setSelectionRange(0, 0);
       at("btn-print").focus();
       const r = await api.print();
       const want = t.value.split("\n").indexOf(item.mark.text) + 1;
       const got = pointsAt(t, want);
-      const ok = Boolean(r.run) && r.run.exit === 2 && got.ok
+      const ok = quiet && Boolean(r.run) && r.run.exit === 2 && got.ok
         && at("spot").textContent.includes(`${blank.names[item.mark.file]}의 ${want}번째 줄`) && !doc.body.innerText.includes("Traceback");
       row(`새 어휘: 틀린 자리가 그 파일과 줄을 가리킨다 (${item.title.replace(/`/g, "")})`, ok, got.note);
     }
@@ -401,12 +406,27 @@ async function main() {
     const busy = w.document.getElementById("busy-text");
     const obs = new w.MutationObserver(() => { const m = /변이 (\d+) \/ (\d+)/.exec(busy.textContent); if (m) seen.push(m[0]); });
     obs.observe(busy, { childList: true, characterData: true, subtree: true });
+    const aloud = w.document.getElementById("busy-aloud");
+    const heard = [];
+    const ear = new w.MutationObserver(() => { if (aloud.textContent) heard.push(aloud.textContent); });
+    ear.observe(aloud, { childList: true, characterData: true, subtree: true });
+    const t = performance.now();
     const r = await api.questions();
+    const took = performance.now() - t;
     obs.disconnect();
+    ear.disconnect();
+    // 화면 읽기에는 변이의 수를 빼고 상태만 한 번씩 알린다. 0.6초 안에 끝나면 판정만 알린다(PG-22)
+    row("진행은 화면 읽기에 상태마다 한 번 알린다 (변이의 수는 빼고)", aloud.getAttribute("role") === "status" && !aloud.textContent && new Set(heard).size === heard.length
+      && !heard.some((x) => /\d/.test(x)) && (took < 1500 || heard.includes("질문을 뽑는 중입니다…")), `알린 말 ${heard.join(", ") || "없음"} (${Math.round(took)}ms)`);
     const distinct = [...new Set(seen)];
     const want = Array.from({ length: sample.mutants }, (_, i) => `변이 ${i + 1} / ${sample.mutants}`);
     row("질문 뽑기의 진행: 변이마다 \"변이 n / N\"이 보인다", Boolean(r.run) && r.run.exit === 0 && want.every((x) => distinct.includes(x)) && distinct.length === want.length,
       `본 것 ${distinct.join(", ") || "없음"} (변이 ${sample.mutants}개)`);
+    // 그 앞에는 검사기가 묻지 않은 변이의 목록이 길다(PG-22)
+    const link = [...w.document.querySelectorAll("#verdict a")].find((x) => x.textContent.startsWith("질문 "));
+    const to = link ? w.document.getElementById(link.getAttribute("href").slice(1)) : null;
+    row("판정 줄의 \"질문 n개\"는 사람이 답할 질문의 첫 줄로 간다", Boolean(to) && Boolean(to.closest("#runs")) && to.textContent.startsWith(`사람이 답해야 하는 ${link.textContent}`),
+      `${link ? link.textContent : "고리 없음"} · 간 줄 "${to ? to.textContent.slice(0, 60).trim() : ""}"`);
   }
 
   // 질문 뽑기의 감시는 변이 단위다(설계 4절 "진행과 벽시계"): 진행 알림 사이가 정한 시간을 넘을 때만 끊고, 끊으면
@@ -547,7 +567,7 @@ async function main() {
     await api.importFiles([new File([new Uint8Array([0xc7, 0xd1, 0x0a])], "euckr.goethe")]);
     const refused = inView(w, at("toast")) && at("toast").textContent.length > 0;
     at("frame-card").open = true;
-    const tryIt = doc.querySelector("#frame-card-body button.try");
+    const tryIt = [...doc.querySelectorAll("#frame-card-body button.try")].pop();   // 카드의 끝: 고친 줄도 [찍기]도 창 몇 개 위에 있다
     tryIt.scrollIntoView({ block: "center" });
     tryIt.click();
     const lit = doc.querySelector("textarea.src.lit");
@@ -581,7 +601,8 @@ async function main() {
     const mine = !v.classList.contains("is-stale") && v.textContent.startsWith("판정:");
     const said = !at("stale").hidden && at("stale").textContent.includes("찍은 판의 것") && doc.getElementById("btn-copy-proof").disabled === false;
     const OLD = "# 찍은 뒤에 원고를 고쳤다. 아래는 고치기 전에 찍은 판의 결과다.\n";
-    const copied = !before.includes(OLD) && api.proofText().startsWith(OLD) && api.proofText().split(OLD).length === 2;
+    const old = doc.querySelectorAll('#runs figure:not([data-kind="diff"])').length;   // 검사가 빠른 기기에서는 질문까지 이어서 뽑아 둘이다
+    const copied = !before.includes(OLD) && api.proofText().startsWith(OLD) && api.proofText().split(OLD).length === 1 + old;
     await api.print();
     await api.compare();
     const both = v.textContent.startsWith("결과:") && v.textContent.includes("판정:") && at("stale").hidden && !api.proofText().includes(OLD);
@@ -589,8 +610,41 @@ async function main() {
       `견준 결과 ${n}개 · 판정 줄 ${mine} · 알림 "${at("stale").hidden ? "" : at("stale").textContent}" ${said} · 옮겨 적은 글 ${copied} · 찍은 뒤 견준 판정 "${v.textContent}"`);
   }
 
-  // 판정 줄의 낱말은 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다(설계 3.4절의 1, 3.5절. PG-22). 줄 번호는 칸의 줄 수와 같다.
-  // 어휘의 첫 줄이 틀리면 검사기는 기능의 uses 를 가리키므로, 조판자 주가 어휘 칸을 보게 한다.
+  // 견준 뒤의 원고(PG-22): 더 고치면 판정이 누구의 것인지 말하고, 찍은 판으로 되돌리면 판정도 그 판의 것으로 돌아간다. 오류로 읽지 못한
+  // 판은 직전 판으로 삼지 않으므로, 오타를 고쳐 다시 찍으면 오타가 있던 판이 아니라 그 앞의 판과 견준다.
+  {
+    const at = (id) => w.document.getElementById(id);
+    api.selectFrame("order", "place-order");
+    const ff = at("f-feature"), v = at("verdict"), diff = at("btn-diff");
+    const put = (t) => { ff.value = t; ff.dispatchEvent(new w.Event("input")); };
+    const first = ff.value, other = examples.files["place_order_v2.goethe"], typo = first.replace("| Paid ", "| Payd ");
+    await api.print();
+    const printed = v.textContent;
+    put(other);
+    await api.compare();
+    put(other + "\n");
+    const moved = v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 뒤에");
+    put(first);
+    const back = v.textContent === printed && at("stale").hidden && !v.classList.contains("is-stale") && !w.document.querySelector('#runs figure[data-kind="diff"]');
+    row("견준 뒤의 원고: 더 고치면 누구의 판정인지 말하고, 찍은 판으로 되돌리면 그 판의 판정으로 돌아간다", moved && back,
+      `더 고친 뒤 ${moved} · 되돌린 뒤 ${back} "${v.textContent}"`);
+    put(typo);
+    const e = await api.print();
+    put(first);
+    await api.print();
+    const same = diff.disabled;
+    put(typo);
+    await api.print();
+    put(other);
+    await api.print();
+    const c = await api.compare();
+    row("읽지 못한 판은 직전 판으로 삼지 않는다", Boolean(e.run) && e.run.exit === 2 && same && Boolean(c.run) && c.run.exit < 2 && v.textContent.includes("판정:"),
+      `오타의 종료 ${e.run ? e.run.exit : "없음"} · 오타를 고쳐 되돌아온 판에서 단추가 꺼짐 ${same} · 다른 판과 견준 판정 "${v.textContent}"`);
+  }
+
+  // 판정 줄의 낱말은 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다(설계 3.4절의 1, 3.5절. PG-22). [달라진 줄만]이 감춘 줄이면
+  // 전문을 편다. 줄 번호는 칸의 줄 수와 같다. 어휘의 첫 줄이 틀리면 검사기는 기능의 uses 를 가리키므로, 조판자 주가 어휘 칸을 보게 한다.
+  // 파일을 들이면 앞 원고의 줄에 그은 띠를 거둔다.
   {
     const doc = w.document;
     const at = (id) => doc.getElementById(id);
@@ -611,15 +665,44 @@ async function main() {
     const got = shown(at("f-feature"));
     const went = want > 0 && got.focused && got.line === want && got.picked === at("f-feature").value.split("\n")[want - 1];
     const nums = ["vocab", "world", "feature"].every((r) => at("g-" + r).textContent.trim().split(/\s+/).length === at("f-" + r).value.split("\n").length);
-    row("판정 줄의 고리는 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다", lands && went && nums,
-      `판정 줄의 고리 ${links.map((a) => a.textContent).join(", ") || "없음"} ${lands} · 자리 ${place ? place.dataset.at : "없음"} ${went} · 줄 번호 ${nums}`);
+    await api.print();   // 같은 원고를 다시 찍으면 달라진 줄이 없다
+    doc.querySelector('input[name="view"][value="changed"]').click();
+    const again = doc.querySelector("#verdict a");
+    const to = again && doc.getElementById(again.getAttribute("href").slice(1));
+    const hid = Boolean(to) && !to.getClientRects().length;
+    if (again) again.click();
+    const opened = hid && to.getClientRects().length > 0 && doc.querySelector('input[name="view"][value="all"]').checked;
+    doc.querySelector('input[name="view"][value="all"]').click();
+    row("판정 줄의 고리는 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다", lands && went && opened && nums,
+      `판정 줄의 고리 ${links.map((a) => a.textContent).join(", ") || "없음"} ${lands} · 자리 ${place ? place.dataset.at : "없음"} ${went} · 감춘 줄이면 전문을 폄 ${opened} · 줄 번호 ${nums}`);
     const bad = api.sampleFiles("order", "place-order");
     bad.vocab.text = bad.vocab.text.replace("vocabulary", "vocabulry");
     api.loadFiles(bad);
     const r = await api.print();
     const notes = at("notes").textContent;
+    const lit = doc.querySelectorAll("textarea.src.lit").length;
+    const good = api.sampleFiles("order", "place-order").vocab;
+    await api.importFiles([new File([new TextEncoder().encode(good.text)], good.name)]);
+    row("파일을 들이면 앞 원고의 줄에 그은 띠를 거둔다", lit === 1 && !doc.querySelector("textarea.src.lit") && at("f-vocab").value === good.text,
+      `찍은 뒤의 띠 ${lit} · 들인 뒤 ${doc.querySelectorAll("textarea.src.lit").length}`);
     row("어휘의 첫 줄이 틀린 원고: 조판자 주가 어휘 칸의 첫 줄을 보게 한다", Boolean(r.run) && r.run.exit === 2 && notes.includes("어휘 칸의 첫 줄이 vocabulary <이름> 으로 시작하는지"),
       `${r.run ? r.run.stdout.split("\n")[0] : JSON.stringify(r).slice(0, 80)} · 조판자 주 "${notes.slice(0, 120)}"`);
+  }
+
+  // 다른 틀의 견본과 이름이 같은 어휘를 들이면 틀과 청탁서가 그대로임을 알린다(PG-22). 틀은 사람이 고른다.
+  {
+    api.selectFrame("order", "place-order");
+    const other = frames.frames.find((f) => f.id === "machine");
+    const enc = new TextEncoder();
+    const files = Object.values(api.sampleFiles("machine", other.samples[0].id)).map((f) => new File([enc.encode(f.text)], f.name));
+    await api.importFiles(files);
+    const said = w.document.getElementById("toast").textContent;
+    const scope = w.document.getElementById("frame-name").textContent;
+    api.selectFrame("order", "place-order");
+    const order = api.sampleFiles("order", "place-order").vocab;
+    await api.importFiles([new File([enc.encode(order.text)], order.name)]);
+    const quiet = !w.document.getElementById("toast").textContent.includes(other.title);
+    row("다른 틀의 파일을 들이면 그 틀을 알린다", said.includes(other.title) && quiet, `"${said}" · 틀 ${scope} · 제 틀의 어휘에는 알리지 않음 ${quiet}`);
   }
 
   // 맡긴 뒤 원고를 통째로 바꾸면 앞 작업의 결과는 화면에 싣지 않는다.
@@ -691,7 +774,8 @@ async function main() {
     row("원고의 저장: 사람이 쓴 글을 잃지 않는다 (새로 고침 포함)", ok, Object.entries(steps).map(([k, v]) => `${k} ${v}`).join(" · "));
   }
 
-  // 탭 둘: 아무것도 고치지 않은 옛 탭은 새 원고를 덮지 않고, 고치면 다른 탭의 원고를 지난 원고에 남긴다.
+  // 탭 둘: 아무것도 고치지 않은 옛 탭은 새 원고를 덮지 않고, 고치면 다른 탭의 원고를 지난 원고에 남긴다. 둘째 탭이 새로 읽고 두 탭이
+  // 번갈아 고쳐도 둘째 탭이 앞서 쓴 글이 그 기록에 밀려나지 않는다(PG-22).
   // 기록이 가득 차도 되살리기가 가장 오래된 원고를 밀어내지 않는다.
   {
     const mark = (s) => `\n-- 자체 검사의 표시 ${s}\n`;
@@ -708,12 +792,18 @@ async function main() {
     await w2.workshop.started;
     w2.workshop.switchFrame("order", "place-order");
     typeIn(w2, mark("B1"));
+    const told = await until(() => w.document.getElementById("toast").textContent.startsWith("다른 탭에서 이 자리의 원고를 고쳤습니다"), 3000);   // 저장소의 사건은 늦게 온다
     api.saveDraft();
     w.dispatchEvent(new w.Event("pagehide"));
     const keptB = api.storeGet().drafts[key].files.feature.text.includes(mark("B1"));
     typeIn(w, mark("A2"));
     const st = api.storeGet();
     const tabOk = st.drafts[key].files.feature.text.includes(mark("A2")) && (st.history[key] || []).some((e) => e.files.feature.text.includes(mark("B1")) && e.why === "다른 탭에서 저장한 원고");
+    w2.workshop.switchFrame("seats", "seats");
+    w2.workshop.switchFrame("order", "place-order");
+    for (const k of ["1", "2", "3"]) { typeIn(w, mark("A3-" + k)); typeIn(w2, mark("B3-" + k)); }
+    const turns = api.storeGet().history[key];
+    const turnsOk = turns.some((e) => e.files.feature.text.includes(mark("B1"))) && turns.filter((e) => e.why === "다른 탭에서 저장한 원고").length <= 4;
     second.remove();
     const order = frames.frames[0].samples[0];
     const enc = new TextEncoder();
@@ -728,8 +818,8 @@ async function main() {
     const after = api.storeGet().history[key];
     const fullOk = before.length === 12 && Boolean(btn) && after.length === 12 && after.some((e) => e.id === oldest.id)
       && w.document.getElementById("f-feature").value === newest.files.feature.text;
-    row("탭 둘과 가득 찬 기록: 원고를 잃지 않는다", keptB && tabOk && fullOk,
-      `고치지 않은 탭이 덮지 않음 ${keptB} · 다른 탭의 원고를 남김 ${tabOk} · 가득 찬 기록에서 되살려도 12벌 ${fullOk}`);
+    row("탭 둘과 가득 찬 기록: 원고를 잃지 않는다", keptB && Boolean(told) && tabOk && turnsOk && fullOk,
+      `고치지 않은 탭이 덮지 않음 ${keptB} · 다른 탭의 저장을 알림 ${Boolean(told)} · 다른 탭의 원고를 남김 ${tabOk} · 새로 읽은 뒤 번갈아 고쳐도 앞의 글이 남음 ${turnsOk} · 가득 찬 기록에서 되살려도 12벌 ${fullOk}`);
   }
 
   // [직전 판과 견주기]: 데모의 6번(늦은 승인을 무시하도록 바꾼 변경본)과 같은 diff 가 나온다.
@@ -829,6 +919,7 @@ async function main() {
     await new Promise((res) => setTimeout(res, 4500));
     const stop = () => !w.document.getElementById("btn-stop").hidden && !w.document.getElementById("busy").hidden;
     const stopBefore = stop();
+    w.document.getElementById("btn-stop").focus();
     api.setMaxStates(frames.maxStates);
     const p2 = api.print();
     await new Promise((res) => setTimeout(res, 300));
@@ -839,6 +930,8 @@ async function main() {
     row("오래 도는 작업: 30초에 끊긴다 (보이는 시간과 벽시계 모두)", r.error === "cut" && d.cut === "timeout" && d.visibleMs >= 30000 && d.visibleMs < 33000 && cutMs >= 29500 && cutMs < 40000,
       `끊김 ${d.cut || "없음"} · 보이는 시간 ${Math.round(d.visibleMs || 0)}ms · 벽시계 ${Math.round(cutMs)}ms`);
     row("오래 도는 작업의 [그만두기]: 다음 작업을 맡겨도 남는다", stopBefore && stopAfterQueue, `3초 뒤 ${stopBefore} · 다음 작업을 맡긴 뒤 ${stopAfterQueue}`);
+    const moved = w.document.activeElement.id;
+    row("[그만두기]가 사라지면 초점이 옆의 단추로 간다", ["btn-print", "btn-questions"].includes(moved), `초점 ${moved || w.document.activeElement.tagName}`);
     const r2 = await p2;
     const wait = r2.timing && d.cutAt ? r2.timing.startedAt - d.cutAt : NaN;
     row("끊긴 뒤 기다리던 작업이 받아진다", Boolean(r2.run && r2.run.exit === 1 && r2.run.stdout.includes(`상태 상한 ${frames.maxStates}개`)),
@@ -1162,13 +1255,6 @@ async function progressChecks(proofsData) {
   }
 }
 
-// ───────────────────────── 책: 5장의 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
-//
-// 5장(ch05.html?selftest=1)을 iframe 으로 열고 static/book.js 가 내놓는 window.book 으로 자리를 누른다. 견주는 기준은
-// 빌드가 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌려 selftest.json 의 plates 에 실은 견본이다
-// (설계 8.4절 selftest 의 (가) 도판의 시작 상태, (나) 자리 적용부터 워커 경로로 다시 돌린 견본). 3단계의 완료 조건 3, 5,
-// 6 가운데 첫 그리기, 7 을 여기서 본다. 조건 4(폭별로 스크롤 없이 보이는 판정)는 tools/selftest_browser.py 가 본다.
-
 // ───────────────────────── 읽기 설정 (PG-06d, PG-22) ─────────────────────────
 //
 // 한 곳에서 고른 지면이 책의 쪽, 문서 한 벌의 쪽, 작업실에서 같다. 저장된 값을 바꿔 가며 쪽을 새로 열어 바탕색과 고르는 판을 본다.
@@ -1195,7 +1281,7 @@ async function readingChecks() {
         const d = f.contentDocument;
         const on = await until(() => d.querySelector('details.reading input[name="reading-theme"]:checked'), 5000);
         const sets = d.querySelectorAll("details.reading fieldset").length;
-        const want = src.startsWith("workshop") ? 1 : 3;   // 작업실에는 책의 문단이 없어 지면만 고른다
+        const want = src.startsWith("workshop") ? 1 : src.startsWith("ch") && !src.startsWith("cheat") ? 3 : 2;   // 쪽마다 듣는 묶음만 있다(reading.js)
         seen.add(f.contentWindow.getComputedStyle(d.body).backgroundColor);
         if (!on || on.value !== theme || sets !== want) { ok = false; said.push(`${src}: 고른 값 ${on ? on.value : "없음"}, 묶음 ${sets}`); }
         f.remove();
@@ -1209,6 +1295,13 @@ async function readingChecks() {
   row(name, ok && grounds[0] !== grounds[1], said.join("\n") || `어두운 지면 ${grounds[0]} · 밝은 지면 ${grounds[1]} · 쪽 여섯`);
 }
 
+// ───────────────────────── 책: 5장의 살아 있는 도판 (3단계, PG-05c) ─────────────────────────
+//
+// 5장(ch05.html?selftest=1)을 iframe 으로 열고 static/book.js 가 내놓는 window.book 으로 자리를 누른다. 견주는 기준은
+// 빌드가 워커와 같은 함수(press/slots.py 의 plate_job)를 네이티브에서 돌려 selftest.json 의 plates 에 실은 견본이다
+// (설계 8.4절 selftest 의 (가) 도판의 시작 상태, (나) 자리 적용부터 워커 경로로 다시 돌린 견본). 3단계의 완료 조건 3, 5,
+// 6 가운데 첫 그리기, 7 을 여기서 본다. 조건 4(폭별로 스크롤 없이 보이는 판정)는 tools/selftest_browser.py 가 본다.
+
 let bookFrame = null;
 async function openBook(query, page) {
   if (bookFrame) bookFrame.remove();
@@ -1217,8 +1310,18 @@ async function openBook(query, page) {
   f.title = page || "5장";
   f.src = (page || "ch05.html") + "?selftest=1" + (query ? "&" + query : "");
   document.getElementById("frame-box").append(f);
+  f.getBoundingClientRect();   // 배치를 먼저 시킨다. 바쁜 기기에서는 쪽의 스크립트가 배치보다 먼저 돌아 창을 좁다고 알고 엔진을 미리 받지 않는다
   await new Promise((res) => f.addEventListener("load", res, { once: true }));
   return f.contentWindow;
+}
+
+// 요소 e 를 창 w 의 아래 끝에 놓는다. scrollIntoView 는 붙은 줄만큼 비켜 서므로(scroll-margin) 쓰지 않는다
+function toEdge(w, e) { w.scrollBy({ top: e.getBoundingClientRect().bottom - w.innerHeight + 4, behavior: "instant" }); }
+// 도판의 판정 줄이 요소 e 를 덮지 않는가
+function uncovered(w, fig, e) {
+  const a = e.getBoundingClientRect(), b = fig.querySelector("p.verdict").getBoundingClientRect();
+  return { ok: inView(w, e) && (a.bottom <= b.top || a.top >= b.bottom),
+    note: `누른 것 y ${Math.round(a.top)}–${Math.round(a.bottom)} · 판정 줄 y ${Math.round(b.top)}–${Math.round(b.bottom)} (창 ${w.innerHeight})` };
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1312,15 +1415,23 @@ async function bookChecks(fidelity) {
       firstDiff(fig.querySelector("pre.out").textContent, both) || `7행 ${Boolean(s7)} · 11행 ${Boolean(s11)} · 빈 행 ${Boolean(e7)}/${Boolean(e11)} · 제자리(7행은 6행 뒤, 11행은 12행 앞, 빈 행은 그 뒤) ${order7}`);
     row("책: 키보드로 누른 자리 단추는 표를 갈아 끼운 뒤에도 초점을 지킨다", kept,
       `초점 ${w.document.activeElement && (w.document.activeElement.dataset.slot || w.document.activeElement.tagName)}`);
-    // 창의 아래 끝에서 누르면 창 아래에 붙는 판정 줄이 방금 누른 단추를 덮지 않게 쪽을 조금 굴린다(PG-22)
-    btn("row7").scrollIntoView({ block: "end" });
     await api.press("5-1", "row7");
-    const pressed = btn("row7").getBoundingClientRect(), over = fig.querySelector("p.verdict").getBoundingClientRect();
-    row("책: 창 아래에 붙은 판정 줄이 방금 누른 단추를 덮지 않는다", inView(w, btn("row7")) && (pressed.bottom <= over.top || pressed.top >= over.bottom),
-      `단추 y ${Math.round(pressed.top)}–${Math.round(pressed.bottom)} · 판정 줄 y ${Math.round(over.top)}–${Math.round(over.bottom)} (창 ${w.innerHeight})`);
     await api.press("5-1", "row11");
     row("책: 두 자리를 되살리면 인쇄 상태로 돌아간다", fig.querySelector("table.lc").outerHTML === before.table && fig.querySelector("pre.out").outerHTML === before.proof,
       `도판 ${api.state("5-1").state}`);
+    // 고치지 않은 도판의 단추를 창의 아래 끝에서 누르면, 그때부터 창 아래에 붙는 판정 줄이 그 단추를 덮지 않게 쪽을 조금 굴린다(PG-22)
+    toEdge(w, btn("row7"));
+    await api.press("5-1", "row7");
+    const clear = uncovered(w, fig, btn("row7"));
+    row("책: 창 아래에 붙은 판정 줄이 방금 누른 단추를 덮지 않는다", clear.ok, clear.note);
+    // [달라진 줄만]이 감춘 줄로 가는 고리(방주의 "참고" 따위)를 누르면 전문을 편다(PG-22)
+    const views = [...fig.querySelectorAll(".proof .view button")];
+    views[0].click();
+    const target = (a) => w.document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
+    const link = [...fig.querySelectorAll("a[href^='#']")].find((a) => a.getClientRects().length && target(a) && target(a).closest(".proof") && !target(a).getClientRects().length);
+    if (link) link.click();
+    row("책: [달라진 줄만]이 감춘 줄로 가는 고리를 누르면 전문을 편다", Boolean(link) && target(link).getClientRects().length > 0 && !fig.querySelector(".proof.only-changed"),
+      link ? `${link.textContent} → ${target(link).textContent.slice(0, 60)}` : `감춘 줄로 가는 고리가 없음 (전환 ${views.map((b) => b.textContent).join(" | ")})`);
   }
 
   // (4) 첫 누름에서 받는 쪽: 인쇄 상태, 받는 중의 띠(조건 5의 앞부분), 11행을 지운 교정(조건 3).
@@ -1358,10 +1469,13 @@ async function bookChecks(fidelity) {
   api = w.book;
   {
     const fig = w.document.getElementById("fig-5-1");
+    fig.querySelector('button.slot[data-slot="row11"]').focus();
     const r = await api.press("5-1", "row11");
     const r11 = fig.querySelector("tr#fig-5-1-r11");
     const btn = r11 && r11.querySelector("button.slot");
     const note = fig.querySelector(".engnote span").textContent;
+    row("책: 누르던 단추가 꺼지면 초점이 그 까닭을 적은 알림으로 간다", w.document.activeElement === fig.querySelector(".engnote") && inView(w, fig.querySelector(".engnote")),
+      `초점 ${w.document.activeElement.className || w.document.activeElement.tagName}`);
     row("책: 엔진을 막은 상태에서는 삭제선이 되돌려진다", Boolean(r.failed) && Boolean(r11) && !r11.classList.contains("struck") && btn.getAttribute("aria-pressed") === "false"
       && btn.disabled && fig.querySelector(".slotnote").hidden && w.getComputedStyle(btn).textDecorationLine === "none"
       && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
@@ -1614,6 +1728,27 @@ async function lessonChecks(fidelity, proofsData) {
           diffs.join("\n") || `종료 ${e.exits}, 판정 ${e.lesson ? (e.lesson.pass ? "합격" : e.lesson.hint) : "없음"}, 워커 ${Math.round(res.ms)}ms`);
       }
     }
+    const asked = proofsData.lessons.find((x) => x.plate === null && w.document.getElementById(x.figure));
+    if (asked) {
+      // 채점표를 받지 못하면 [답 내기] 아래에 그렇다고 알리고, 받은 뒤에 다시 내면 거둔다. 이 쪽에서 처음 답하는 자리라 문항마다 [풀이]가 펴지는데,
+      // 창의 아래 끝에서 눌러도 단추와 그 아래의 말이 창 안에 남는다(PG-22)
+      const box = w.document.getElementById(asked.figure);
+      const submit = box.querySelector("button.submit");
+      const quiz = asked.samples.find((s) => Object.keys(s.quiz).length).quiz;
+      const real = w.fetch;
+      toEdge(w, submit);
+      w.fetch = () => Promise.reject(new TypeError("자체 검사가 막았습니다"));
+      const got = await api.answer(asked.figure, quiz);
+      w.fetch = real;
+      const note = box.querySelector("p.engnote");
+      const said = note ? note.textContent : "";
+      const live = Boolean(note) && note.getAttribute("role") === "status" && inView(w, note) && inView(w, submit);
+      const again = await api.answer(asked.figure, quiz);
+      const hint = box.querySelector("p.hint:not([hidden])");
+      row(`책: 연습 ${asked.number} 의 채점표를 받지 못하면 단추 아래에 알리고, 다시 내면 채점한다(창 아래 끝에서 눌러도 보인다)`, Boolean(got && got.error) && live
+        && said.startsWith("채점표를 받지 못했습니다") && Boolean(again) && !again.error && !box.querySelector("p.engnote") && inView(w, hint),
+        `"${said}" ${live} · 다시 낸 판정 ${again && again.is} · 힌트가 보임 ${inView(w, hint)}`);
+    }
     for (const p of proofsData.lessons.filter((x) => x.plate === null)) {
       const fig = w.document.getElementById(p.figure);
       if (!fig) continue;
@@ -1634,6 +1769,50 @@ async function lessonChecks(fidelity, proofsData) {
       api.face("fig-11-1", "source");
       row("책: 연습 1 의 도판은 원문 얼굴에서 시작하고 [조판 | 원문]으로 바뀐다", first === "source" && ts && api.face("fig-11-1") === "source",
         `처음 ${first} · 조판으로 바꿈 ${ts}`);
+      // 이름을 누르면 풀이가 펴지고, 다시 누르거나 Esc 를 누르면 접힌다. 글을 쓰는 칸의 Esc 는 풀이를 접지도 초점을 옮기지도 않는다(PG-22)
+      api.face("fig-11-1", "typeset");
+      const nm = fig.querySelector("a.nm");
+      const gloss = () => w.document.querySelector(".gloss:target");
+      const esc = (t) => t.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      const field = w.document.querySelector("#fig-11-9 textarea");
+      const panel = w.document.querySelector("details.reading");
+      const did = [];
+      nm.scrollIntoView({ block: "center" });
+      const y = nm.getBoundingClientRect().top;
+      const still = () => Math.abs(nm.getBoundingClientRect().top - y) < 2;
+      nm.click(); did.push(await until(gloss, 2000) && still());
+      nm.click(); did.push(await until(() => !gloss(), 2000) && still());
+      nm.click(); did.push(await until(gloss, 2000));
+      field.focus(); esc(field); await wait(100); did.push(gloss() && w.document.activeElement === field);
+      panel.open = true; esc(w.document.body); await wait(100); did.push(gloss() && !panel.open);
+      esc(w.document.body); did.push(await until(() => !gloss() && w.document.activeElement === nm, 2000));
+      api.face("fig-11-1", "source");
+      row("책: 이름을 누르면 풀이가 제자리에서 펴지고, 다시 누르거나 Esc 를 누르면 접힌다(글을 쓰는 칸과 읽기 설정의 Esc 는 두고)", did.every(Boolean),
+        `폄, 다시 눌러 접음, 폄, 칸의 Esc, 읽기 설정의 Esc, Esc: ${did.map(Boolean).join(", ")}`);
+      // 창의 아래 끝에서 수를 누르면 창이 밀려 그 수가 보인다. 그 자리에 온 판정 줄의 고리는 같은 자리를 다시 누른 것을 흘리고, 포인터를 움직이면
+      // 듣는다(PG-22)
+      {
+        const pf = w.document.getElementById("fig-11-4");
+        const num = pf.querySelector(".num output");
+        const was = num.textContent;
+        toEdge(w, num);
+        const r = num.getBoundingClientRect();
+        const spot = { clientX: r.left + 4, clientY: r.top + 4, bubbles: true, cancelable: true, pointerType: "mouse" };
+        num.dispatchEvent(new w.PointerEvent("pointerdown", spot));
+        num.click();
+        await api.settled("11-4");
+        const clear = uncovered(w, pf, num);
+        const link = pf.querySelector("p.verdict a");
+        const at = w.location.hash;
+        link.dispatchEvent(new w.MouseEvent("click", spot));
+        const held = w.location.hash === at;
+        w.dispatchEvent(new w.PointerEvent("pointermove", { ...spot, clientX: spot.clientX + 40 }));
+        link.click();
+        const freed = await until(() => w.location.hash === link.getAttribute("href"), 2000);
+        row("책: 창의 아래 끝에서 수를 누르면 그 수가 보이고, 같은 자리를 다시 눌러도 판정 줄의 고리로 뛰지 않는다", num.textContent !== was && clear.ok && held && Boolean(freed),
+          `수 ${was} → ${num.textContent} · ${clear.note} · 다시 누름을 흘림 ${held} · 포인터를 움직인 뒤의 고리 ${Boolean(freed)}`);
+        await api.choose("11-4", {});
+      }
       // 면주에 지금 읽는 연습이 적히고, 그 고리가 쪽 안의 차례로 간다(설계 3.2절의 면주 행. PG-22)
       const no = () => { const a = w.document.querySelector(".runhead .exno"); return a ? a.textContent : ""; };
       w.scrollTo(0, 0);
@@ -1651,12 +1830,13 @@ async function lessonChecks(fidelity, proofsData) {
         const box = w.document.getElementById(q);
         const said = box.querySelector(".echo");
         const quiet = said.hidden;
+        toEdge(w, box.querySelector("button.submit"));
         const first = Object.fromEntries([...box.querySelectorAll("div.qi")].map((d) => [d.dataset.item, d.querySelector("input").value]));
         await api.answer(q, first);
         await api.settled(p.plate);
         const hint = w.document.querySelector(`#fig-${p.plate} p.hint:not([hidden])`);
         const near = said.getBoundingClientRect().top - box.querySelector("button.submit").getBoundingClientRect().bottom;
-        row(`책: 연습 ${p.number} 의 답을 내면 단추 곁에도 힌트가 보인다`, quiet && Boolean(hint) && !said.hidden && said.textContent.endsWith(hint.textContent)
+        row(`책: 연습 ${p.number} 의 답을 내면 단추 곁에도 힌트가 보인다`, quiet && Boolean(hint) && !said.hidden && inView(w, said) && said.textContent.endsWith(hint.textContent)
           && said.querySelector("a").getAttribute("href") === `#fig-${p.plate}` && near >= -1 && near < 40,
           `단추 아래 ${Math.round(near)}px · "${said.textContent.slice(0, 80)}"`);
       }
@@ -1719,6 +1899,14 @@ async function columnChecks(fidelity) {
       row(`책: 도판 ${g.plate} 의 ${s.title}(${s.stage ? "앞서 명령 " + (s.expected.exits.length - 1) + "개" : "빈 장부"}) — 판정 줄, 교정지가 빌드와 같다`,
         diffs.length === 0, diffs.join("\n") || `미달 ${r.unmet}건 · ${fig.querySelector("p.verdict").textContent}`);
     }
+    // 되돌린 도판의 첫 열 머리를 창의 아래 끝에서 눌러도 판정 줄에 덮이지 않는다(PG-22)
+    await api.stage(g.plate, g.samples.length - 1);
+    const head = fig.querySelector("button.stage");
+    fig.classList.remove("touched");
+    toEdge(w, head);
+    await api.stage(g.plate, 0);
+    const clear = uncovered(w, fig, head);
+    row(`책: 도판 ${g.plate} 의 판정 줄이 방금 누른 열 머리를 덮지 않는다`, clear.ok, clear.note);
     const want = g.samples.map((s) => s.expected.unmet);
     row(`책: 도판 ${g.plate} 에서 열 머리를 차례로 누르면 미달이 ${want.join(" → ")} 으로 준다(워커에 묻지 않음)`,
       JSON.stringify(seen) === JSON.stringify(want) && api.engineState() === "idle",
@@ -1913,9 +2101,12 @@ async function writingChecks(fidelity, proofsData) {
     ta.value = orig;
     ta.nextElementSibling.click();
     await api.settled(id);
+    // [답 내기] 곁에 옮겨 보인 힌트도 도판의 것으로 돌아간다(PG-22)
+    const echo = qfig ? qfig.querySelector(".echo").textContent : null;
     row(`책: 연습 ${id.slice(3)} 의 원문을 그대로 되돌려 찍으면 인쇄 상태다`, api.state(id).state === "print" && api.hint(id) === verdictOf(start)
-      && fig.querySelector("pre.out").textContent === start.expected.stdout && priorText(fig).join("\n") === prior.join("\n"),
-      `도판 ${api.state(id).state} · 보인 문단 ${api.hint(id)}`);
+      && fig.querySelector("pre.out").textContent === start.expected.stdout && priorText(fig).join("\n") === prior.join("\n")
+      && (echo === null || echo.endsWith(fig.querySelector("p.hint:not([hidden])").textContent)),
+      `도판 ${api.state(id).state} · 보인 문단 ${api.hint(id)}${echo === null ? "" : ` · 단추 곁 "${echo.slice(0, 60)}"`}`);
   }
   // 작업 전체에 30초를 걸던 때(PG-07e) 브라우저에서 끊기던 견본(selftest.json 의 cut. 연습 9 의 "기점 사건을 Submit 으로 바꿈", 네이티브
   // 에서 명령 둘이 약 22초): 쪽에서 실제로 찍어 본다. 감시 장치가 명령 하나마다 30초를 거는 뒤로(PG-18) 판정이 빌드와 같아야 한다. 그래도
