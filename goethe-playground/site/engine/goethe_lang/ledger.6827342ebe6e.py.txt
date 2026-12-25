@@ -21,7 +21,7 @@ import os
 import re
 import stat
 
-from .errors import GoetheError
+from .errors import GoetheError, whole
 from .registry import part
 from .syntax import read_lines, rel
 
@@ -122,8 +122,8 @@ def ledger_load(feature_path, feat_name=None, noun="기능"):
     else:
         try:
             with open(p, encoding="utf-8") as fh:
-                led = json.load(fh)
-        except ValueError:      # UTF-8 이 아닌 바이트(UnicodeDecodeError)도 여기다
+                led = json.load(fh, parse_int=whole)
+        except (ValueError, GoetheError):   # 자릿수의 상한을 넘은 정수(errors.whole)와 UTF-8 이 아닌 바이트(UnicodeDecodeError)도 여기다
             why = part("ledger-syntax", "json")
         except RecursionError:  # 읽어 낼 수 있는 깊이는 파이썬의 판과 스택에 따라 다르다(3.9 는 약 1000겹, 3.13 은 약 10000겹, 3.14 는 8MB 스택에서 약 40000겹이고 스택이 크면 더 깊다)
             why = part("ledger-syntax", "deep")
@@ -281,6 +281,8 @@ def ledger_write(feature_path, led):
     except RecursionError:
         raise GoetheError("ledger-syntax", {"file": rel(p), "role": "ledger"}, path=rel(p),
                           reason=part("ledger-syntax", "deep")) from None
+    if SURROGATE.search(text):      # UTF-8 이 아닌 이름의 로그나 구현의 경로(C-63. 예전에는 쓰다가 UnicodeEncodeError)
+        raise GoetheError("ledger-write", {"file": rel(p), "role": "ledger"}, path=rel(p), form="name")
     target = os.path.realpath(p)
     try:
         st = os.stat(target)

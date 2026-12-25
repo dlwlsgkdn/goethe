@@ -8,7 +8,7 @@ design.md §6 의 규칙 2·3 의 세 구문(whenever, exactly when, between …
 """
 import re
 
-from .errors import GoetheError
+from .errors import GoetheError, whole
 from .registry import part
 from .ir import Entity, Names
 
@@ -176,7 +176,7 @@ class Parser:
         k, v = self.peek()
         if k == "num":
             self.i += 1
-            return ("num", int(v))
+            return ("num", whole(v))
         if self.sym("("):
             e = self.bool()
             self.need(")")
@@ -595,7 +595,7 @@ class Parser2(Parser):
             self.fail("need-term")
         self.i += 1
         self.no_fraction(v)
-        return int(v)
+        return whole(v)
 
     def no_fraction(self, v):
         if self.peek() == ("sym", ".") and self.peek(1)[0] == "num":
@@ -616,7 +616,7 @@ class Parser2(Parser):
         if k == "num":
             self.i += 1
             self.no_fraction(v)
-            return ("num", int(v)), "num"
+            return ("num", whole(v)), "num"
         if self.sym("("):
             e = self.prop()
             self.need(")")
