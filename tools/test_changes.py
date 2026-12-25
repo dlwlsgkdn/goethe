@@ -719,6 +719,30 @@ class BundlePrTest(GitRepo):
         self.assertIn("mod-a/code.py: 파일의 모드가 스크립트의 결과와 다릅니다(스크립트 100644, 이 PR 160000)",
                       "\n".join(self.check(self.make_bundle(tamper=tamper))["errors"]))
 
+    def test_submodule_change_hidden_from_git_diff_fails(self):
+        """ignore = all 인 서브모듈의 변경은 git diff 가 보이지 않는다. 두 트리를 바로 견주어 찾는다."""
+        def point(sha):
+            os.makedirs(os.path.join(self.root, "sub"), exist_ok=True)
+            run(self.root, "update-index", "--add", "--cacheinfo", "160000,%s,sub" % (sha * 40))
+        C.write(os.path.join(self.root, ".gitmodules"),
+                '[submodule "sub"]\n\tpath = sub\n\turl = ./sub\n\tignore = all\n')
+        run(self.root, "add", "-A")
+        point("1")
+        run(self.root, "commit", "-q", "-m", "submodule")
+        b = self.make_bundle(tamper=lambda: point("2"))
+        self.assertNotIn("sub", [p for _, p in C.changed(self.root, "main", b)])
+        self.assertIn("sub: 스크립트의 결과와 다릅니다", "\n".join(self.check(b)["errors"]))
+
+    def test_bundled_file_behind_a_link_fails(self):
+        """스크립트가 고치는 파일이 심볼릭 링크를 거치면 git 에 적힌 이름으로 견줄 수 없으므로 받지 않는다."""
+        os.rename(os.path.join(self.root, "mod-b"), os.path.join(self.root, "real"))
+        os.symlink("real", os.path.join(self.root, "mod-b"))
+        run(self.root, "add", "-A")
+        run(self.root, "commit", "-q", "-m", "link")
+        b = self.make_bundle(tamper=lambda: run(self.root, "checkout", "-q", "HEAD", "--", "real"))
+        errs = "\n".join(self.check(b)["errors"])
+        self.assertIn("mod-b/VERSION: 스크립트가 고치는 파일이 심볼릭 링크이거나 링크를 거칩니다", errs)
+
     def test_names_that_are_not_utf8(self):
         """이름이 UTF-8 이 아닌 파일이 있어도 이름을 읽고 찍는 데서 멈추지 않는다. 파일 체계가 그런 이름을 받지 않을 수 있어
         색인에만 넣는다."""

@@ -940,12 +940,17 @@ def check_bundle_pr(repo, base, head, report):
             return
         # 파일이 있는지, 모드, 내용은 모두 git 에서 읽고, 스크립트가 고치거나 지운 파일만 다시 돌린 결과를 읽는다(C-62).
         # 예전에는 푼 트리의 내용만 견주어, 실행 권한만 바뀐 묶음과 가리키는 파일이 없는 심볼릭 링크를 더한 묶음을 받았다.
-        # 스크립트는 모드를 바꾸지 않으므로 묶음 전의 모드 그대로여야 한다
+        # 스크립트는 모드를 바꾸지 않으므로 묶음 전의 모드 그대로여야 한다. 바뀐 파일도 두 트리를 견주어 찾는다(git diff 는
+        # 설정에 따라 서브모듈의 변경을 숨긴다)
         before, after = tree(repo, base), tree(repo, head)
-        for p in sorted(set(s["touched"]) | {p for _, p in files}):
+        differ = {p for p in set(before) | set(after) if before.get(p) != after.get(p)}
+        for p in sorted(differ | set(s["touched"])):
             ma, sha = before.get(p, (None, None))
             mb, shb = after.get(p, (None, None))
             made = os.path.join(a, p) if p in s["touched"] else None
+            if made and ma not in ("100644", "100755"):
+                errors.append("%s: 스크립트가 고치는 파일이 심볼릭 링크이거나 링크를 거칩니다. 보통 파일로 두십시오" % p)
+                continue
             if made and not os.path.exists(made):
                 ma = None
             if ma is None or mb is None:

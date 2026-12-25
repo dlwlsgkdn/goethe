@@ -16,15 +16,15 @@
 #### 검사 도구와 문서
 
 - **결정 324.** `scripts/check.py`의 `pg-site`(커밋된 `site/`와 원본의 일치)의 시간 제한을 40분에서 60분으로 늘렸습니다. 소유자가 정했습니다. 결정 282의 그 부분을 대체하고, 나머지 제한은 그대로입니다.
-- **묶음 PR의 검사.** `tools/changes.py pr-check`가 파일의 내용만 견주어, 실행 권한만 바뀐 묶음을 받았습니다. 이제 파일이 있는지, 모드, 내용을 모두 git에 적힌 그대로 견줍니다. 함께 막은 것은 가리키는 파일이 없는 심볼릭 링크를 더한 묶음, 심볼릭 링크가 가리키는 이름을 내용이 같은 다른 이름으로 바꾼 묶음, git이 이름을 바꿔 적어 찾지 못하던 한글 이름의 파일을 바꾼 묶음입니다. 폴더를 링크로 바꾸는 따위의 묶음은 Traceback으로 멈추지 않고 오류로 알립니다.
+- **묶음 PR의 검사.** `tools/changes.py pr-check`가 파일의 내용만 견주어, 실행 권한만 바뀐 묶음을 받았습니다. 이제 파일이 있는지, 모드, 내용을 모두 git에 적힌 그대로 견줍니다. 함께 막은 것은 가리키는 파일이 없는 심볼릭 링크를 더한 묶음, 심볼릭 링크가 가리키는 이름을 내용이 같은 다른 이름으로 바꾼 묶음, git이 이름을 바꿔 적어 찾지 못하던 한글 이름의 파일을 바꾼 묶음, `git archive`가 빼는 파일(`.gitattributes`의 `export-ignore`)이나 `git diff`가 숨기는 서브모듈(`ignore = all`)을 바꾼 묶음입니다. 스크립트가 고치는 파일이 심볼릭 링크를 거치는 묶음도 이제 받지 않습니다(저장소에는 링크가 없습니다). 폴더를 링크로 바꾸는 따위의 묶음은 Traceback으로 멈추지 않고 오류로 알립니다.
 - **최상위 `README.md`.** 주문 접수 표의 1, 2, 6행이 0.4.0부터 읽지 못하는 맨 부름이던 것을 `prototype/place_order.goethe`의 지금 행(`… equals yes`, `… equals no`)으로 고치고, 되지 않는 것의 목록에서 `policy` 결정표를 뺐습니다. `policy` 절은 0.4.0에서 없앴고 결정표는 결정표 파일(`decision`)로 적습니다.
 
 #### 닫힌 발견과 열린 발견, 시험
 
 - 닫힌 것: 묶음 검사의 구멍(PR #213의 넘길 것 6), `site/` 검사의 시간 제한(PR #213의 7, PR #214의 11), "주문 6개 범위"의 `check`(PR #210의 7, PR #211의 1, PR #213의 8), 최상위 `README.md`의 읽지 못하는 꼴(PR #210의 4, PR #211의 3, PR #213의 5의 그 부분).
-- 열린 채로 둔 것: PR #213의 넘길 것 5 가운데 `docs/guide-human.md`와 `docs/cheatsheet.md`의 읽지 못하는 꼴(가르치는 글을 고치는 PG 작업이 맡음), PR #210의 넘길 것 4 가운데 `docs/design.md`의 `policy`.
+- 열린 채로 둔 것: PR #213의 넘길 것 5 가운데 `docs/guide-human.md`와 `docs/cheatsheet.md`의 읽지 못하는 꼴(가르치는 글을 고치는 PG 작업이 맡음), PR #210의 넘길 것 4 가운데 `docs/design.md`의 `policy`, PR #211의 넘길 것 3 가운데 `README.md` 280행의 승인 기록의 글(소유자가 다시 승인한 뒤에 맞춤).
 - 평가 보고서의 발견을 반영한 것이 아니어서 다시 돌릴 평가의 실험은 없습니다.
-- 새 시험 `tests/test_c62_check_tools.py`를 더했고, `tools/test_changes.py`와 `scripts/test_check.py`, `tests/test_c47_review_fixes.py`, `tests/test_c57_review_fixes.py`를 고쳤습니다. 새 적합성 사례와 기대 출력이 바뀐 사례는 없습니다.
+- 새 시험 `tests/test_c62_check_tools.py`를 더했고, `tools/test_changes.py`와 `scripts/test_check.py`, `tests/test_c47_review_fixes.py`, `tests/test_c57_review_fixes.py`를 고쳤습니다. `tests/README.md`에 C-62 절이 있습니다. 새 적합성 사례와 기대 출력이 바뀐 사례는 없습니다.
 
 ## 모듈: goethe-playground (끝자리)
 
