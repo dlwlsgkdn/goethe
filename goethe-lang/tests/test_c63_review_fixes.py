@@ -73,8 +73,9 @@ class StoppedLogTest(unittest.TestCase):
         self.assertEqual((code, err), (2, ""))
         self.assertIn("log.jsonl:3: ", out)
         self.assertIn(said, out)
-        code, out, err = shell(c, *argv, "--json")
-        self.assertEqual((code, err, codes(json.loads(out))), (2, "", ["log-syntax"]))
+        code, js, err = shell(c, *argv, "--json")
+        self.assertEqual((code, err, codes(json.loads(js))), (2, "", ["log-syntax"]))
+        self.assertIn(json.loads(js)["errors"][0]["message"], out)      # 두 꼴의 글이 같다(이스케이프까지)
 
     def test_a_lone_surrogate(self):
         self.stopped(line("\ud800", seq=2), "\\ud800")
