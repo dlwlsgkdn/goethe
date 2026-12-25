@@ -635,6 +635,112 @@ class BundlePrTest(GitRepo):
         errs = "\n".join(self.check(b)["errors"])
         self.assertIn("mod-a/font.woff2: 글이 아닌 파일이 스크립트의 결과와 다릅니다", errs)
 
+    def test_mode_only_change_fails(self):
+        """실행 권한만 바뀐 묶음을 받지 않는다(PR #213 의 넘길 것 6, C-62. 예전에는 파일의 내용만 견주어 지나갔다)."""
+        code = os.path.join(self.root, "mod-a", "code.py")
+        b = self.make_bundle(tamper=lambda: os.chmod(code, 0o755))
+        self.assertEqual(self.check(b)["errors"], [
+            "mod-a/code.py: 파일의 모드가 스크립트의 결과와 다릅니다(스크립트 100644, 이 PR 100755). "
+            "묶음 PR은 실행 권한도 바꾸지 않습니다"])
+
+    def test_mode_change_of_a_bundled_file_fails(self):
+        """스크립트가 고친 파일도 모드를 본다. 내용이 스크립트의 결과와 같아도, 달라도 모드의 오류가 난다."""
+        version = os.path.join(self.root, "mod-a", "VERSION")
+        b = self.make_bundle(tamper=lambda: os.chmod(version, 0o755))
+        errs = self.check(b)["errors"]
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("mod-a/VERSION: 파일의 모드가", errs[0])
+
+        def tamper():
+            self_code(self.root)
+            os.chmod(os.path.join(self.root, "mod-a", "code.py"), 0o755)
+        b = self.make_bundle(name="bundle/2026-11-24", tamper=tamper)
+        errs = "\n".join(self.check(b)["errors"])
+        self.assertIn("mod-a/code.py: 파일의 모드가", errs)
+        self.assertIn("mod-a/code.py: 스크립트의 결과와 다릅니다", errs)
+
+    def test_removed_execute_bit_fails(self):
+        run(self.root, "update-index", "--chmod=+x", "mod-a/code.py")
+        run(self.root, "commit", "-q", "-m", "execute bit")
+        run(self.root, "checkout", "-q", "--", ".")
+        code = os.path.join(self.root, "mod-a", "code.py")
+        self.assertEqual(self.check(self.make_bundle())["errors"], [])      # 있던 실행 권한은 그대로면 된다
+        b = self.make_bundle(name="bundle/2026-11-24", tamper=lambda: os.chmod(code, 0o644))
+        self.assertIn("(스크립트 100755, 이 PR 100644)", "\n".join(self.check(b)["errors"]))
+
+    def test_file_turned_into_a_link_fails(self):
+        """같은 내용의 파일을 가리키는 심볼릭 링크로 바꾸어도 받지 않는다."""
+        code = os.path.join(self.root, "mod-a", "code.py")
+
+        def tamper():
+            os.rename(code, os.path.join(self.root, "mod-a", "real.py"))
+            os.symlink("real.py", code)
+        errs = "\n".join(self.check(self.make_bundle(tamper=tamper))["errors"])
+        self.assertIn("mod-a/code.py: 파일의 모드가 스크립트의 결과와 다릅니다(스크립트 100644, 이 PR 120000)", errs)
+        self.assertIn("mod-a/real.py: 스크립트의 결과에서는 없음, 이 PR에서는 있음", errs)
+
+    def test_link_target_and_folder_turned_into_a_link_fail(self):
+        """링크는 git 에 적힌 이름 그대로 견준다(푼 트리에서는 sub/../code.py 가 code.py 로 바뀐다). 폴더나 파일이 다른 것이 되어도
+        멈추지 않고 오류로 알린다."""
+        link, folder = os.path.join(self.root, "mod-a", "link"), os.path.join(self.root, "mod-a", "dir")
+        os.symlink("code.py", link)
+        os.mkdir(folder)
+        C.write(os.path.join(folder, "one.md"), "글\n")
+        run(self.root, "add", "-A")
+        run(self.root, "commit", "-q", "-m", "link")
+
+        def tamper():
+            os.remove(link)
+            os.symlink("sub/../code.py", link)
+            shutil.rmtree(folder)
+            os.symlink("..", folder)
+        errs = self.check(self.make_bundle(tamper=tamper))["errors"]
+        self.assertEqual([e.split("\n")[0] for e in errs], [
+            "mod-a/dir: 스크립트의 결과에서는 없음, 이 PR에서는 있음",
+            "mod-a/dir/one.md: 스크립트의 결과에서는 있음, 이 PR에서는 없음",
+            "mod-a/link: 스크립트의 결과와 다릅니다"])
+
+    def test_attributes_do_not_hide_a_file(self):
+        """git archive 가 빼는 파일(export-ignore)을 지우거나 고친 것도 본다."""
+        C.write(os.path.join(self.root, ".gitattributes"), "code.py export-ignore\n")
+        run(self.root, "add", "-A")
+        run(self.root, "commit", "-q", "-m", "attributes")
+        b = self.make_bundle(tamper=lambda: os.remove(os.path.join(self.root, "mod-a", "code.py")))
+        self.assertEqual(self.check(b)["errors"], ["mod-a/code.py: 스크립트의 결과에서는 있음, 이 PR에서는 없음"])
+        b = self.make_bundle(name="bundle/2026-11-24", tamper=lambda: self_code(self.root))
+        self.assertIn("mod-a/code.py: 스크립트의 결과와 다릅니다", "\n".join(self.check(b)["errors"]))
+
+    def test_submodule_fails(self):
+        """파일을 서브모듈로 바꾼 묶음도 멈추지 않고 오류로 알린다."""
+        def tamper():
+            os.remove(os.path.join(self.root, "mod-a", "code.py"))
+            os.mkdir(os.path.join(self.root, "mod-a", "code.py"))
+            run(self.root, "update-index", "--cacheinfo", "160000,%s,mod-a/code.py" % ("1" * 40))
+        self.assertIn("mod-a/code.py: 파일의 모드가 스크립트의 결과와 다릅니다(스크립트 100644, 이 PR 160000)",
+                      "\n".join(self.check(self.make_bundle(tamper=tamper))["errors"]))
+
+    def test_names_that_are_not_utf8(self):
+        """이름이 UTF-8 이 아닌 파일이 있어도 이름을 읽고 찍는 데서 멈추지 않는다. 파일 체계가 그런 이름을 받지 않을 수 있어
+        색인에만 넣는다."""
+        name = b"mod-a/\xb0\xa1"
+        sha = C.git(self.root, "rev-parse", "HEAD:mod-a/code.py").strip()
+        subprocess.run(["git", "-C", self.root, "update-index", "-z", "--index-info"], check=True,
+                       input=b"100644 " + sha.encode() + b"\t" + name + b"\0")
+        made = C.git(self.root, "write-tree").strip()
+        path = name.decode("utf-8", "surrogateescape")
+        self.assertEqual(C.changed(self.root, "HEAD", made), [("A", path)])
+        self.assertEqual(C.tree(self.root, made)[path], ("100644", sha))
+        self.assertEqual(C.shown(path), "mod-a/\\udcb0\\udca1")
+
+    def test_dangling_link_and_other_names_fail(self):
+        """가리키는 파일이 없는 링크와 이름에 한글이 든 파일을 더한 묶음도 받지 않는다. 예전에는 두 이름을 찾지 못해
+        지나갔다."""
+        b = self.make_bundle(tamper=lambda: os.symlink("nowhere", os.path.join(self.root, "mod-a", "link")))
+        self.assertEqual(self.check(b)["errors"], ["mod-a/link: 스크립트의 결과에서는 없음, 이 PR에서는 있음"])
+        b = self.make_bundle(name="bundle/2026-11-24",
+                             tamper=lambda: C.write(os.path.join(self.root, "mod-a", "새 파일.md"), "글\n"))
+        self.assertEqual(self.check(b)["errors"], ["mod-a/새 파일.md: 스크립트의 결과에서는 없음, 이 PR에서는 있음"])
+
     def test_added_fragment_fails(self):
         b = self.make_bundle(tamper=lambda: put(self.root, "zz.md", FRAG_1))
         self.assertIn("더하지 않습니다", "\n".join(self.check(b)["errors"]))
