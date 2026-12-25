@@ -12,6 +12,7 @@
   도판의 자리와 네 상태(인쇄, 받는 중, 검사 중, 교정)는 static/book.js 가 붙인다. 스크립트가 없으면 인쇄 상태로 끝난다.
 -->
 <script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">
 <script type="module" src="static/book.js"></script>
@@ -19,15 +20,15 @@
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">5장 생애 주기 표 읽기</span></p>
-    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><a class="ch" href="#ch05">5장 생애 주기 표 읽기</a></p>
+    <div class="r"><a href="./">차례</a> · <span class="ws"><a href="workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
 <article class="wrap prose" id="ch05" data-src="goethe-lang/docs/guide-human.md:72-91">
 <h1><span class="no chap">5.</span> 생애 주기 표 읽기</h1>
 <p>표의 한 행은 "이 상태에서, 이 사건이 오고, 이 조건이면, 다음 상태로 가면서, 이 사건들을 내보낸다"로 읽습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) equals yes | Cancelled | nothing | for every line in order.lines: StockReleased(line: line) |
+<div class="scroll wide"><pre class="code" lang="en" translate="no"><code>| 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel | all_lines_reserved(order: order) equals yes | Cancelled | nothing | for every line in order.lines: StockReleased(line: line) |
 </code></pre></div>
 <p>결제 대기 중에 거절, 시간 초과, 취소 가운데 어느 것이 오든 주문은 취소되고 줄마다 재고 예약이 풀립니다.</p>
 <p>모든 상태와 모든 사건의 조합이 표 어딘가에 있어야 합니다. 한 칸은 넷 중 하나로 끝납니다.</p>

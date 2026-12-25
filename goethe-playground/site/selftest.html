@@ -23,20 +23,24 @@
   @media (prefers-color-scheme: dark) { :root { --ink: #e9e9e5; --chassis: #1c1c1b; --ink-soft: #a9a9a3; --edge: #83837b; --signal: #ff8071; } }
   body { margin: 0; background: var(--chassis); color: var(--ink); font: 16px/1.7 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; }
   main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
-  h1 { font-size: 1.4rem; margin: 0 0 .4rem; }
+  h1 { font-size: 27px; font-weight: 300; line-height: 1.35; margin: 0 0 .4rem; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   p { margin: 0 0 .6rem; }
   table { border-collapse: collapse; width: 100%; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin: 1rem 0; }
   th, td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; }
+  th { font-weight: 500; }
   thead th { border-bottom: 1px solid var(--edge); }
   td.r { white-space: nowrap; font-weight: 500; }
   .fail { color: var(--signal); }
   pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 monospace; margin: 0; color: var(--ink-soft); }
   iframe { width: 100%; height: 640px; border: 1px solid var(--edge); }
 </style>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
 <script type="module" src="static/selftest.js"></script>
 </head>
 <body>
 <main>
+  <p><a href="./">차례</a> · <a href="workshop.html">작업실</a></p>
   <h1>자체 검사</h1>
   <p id="summary" role="status">돌리는 중입니다…</p>
   <table>

@@ -11,14 +11,17 @@
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../static/book.css">
+<script type="module" src="../static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">11장. 예시와 판별 질문</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><a class="ch" href="#language">11장. 예시와 판별 질문</a></p>
+    <div class="r" data-reading="theme justify"><a href="./">차례</a> · <span class="ws"><a href="../workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -31,7 +34,7 @@
 <p>그 대신 검사기가 진술을 한 군데 바꾼 변이를 만들고, 원래 진술과 변이의 결과가 갈리는 사건열을 찾아, 어느 쪽이 의도인지 묻습니다(설계 문서 10절). 이것이 판별 질문입니다.</p>
 <h2 id="s2"><span class="no">2.</span> questions</h2>
 <p>10장까지 지은 진술로 <code lang="en" translate="no">questions</code>를 돌려 봅니다.</p>
-<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE questions share_basket.goethe
+<div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE questions share_basket.goethe
 기능 ShareBasket: 진술을 한 군데씩 바꾼 변이 42개를 만들었습니다.
 검토되지 않은 문장이 기각한 변이 34개  (사람에게 묻지 않습니다)
 이미 답한 변이 0개  (examples 가 배제합니다)
@@ -106,13 +109,13 @@
 <p><code lang="en" translate="no">questions</code>는 변이를 하나도 막지 못한 문장도 알려 줍니다. 그런 문장은 이 범위에서 아무것도 지키지 않거나, 표를 다시 적었을 수 있습니다. 그 문장을 지우지 말고, 지키는 양이나 한계로 고쳐 쓸 수 있는지 봅니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 <code lang="en" translate="no">statement-inactive</code>).</p>
 <h2 id="s6"><span class="no">6.</span> 이 장의 진술</h2>
 <p>10장의 기능에 <code lang="en" translate="no">examples</code> 절을 더한 것입니다. 파일은 <code lang="en" translate="no">examples/ch11/</code>에 있습니다. 예시가 <code lang="en" translate="no">count of Refused</code>를 물으므로 검사기가 거절의 횟수도 세게 되어, 따라가는 상태가 많아지고 횟수의 상한에 대한 <code translate="no">주의</code>도 나옵니다(6장 10절).</p>
-<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
+<div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
   도달 가능한 상태 8960개, 전이 76416개를 모두 확인했습니다
   주의  사건 Refused 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
-<div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">예시</th><td data-label="꼴"><code translate="no">E&lt;n&gt;  trace: &lt;사건&gt;(&lt;인스턴스&gt;), …</code></td><td data-label="규칙">사건열은 처음 상태부터 돕니다. 인스턴스는 범위 파일의 이름입니다</td></tr><tr><th scope="row" data-label="자리">기대</th><td data-label="꼴"><code translate="no">expect: &lt;조건&gt;</code></td><td data-label="규칙">사건열 뒤의 상태에서 평가합니다. 생애 주기 대상의 인스턴스에만 <code translate="no">.필드</code>를 바로 붙입니다. 사건의 횟수는 3에서 멈추지 않고 실제 횟수로 셉니다</td></tr><tr><th scope="row" data-label="자리">절</th><td data-label="꼴"><code lang="en" translate="no">examples</code></td><td data-label="규칙">절째 빼도 됩니다. 사람이 답한 것만 적습니다</td></tr><tr><th scope="row" data-label="자리">질문</th><td data-label="꼴"><code translate="no">python3 $GOETHE questions &lt;기능&gt;</code></td><td data-label="규칙">다른 문장과 예시가 막지 못한 변이를 사건열과 함께 묻습니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb" aria-labelledby="s7"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">예시</th><td data-label="꼴"><code translate="no">E<span class="nb">&lt;n&gt;</span>  trace: <span class="nb">&lt;사건&gt;</span>(<span class="nb">&lt;인스턴스&gt;</span>), …</code></td><td data-label="규칙">사건열은 처음 상태부터 돕니다. 인스턴스는 범위 파일의 이름입니다</td></tr><tr><th scope="row" data-label="자리">기대</th><td data-label="꼴"><code translate="no">expect: <span class="nb">&lt;조건&gt;</span></code></td><td data-label="규칙">사건열 뒤의 상태에서 평가합니다. 생애 주기 대상의 인스턴스에만 <code translate="no">.필드</code>를 바로 붙입니다. 사건의 횟수는 3에서 멈추지 않고 실제 횟수로 셉니다</td></tr><tr><th scope="row" data-label="자리">절</th><td data-label="꼴"><code lang="en" translate="no">examples</code></td><td data-label="규칙">절째 빼도 됩니다. 사람이 답한 것만 적습니다</td></tr><tr><th scope="row" data-label="자리">질문</th><td data-label="꼴"><code translate="no">python3 $GOETHE questions <span class="nb">&lt;기능&gt;</span></code></td><td data-label="규칙">다른 문장과 예시가 막지 못한 변이를 사건열과 함께 묻습니다</td></tr></tbody></table></div>
 <h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
 <ul>
 <li>승인은 질문에 답하는 일입니다. 검사기가 진술을 한 군데씩 바꾼 변이를 만들고, 결과가 갈리는 사건열로 어느 쪽이 의도인지 묻습니다.</li>

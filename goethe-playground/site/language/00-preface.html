@@ -11,14 +11,17 @@
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../static/book.css">
+<script type="module" src="../static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">머리말</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><a class="ch" href="#language">머리말</a></p>
+    <div class="r" data-reading="theme justify"><a href="./">차례</a> · <span class="ws"><a href="../workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>

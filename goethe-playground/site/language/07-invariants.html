@@ -11,14 +11,17 @@
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../static/book.css">
+<script type="module" src="../static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">7장. 불변식</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><a class="ch" href="#language">7장. 불변식</a></p>
+    <div class="r" data-reading="theme justify"><a href="./">차례</a> · <span class="ws"><a href="../workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -38,7 +41,7 @@
 </ul>
 <h2 id="s2"><span class="no">2.</span> always 절</h2>
 <p>이것을 <code lang="en" translate="no">always</code> 절에 적은 것입니다. 5장의 기능 파일에서 <code lang="en" translate="no">always</code>의 <code lang="en" translate="no">none</code>을 바꿉니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>always
+<div class="scroll wide"><pre class="code" lang="en" translate="no"><code>always
   I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
       requires checked
@@ -58,12 +61,12 @@
 <p><code lang="en" translate="no">always</code>의 문장은 범위 안에서 도달할 수 있는 모든 상태에서 참이어야 합니다. 처음 상태도, 어떤 사건열 뒤의 상태도 모두입니다. 검사기는 3장의 유한한 세계에서 모든 상태를 따라가며 문장마다 평가하고, 거짓이 되는 상태가 있으면 그곳에 이르는 가장 짧은 사건열을 보여 줍니다.</p>
 <h2 id="s3"><span class="no">3.</span> 불변식이 잡는 실수</h2>
 <p>5장 11절의 실수를 다시 해 봅니다. 행 6에서 <code lang="en" translate="no">ItemFreed</code>를 내보내는 것을 지웁니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | nothing                                                                                                      |
+<div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | nothing                                                                                                      |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I2] 불변식이 깨집니다</code></p>
 <p>이번에는 실패합니다. 물린 꾸러미는 이제 준비된 꾸러미가 아닌데 그 물건이 떼어진 채 남으니, 떼어 둔 수가 준비된 꾸러미들의 신청과 같다는 I2가 깨집니다.</p>
 <p>다른 실수도 해 봅니다. 받아 갈 때(행 5) 떼어 둔 물건을 푸는 것을 잊습니다.</p>
-<div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 5  | Ready     | Collect        | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
+<div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  | 5  | Ready     | Collect        | all_lines_held(basket: basket) equals yes | Collected | nothing | for every line in basket.lines: ItemGiven(line: line)                |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I1] 불변식이 깨집니다</code> <code translate="no">[I2] 불변식이 깨집니다</code> <code translate="no">시나리오: Submit(b1) → Collect(b1)</code></p>
 <p>물건이 떼어진 채로 내준 것으로도 적히니 두 번 센 셈이고, I1과 I2가 함께 깨집니다.</p>
@@ -109,14 +112,14 @@ define line_fits(shelf, line) : yes or no
 <p><code lang="en" translate="no">free</code>를 어휘에 넣은 뒤 3절의 둘째 실수(받아 갈 때 물건을 풀지 않음)를 다시 해 보면, 뺄셈이 음수가 되었다는 오류도 함께 나옵니다. 쌀 둘을 떼어 둔 채 둘을 내주었다고 적었으니, 쌀 두 봉지가 있던 선반에서 넷이 빠진 셈입니다.</p>
 <h2 id="s6"><span class="no">6.</span> 이 장의 진술</h2>
 <p>어휘는 <code lang="en" translate="no">free</code>를 더하고 <code lang="en" translate="no">line_fits</code>를 고친 것이고, 기능은 5장의 파일에 2절의 <code lang="en" translate="no">always</code> 절을 넣은 것입니다. 두 파일은 <code lang="en" translate="no">examples/ch07/</code>에 있습니다. 검사기의 출력에서 불변식 다섯이 모두 성립한다는 줄을 봅니다.</p>
-<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
+<div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
   도달 가능한 상태 93개, 전이 837개를 모두 확인했습니다
   통과  불변식 5개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <p>5장의 진술을 돌리면 <code translate="no">도달 가능한 상태 40개</code>가 나오는데, 이 장의 진술은 93개입니다. I4와 I5가 <code lang="en" translate="no">PickupNotice</code>의 횟수를 세게 했기 때문입니다. 검사기는 <code lang="en" translate="no">count of</code>가 묻는 사건(과 8장, 9장의 타이머, 가정, 기한이 쓰는 사건)만 세고, 센 횟수도 상태의 일부가 됩니다.</p>
 <h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
-<div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">문장</th><td data-label="꼴"><code translate="no">I&lt;n&gt;  &lt;조건&gt;</code></td><td data-label="규칙">도달할 수 있는 모든 상태에서 참이어야 합니다. 조건은 6장의 모든 것을 씁니다</td></tr><tr><th scope="row" data-label="자리">기대는 문장</th><td data-label="꼴"><code translate="no">given &lt;기능&gt;.&lt;문장 번호&gt;, …</code></td><td data-label="규칙">불변식에만 적습니다. 한 줄에 쉼표로 잇습니다. 꼴과 이 기능 안의 참조만 확인합니다</td></tr><tr><th scope="row" data-label="자리">요구하는 증거</th><td data-label="꼴"><code lang="en" translate="no">requires checked, tested</code></td><td data-label="규칙">12장</td></tr><tr><th scope="row" data-label="자리">어휘의 근거</th><td data-label="꼴"><code translate="no">since &lt;기능&gt;.&lt;문장 번호&gt;</code></td><td data-label="규칙">이 기능의 문장을 가리키면 그 문장이 있는지를, 그리고 탐색에서 뺄셈이 음수가 되지 않는지를 확인합니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb" aria-labelledby="s7"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">문장</th><td data-label="꼴"><code translate="no">I<span class="nb">&lt;n&gt;</span>  <span class="nb">&lt;조건&gt;</span></code></td><td data-label="규칙">도달할 수 있는 모든 상태에서 참이어야 합니다. 조건은 6장의 모든 것을 씁니다</td></tr><tr><th scope="row" data-label="자리">기대는 문장</th><td data-label="꼴"><code translate="no">given <span class="nb">&lt;기능&gt;</span>.<span class="nb">&lt;문장 번호&gt;</span>, …</code></td><td data-label="규칙">불변식에만 적습니다. 한 줄에 쉼표로 잇습니다. 꼴과 이 기능 안의 참조만 확인합니다</td></tr><tr><th scope="row" data-label="자리">요구하는 증거</th><td data-label="꼴"><code lang="en" translate="no">requires checked, tested</code></td><td data-label="규칙">12장</td></tr><tr><th scope="row" data-label="자리">어휘의 근거</th><td data-label="꼴"><code translate="no">since <span class="nb">&lt;기능&gt;</span>.<span class="nb">&lt;문장 번호&gt;</span></code></td><td data-label="규칙">이 기능의 문장을 가리키면 그 문장이 있는지를, 그리고 탐색에서 뺄셈이 음수가 되지 않는지를 확인합니다</td></tr></tbody></table></div>
 <h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
 <ul>
 <li>불변식은 모든 도달 상태에서 참이어야 하는 조건이고, 표의 여러 행이 함께 지켜야 하는 양과 한계를 적습니다. 표를 다시 적지 않습니다.</li>
