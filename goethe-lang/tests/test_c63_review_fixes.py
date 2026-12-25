@@ -396,6 +396,38 @@ class OneSidedFieldTest(unittest.TestCase):
             self.assertEqual(re.findall(r"Set\(g1, n: \d+\)", out), ["Set(g1, n: 9)"])
             self.assertIn("level 0 → 4", out)
 
+    def another_subject(self, new, does="nothing", told="box.gauge.level", state="none"):
+        """새 진술의 표를 다른 대상(Box)의 것으로 바꾼다. 어휘의 Box 와 두 사건은 부르는 쪽이 더한다."""
+        text = read(new.path("half_set.goethe"))
+        table = text[text.index("reactions Gauge"):text.index("always\n")]
+        for a, b in ((table, "reactions Box\n  | # | on   | when | does | emits |\n"
+                      f"  | 1 | Open | any  | {does} | Told(value: {told}) |\n  requires checked\n\n"),
+                     ("received : Set", "received : Open"), ("emitted  : Shown", "emitted  : Told"),
+                     ("state    : Gauge.level", f"state    : {state}")):
+            self.assertIn(a, text)
+            text = text.replace(a, b)
+        new.write("half_set.goethe", text)
+
+    BOX = "\nentity Box\n  gauge : Gauge\n  uses  : Small (changes)\n\nevent Open(box)\nevent Told(box, value: Small)\n"
+
+    def test_another_subject_with_a_function(self):
+        """함수를 부르는 두 진술은 어휘의 글이 같아도 이전 범위를 새 쪽의 어휘로 읽는다. 대상이 다르면 어휘가 바뀐 짝처럼 동작을 견주지
+        못한다고 알린다. 적지 않은 필드를 0 으로 읽게 된 뒤로 KeyError 로 멈추던 것이다(PR 본문의 검토)."""
+        for level in ("", " level 0"):
+            for does, state in (("nothing", "none"), ("box.uses becomes 1", "Box.uses")):
+                new, old = self.pair()
+                for c, text in ((old, level), (new, " level 1")):
+                    c.edit("small.world", "gauge g1: level 0", f"gauge g1:{text}\n  box b1: gauge g1, uses 0")
+                    c.append("dial.goethe", self.BOX)
+                    c.write("same.goethe", SAME)
+                old.edit("half_set.goethe", "Shown(value: 1)", "Shown(value: Same(n: 1))")
+                self.another_subject(new, does, "Same(n: box.gauge.level)", state)
+                for c in (old, new):
+                    self.assertEqual(c.check("half_set.goethe")["exit"], 0)
+                res = old.run("diff", "half_set.goethe", new.path("half_set.goethe"))
+                self.assertEqual((res["exit"], res["behaviour"], res["self_check"]), (0, None, []))
+                self.assertIn("behaviour-uncompared", [d["code"] for d in res["diagnostics"]])
+
     def test_the_old_world_when_the_subject_changes(self):
         """대상이 달라 동작을 견주지 못해도 새 진술은 이전 범위에서 탐색한다. 이전 범위에 적지 않은 필드(0)는 거기서도 읽는다(둘째 독립
         검토. 범위를 읽고도 읽지 못했다고 했다). 탐색에서 난 진짜 실패는 그대로 알린다."""

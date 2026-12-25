@@ -1171,7 +1171,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c63_review_fixes.py`가 단위 시험입니다. 읽지 못하는 로그와 그 뒤의 `audit`(`StoppedLogTest`), 정수를 적는 자리마다의 자릿수의 상한(`DigitsTest`), 구현이 찍거나 던지거나 돌려준 이상한 값(`OddImplementationTest`), 옮기지 못하는 글자의 출력과 장부에 적지 못하는 이름(`OutputTest`), 한쪽 진술만 바꾸는 필드의 `diff`(`OneSidedFieldTest`), 상태로 고른 모음의 자리 아홉과 명령마다의 판정, 상태가 없는 대상(`StateFilterTest`), 아무 일도 하지 않는 전이와 `ignored`(`NothingAndIgnoredTest`), `drop` 없는 가정을 깬 `impossible` 행의 `test`와 `monitor`(`BrokenOnImpossibleTest`), 타이머의 글(`TimerTextTest`), 범위의 목록 항목(`WorldItemTest`), `when` 칸의 `since`(`WhenSinceTest`), 고친 문서의 문장(`DocsTest`)을 봅니다. 여는 대괄호 10만 개짜리 로그는 파일이 커서 사례로 두지 않고 여기서 만듭니다.
 
-`test_c63_answers.py`는 소유자의 세 답의 시험입니다. 경보를 세는 때와 그대로인 것(`AlertIsCountedAfterTheRowTest`), 가정과 타이머의 수 3, 4, 9와 상한 100, 겹쳐 적은 이름, 예전대로 3에서 멈춰 읽는 식의 횟수(늘 같은 두 횟수의 비교, 닿을 수 없는 행, `drop` 없는 가정의 `diff`), `diff`와 `monitor`(`CountedToTheWrittenNumberTest`), 예제 넷의 수(`NewExamplesTest`), 기록과 안내서의 글(`DocsTest`)을 봅니다.
+`test_c63_answers.py`는 소유자의 세 답의 시험입니다. 경보를 세는 때와 그대로인 것(`AlertIsCountedAfterTheRowTest`), 가정과 타이머의 수 3, 4, 9와 상한 100, 겹쳐 적은 이름, 예전대로 3에서 멈춰 읽는 식의 횟수(늘 같은 두 횟수의 비교, 닿을 수 없는 행, `drop` 없는 가정의 `diff`), 그 횟수를 읽는 진술에서 놓치는 위반 넷(결정 334의 대가. 바뀌면 알 수 있게 고정함), `diff`와 `monitor`(`CountedToTheWrittenNumberTest`), 예제 넷의 수(`NewExamplesTest`), 기록과 안내서의 글(`DocsTest`)을 봅니다.
 
 기존 시험에서 바꾼 것은 셋입니다. `test_c51_review_answers.py`의 예시를 훑는 시험은 새 예제의 기능 셋을 더해 쉰을 봅니다. `test_c21_contract.py`는 사본에서 돌린 결과를 ASCII로 이스케이프한 JSON으로 받습니다(결과에 짝 없는 대리 문자가 있으면 UTF-8로 받을 수 없음. 견주는 것은 그대로). `test_c62_check_tools.py`의 `test_different_places`는 관찰하는 자리가 다른 두 모형을 다르다고 하던 옛 동작을 지키던 시험이라, 한쪽에 없는 필드를 범위에 적힌 값으로 채워 견주는 새 동작을 보게 했습니다(오류 2).
 

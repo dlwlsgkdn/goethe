@@ -230,6 +230,42 @@ class CountedToTheWrittenNumberTest(unittest.TestCase):
                 "Ride(p1), Ride(p1)\n      expect: p1.used equals 10\n")
         self.assertEqual(check(c, "ride_four.goethe", "ride.world")["exit"], 0)
 
+    def test_a_count_compared_and_added_up(self):
+        """횟수를 when 칸의 비교로만 읽어도, 고른 행이 필드에 쌓으면 같다(결정 334 의 대가). 실제로는 3+1+1+1+3+3=12 라 I1 이 깨진다."""
+        c = pairs(self, 6).edit("ride_four.goethe", "  state    : none", "  state    : Pass.used")
+        few = "((count of Ride(pass)) less than 4) and (pass.used is not 0)"
+        row = "  | 2 | Ride | any | nothing | Rode() |\n"
+        c.edit("ride_four.goethe", row, f"  | 2 | Ride | not ({few}) | pass.used increases by 3 since I1 | Rode() |\n"
+               f"  | 3 | Ride | {few} | pass.used increases by 1 since I1 | Rode() |\n")
+        c.edit("ride.goethe", "between 0 and 9 inclusive", "between 0 and 40 inclusive")
+        c.edit("ride_four.goethe", "always\n  none", "always\n  I1  for every pass in passs: pass.used at most 9\n      requires checked")
+        text = read(c.path("ride_four.goethe"))
+        c.write("ride_four.goethe", text[:text.index("examples")] + "examples\n  E1  trace: Buy(p1), Ride(p1), Ride(p1), Ride(p1), "
+                "Ride(p1), Ride(p1), Ride(p1)\n      expect: p1.used equals 12\n")
+        res = check(c, "ride_four.goethe", "ride.world")
+        self.assertEqual((res["exit"], wrong(res)), (0, []), messages(res))
+        self.assertIn("count-over-cap", codes(res))
+
+    def test_a_count_only_an_invariant_reads(self):
+        """표가 횟수를 읽지 않아도 같다. 네 번째 Ride 부터 I1 이 깨지지만 멈춘 수 3 으로는 성립한다. 예전에는 n 번을 넘어 온 사건이
+        used 를 9 위로 올려 위반을 알렸다."""
+        c = pairs(self, 6).edit("ride_four.goethe", "  state    : none", "  state    : Pass.used")
+        c.edit("ride_four.goethe", "| Ride | any | nothing |", "| Ride | any | pass.used increases by 1 since A1 |")
+        c.edit("ride_four.goethe", "always\n  none", "always\n  I1  for every pass in passs: ((count of Ride(pass)) less than 4) and "
+               "(pass.used at most 9)\n      requires checked")
+        res = check(c, "ride_four.goethe", "ride.world")
+        self.assertEqual((res["exit"], wrong(res)), (0, []), messages(res))
+        self.assertIn("count-over-cap", codes(res))
+
+    def test_a_count_added_up_over_the_bound(self):
+        """필드의 한계도 같다. 멈춘 수의 합 9 는 한계 0~9 안이고 실제 합 10 은 밖이다. 실제 횟수로 다시 걸은 주의가 그 값을 알린다."""
+        c = pairs(self, 5).edit("ride_four.goethe", "  state    : none", "  state    : Pass.used")
+        c.edit("ride_four.goethe", "| Ride | any | nothing |",
+               "| Ride | any | pass.used increases by ((count of Ride(pass)) as times) since A1 |")
+        res = check(c, "ride_four.goethe", "ride.world")
+        self.assertEqual((res["exit"], wrong(res)), (0, []), messages(res))
+        self.assertIn("used 의 값 10 이(가) Uses 의 한계 0~9 밖입니다", "\n".join(messages(res)))
+
     def test_a_statement_without_drop(self):
         """diff 는 가정을 깨는 사건도 넣는다. drop 이 없으면 그 사건도 세므로 실제 횟수는 n 을 넘는다. 넘은 뒤에만 갈리는 두 조건을
         견주면 예전처럼 주의가 나온다."""

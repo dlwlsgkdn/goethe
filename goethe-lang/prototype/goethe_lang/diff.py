@@ -425,6 +425,15 @@ def joined(vocab, other):
     return out
 
 
+def other_instances(world, world_cmp):
+    """이전 범위를 새 쪽의 어휘로 읽은 world_cmp 에서 표의 대상의 인스턴스가 달라졌으면 그 까닭의 글, 아니면 None. 대상이 바뀌면
+    같은 사건열을 견줄 수 없다."""
+    if sorted(world_cmp.orders) == sorted(world.orders):
+        return None
+    return part("behaviour-uncompared", "instances", before=", ".join(sorted(world.orders)),
+                after=", ".join(sorted(world_cmp.orders)) or "없음")
+
+
 def run_diff(args):
     if is_unit(args.old) or is_unit(args.new):      # 함수와 결정표(2단계의 마)
         from .fn_diff import run_unit_diff
@@ -463,15 +472,13 @@ def run_diff(args):
                 uncompared = e.diagnostics[0].message
                 read_old = world_cmp is not world      # 범위는 읽었고 이전 예시의 개체가 없는 경우
             else:
-                # 새 어휘가 생애 주기의 대상을 바꾸면 이전 범위의 인스턴스가 달라져 같은 사건열을 견줄 수 없다
-                if sorted(world_cmp.orders) != sorted(world.orders):
-                    uncompared = part("behaviour-uncompared", "instances", before=", ".join(sorted(world.orders)),
-                                      after=", ".join(sorted(world_cmp.orders)) or "없음")
+                uncompared = other_instances(world, world_cmp)
         elif getattr(vocab, "functions", None) or getattr(vocab_new, "functions", None):
             # 기능이 부르는 함수(C-54 가)는 그 기능의 폴더에서 읽어 어휘(vocab.functions)에 둔다. 어휘의 글이 같아도 새
             # 진술은 제 폴더의 함수로 돌리고, 이전 범위는 새 쪽의 어휘로 읽는다(어휘가 바뀐 경우와 같다)
             world_cmp = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
             world_cmp.path = world.path
+            uncompared = other_instances(world, world_cmp)
         else:
             vocab_new = vocab
         # 동작을 견주는 두 어휘. 바뀌는 필드는 두 진술의 것을 합친다(joined)
