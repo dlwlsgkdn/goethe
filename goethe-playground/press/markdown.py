@@ -541,6 +541,23 @@ def _gate(lines):
             raise MarkdownError(no, "공백만 있는 줄", ln)
 
 
+# 판면(34em, 612px)에 드는 고정폭 14px 의 반각 칸 수(설계 3.4절의 2). 이보다 긴 줄이 있는 코드 상자는 넓은 창에서 방주 자리까지 넓힌다
+TEXT_COLUMNS = 87
+# 표의 첫 칸(행의 이름)이 이보다 길면 이름이 아니라 문장이다. 언어 안내서의 양식은 짧은 이름만 한 줄로 둔다(static/book.css 의 .language)
+ROW_HEAD_COLUMNS = 60
+
+
+def _columns(line):
+    """고정폭으로 찍을 때의 칸 수(전각은 두 칸)."""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in line)
+
+
+def _whole_tokens(cell):
+    """표 칸의 코드에서 자리(<변수>)와 옵션(--json)이 줄 끝에서 갈라지지 않게 싼다. 글은 그대로다. cell 은 inline 이 지은 HTML 이다."""
+    return re.sub(r"(<code[^>]*>)(.*?)(</code>)",
+                  lambda m: m.group(1) + re.sub(r"&lt;[^&<>]{1,40}&gt;|--[A-Za-z][\w-]*", r'<span class="nb">\g<0></span>', m.group(2)) + m.group(3), cell)
+
+
 def render(block, labels=False):
     """블록 하나를 HTML 로 찍는다. 장 머리는 h1 이다(장마다 파일 하나: 설계 3.1절).
 
@@ -560,7 +577,8 @@ def render(block, labels=False):
         # 언어는 글이 ASCII 일 때만 영어로 적는다(한글 주석이나 한글 꼴이 든 상자는 쪽의 언어 그대로). 언어 표시는 찍지 않는다
         body = html.escape(block["text"], quote=False)
         lang = ' lang="en"' if block["text"].isascii() else ""
-        return (f'<div class="scroll"><pre class="code"{lang} translate="no"><code>{body}\n</code></pre></div>')
+        wide = " wide" if max(map(_columns, block["text"].split("\n"))) > TEXT_COLUMNS else ""
+        return (f'<div class="scroll{wide}"><pre class="code"{lang} translate="no"><code>{body}\n</code></pre></div>')
     if k == "list":
         tag = "ol" if block["ordered"] else "ul"
         # 느슨한 목록(딸린 블록이 있는 항목이 있음)은 CommonMark 처럼 항목마다 글을 문단으로 찍는다
@@ -580,8 +598,9 @@ def render(block, labels=False):
             rows = []
             lab = [html.escape(x, quote=True) for x in block["labels"]]
             empty = ' class="empty"'   # 빈 칸은 쌓을 때 감춘다
-            for r in block["rows"]:
-                cells = [f'<th scope="row" data-label="{lab[0]}">{r[0]}</th>']
+            for r in ([_whole_tokens(c) for c in r] for r in block["rows"]):
+                long = ' class="long"' if _columns(html.unescape(re.sub(r"<[^>]*>", "", r[0]))) > ROW_HEAD_COLUMNS else ""
+                cells = [f'<th scope="row"{long} data-label="{lab[0]}">{r[0]}</th>']
                 cells += [f'<td data-label="{lab[k]}"{"" if c else empty}>{c}</td>' for k, c in enumerate(r) if k]
                 rows.append("<tr>" + "".join(cells) + "</tr>")
         return ('<div class="scroll"><table class="tb">'

@@ -19,16 +19,24 @@
   화면의 차례는 goethe Admin 디자인 시스템을 따른다(결정 270): 제목(틀 카드)과 탭(틀, 견본) → 회색 패널(div.panel:
   의뢰, 원고 세 파일, 단추 줄) → 판정 줄과 교정지의 영수증. 패널은 꾸밈의 묶음일 뿐이고 스크립트는 id 로만 찾는다.
   결정 271 로 제목과 틀 카드는 바탕과 다른 면으로 가르지 않고, 입력 부품에는 테의 선이 없고, 진행, 낡은 판의 알림, 짧은 알림, 넣어 보는 띠는 표시창(LCD)이며, 새 결과는 출력구 아래부터 나온다.
-  press/build.py 가 이 파일을 site/workshop.html 로 그대로 복사한다.
+  press/build.py 가 이 파일에 틀의 탭과 첫 틀의 이름, 범위 표시의 첫 글을 찍어 site/workshop.html 을 만든다(workshop_page).
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="engine/manifest.json" as="fetch" crossorigin>
+<link rel="preload" href="engine/frames.json" as="fetch" crossorigin>
+<link rel="preload" href="engine/brief.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="static/workshop.css">
+<noscript><style>.pick, .panel, #verdict, #proof { display: none; }</style></noscript>
 <script type="module" src="static/workshop.js"></script>
+<script type="module" src="static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
-  <p class="where"><a href="./">가제본</a> · <b>작업실</b> · 틀: <span id="frame-name">…</span></p>
-  <p class="scope" id="scope">checked up to —</p>
+  <p class="where"><a href="./">차례</a> · <b>작업실</b><span class="frame"> · 틀: <span id="frame-name">주문 접수 변형</span></span></p>
+  <div class="r" data-reading="theme"><p class="scope" id="scope">checked up to — · 상한 20000</p></div>
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
 </header>
 
 <main class="wrap" id="workshop">
@@ -37,27 +45,29 @@
   <section class="revisions" id="revisions" aria-labelledby="rev-h" hidden>
     <h2 id="rev-h">교정 내역</h2>
     <p class="hint">[찍기]마다 직전 쇄와 지금 원고의 의미 diff 를 저절로 돌려 싣습니다. 보증이 약해진 줄은 별색입니다.</p>
-    <p class="stale rev-stale">찍은 뒤 원고가 바뀌었습니다. 아래 내역은 찍은 판의 것입니다. [찍기]를 누르면 다시 냅니다.</p>
+    <p class="stale rev-stale">아래 내역은 앞서 찍은 원고의 것입니다. 지금 원고의 내역은 [찍기]를 누르면 냅니다.</p>
     <div id="revision-body"></div>
   </section>
 
   <section class="card" aria-labelledby="card-h">
     <div class="card-top">
       <h1 id="card-h">작업실</h1>
-      <p class="lede">어휘, 범위, 기능 세 파일을 넣고 [찍기]를 누르면 브라우저 안에서 검사기(<code>goethe.py</code> 원본)가 돌아 교정지를 냅니다. 틀 안에서 고쳐 쓰고, 에이전트가 쓴 파일을 끌어다 놓아 다시 찍어 볼 수 있습니다.</p>
+      <p class="lede">어휘, 범위, 기능 세 파일을 넣고 [찍기]를 누르면 브라우저 안에서 검사기(<code>goethe.py</code> 원본)가 돌아 교정지를 냅니다. 틀 안에서 고쳐 쓰고, 에이전트가 쓴 파일을 끌어다 놓아 다시 찍어 볼 수 있습니다. 문법은 <a href="cheatsheet.html">치트북</a>에, 쓰는 법은 <a href="language/">언어 안내서</a>에 있습니다.</p>
     </div>
     <form class="pick" id="pick" aria-label="틀과 견본">
       <fieldset>
         <legend>틀</legend>
-        <div id="frame-list" class="radios"></div>
+        <div id="frame-list" class="radios"><label><input type="radio" name="frame" value="order" checked disabled> 주문 접수 변형</label><label><input type="radio" name="frame" value="machine" disabled> 상태 기계</label><label><input type="radio" name="frame" value="seats" disabled> 수량 예약</label><label><input type="radio" name="frame" value="booking" disabled> 속성으로 가르는 예약</label><label><input type="radio" name="frame" value="newvocab" disabled> 새 어휘</label></div>
       </fieldset>
-      <fieldset id="sample-box">
+      <fieldset id="sample-box" hidden>
         <legend>견본</legend>
         <div id="sample-list" class="radios"></div>
       </fieldset>
       <div class="pick-actions">
-        <button type="button" id="btn-import">파일 들이기</button>
-        <button type="button" id="btn-reset">견본으로 되돌리기</button>
+        <button type="button" id="btn-import" disabled>파일 들이기</button>
+        <button type="button" id="btn-download" disabled>원고 내려받기</button>
+        <button type="button" id="btn-impress" disabled>쇄 남기기</button>
+        <button type="button" id="btn-reset" disabled>견본으로 되돌리기</button>
         <input type="file" id="file-input" multiple accept=".goethe,.world" hidden>
       </div>
     </form>
@@ -70,8 +80,8 @@
     </details>
     <details class="history impressions" id="impressions" hidden>
       <summary>이 자리의 쇄 <span id="impression-count">0</span>벌</summary>
-      <p class="hint">[쇄 남기기]를 누르거나 같은 이름의 파일을 다시 들이면 지금의 세 파일이 한 쇄로 이 브라우저에 남습니다(최근 24벌). 쇄는 화면이 손대지 않은 원문 그대로 내려받을 수 있습니다.</p>
-      <ol id="impression-list"></ol>
+      <p class="hint">[쇄 남기기]를 누르거나 파일을 다시 들이면 지금의 세 파일이 한 쇄로 이 브라우저에 남습니다(최근 24벌). 쇄는 화면이 손대지 않은 원문 그대로 내려받을 수 있습니다.</p>
+      <ul id="impression-list"></ul>
     </details>
     <details class="frame-card" id="frame-card">
       <summary id="frame-card-summary">이 틀에서 쓸 수 있는 것과 쓸 수 없는 것</summary>
@@ -82,57 +92,58 @@
   <div class="panel">
   <section class="request" id="request-box" aria-labelledby="req-h">
     <h2 id="req-h"><label for="request">의뢰</label></h2>
-    <p class="hint">무엇을 만들고 싶은지 자연어로 적습니다. 검사에는 쓰이지 않고 [청탁서 복사]에만 실립니다.</p>
-    <textarea id="request" rows="3" spellcheck="false" placeholder="예: 반려된 문서는 고쳐서 한 번만 다시 올릴 수 있게 하고 싶습니다."></textarea>
+    <p class="hint">무엇을 만들고 싶은지 자연어로 적습니다. 검사에는 쓰이지 않고, AI에게 붙여 넣을 청탁서에만 실립니다.</p>
+    <textarea id="request" rows="2" spellcheck="false" readonly placeholder="예: 반려된 문서는 고쳐서 한 번만 다시 올릴 수 있게 하고 싶습니다."></textarea>
+    <div class="brief-actions">
+      <button type="button" id="btn-brief-chat" class="small" disabled>청탁서 복사 · 대화창용</button>
+      <button type="button" id="btn-brief-agent" class="small" disabled>청탁서 복사 · 에이전트용</button>
+    </div>
   </section>
 
   <section class="files" aria-label="원고 세 파일">
     <div class="file" data-role="vocab">
       <h2><label for="f-vocab">어휘</label> <span class="fname" id="n-vocab"></span></h2>
-      <textarea id="f-vocab" class="src" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <div class="ed"><div class="nums" id="g-vocab" aria-hidden="true"></div><textarea id="f-vocab" class="src" lang="en" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly></textarea></div>
     </div>
     <div class="file" data-role="world">
       <h2><label for="f-world">범위</label> <span class="fname" id="n-world"></span></h2>
-      <textarea id="f-world" class="src" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <div class="ed"><div class="nums" id="g-world" aria-hidden="true"></div><textarea id="f-world" class="src" lang="en" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly></textarea></div>
     </div>
     <div class="file wide" data-role="feature">
       <h2><label for="f-feature">기능</label> <span class="fname" id="n-feature"></span> <span class="skeleton-note" id="skeleton-note" hidden>작업실이 대는 뼈대입니다. 고칠 수 없고, <code>uses</code>는 어휘 칸 첫 줄의 이름을 따릅니다.</span></h2>
-      <textarea id="f-feature" class="src" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <div class="ed"><div class="nums" id="g-feature" aria-hidden="true"></div><textarea id="f-feature" class="src" lang="en" rows="24" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" readonly></textarea></div>
     </div>
   </section>
 
-  <div class="actions" role="group" aria-label="작업">
-    <button type="button" id="btn-print" class="primary">찍기 <kbd id="kbd">⌘↵</kbd></button>
-    <button type="button" id="btn-questions" disabled>질문 뽑기</button>
-    <button type="button" id="btn-diff" disabled>직전 판과 견주기</button>
-    <span class="sep" aria-hidden="true"></span>
-    <button type="button" id="btn-brief-chat">청탁서 복사 · 대화창용</button>
-    <button type="button" id="btn-brief-agent">청탁서 복사 · 에이전트용</button>
-    <button type="button" id="btn-copy-proof" disabled>교정지 복사</button>
-    <button type="button" id="btn-download">원고 내려받기</button>
-    <button type="button" id="btn-impress">쇄 남기기</button>
-  </div>
-
   <p class="frame-off" id="frame-off" hidden>이 틀에서는 [질문 뽑기], [직전 판과 견주기], [청탁서 복사]가 꺼져 있습니다. 기능 파일이 작업실이 대는 뼈대라 뽑을 질문도 견줄 진술도 없고, 청탁서는 기능의 진술을 AI에게 맡기는 글인데 어휘는 사람이 문장마다 확정하기 때문입니다. [원고 내려받기]는 어휘와 범위 두 파일만 내려받습니다.</p>
+
+  <div class="bar" id="bar">
+    <div class="actions" role="group" aria-label="작업">
+      <button type="button" id="btn-print" class="primary" aria-keyshortcuts="Meta+Enter Control+Enter" disabled>찍기 <kbd id="kbd" aria-hidden="true">⌘↵</kbd></button>
+      <button type="button" id="btn-questions" disabled>질문 뽑기 · 찍은 뒤에</button>
+      <button type="button" id="btn-diff" disabled>직전 판과 견주기 · 찍은 뒤에</button>
+    </div>
+    <div class="state">
+      <p class="busy" id="busy"><span id="busy-text" aria-hidden="true">작업실을 여는 중입니다…</span> <button type="button" id="btn-stop" hidden>그만두기</button></p>
+      <p class="aloud" id="busy-aloud" role="status"></p>
+      <p class="stale" id="stale" hidden>원고가 찍은 판과 다릅니다. 아래의 판정과 교정지는 찍은 판의 것입니다.</p>
+    </div>
+  </div>
   </div>
 
-  <p class="verdict" id="verdict" role="status" aria-live="polite">아직 찍지 않았습니다.</p>
+  <p class="verdict blank" id="verdict" role="status" aria-live="polite">아직 찍지 않았습니다.</p>
   <p class="spot-line" id="spot" hidden></p>
-  <p class="stale" id="stale" hidden>원고가 찍은 판과 다릅니다. 판정 줄과 교정지는 찍은 판의 것입니다. [찍기]를 누르면 지금 원고로 다시 찍습니다.</p>
-  <p class="busy" id="busy" hidden><span id="busy-text"></span> <button type="button" id="btn-stop" hidden>그만두기</button></p>
-  <p class="toast" id="toast" role="status" aria-live="polite"></p>
-
   <section class="notes" id="notes" aria-label="조판자 주" hidden></section>
-
   <section class="proof" id="proof" aria-labelledby="proof-h">
     <div class="proof-head">
       <h2 id="proof-h">교정지</h2>
       <form class="view" aria-label="교정지 보기">
-        <label><input type="radio" name="view" value="all" checked> 전문</label>
         <label><input type="radio" name="view" value="changed"> 달라진 줄만</label>
+        <label><input type="radio" name="view" value="all" checked> 전문</label>
       </form>
+      <button type="button" id="btn-copy-proof" class="small" disabled>교정지 복사</button>
     </div>
-    <p class="hint" id="proof-hint">검사기의 출력이 글자 그대로 실립니다. 직전에 찍은 판과 달라진 줄 왼쪽에 세로줄이 그어집니다.</p>
+    <p class="hint" id="proof-hint">검사기의 출력이 글자 그대로 실립니다. 직전에 찍은 판과 달라진 줄 왼쪽에 세로줄이 그어집니다. 오류, 주의, 참고의 뜻은 언어 안내서의 <a href="language/14-mistakes.html#s2">14장 2절</a>에, 메시지의 뜻은 같은 장의 <a href="language/14-mistakes.html#s6">실수 모음</a>에 있습니다.</p>
     <div id="runs"></div>
   </section>
 </main>

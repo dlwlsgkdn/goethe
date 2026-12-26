@@ -11,14 +11,17 @@
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../static/book.css">
+<script type="module" src="../static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">1장. 시작하기</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><a class="ch" href="#language">1장. 시작하기</a></p>
+    <div class="r" data-reading="theme justify"><a href="./">차례</a> · <span class="ws"><a href="../workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -112,7 +115,7 @@ outside
 <li>나머지 네 절은 지금 적을 것이 없어 <code lang="en" translate="no">none</code>입니다. 각각 7장, 8장, 10장에서 다룹니다.</li>
 </ul>
 <p>검사기를 다시 돌립니다.</p>
-<div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
+<div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사

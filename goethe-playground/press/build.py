@@ -20,7 +20,8 @@
                                                  네이티브에서 찍은 교정지와 도판의 HTML (PG-05c)
   site/engine/manifest.json                      위 파일들의 이름과 해시, press/versions.json 의 Pyodide 판
   site/lab/expected.json                         run_demo.sh 의 명령을 네이티브 CLI 에서 돌린 출력 (0단계 실험 페이지)
-  site/workshop.html, site/selftest.html         static/ 의 지면 (그대로 복사)
+  site/workshop.html                             static/workshop.html 에 틀의 탭과 첫 틀의 이름, 범위 표시의 첫 글을 찍은 것
+  site/selftest.html                             static/ 의 지면 (그대로 복사)
   site/ch05.html                                 원고 goethe-lang/docs/guide-human.md 의 5장. press/markdown.py 가 읽고
                                                  manuscript/imposition.json 이 도판을 붙인다 (3단계, PG-05a). 도판은
                                                  인쇄 상태다: 상태별로 묶은 표, 행 아래의 결과, 판정 줄, 교정지 (PG-05b).
@@ -125,7 +126,7 @@ ENGINE_DIR = os.path.join(SITE, "engine")
 FRAME_ORDER = ["order", "machine", "seats", "booking", "newvocab"]
 ROLES = ("vocab", "world", "feature")
 PAGES = ["workshop.html", "selftest.html"]
-ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js", "book.css", "book.js"]
+ASSETS = ["workshop.css", "workshop.js", "worker.js", "selftest.js", "book.css", "book.js", "reading.js", "icon.svg"]
 
 STEP_LINE = re.compile(r'^step\s+"([^"]*)"\s+"([^"]*)"\s*$')
 PICK = re.compile(r"^(오류: |  오류  |  충돌  )")
@@ -1787,8 +1788,8 @@ def fence_cites(blocks, fences, where):
     return out
 
 
-# 읽기 설정(static/book.js)이 고른 값을 첫 그림 전에 html 에 단다. book.js 는 모듈이라 쪽을 읽은 뒤에 돌므로, 이것이 없으면
-# 기기의 설정과 다른 지면을 고른 독자에게 쪽마다 기기의 지면이 잠깐 그려진다. 값과 저장 열쇠는 book.js 의 READING 과 같다
+# 읽기 설정(static/reading.js)이 고른 값을 첫 그림 전에 html 에 단다. reading.js 는 모듈이라 쪽을 읽은 뒤에 돌므로, 이것이 없으면
+# 기기의 설정과 다른 지면을 고른 독자에게 쪽마다 기기의 지면이 잠깐 그려진다. 값과 저장 열쇠는 reading.js 의 READING 과 같다
 # (test_press 의 PageStyleTest 가 견준다). 저장소가 막혀 있거나 값이 낯설면 아무것도 달지 않는다(그러면 기본값이다).
 READING_BOOT = ('<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},'
                 'r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;'
@@ -1796,10 +1797,10 @@ READING_BOOT = ('<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:
 
 
 def book_page(book, head, article_id, data_src, body_html, colophon, comment, pager, article_class="wrap prose"):
-    """책의 쪽 하나. 면주(책 이름 · 쪽 이름 / 차례 · 판), 본문, 앞뒤 쪽의 고리, 끝의 판이다(설계 3.1절, 3.2절).
+    """책의 쪽 하나. 면주(책 이름 · 쪽 이름 / 차례 · 작업실 · 판), 본문, 앞뒤 쪽의 고리, 끝의 판이다(설계 3.1절, 3.2절).
 
-    쪽마다 book.js 를 싣는다. 면주의 읽기 설정(차례 · 읽기 설정 · 판)은 그 스크립트가 붙이므로 스크립트가 꺼진 화면에는
-    없다(PG-06d). colophon 이 None 이면 끝의 판을 두지 않는다(판권 쪽)."""
+    쪽마다 book.js 를 싣는다. 면주의 읽기 설정(차례 · 작업실 · 읽기 설정 · 판)은 그 스크립트가 들이는 reading.js 가 붙이므로 스크립트가
+    꺼진 화면에는 없다(PG-06d). colophon 이 None 이면 끝의 판을 두지 않는다(판권 쪽)."""
     js = '\n<script type="module" src="static/book.js"></script>'
     foot = f'\n<footer class="colophon" id="colophon">\n{colophon}\n</footer>' if colophon is not None else ""
     return f"""<!doctype html>
@@ -1814,14 +1815,15 @@ def book_page(book, head, article_id, data_src, body_html, colophon, comment, pa
 {comment}
 -->
 {READING_BOOT}
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">{js}
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">{html_escape(book)} · </span><span class="ch">{html_escape(head)}</span></p>
-    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
+    <p class="l"><span class="book">{html_escape(book)} · </span><a class="ch" href="#{article_id}">{html_escape(head)}</a></p>
+    <div class="r"><a href="./">차례</a> · <span class="ws"><a href="workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -1833,6 +1835,28 @@ def book_page(book, head, article_id, data_src, body_html, colophon, comment, pa
 </body>
 </html>
 """
+
+
+# 원고 11장의 연습 머리: 문단의 굵은 첫 글이다("**연습 3. 경계 바꾸기.** …")
+EXERCISE_HEAD = re.compile(r"\*\*연습 (\d+)\. ")
+
+
+def exercise_id(chapter, number):
+    return f"ex-{chapter}-{number}"
+
+
+def exercise_head(html_, chapter, number):
+    """연습의 첫 문단에 id 와 머리의 구실을 단다. 글은 원고 그대로이고, 꼴은 book.css 의 .ex 다. 화면 낭독기는 머리로 읽는다."""
+    head = "<p><strong>"
+    if not html_.startswith(head):
+        raise BuildError(f"연습 {number}의 첫 문단이 굵은 글로 시작하지 않습니다: {html_[:60]!r}")
+    return f'<p class="ex" id="{exercise_id(chapter, number)}"><strong role="heading" aria-level="2">' + html_[len(head):]
+
+
+def exercise_nav(items):
+    """연습이 있는 장의 머리 뒤에 두는 연습의 차례. 글은 책의 차례의 연습 목록과 같다."""
+    rows = "".join(f'<li data-exercise="{n}"><a href="#{html_escape(i)}">연습 {n}. {html_escape(t)}</a></li>' for n, t, _f, i in items)
+    return f'<nav class="toc ex-toc" id="toc" aria-label="이 쪽의 차례"><ol>{rows}</ol></nav>'
 
 
 def pager_html(order, k):
@@ -1883,8 +1907,8 @@ def check_imposition(imp, where, parsed):
     for b in imp["back"]:
         need_keys(b, ("title", "file", "fences"), ("title", "file"), f"{where} 의 뒷붙이 {b['title']}")
         files.append(b["file"])
-    need_keys(imp["contents"], ("file", "imprint", "stamp", "lede", "others_title", "others"),
-              ("file", "imprint", "stamp", "lede", "others_title", "others"), f"{where} 의 contents")
+    need_keys(imp["contents"], ("file", "imprint", "stamp", "lede", "start", "others_title", "others_groups", "others"),
+              ("file", "imprint", "stamp", "lede", "start", "others_title", "others_groups", "others"), f"{where} 의 contents")
     if imp["contents"]["file"] != "index.html":
         raise BuildError(f"{where} 의 contents: 차례는 index.html 입니다.")
     files.append(imp["contents"]["file"])
@@ -2542,7 +2566,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
         writing_sources[f] = srcs
     notes = typesetter_notes(imp, parsed, where)
     exercises = next((p["blocks"] for p in parsed["chapters"] if p["number"] == 11), [])
-    exercise_list = []   # (번호, 제목, 쪽, 도판의 id). 차례의 연습 목록(진행 표시. PG-07f)
+    exercise_list = []   # (번호, 제목, 쪽, 연습 머리의 id). 차례의 연습 목록(진행 표시. PG-07f)
 
     # 쪽의 차례: 차례, 앞붙이의 새 글, 장(장 앞의 새 글과 함께), 뒷붙이, 부록, 판권. 앞뒤 쪽의 고리가 이 차례를 따른다
     order = [("index.html", "차례")]
@@ -2561,6 +2585,9 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
         parts, tables = [], 0
         for k, b in enumerate(blocks):
             h = markdown.render(b)
+            ex = EXERCISE_HEAD.match(b["text"]) if b["kind"] == "paragraph" else None
+            if ex and chapter is not None:
+                h = exercise_head(h, chapter, ex.group(1))
             if b["kind"] == "table":
                 # 표는 실제 <table> 에 <caption> 을 단다(설계 3.8절. PG-06d). 원고의 표에는 이름이 없으므로 장마다 차례로
                 # "표 <장>-<번호>" 를 매긴다(도판 번호와 같은 꼴). 머리줄은 변환기가 <th scope="col">, 첫 칸은 <th scope="row"> 로 찍는다
@@ -2643,7 +2670,7 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
                 tag = le_html.index("<figure ")
                 end = le_html.index(">", tag)
                 le_html = le_html[:end] + f' data-exercise="{number}"' + le_html[end:]
-                exercise_list.append((number, read_lesson(le["lesson"])["title"], c["file"], f"fig-{le['id']}"))
+                exercise_list.append((number, read_lesson(le["lesson"])["title"], c["file"], exercise_id(p["number"], number)))
             for g in got or []:
                 live.append(dict(g, chapter=c["file"]))
             after.setdefault(k, []).append(le_html)
@@ -2660,6 +2687,9 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
         ids = [f["id"] for f in c.get("figures", []) + c.get("columns", []) + c.get("qa", []) + c.get("sheets", []) + c.get("lessons", [])]
         if len(set(ids)) != len(ids):
             raise BuildError(f"{cw}: 도판 번호가 겹칩니다.")
+        mine = sorted(x for x in exercise_list if x[2] == c["file"])
+        if mine:
+            after.setdefault(0, []).insert(0, exercise_nav(mine))
         body = prose(blocks, after, c["chapter"])
         comment = (f"  press/build.py 가 {source} 의 {first}–{last}행({c['chapter']}장)과 manuscript/imposition.json 에서 찍었다.\n"
                    "  손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.")
@@ -2713,23 +2743,35 @@ def build_chapters(guide_text=None, imposition=None, live=None, proofs=None, dia
         sub = ""
         here = sorted(x for x in exercise_list if x[2] == f)
         if here:
-            # 연습마다 그 도판으로 가는 고리. 잠금은 없다(어느 연습이든 여기서 바로 연다). 마친 연습의 ✓는 static/book.js 가 붙인다
+            # 연습마다 그 머리(지시문)로 가는 고리. 잠금은 없다(어느 연습이든 여기서 바로 연다). 마친 연습의 ✓는 static/book.js 가 붙인다
             sub = '<ol class="exercises">' + "".join(
                 f'<li data-exercise="{n}"><a href="{html_escape(pf)}#{html_escape(fg)}">연습 {n}. {html_escape(t)}</a></li>'
                 for n, t, pf, fg in here) + "</ol>"
         items.append(f'<li><a href="{html_escape(f)}">{html_escape(name)}</a>{sub}</li>')
-    others = []
+    others = {}
     for k, o in enumerate(ct["others"]):
         need_keys(o, ("href", "title", "about"), ("href", "title", "about"), f"{where} 의 contents 의 others {k + 1}")
-        others.append(f'<li><a href="{html_escape(o["href"])}">{html_escape(o["title"])}</a>'
-                      f'<span>{markdown.inline(o["about"], 0, strong=True)}</span></li>')
+        others[o["href"]] = (f'<li><a href="{html_escape(o["href"])}">{html_escape(o["title"])}</a>'
+                             f'<span>{markdown.inline(o["about"], 0, strong=True)}</span></li>')
+    grouped = [h for g in ct["others_groups"] for h in g["hrefs"]]
+    if sorted(grouped) != sorted(others):
+        raise BuildError(f"{where} 의 contents: others_groups 의 쪽과 others 의 쪽이 다릅니다.")
+    st = ct["start"]
+    need_keys(st, ("title", "about", "items"), ("title", "about", "items"), f"{where} 의 contents 의 start")
+    doors = "".join(f'<li><a href="{html_escape(o["href"])}">{html_escape(o["title"])}</a><span>{html_escape(o["about"])}</span></li>'
+                    for o in st["items"])
+    start = (f'<aside class="start" aria-labelledby="start-h"><h2 id="start-h">{html_escape(st["title"])}</h2>'
+             f'<p>{html_escape(st["about"])}</p><ul>{doors}</ul></aside>\n')
     title = parsed["title"]
     body = (f'<p class="imprint">{html_escape(ct["imprint"])}</p>\n<h1>{title["html"]}</h1>\n'
             f'<p class="stamp">{html_escape(ct["stamp"])}</p>\n'
             + prose(parsed["front"], {k: [n] for k, n in notes.get("index.html", [])})
-            + f'\n<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol>{"".join(items)}</ol></nav>\n'
+            + "\n" + start
+            + f'<nav class="toc book-toc" role="doc-toc" aria-label="차례"><ol>{"".join(items)}</ol></nav>\n'
             f'<p class="lede">{markdown.inline(ct["lede"], 0, strong=True)}</p>\n'
-            f'<h2>{html_escape(ct["others_title"])}</h2>\n<ol class="others">{"".join(others)}</ol>')
+            f'<h2>{html_escape(ct["others_title"])}</h2>\n'
+            + "\n".join(f'<h3>{html_escape(g["title"])}</h3>\n<ol class="others">{"".join(others[h] for h in g["hrefs"])}</ol>'
+                        for g in ct["others_groups"]))
     front_last = (parsed["chapters"][0]["first"] - 1) if parsed["chapters"] else 1
     while front_last > 1 and text.split("\n")[front_last - 1] == "":
         front_last -= 1
@@ -3907,16 +3949,30 @@ def check_claim(names, files, code, quote, where):
     return got["exit"], got["stdout"]
 
 
+def name_tables(body):
+    """문서 쪽의 표에 이름을 단다(설계 3.8절 "표는 이름을 단다"). 원고의 표에는 이름이 없으므로 바로 앞 제목을 가리킨다."""
+    heading = []
+
+    def put(m):
+        if m.group(1):
+            heading[:] = [m.group(1)]
+            return m.group(0)
+        return m.group(0)[:-1] + f' aria-labelledby="{heading[0]}">' if heading else m.group(0)
+    return re.sub(r'<h[1-6]\b[^>]*\bid="([^"]+)"[^>]*>|<table class="tb[^"]*">(?!<caption)', put, body)
+
+
 def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon, data_src=None,
                   root="", book=None, contents="./", pager=""):
     """문서 한 벌의 쪽(치트북, AI용 작성법, 어휘 정리, 언어 안내서). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다.
+    스크립트는 면주의 읽기 설정(static/reading.js) 하나다(PG-22).
 
     comment 는 머리의 주석 줄들이다. data_src 를 주지 않으면 원고 한 벌의 자리(<원고>:<첫 줄>-<끝 줄>)를 적는다.
     root 는 site/ 아래 폴더의 쪽이 양식과 글꼴을 찾는 머리("../")다. book 을 주면 면주와 제목에 문서의 이름을 쪽 이름 앞에
     적는다(책의 면주와 같은 꼴). contents 는 면주의 "차례" 가 가리키는 곳이고, pager 는 판 앞에 두는 앞뒤 쪽의 고리다."""
     data_src = f"{source_rel}:{first}-{last}" if data_src is None else data_src
+    body_html = name_tables(body_html)
     head = f"{html_escape(title)} · {html_escape(book)}" if book else html_escape(title)
-    run = (f'<span class="book">{html_escape(book)} · </span>' if book else "") + f'<span class="ch">{html_escape(title)}</span>'
+    run = (f'<span class="book">{html_escape(book)} · </span>' if book else "") + f'<a class="ch" href="#{article_id}">{html_escape(title)}</a>'
     return f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -3928,14 +3984,17 @@ def document_page(title, comment, article_class, article_id, source_rel, first, 
 <!--
 {comment}
 -->
+{READING_BOOT}
+<link rel="icon" href="{root}static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="{root}fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}static/book.css">
+<script type="module" src="{root}static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
     <p class="l">{run}</p>
-    <p class="r"><a href="{contents}">차례</a> · <a href="#colophon">판</a></p>
+    <div class="r" data-reading="theme justify"><a href="{contents}">차례</a> · <span class="ws"><a href="{root}workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -4142,8 +4201,8 @@ def lexicon_section(number, source, lex):
                         else '<td class="empty" data-label="타입"></td>') for f in fields]
             head = f'<th scope="rowgroup" rowspan="{len(fields)}">{code_html(ent["name"])}</th>'
             rows.append("<tbody>" + "".join(f"<tr>{head if k == 0 else ''}{c}</tr>" for k, c in enumerate(cells)) + "</tbody>")
-        parts.append("<h3>엔티티와 필드</h3>")
-        parts.append('<div class="scroll"><table class="tb ents"><thead><tr><th scope="col">엔티티</th><th scope="col">필드</th>'
+        parts.append(f'<h3 id="s{number}-entities">엔티티와 필드</h3>')
+        parts.append(f'<div class="scroll"><table class="tb ents" aria-labelledby="s{number} s{number}-entities"><thead><tr><th scope="col">엔티티</th><th scope="col">필드</th>'
                      '<th scope="col">타입</th></tr></thead>' + "".join(rows) + "</table></div>")
     if lex["events"]:
         rows = []
@@ -4153,8 +4212,8 @@ def lexicon_section(number, source, lex):
             ecell = (f'<td data-label="효과">{code_html(ev["effect"])}</td>' if ev["effect"]
                      else '<td class="empty" data-label="효과"></td>')
             rows.append(f'<tr><th scope="row">{code_html(ev["name"])}</th>{pcell}{ecell}</tr>')
-        parts.append("<h3>사건</h3>")
-        parts.append('<div class="scroll"><table class="tb"><thead><tr><th scope="col">사건</th><th scope="col">인자</th>'
+        parts.append(f'<h3 id="s{number}-events">사건</h3>')
+        parts.append(f'<div class="scroll"><table class="tb" aria-labelledby="s{number} s{number}-events"><thead><tr><th scope="col">사건</th><th scope="col">인자</th>'
                      '<th scope="col">효과</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
     if lex["defines"]:
         parts.append("<h3>낱말의 정의</h3>")
@@ -4350,12 +4409,12 @@ PIXEL_PLACES = (("p", "verdict"), (None, "ph"), ("p", "away"), (None, "lab"), ("
 # 이 안의 상태 낱말(.lab)은 픽셀이 아니라 둘레의 글꼴을 따른다(font-family: inherit). 교정지의 줄(pre. 고정폭 그대로),
 # 힌트(.hint)와 이름 풀이(.gh)와 읽으면서 물을 것(.ask)과 조판자 주(.tnote)의 머리 낱말(책의 글이지 결과가 아니다)
 PIXEL_KEEP = (("pre", None), (None, "hint"), (None, "gh"), (None, "ask"), (None, "tnote"))
-# static/book.js 가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend)와 독해 기록의 수(LCD), 상태 표시창(결정 271:
-# 방주의 알림, 교정지의 띠, 면주의 적재 표시). 찍힌 쪽에는 없으므로 FontText 가 아니라 book.js 의 글(book_chars 가 본문과
-# 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의
+# 스크립트가 붙이는 픽셀 자리(결정 270, 271): 읽기 설정의 이름표(legend. static/reading.js)와 독해 기록의 수(LCD), 상태 표시창(결정
+# 271: 도판의 알림, 교정지의 띠, 면주의 적재 표시. static/book.js). 찍힌 쪽에는 없으므로 FontText 가 아니라 두 스크립트의 글(book_chars 가
+# 본문과 픽셀 두 갈래로 센다)이 그 글자를 대조한다. book.css 의 "스크립트가 붙이는 픽셀 자리" 규칙의 선택자다(시험이 본다). 주 동작의
 # 단추([찍기], [답 내기])는 결정 270 부터 산세리프다
 PIXEL_KEYS = ("details.reading legend", ".contents .readlog .count",
-              "figure.plate .side .engnote", ".proof .band", ".runhead .loadnote")
+              "figure.plate .engnote", ".proof .band", ".runhead .loadnote")
 # 커밋된 글꼴에 없어 기기의 글꼴로 찍힌다는 것을 알고 둔 글자. {(갈래, 글자): 까닭}. 여기에 없는 글자가 글꼴에 없으면 멈춘다
 KNOWN_FALLBACK = {
     ("본문", "\u25b8"): "book.js 가 방주에 붙이는 안내의 표지(▸). IBM Plex Sans KR 에도 Goethe Mono 에도 없다(Galmuri11 에는 있지만 "
@@ -4797,7 +4856,7 @@ def glyph_inputs(chapters, live, book_js=None):
     fragments = {f"{g['chapter']} 의 도판 {g['plate']['id']} 견본 {s['id']}": "\n".join(v for v in s["expected"]["html"].values() if v)
                  for g in live for s in g["samples"]}
     js = read_text(os.path.join(STATIC, "book.js")) if book_js is None else book_js
-    return pages, fragments, {"static/book.js": js}
+    return pages, fragments, {"static/book.js": js, "static/reading.js": read_text(os.path.join(STATIC, "reading.js"))}
 
 
 def workshop_glyph_inputs():
@@ -4832,8 +4891,8 @@ def workshop_glyph_inputs():
     fragments = {name(p): "\n".join(f"<p>{html_escape(t)}</p>" for t in strings(read_json(p))) for p in cards}
     text = read_text(page)
     fragments[name(page)] = "\n".join(f"<p>{t}</p>" for t in re.findall(r'\splaceholder="([^"]*)"', text))
-    js = os.path.join(STATIC, "workshop.js")
-    return {name(page): text}, fragments, {name(js): read_text(js)}
+    scripts = [os.path.join(STATIC, n) for n in ("workshop.js", "reading.js")]
+    return {name(page): text}, fragments, {name(js): read_text(js) for js in scripts}
 
 
 def book_fonts(chapters, live, book_js=None):
@@ -4854,6 +4913,22 @@ def book_fonts(chapters, live, book_js=None):
             raise BuildError(f"KNOWN_FALLBACK 의 {kind} {ch!r}(U+{ord(ch):04X})는 더는 예외가 아닙니다"
                              f"({'판에 찍히지 않습니다' if (kind, ch) not in printed else '이제 글꼴에 있습니다'}). press/build.py 에서 지워 주십시오.")
     return font_files()
+
+
+def workshop_page(frames, max_states):
+    """작업실의 지면. static/workshop.html 에 틀의 탭과 첫 틀의 이름, 범위 표시의 첫 글을 찍는다. 스크립트(renderFrameList,
+    updateScope)가 자료를 받은 뒤 같은 글을 다시 그리므로, 느린 망에서 탭이 뒤늦게 끼어들며 아래의 칸을 밀지 않는다."""
+    page = read_text(os.path.join(STATIC, "workshop.html"))
+    tabs = "".join(f'<label><input type="radio" name="frame" value="{typeset.esc(f["id"])}"{" checked" if k == 0 else ""} disabled> {typeset.esc(f["title"])}</label>'
+                   for k, f in enumerate(frames))
+    for old, new in (('<div id="frame-list" class="radios"></div>', f'<div id="frame-list" class="radios">{tabs}</div>'),
+                     ('<span id="frame-name">…</span>', f'<span id="frame-name">{typeset.esc(frames[0]["title"])}</span>'),
+                     ('<fieldset id="sample-box">', '<fieldset id="sample-box" hidden>'),
+                     ('id="scope">checked up to —</p>', f'id="scope">checked up to — · 상한 {max_states}</p>')):
+        if page.count(old) != 1:
+            raise BuildError(f"static/workshop.html 에 찍을 자리가 없거나 여럿입니다: {old}")
+        page = page.replace(old, new)
+    return page.encode("utf-8")
 
 
 # ───────────────────────── 전체 ─────────────────────────
@@ -4968,6 +5043,7 @@ def build():
     }
     for page in PAGES:
         out[os.path.join(SITE, page)] = read_bytes(os.path.join(STATIC, page))
+    out[os.path.join(SITE, "workshop.html")] = workshop_page(frames, common["maxStates"])
     for name, data in list(chapters.items()) + list(sheets.items()):
         out[os.path.join(SITE, *name.split("/"))] = data
     for asset in ASSETS:

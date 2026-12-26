@@ -590,7 +590,7 @@
 /* ── 본문 글꼴과 픽셀 글꼴 끝 ── */
 
 /* 색과 면(결정 270): 책(book.css)의 토큰과 값이 같다(시험이 본다). 값과 대비, 어두운 지면을 지은 까닭은 book.css 의 토큰
-   주석에 있다. 작업실은 기기의 설정만 듣고(읽기 설정이 없다) 인쇄의 양식이 없다 */
+   주석에 있다. 작업실의 읽기 설정은 지면만 고르고(static/reading.js) 인쇄의 양식이 없다 */
 :root {
   --chassis: #e2e2df; --panel: #ececea; --recess: #e4e4e1; --key: #f3f3f1; --key-low: #e5e5e2; --paper: #fbfbf8; --lcd: #141414;
   --ink: #1b1b1b; --ink-soft: #5a5a57; --signal: #b5261c; --edge: #77776f;
@@ -599,7 +599,7 @@
   --raise: inset 0 1px 0 rgb(255 255 255 / 0.75), 0 1px 0 rgb(20 20 19 / 0.08), 0 2px 8px -2px rgb(20 20 19 / 0.22);
   --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 0 rgb(20 20 19 / 0.14), 0 2px 3px -1px rgb(20 20 19 / 0.28);
   --well: inset 0 1px 2px rgb(20 20 19 / 0.16), inset 0 0 0 1px rgb(20 20 19 / 0.03);
-  --press: inset 0 1px 3px rgb(20 20 19 / 0.28);
+  --press: inset 0 1px 3px rgb(20 20 19 / 0.28); --cut: rgb(20 20 19 / 0.26);
   --w: 400; --w-head: 500; --w-title: 300;
   --sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   --mono: "Goethe Mono", monospace;
@@ -609,17 +609,30 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --chassis: #1c1c1b; --panel: #252524; --recess: #171716; --key: #30302e; --key-low: #272725; --paper: #2b2b29; --lcd: #0c0c0b;
     --ink: #e9e9e5; --ink-soft: #a9a9a3; --signal: #ff8071; --edge: #83837b;
     --orange: #ff5a1f; --on-orange: #1b1b1b; --lcd-ink: #f2f2ee; --lcd-dim: #8c8c87;
     --raise: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 0 rgb(0 0 0 / 0.4), 0 3px 10px -2px rgb(0 0 0 / 0.6);
     --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.6);
-    --well: inset 0 1px 3px rgb(0 0 0 / 0.55); --press: inset 0 1px 4px rgb(0 0 0 / 0.6); --receipt-shadow: rgb(0 0 0 / 0.5);
+    --well: inset 0 1px 3px rgb(0 0 0 / 0.55); --press: inset 0 1px 4px rgb(0 0 0 / 0.6); --cut: rgb(0 0 0 / 0.62); --receipt-shadow: rgb(0 0 0 / 0.5);
   }
 }
+:root[data-theme="dark"] {
+  --chassis: #1c1c1b; --panel: #252524; --recess: #171716; --key: #30302e; --key-low: #272725; --paper: #2b2b29; --lcd: #0c0c0b;
+  --ink: #e9e9e5; --ink-soft: #a9a9a3; --signal: #ff8071; --edge: #83837b;
+  --orange: #ff5a1f; --on-orange: #1b1b1b; --lcd-ink: #f2f2ee; --lcd-dim: #8c8c87;
+  --raise: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 0 rgb(0 0 0 / 0.4), 0 3px 10px -2px rgb(0 0 0 / 0.6);
+  --key-raise: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.6);
+  --well: inset 0 1px 3px rgb(0 0 0 / 0.55); --press: inset 0 1px 4px rgb(0 0 0 / 0.6); --cut: rgb(0 0 0 / 0.62); --receipt-shadow: rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+:root[data-theme="light"] { color-scheme: light; }
 
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  scroll-padding: calc(var(--head, 46px) + 10px) 0 calc(var(--foot, 78px) + 8px); }   /* 면주와 붙는 단추 줄이 초점과 치는 줄을 가리지 않게(WCAG
+                                                                                        2.4.11). 두 높이는 workshop.js 가 잰다: 알림이나 [그만두기]가 있으면 줄이 는다 */
+@media (max-height: 479px) { html { scroll-padding-bottom: 0; } }
 body {
   margin: 0; background: var(--chassis); color: var(--ink);
   font: var(--w) 15px/1.65 var(--sans);
@@ -644,32 +657,67 @@ h2 { margin: 0 0 6px; font-size: 15px; }
    (--lcd)에 픽셀 12px, 범위의 이름(b)은 --lcd-ink, 나머지는 --lcd-dim 이다. 어드민의 LCD(24px)보다 작은 것은 면주 한 줄에
    들어야 해서다 */
 .runhead {
-  position: sticky; top: 0; z-index: 5;
+  position: sticky; top: 0; z-index: 5; box-sizing: border-box; min-height: 46px;   /* 스크립트가 읽기 설정을 붙여도 아래가 밀리지 않는 높이 */
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 1.5em;
-  padding: 7px 16px; background: var(--chassis); border-bottom: 1px solid var(--edge);
+  --side: max(calc(var(--out) + var(--pad)), calc((100% - 1400px) / 2 + 40px));   /* 글이 끝나는 자리. 읽기 설정의 판과 알림도 여기에 맞춘다(책의 .loadnote 와 같다) */
+  padding: 7px var(--side); background: var(--chassis); border-bottom: 1px solid var(--edge);
   font-size: 15px; line-height: 1.6;
 }
 .runhead p { margin: 0; }
+.runhead a { color: var(--ink-soft); text-decoration: none; }   /* 책의 면주와 같은 꼴 */
+.runhead a:hover, .runhead a:focus-visible { text-decoration: underline; }
 .runhead .scope { padding: 1px 10px 0; font: 400 12px/1.75 var(--pixel); font-variant-numeric: tabular-nums; color: var(--lcd-dim);
   background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 .runhead .scope b { color: var(--lcd-ink); font-weight: 400; }
 
-.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 64px; }
+/* 읽기 설정 (설계 3.2절): 책의 면주와 같은 키와 판이다(static/reading.js 가 붙인다). 작업실에서는 지면만 고른다. 좁은 폭에서도 첫 줄의
+   오른쪽에 놓이도록 면주의 칸 셋을 한 줄 흐름에 놓는다 */
+.runhead .r { display: contents; }
+.runhead .where { margin-right: auto; }
+details.reading { display: inline-block; }
+details.reading > summary { display: inline-block; cursor: pointer; list-style: none; padding: 0 10px; font-size: 13px; line-height: 28px; font-weight: var(--w-head);
+  color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid transparent; border-radius: var(--r-key); box-shadow: var(--key-raise); }
+details.reading > summary::-webkit-details-marker { display: none; }
+details.reading[open] > summary { background: var(--key-low); box-shadow: var(--press); }
+details.reading > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+details.reading > .panel {
+  position: absolute; right: var(--side); top: calc(100% + 9px); z-index: 3; box-sizing: border-box;
+  width: max-content; max-width: calc(100vw - 32px); padding: 12px 16px 14px;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: var(--r-panel); box-shadow: var(--raise), 0 8px 24px -8px rgb(20 20 19 / 0.35);
+  color: var(--ink); white-space: normal; text-align: left; font-size: 14px;
+}
+details.reading fieldset { margin: 0 0 10px; padding: 0; border: 0; min-width: 0; }
+details.reading fieldset:last-child { margin-bottom: 0; }
+details.reading legend { padding: 0 0 4px; font-size: 12px; line-height: 1.5; color: var(--ink-soft); }
+details.reading label { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; margin: 0 4px 4px 0; padding: 0 10px; box-sizing: border-box; cursor: pointer; white-space: nowrap;
+  border: 1px solid transparent; border-radius: var(--r-key); background: var(--recess); box-shadow: var(--well); }
+details.reading label:has(input:checked) { background: var(--key) linear-gradient(var(--key), var(--key-low)); box-shadow: var(--key-raise); }
+details.reading input { appearance: none; margin: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
+details.reading input:checked { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
+details.reading label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+details.reading input:focus-visible { outline: none; }
+
+/* 글의 왼쪽 끝을 한 줄에 세우는 두 값: 쪽의 옆 여백(--out)과, 패널과 영수증의 안쪽 여백(--pad). 좁은 폭에서는 책과 같다(면은 창의 끝에서
+   6px, 글은 16px. book.css 의 --rx 와 --slot) */
+body { --out: 16px; --pad: clamp(16px, 2.6vw, 24px); }
+@media (max-width: 767px) { body { --out: 6px; --pad: 10px; --slot: 6px; } }
+.wrap { max-width: 1400px; box-sizing: border-box; margin: 0 auto; padding: 20px var(--out) 64px; }
 section { margin: 0 0 22px; }
 
 /* 틀 카드와 회색 패널(결정 270, 271): 틀 카드(.card)는 제목과 설명, 틀과 견본의 탭, 파일을 들이는 단추를 담는다. 제목의
    자리라 바탕(--chassis)과 다른 면으로 가르지 않는다(결정 271 의 1: 270 의 회색 제목 패와, 그 테와 그림자만 뺀 평평한 패를
    뺐다). 옆 여백은 아래 패널의 안쪽 여백과 같아 제목과 패널 안의 글이 한 줄에 선다. 의뢰, 원고 세 파일, 단추 줄은 회색 패널
    하나(.panel)에 담고, 패널은 솟은 면 그대로다. 주황은 그 안의 주 동작 [찍기] 하나에만 쓴다 */
-.card { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px) 0; }
-.panel { margin: 0 0 22px; padding: 18px clamp(16px, 2.6vw, 24px); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
+.card { margin: 0 0 22px; padding: 18px var(--pad) 0; }
+.panel { margin: 0 0 22px; padding: 18px var(--pad); background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
 .panel > section { margin: 0 0 18px; }
 .card-top .lede { margin: 0 0 14px; max-width: 40em; }
 .pick { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0 0 4px; font: 400 12px/1.5 var(--pixel); color: var(--ink-soft); }
 .pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 1139px) { .pick-actions { flex-basis: 100%; } }   /* 글꼴이 바뀌는 동안 단추 줄이 두 자리를 오가지 않게 처음부터 다음 줄에 둔다 */
 
 /* 탭 (결정 270, 271): 틀과 견본의 라디오, 교정지의 [전문 | 달라진 줄만]. 파인 받침(--recess) 안의 키이고, 고른 키는 솟고(--key 의
    면과 그림자. 테의 선은 없다) 앞의 점이 켠 표시등(주황)이다. 나머지는 받침과 같은 면에 꺼진 점(회색)이다. 역할과 키보드는 라디오 그대로다 */
@@ -686,17 +734,21 @@ legend { padding: 0 0 4px; font: 400 12px/1.5 var(--pixel); color: var(--ink-sof
 .radios label:has(input:focus-visible), .view label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .radios input:focus-visible, .view input:focus-visible { outline: none; }
 
-.frame-card { margin-top: 14px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); padding: 6px 0; }
-.frame-card summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-weight: var(--w-head); }
+/* 펼침의 표지: 세모 없이 낱말을 적은 작은 키이고, 펼치면 눌린 키다(책과 읽기 설정의 표지와 같다. 설계 3.2절) */
+:is(details.frame-card, details.history) > summary { display: block; box-sizing: border-box; width: fit-content; max-width: 100%; min-height: 30px; padding: 0 12px; cursor: pointer; list-style: none;
+  font: var(--w-head) 13px/28px var(--sans); color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid transparent; border-radius: var(--r-key); box-shadow: var(--key-raise); }
+:is(details.frame-card, details.history) > summary::-webkit-details-marker { display: none; }
+:is(details.frame-card, details.history)[open] > summary { margin-bottom: 6px; background: var(--key-low); box-shadow: var(--press); }
+.frame-card { margin-top: 14px; }
 .frame-card .fc { line-height: 1.65; max-width: 52em; }
-.frame-card .fc h3 { font-size: 15px; font-weight: var(--w-head); margin: 1em 0 .3em; }
+.frame-card .fc h2 { margin: 1em 0 .3em; }
 .frame-card .fc p { margin: 0 0 .5em; }
 .frame-card .fc ul { margin: 0 0 .5em; padding-left: 1.2em; }
 .frame-card table { border-collapse: collapse; width: 100%; margin: .3em 0 .8em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.frame-card caption { text-align: left; font-weight: var(--w-head); padding: 0 0 .3em; }
+.frame-card caption { text-align: left; font-size: 14px; color: var(--ink-soft); padding: 0 0 .3em; }
 .frame-card th, .frame-card td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0; }
+@media (min-width: 640px) { .frame-card th, .frame-card td { padding-right: 16px; } }
 .frame-card thead th { border-bottom: 1px solid var(--edge); font-weight: var(--w-head); }
-.frame-card tbody tr + tr td { border-top: 1px dotted var(--edge); }
 .frame-card td pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: 13px; line-height: 1.5; }
 .frame-card .why { color: var(--ink-soft); }
 .fixed { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 0; list-style: none; }
@@ -708,12 +760,36 @@ legend { padding: 0 0 4px; font: 400 12px/1.5 var(--pixel); color: var(--ink-sof
 textarea { min-height: 42px; box-sizing: border-box; padding: 9px 10px; color: var(--ink); background: var(--recess);
   border: 1px solid transparent; border-radius: var(--r-field); box-shadow: var(--well); }
 textarea:focus { background: var(--paper); }
-.request textarea { width: 100%; font: inherit; line-height: 1.6; }
+.request textarea { display: block; width: 100%; font: inherit; line-height: 1.6; }
+.brief-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
 .files { display: grid; grid-template-columns: 1fr; gap: 14px 18px; }
 @media (min-width: 900px) { .files { grid-template-columns: 1fr 1fr; } .files .wide { grid-column: 1 / -1; } }
 .file h2 .fname { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--ink-soft); }
 textarea.src { display: block; width: 100%; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
+textarea.src { padding-left: calc(4ch + 18px); --face: var(--recess);
+  background: linear-gradient(to left, var(--face) 18px, transparent) 100% 0 / 34px 100% no-repeat local,
+    linear-gradient(to left, var(--cut), transparent) 100% 0 / 18px 100% no-repeat scroll, var(--face); }   /* 오른쪽으로 이어지는 줄의 표시. 책의 .scroll 과 같다 */
+textarea.src:focus { --face: var(--paper); }
+/* 가리키는 줄의 띠: 찍은 뒤 첫 오류의 줄과 넣어 본 입력이 달라진 줄. 초점과 고름을 옮기지 않고 보인다(workshop.js 의 lightLine). 줄의
+   높이가 고정이고 줄을 접지 않아 칸의 바탕으로 그리며, local 이라 글과 함께 굴러간다 */
+textarea.src.lit { background: linear-gradient(color-mix(in srgb, var(--ink) 11%, transparent), color-mix(in srgb, var(--ink) 11%, transparent)) 0 calc(9px + var(--lit)) / 100% 21px no-repeat local,
+    linear-gradient(to left, var(--face) 18px, transparent) 100% 0 / 34px 100% no-repeat local,
+    linear-gradient(to left, var(--cut), transparent) 100% 0 / 18px 100% no-repeat scroll, var(--face); }
 textarea.src[readonly] { background: transparent; box-shadow: none; color: var(--ink-soft); }
+/* 줄 번호: 검사기가 "<파일>:<줄>:"로 가리키는 줄을 눈으로 찾게 한다. 글자는 workshop.js 가 넣고 칸의 세로 굴림을 따른다. 칸의 글이
+   아니므로 복사되지 않고 읽어 주지 않는다(aria-hidden). 가로로 밀린 글이 번호 아래로 지나가지 않게 칸과 같은 면을 깐다 */
+.ed { position: relative; }
+.nums { position: absolute; z-index: 1; inset: 1px auto 1px 1px; width: calc(4ch + 10px); box-sizing: border-box; overflow: hidden; pointer-events: none; user-select: none;
+  padding: 9px 8px 0 0; text-align: right; white-space: pre; color: var(--ink-soft); background: var(--recess); box-shadow: var(--well);
+  border-right: 1px dotted var(--edge); border-radius: 7px 0 0 7px; font: 400 14px/1.5 var(--mono); font-variant-ligatures: none; }
+.nums > span { display: block; }
+/* 검사기가 오류나 충돌을 둔 줄: 책의 조각 오류(.perror 의 .l.bad)와 같은 3px 세로줄과 문제의 글색이다 */
+.nums b { font-weight: 400; color: var(--signal); }
+.nums b::before { content: ""; position: absolute; left: 0; height: 21px; border-left: 3px solid var(--signal); }
+.ed:has(textarea:focus) .nums { background: var(--paper); }
+.ed:has(textarea[readonly]) .nums { background: var(--panel); box-shadow: none; }
+.run a.at { display: inline-block; margin: -2px 0 -2px 10px; padding: 2px 4px; text-indent: 0; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.run a.at::after { content: attr(data-at); font: var(--w) 13px/1 var(--sans); text-decoration: underline 1px; text-underline-offset: 3px; }   /* 교정지의 글에 섞이지 않게 CSS 가 그린다 */
 .file h2 .skeleton-note { font-size: 14px; font-weight: 400; color: var(--ink-soft); }
 .frame-off { margin: 10px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.6; }
 a:focus-visible, textarea:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -724,8 +800,16 @@ body.dragging .files textarea { outline: 2px dashed var(--ink); outline-offset: 
    (button.small, button.try, [그만두기], 시험 띠의 단추)는 30px 에 13px/500 이다. 주 동작 [찍기]는 채운 주황에 짙은 글(--on-orange)이고
    한 화면에 하나다. 단축키는 그 안의 픽셀 12px 이다. 누르면 1px 내려가 파인 그림자가 된다(60ms. 동작 줄이기에서는 바로). 끈
    단추는 면도 그림자도 없는 보조색 글이다(결정 271. 그 전에는 점선 테) */
+.bar { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  margin: 0 calc(-1 * var(--pad)) -18px; padding: 10px var(--pad) 12px;
+  background: var(--panel); border-top: 1px solid var(--edge); border-radius: 0 0 var(--r-panel) var(--r-panel); }
+@media (max-height: 479px) { .bar { position: static; } }   /* 낮은 창(크게 확대한 화면, 가로로 든 전화기)에서는 붙지 않는다(WCAG 기법 C34) */
+/* 좁은 화면: 붙는 줄에는 지금 누를 수 있는 단추만 두고, 면주에서는 틀의 이름을 뺀다(틀은 위의 탭에 있다) */
+@media (max-width: 539px) { .bar button:disabled:not(.primary) { display: none; } }
+@media (max-width: 699px) { .runhead .frame { display: none; } }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
-.actions .sep { width: 12px; }
+.state { flex: 1 1 20em; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.state p { margin: 0; }
 button {
   font: var(--w-head) 14px/1.2 var(--sans); color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low));
   border: 1px solid transparent; border-radius: var(--r-key); box-shadow: var(--key-raise);
@@ -735,6 +819,7 @@ button.small, button.try, #btn-stop, .trial-bar button { min-height: 30px; paddi
 button.primary { color: var(--on-orange); background: var(--orange); }
 button.primary kbd { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--on-orange); color: inherit; }
 button.primary kbd { font: 400 12px/1 var(--pixel); }
+@media (hover: none) and (pointer: coarse) { button.primary kbd { display: none; } #btn-print { min-width: 102px; } }   /* 자판이 없는 기기에는 단축키를 적지 않는다. 누르는 자리의 폭은 그대로 둔다 */
 button:active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
 button:disabled { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
 button.primary:disabled kbd { border-left-color: var(--edge); }
@@ -747,7 +832,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
    출력구 아래부터 차례로 드러낸다(clip-path 의 inset 을 8단으로. 첫 조각 180ms, 뒤 조각들은 120ms 뒤에 320ms. 자리와 크기, DOM,
    글은 그대로다. 동작 줄이기와 인쇄에서는 돌지 않고, 돌더라도 맨 아래 덩이의 clip-path: none 이 덮는다) */
 .verdict, .proof { position: relative; background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
-.verdict { margin: 22px 0 calc(var(--zig) + 12px); padding: 12px 16px 8px; scroll-margin: 64px 0 24px; }
+.verdict { margin: 22px 0 calc(var(--zig) + 12px); padding: 12px var(--pad) 8px; scroll-margin: 64px 0 24px; }   /* 옆 여백은 패널의 안쪽 여백과 같다: 제목, 패널, 판정, 교정지의 글이 한 줄에 선다 */
 .verdict { font: 400 24px/1.5 var(--pixel); }
 .verdict .lab { font-weight: 400; }
 .verdict::before, .verdict::after, .proof::before, .proof::after { content: ""; position: absolute; pointer-events: none; }
@@ -757,10 +842,15 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
 .verdict.is-stale { color: var(--ink-soft); }
 .verdict.is-stale .lab { color: var(--ink-soft); }
-.verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 16px 10px;
+.verdict .tail .one { white-space: nowrap; }   /* 교정 내역에서 볼 것의 라벨과 수 */
+.verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 var(--pad) 10px;
   background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
 .verdict + .spot-line::after { content: ""; position: absolute; pointer-events: none; left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
+/* 교정지는 판정(과 그 둘째 줄)에 바로 잇는 같은 종이다(책의 영수증과 같다): 출력구는 판정에만, 톱니는 교정지에만 있고 사이는 점선
+   하나다. 조판자 주가 있으면 두 장이다: 주는 결과가 아니라 책의 글이라 종이에 잇지 않고 그 사이의 바탕에 놓는다(결정 271 의 5) */
+.notes[hidden] + .proof { margin-top: calc(-1 * (var(--zig) + 12px)); border-top: 1px dashed var(--edge); }
+.notes[hidden] + .proof::before { content: none; }
 .verdict.blank, .proof:not(:has(.run)) { background: none; filter: none; }
 .verdict.blank { color: var(--ink-soft); }
 .verdict.blank::after, .proof:not(:has(.run))::after { content: none; }
@@ -778,34 +868,39 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   border: 1px solid var(--edge); border-radius: var(--r-lcd); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 .busy > span, .stale, .toast, .trial-bar { font: 400 12px/1.75 var(--pixel); }
 .busy > span { display: inline-block; }
-.busy > span::before, .stale::before, .stale-band::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
+.busy > span::before, .stale::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px;
   border-radius: 50%; vertical-align: 0; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
 .busy > span::before { background: var(--orange); box-shadow: 0 0 0 1px var(--edge), 0 0 6px var(--orange-glow); }
 .stale::before, .busy.idle > span::before { background: #3a3a37; box-shadow: 0 0 0 1px var(--edge); }
 .busy { margin: 0 0 6px; }
+.aloud { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* 소리로만 알리는 자리 */
 .stale { margin: 0 0 6px; }
-.toast { margin: 0 0 6px; min-height: 27px; }   /* 한 줄의 창(21px 줄, 위아래 여백 4px, 테 2px)과 같은 높이를 비어 있을 때도 둔다 */
+/* 짧은 알림은 면주 아래에 뜬다(책의 적재 표시 .loadnote 와 같은 자리). 단추가 쪽의 어디에 있든 화면 안이고, 아래의 글을 밀지 않는다 */
+.runhead .toast { position: absolute; top: calc(100% + 6px); right: var(--side); max-width: min(46em, 100% - 32px); pointer-events: none; }
 .trial-bar { margin: 12px 0 0; padding: 5px 12px 4px; }
 .trial-bar button { margin-left: 4px; }
 .trial-bar button:focus-visible { outline-color: var(--lcd-ink); }
 /* 원고를 저장하지 못한다는 알림은 검사기의 결과도 주 동작도 아니므로 주황을 쓰지 않는다(결정 258, 270). 먹색 테로 둔다 */
 .storage-note { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--ink); border-radius: var(--r-key); color: var(--ink); font-size: 14px; }
 .history { margin-top: 12px; font-size: 14px; }
-.history summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-.history ol { margin: 0; padding-left: 1.4em; }
+.history :is(ol, ul) { margin: 0; padding-left: 1.4em; }
+.history ul { padding-left: 0; list-style: none; }   /* 쇄에는 제 번호가 있다 */
 .history li { margin: 2px 0; }
 .spot-line { margin: 0 0 6px; font-size: 14px; line-height: 1.6; }
 .spot-line button.small { margin-left: 4px; }
-.notes { border-left: 2px solid var(--edge); padding: 2px 0 2px 12px; }
+.notes { margin: 0 0 14px; border-left: 2px solid var(--edge); padding: 2px var(--pad) 2px calc(var(--pad) - 2px); color: var(--ink-soft); }
 .notes p { margin: 0 0 .4em; font-size: 14px; line-height: 1.65; max-width: 48em; }
 .notes .tag { font-weight: var(--w-head); margin-right: .4em; }
 
 /* 교정지. 줄바꿈 글자는 DOM에 그대로 두어 textContent 가 CLI 출력과 같다(설계 3.3절). 교정지 한 칸이 영수증이고, 머리
    (교정지와 [전문 | 달라진 줄만])는 책의 교정지 머리 줄처럼 작은 픽셀 글꼴(12px), 머리 아래는 점선 하나다 */
-.proof { margin-top: 22px; padding: 12px 16px 16px; }
+.proof { margin-top: 22px; padding: 12px var(--pad) 16px; }
 .proof-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-bottom: 6px; border-bottom: 1px dashed var(--edge); margin-bottom: 8px; }
 .proof-head { font: 400 12px/1.75 var(--pixel); }
 .proof-head h2 { margin: 0; font: inherit; color: var(--ink-soft); }
+.proof-head #btn-copy-proof { margin-left: auto; }
+.proof-head .view label { min-height: 24px; padding: 0 10px; gap: 6px; }   /* 교정지 머리 안의 키와 점은 책과 같은 크기다 */
+.proof-head .view input { width: 6px; height: 6px; }
 .run { margin: 14px 0 0; }
 .run figcaption { font-size: 14px; color: var(--ink-soft); margin: 0 0 4px; font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
 .run .runnote { font-size: 14px; color: var(--ink-soft); margin: 4px 0 0 12px; }
@@ -815,7 +910,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   display: block; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere;
   padding-left: var(--h, 0px); text-indent: calc(-1 * var(--h, 0px)); position: relative;
 }
-.run .l.chg::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; border-left: 2px solid var(--ink); }
+.run .l.chg::before { content: ""; position: absolute; left: -12px; top: 0; bottom: 0; border-left: 3px solid var(--ink); }
 #runs.changed-only .l:not(.chg) { display: none; }
 #runs.changed-only .run:not(:has(.chg))::after { content: "달라진 줄이 없습니다."; display: block; padding-left: 12px; color: var(--ink-soft); font-size: 14px; }
 .run .lab { color: var(--signal); }
@@ -823,11 +918,12 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 [aria-busy="true"] .run pre { color: var(--ink-soft); }
 /* 교정 내역: 면주 아래(설계 7.4절, PG-08a). 저절로 돌린 diff 의 결과라 판정 줄과 교정지를 영수증으로 싣고(결정 271 의 5), 찍은 뒤
    원고가 바뀌었다는 알림은 낡은 판의 알림(.stale)과 같은 표시창이다(결정 271 의 2). 조판자 주는 책의 글이라 종이 밖이다.
-   [찍기]의 영수증이 이미 나온 뒤에 실리므로 나오는 움직임은 없다. 보증의 약화는 줄 전체를 별색으로 */
-.revisions h2 { margin: 0 0 6px; }
+   [찍기]의 영수증이 이미 나온 뒤에 실리므로 나오는 움직임은 없다. 보증의 약화는 줄 전체를 별색으로. 글의 왼쪽 끝은 제목, 패널,
+   판정, 교정지와 한 줄이다(--pad) */
+.revisions > h2, .revisions > .hint, .revisions .rev-head, .revisions .rev-note { padding: 0 var(--pad); }
 .revisions .rev-head { margin: 0 0 10px; font-family: var(--mono); font-size: 14px; color: var(--ink-soft); }
 .revisions .rev-note { margin: 0; color: var(--ink-soft); font-size: 14px; }
-.revisions .rev-verdict, .revisions .run { position: relative; margin: 0 0 calc(var(--zig) + 12px); padding: 12px 16px 10px; background: var(--paper);
+.revisions .rev-verdict, .revisions .run { position: relative; margin: 0 0 calc(var(--zig) + 12px); padding: 12px var(--pad) 10px; background: var(--paper);
   filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
 .revisions .rev-verdict { font-weight: var(--w-head); }
 .revisions .rev-verdict::before, .revisions .rev-verdict::after, .revisions .run::before, .revisions .run::after { content: ""; position: absolute; pointer-events: none; }
@@ -836,12 +932,11 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 .revisions .rev-verdict::after, .revisions .run::after { left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
 .revisions .rev-notes { margin: 0 0 18px; }
-.revisions .rev-stale { display: none; margin: 0 0 10px; }
+.revisions .rev-stale { display: none; margin: 0 var(--pad) 10px; }
 .revisions.is-stale .rev-stale { display: block; }
 .revisions.is-stale .run, .revisions.is-stale .run pre, .revisions.is-stale .rev-verdict { color: var(--ink-soft); }
 .run .l.weak { color: var(--signal); }
 .notes p.spot { color: var(--signal); }
-.stale-band { margin: 8px 0 0; color: var(--ink-soft); font-size: 14px; }
 
 /* 동작 줄이기와 강제 색 모드 (결정 270, 271): 책과 같다(book.css 의 같은 덩이). 동작 줄이기에서는 영수증이 나오는 움직임도 없다 */
 @media (prefers-reduced-motion: reduce) {
@@ -849,13 +944,14 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   .verdict, .spot-line, .proof { clip-path: none !important; }
 }
 @media (forced-colors: active) {
-  .radios label:has(input:checked), .view label:has(input:checked) { text-decoration: underline 2px; text-underline-offset: 4px; }
-  .radios input, .view input { appearance: auto; width: auto; height: auto; }
+  :is(.radios, .view, details.reading) label:has(input:checked) { text-decoration: underline 2px; text-underline-offset: 4px; }
+  :is(.radios, .view, details.reading) input { appearance: auto; width: auto; height: auto; }
 }
 /* 인쇄 (결정 270, 271): 작업실에는 따로 짠 인쇄 양식이 없다. 기기가 바탕을 찍지 않으면 LCD 의 밝은 글이 종이에서 사라지므로
    면주의 LCD 와 상태 표시창만 흰 종이 위의 먹으로 찍는다(어두운 지면에서 찍어도 먹이도록 값을 적는다). 영수증이 나오는 움직임은
-   종이에 남지 않는다 */
+   종이에 남지 않는다. 영수증의 그림자(filter)는 거둔다. 있으면 그 안의 글이 PDF 에 그림으로 남아 찾거나 옮길 수 없다 */
 @media print {
   .runhead .scope, .runhead .scope b, .busy > span, .stale, .toast:not(:empty), .trial-bar { color: #1b1b1b; background: none; border-color: currentColor; box-shadow: none; }
-  .verdict, .spot-line, .proof { clip-path: none !important; }
+  .verdict, .verdict + .spot-line, .proof, .revisions .rev-verdict, .revisions .run { clip-path: none !important; filter: none; }
+  .runhead, .bar, .runhead .toast { position: static; }   /* 굴린 채로 찍어도 붙박이가 본문 위에 찍히지 않는다 */
 }

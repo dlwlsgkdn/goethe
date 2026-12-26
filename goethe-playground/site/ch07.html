@@ -11,6 +11,7 @@
   손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
 -->
 <script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="static/book.css">
 <script type="module" src="static/book.js"></script>
@@ -18,15 +19,15 @@
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 읽는 법 · </span><span class="ch">7장 승인하기: 질문에 답합니다</span></p>
-    <div class="r"><a href="./">차례</a> · <a href="#colophon">판</a></div>
+    <p class="l"><span class="book">Goethe 읽는 법 · </span><a class="ch" href="#ch07">7장 승인하기: 질문에 답합니다</a></p>
+    <div class="r"><a href="./">차례</a> · <span class="ws"><a href="workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
 <article class="wrap prose" id="ch07" data-src="goethe-lang/docs/guide-human.md:153-187">
 <h1><span class="no chap">7.</span> 승인하기: 질문에 답합니다</h1>
 <p>승인은 문서를 읽고 고개를 끄덕이는 일이 아닙니다. 도구가 진술을 한 군데씩 바꿔 보고, 원본과 결과가 갈리는 시나리오를 찾아 묻습니다.</p>
-<div class="scroll"><pre class="code" translate="no"><code>$ python3 goethe.py questions place_order.goethe
+<div class="scroll wide"><pre class="code" translate="no"><code>$ python3 goethe.py questions place_order.goethe
 사람이 답해야 하는 질문 8개
 
   질문 1 / 8     대상: lifecycle #2 의 emits OrderRejected

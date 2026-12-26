@@ -11,14 +11,17 @@
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
+<script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
+<link rel="icon" href="../static/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/GoetheMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../static/book.css">
+<script type="module" src="../static/reading.js"></script>
 </head>
 <body>
 <header class="runhead">
   <div class="wrap full">
-    <p class="l"><span class="book">Goethe 언어 안내서 · </span><span class="ch">10장. 위임과 관할 밖</span></p>
-    <p class="r"><a href="./">차례</a> · <a href="#colophon">판</a></p>
+    <p class="l"><span class="book">Goethe 언어 안내서 · </span><a class="ch" href="#language">10장. 위임과 관할 밖</a></p>
+    <div class="r" data-reading="theme justify"><a href="./">차례</a> · <span class="ws"><a href="../workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -63,7 +66,7 @@
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
-<div class="scroll"><table class="tb"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">위임</th><td data-label="꼴"><code translate="no">D&lt;n&gt;  &lt;맡기는 것&gt;: &lt;그 한계&gt;</code></td><td data-label="규칙">구현이 어떻게 정해도 좋은 것입니다. 검사기는 글을 해석하지 않습니다</td></tr><tr><th scope="row" data-label="자리">관할 밖</th><td data-label="꼴"><code translate="no">O&lt;n&gt;  &lt;요구&gt;: &lt;다루는 곳&gt;</code></td><td data-label="규칙">판정할 수 없는 요구입니다. 성능과 비용은 늘 여기입니다</td></tr><tr><th scope="row" data-label="자리">넘긴 칸</th><td data-label="꼴">표의 <code translate="no">handled by &lt;기능&gt;</code></td><td data-label="규칙">이 기능 자신이 아니어야 합니다. 넘겨받는 기능이 있는지는 보지 않습니다</td></tr><tr><th scope="row" data-label="자리">기댄 문장</th><td data-label="꼴">불변식의 <code translate="no">given &lt;기능&gt;.&lt;문장 번호&gt;</code></td><td data-label="규칙">7장 4절</td></tr><tr><th scope="row" data-label="자리">결정표</th><td data-label="꼴"><code lang="en" translate="no">policy</code></td><td data-label="규칙">없앤 절입니다. <code lang="en" translate="no">none</code>만 적어도 읽지 못합니다. 결정표는 결정표 파일(<code lang="en" translate="no">decision</code>)에 적습니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb" aria-labelledby="s7"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">위임</th><td data-label="꼴"><code translate="no">D<span class="nb">&lt;n&gt;</span>  <span class="nb">&lt;맡기는 것&gt;</span>: <span class="nb">&lt;그 한계&gt;</span></code></td><td data-label="규칙">구현이 어떻게 정해도 좋은 것입니다. 검사기는 글을 해석하지 않습니다</td></tr><tr><th scope="row" data-label="자리">관할 밖</th><td data-label="꼴"><code translate="no">O<span class="nb">&lt;n&gt;</span>  <span class="nb">&lt;요구&gt;</span>: <span class="nb">&lt;다루는 곳&gt;</span></code></td><td data-label="규칙">판정할 수 없는 요구입니다. 성능과 비용은 늘 여기입니다</td></tr><tr><th scope="row" data-label="자리">넘긴 칸</th><td data-label="꼴">표의 <code translate="no">handled by <span class="nb">&lt;기능&gt;</span></code></td><td data-label="규칙">이 기능 자신이 아니어야 합니다. 넘겨받는 기능이 있는지는 보지 않습니다</td></tr><tr><th scope="row" data-label="자리">기댄 문장</th><td data-label="꼴">불변식의 <code translate="no">given <span class="nb">&lt;기능&gt;</span>.<span class="nb">&lt;문장 번호&gt;</span></code></td><td data-label="규칙">7장 4절</td></tr><tr><th scope="row" data-label="자리">결정표</th><td data-label="꼴"><code lang="en" translate="no">policy</code></td><td data-label="규칙">없앤 절입니다. <code lang="en" translate="no">none</code>만 적어도 읽지 못합니다. 결정표는 결정표 파일(<code lang="en" translate="no">decision</code>)에 적습니다</td></tr></tbody></table></div>
 <h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
 <ul>
 <li>진술은 관찰할 수 있는 동작을 닫을 뿐 구현을 하나로 정하지 않습니다. 정하지 않은 것도 낱말로 적습니다.</li>

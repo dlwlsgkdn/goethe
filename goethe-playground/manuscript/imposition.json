@@ -17,7 +17,20 @@
       {"href": "specimen/", "title": "견본", "about": "5장의 한 쪽을 손으로 짠 조판 견본입니다. 활자와 맞춤을 견주어 보고 고르는 데 씁니다."},
       {"href": "lab/", "title": "실험 페이지", "about": "검사기 `goethe.py`의 원본을 브라우저의 Pyodide에서 돌려, 데모 아홉 명령의 출력과 종료 코드가 네이티브와 같은지 봅니다. 처음 열 때 약 6.2MB를 받습니다."},
       {"href": "selftest.html", "title": "자체 검사", "about": "작업실의 교정지가 네이티브 검사기의 출력과 글자까지 같은지 이 브라우저에서 확인합니다. CI가 헤드리스 브라우저로 같은 쪽을 엽니다."}
-    ]
+    ],
+    "others_groups": [
+      {"title": "읽고 써 보는 쪽", "hrefs": ["workshop.html", "language/", "cheatsheet.html", "guide-ai.html", "vocabulary.html"]},
+      {"title": "사이트를 지으며 쓰는 쪽", "hrefs": ["specimen/", "lab/", "selftest.html"]}
+    ],
+    "start": {
+      "title": "시작하는 곳",
+      "about": "Goethe는 사람이 읽고 AI가 쓰는 명세 언어입니다. 기능이 어떻게 동작해야 하는지를 표와 번호 붙은 문장으로 적습니다.",
+      "items": [
+        {"href": "workshop.html", "title": "작업실", "about": "진술을 고쳐 보고 검사기를 바로 돌립니다"},
+        {"href": "language/", "title": "언어 안내서", "about": "진술을 쓰는 법을 첫 장부터 익힙니다"},
+        {"href": "cheatsheet.html", "title": "치트북", "about": "문법을 한 쪽에서 찾아봅니다"}
+      ]
+    }
   },
   "front": [
     {"file": "reading.html", "source": "goethe-playground/manuscript/reading.md", "lists": [{"id": "legend"}, {"id": "steps"}]},
