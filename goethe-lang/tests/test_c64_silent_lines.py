@@ -19,6 +19,7 @@ from tests.test_c61_review_fixes import messages
 from tests.test_c63_review_fixes import C63, FIX, shell
 
 from goethe_lang import impl  # noqa: E402
+from goethe_lang.syntax import rel  # noqa: E402
 
 C64 = os.path.join(FIX, "c64")
 ORDER = ("place_order.goethe", "commerce.goethe", "small.world")
@@ -131,8 +132,8 @@ class SilentLineTest(unittest.TestCase):
 class EraseTest(unittest.TestCase):
     """'지워 보기': 주문 접수의 기능, 어휘, 범위에서 어느 한 줄을 지워도 어느 명령의 출력이 달라진다.
 
-    해시는 어느 줄을 지워도 바뀌므로 가리고, 승인 기록은 두지 않는다. diff 는 어휘와 범위를 글로 견주어 어느 줄이든 알리므로,
-    그 두 파일의 줄은 diff 를 빼고 본다. 어휘는 환불(refund_order.goethe)도 함께 쓴다."""
+    해시는 어느 줄을 지워도 바뀌고 사본의 폴더는 사본마다 다르므로 가린다. 승인 기록은 두지 않는다. diff 는 어휘와 범위를 글로 견주어
+    어느 줄이든 알리므로, 그 두 파일의 줄은 diff 를 빼고 본다. 어휘는 환불(refund_order.goethe)도 함께 쓴다."""
 
     # diff 의 글 견줌으로만 드러나는 어휘의 줄. 어느 필드도 쓰지 않는 타입 하나와, 내보내기만 하고 효과도 값도 없는 사건의 선언 다섯이다
     # (검사기는 내보내는 사건이 어휘에 있는지 보지 않는다. 치트북 12절). 새로 생기면 이 시험이 알린다
@@ -154,14 +155,26 @@ class EraseTest(unittest.TestCase):
             c.write(name, text)
         for argv in commands:
             argv = [c.path(a) if i > 1 and a.endswith(".goethe") else a for i, a in enumerate(argv)]     # diff 의 새 진술
-            yield HASH.sub("", json.dumps(c.run(*argv), ensure_ascii=False, sort_keys=True).replace(c.dir, ""))
+            out = json.dumps(c.run(*argv), ensure_ascii=False, sort_keys=True)
+            for folder in (rel(c.dir), c.dir):      # 검사기는 진단의 파일을 지금 폴더에서 본 상대 경로로 적는다(syntax.rel)
+                out = out.replace(folder, "")
+            yield HASH.sub("", out)
+
+    def same(self, commands):
+        """아무것도 바꾸지 않은 사본의 출력. 사본 둘의 출력이 같은지를 먼저 본다. 다르면 사본마다 달라지는 값을 가리지 못한 것이고,
+        그러면 줄을 지운 사본의 출력도 늘 달라 보여 이 시험들이 아무것도 보지 못한다."""
+        one, two = list(self.said(None, None, commands)), list(self.said(None, None, commands))
+        for argv, a, b in zip(commands, one, two):
+            at = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            self.assertTrue(a == b, f"사본마다 달라지는 값을 가리지 못했습니다({argv[0]}): {a[max(at - 80, 0):at + 40]!r}")
+        return one
 
     def test_no_line_can_go_unnoticed(self):
         silent, seen = [], 0
         for name in ORDER:
             commands = self.PLACE + (self.DIFF if name == "place_order.goethe" else
                                      self.REFUND if name == "commerce.goethe" else [])
-            before = list(self.said(None, None, commands))
+            before = self.same(commands)
             lines = read(os.path.join(conformance.PROTOTYPE, name)).split("\n")
             for k, ln in enumerate(lines):
                 if not ln.split("--")[0].strip():
@@ -175,15 +188,15 @@ class EraseTest(unittest.TestCase):
 
     def test_the_unused_lines_show_in_diff(self):
         text = read(os.path.join(conformance.PROTOTYPE, "commerce.goethe"))
+        before = self.same(self.DIFF)
         for ln in self.UNUSED:
-            self.assertNotEqual(list(self.said("commerce.goethe", text.replace(ln + "\n", ""), self.DIFF)),
-                                list(self.said(None, None, self.DIFF)))
+            self.assertNotEqual(list(self.said("commerce.goethe", text.replace(ln + "\n", ""), self.DIFF)), before)
 
     def test_the_old_shapes_would_be_noticed(self):
         """이 시험이 (가)의 꼴을 정말 잡는지 본다. 더한 줄이 있는 글과 없는 글의 check 출력이 다르다."""
         text = read(os.path.join(conformance.PROTOTYPE, "place_order.goethe"))
         more = text.replace("  state    : Order.state, Stock.reserved\n", "  state    : Order.state, Stock.reserved\n  sent : Thanks\n")
-        self.assertNotEqual(list(self.said("place_order.goethe", more, self.PLACE)), list(self.said(None, None, self.PLACE)))
+        self.assertNotEqual(list(self.said("place_order.goethe", more, self.PLACE)), self.same(self.PLACE))
 
 
 class UnwrittenTest(unittest.TestCase):
