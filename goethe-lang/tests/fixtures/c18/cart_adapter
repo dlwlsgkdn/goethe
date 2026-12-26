@@ -93,8 +93,8 @@ def main():
                 reply["ready"] = True
             if BUG == "dirty-reset" and prev == "reset":     # reset 이 잇달아 오면 키를 더한다
                 reply["dirty"] = True
-            if BUG == "deep":
-                sys.stdout.write('{"v": 2, "op": "reset", "x": %s}\n' % deep(100000))
+            if BUG == "deep":     # 어느 판도 읽지 못할 깊이. macOS 의 Python 3.14 는 스레드의 스택이 16MB 라 10만 겹을 읽는다
+                sys.stdout.write('{"v": 2, "op": "reset", "x": %s}\n' % deep(400000))
                 sys.stdout.flush()
                 continue
         elif msg["op"] == "handle":

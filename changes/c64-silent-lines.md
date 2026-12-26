@@ -34,6 +34,7 @@
 - 결정 336~343을 더했습니다. 언어의 대원칙과 부딪칠 때의 차례(339), 법칙의 표를 둘 곳(340), 내보내는 사건의 차례에는 뜻이 없다는 것(341), 새 문서 `docs/principles.md`(342), 치트북의 산술 관용구 표(343)입니다. 그 글과 표는 다음 작업이 씁니다. 결정 230의 임시 단언(937px)이 판면 612px의 단언으로 대체된 것도 적었습니다.
 - 말없이 넘긴다고 적은 글을 지금 동작대로 고쳤습니다(`docs/guide-ai.md`, `docs/guide-human.md`, `docs/cheatsheet.md`, `docs/adapter-protocol.md`, 언어 안내서 머리말, 1장, 4장, 6장, 7장, 9장, 12장, 13장, 14장, 부록 가, 다, 라).
 - 새 규칙에 걸린 시험 자료 `tests/fixtures/c54/switch/take.goethe`의 `if broken: escalate to human`을 `emit Waved`로 고쳤습니다.
+- macOS의 Python 3.14에서 실패하던 시험 하나(`tests/test_c18_adapter.py`의 `test_replies_the_checker_cannot_hold_are_protocol_violations`)의 고정 자료 `tests/fixtures/c18/cart_adapter`가 보내는 JSON을 10만 겹에서 40만 겹으로 올렸습니다. 그곳의 스레드는 스택이 16MB라 3.14가 10만 겹을 읽어 냈습니다. 검사기는 바뀌지 않았습니다.
 
 새 시험은 `tests/test_c64_silent_lines.py`이고, 주문 접수의 기능, 어휘, 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는지 보는 '지워 보기'가 듭니다. 새 적합성 사례는 `c64-*` 14개이고 고정 자료는 `tests/fixtures/c64/`입니다. 기대 출력이 바뀐 기존 사례는 50개이고 종료 코드는 모두 그대로입니다. 까닭은 `tests/README.md`에 있습니다.
 
