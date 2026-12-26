@@ -838,7 +838,8 @@ function lineStarting(stdout, prefix) {
   return stdout.split("\n").find((l) => l.startsWith(prefix)) || null;
 }
 
-// 판정 줄의 항목이 가리키는 자리(설계 3.4절): 그 명령의 교정지에서 그 라벨이 처음 나오는 줄. showRuns 가 같은 id 를 단다
+// 판정 줄의 항목이 가리키는 자리(설계 3.4절): 그 명령의 교정지에서 그 라벨이 처음 나오는 줄. 검사가 멈춘 판이면 판정이 옮겨 적은
+// "오류: " 줄이다(그 앞에 닫힘 검사의 오류가 있을 수 있다). showRuns 가 같은 id 를 단다
 const LABEL_ID = { 오류: "error", 충돌: "conflict" };
 const firstOf = (kind, label) => `run-${kind}-${LABEL_ID[label]}`;
 const OPEN_QS = /^사람이 답해야 하는 질문 (\d+)개/m, OPEN_ID = "run-questions-open";   // 그 앞에는 묻지 않는 변이의 목록이 한두 화면 있다
@@ -862,8 +863,8 @@ function verdictParts(run, kind) {
     for (const l of ["오류", "충돌"]) parts.push({ t: " · " }, { t: `${l} ${n[l]}`, spot: n[l] > 0, to: n[l] > 0 ? firstOf(kind, l) : null });
     return parts;
   }
-  if (err) {   // 읽지 못한 원고(종료 2): 첫 오류의 글. 오류가 여럿이면 몇 곳인지도 적는다
-    const n = ((run.result || {}).errors || []).length;
+  if (err) {   // 읽지 못한 원고(종료 2): 첫 오류의 글. 오류가 여럿이면 몇 곳인지도 적는다(멈추기 전에 찍은 닫힘 검사의 오류까지)
+    const n = ((run.result || {}).diagnostics || []).filter((d) => d.label === "오류").length;
     return [{ t: "오류", spot: true, to: firstOf(kind, "오류") }, { t: err.slice(2), spot: true }, ...(n > 1 ? [{ t: ` · 오류 모두 ${n}곳` }] : [])];
   }
   if (run.exit !== 0) return [{ t: `종료 코드 ${run.exit}`, spot: true }];
@@ -1074,19 +1075,20 @@ function splitLines(text) {
   return out;
 }
 
-// 문제 줄 끝의 자리표("기능 24줄"). 검사기가 결과의 진단에 실은 자리(파일과 줄)를, 그 진단의 글이 찍힌 줄에 차례대로 잇는다.
+// 문제 줄 끝의 자리표("기능 24줄"). 검사기가 결과의 진단에 실은 자리(파일과 줄)를, 그 진단의 글이 찍힌 줄에 잇는다.
+// 진단은 대개 찍힌 차례로 실리지만 뒤바뀌는 곳이 있어(건너뛴 걸음의 주의와 그 예시의 충돌), 이미 이은 줄만 빼고 처음부터 찾는다.
+// 검사를 멈추게 한 오류(errors)도 diagnostics 안에 있다.
 // 글은 data-at 이고 CSS 가 그리므로 교정지의 글(textContent)은 검사기의 출력 그대로다
 function placesOf(run, lines, f) {
-  const at = new Map();
+  const at = new Map(), used = new Set();
   if (!f || !run.result) return at;
-  let from = 0;
-  for (const d of [...(run.result.errors || []), ...(run.result.diagnostics || [])]) {
+  for (const d of run.result.diagnostics || []) {
     const loc = d.location || {}, message = (d.message || "").split("\n")[0];
     const role = ROLES.find((r) => f[r].name === loc.file);
     if (d.severity === "note" || !message) continue;
-    const i = lines.findIndex((l, n) => n >= from && !at.has(n) && l.includes(message) && (!d.label || l.includes(d.label)));
+    const i = lines.findIndex((l, n) => !used.has(n) && l.includes(message) && (!d.label || l.includes(d.label)));
     if (i < 0) continue;
-    from = i + 1;
+    used.add(i);
     if (role && Number.isInteger(loc.line) && loc.line > 0 && !(isVocabFrame() && role === "feature")) at.set(i, { role, line: loc.line });
   }
   return at;
@@ -1159,7 +1161,8 @@ function showRuns(entries) {
     const fig = [...$("runs").children].filter((x) => x.dataset.kind === kind).pop();
     fig.id = "run-" + kind;
     for (const l of Object.keys(LABEL_ID)) {
-      const lab = [...fig.querySelectorAll("pre.out .lab")].find((x) => x.textContent === l);
+      const labs = [...fig.querySelectorAll("pre.out .lab")].filter((x) => x.textContent === l);
+      const lab = labs.find((x) => x.parentElement.textContent.startsWith(l + ": ")) || labs[0];
       if (lab) lab.parentElement.id = firstOf(kind, l);
     }
     const open = kind === "questions" && [...fig.querySelectorAll("pre.out .l")].find((x) => OPEN_QS.test(x.textContent));

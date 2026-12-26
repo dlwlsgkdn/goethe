@@ -1614,7 +1614,8 @@ class PageStyleTest(unittest.TestCase):
         """창에 붙는 것은 면주와, 지금의 조작에 딸린 것(고친 도판의 판정 줄과 알림, 살아 있는 별지의 전환, 작업실의 단추 줄)뿐이다(설계 3.1절).
         480px 에 못 미치는 창(크게 확대한 화면, 가로로 든 전화기)과 종이에서는 조작에 딸린 것이 붙지 않는다(PG-22). 다만 낮은 창에서도 도판의
         알림(진행, 그만둠, 실패)은 붙는다: 짧고, 누른 자리에서 상태를 말하는 것은 그것뿐이다. 종이에는 시작하는 곳과
-        문서의 '검사:' 줄의 면도 찍지 않고, 표의 머리와 상태의 이름을 쪽 끝에 홀로 남기지 않는다."""
+        문서의 '검사:' 줄의 면도 찍지 않고, 표의 머리와 상태의 이름을 쪽 끝에 홀로 남기지 않으며, 행과 그 아래의 결과를 쪽 사이에서
+        가르지 않는다(종이에서는 그 결과의 라벨이 결과의 줄에만 있다)."""
         ws = build.read_text(os.path.join(build.STATIC, "workshop.css"))
         def pinned(css):
             bare = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
@@ -1638,6 +1639,7 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn(".runhead, .bar, .runhead .toast { position: static; }", wpaper)
         self.assertIn("p.verdict, .sheet > p.verdict, .contents > .start, p.away, div.perror, .proof { background: none;", paper)
         self.assertIn("table.lc thead, table.lc tr.grp { break-after: avoid; }", paper)
+        self.assertIn("table.lc tr.res { break-before: avoid; }", paper)
 
     def test_workshop_starts_its_text_where_the_book_does_on_narrow_screens(self):
         """좁은 폭(767px 이하)에서 책과 작업실의 글은 창의 끝에서 16px, 패널과 영수증은 6px 에서 시작한다(PG-22. 그 전에는 작업실의 글만 32px
@@ -1682,6 +1684,10 @@ class PageStyleTest(unittest.TestCase):
         for k, values in opts.items():
             for v, _ in values[1:]:
                 self.assertIn(f':root[data-{k}="{v}"]', self.css, (k, v))
+        # 연습의 첫 문단(p.ex)도 원고의 산문이라 맞춤과 문단의 설정이 같이 걸린다(PG-22)
+        for rule in ('[data-justify="on"] .prose > p:is(:not([class]), .ex) { text-align: justify;',
+                     '[data-spacing="on"] .prose > p:is(:not([class]), .ex) { text-indent: 0;'):
+            self.assertIn(":root" + rule, self.css)
         just = self.css.index(':root[data-justify="on"]')
         self.assertIn("@media (min-width: 720px)", self.css[just - 60:just])
         self.assertIn('sum.textContent = "읽기 설정"', self.reading)
@@ -1722,6 +1728,8 @@ class PageStyleTest(unittest.TestCase):
         self.assertIn("white-space: pre-wrap", prn)
         self.assertIn("break-inside: avoid", prn)
         self.assertIn("@page", self.css)
+        # 좁은 종이에서 쌓은 행에는 지우기 단추의 낱말(화면의 ::after)을 찍지 않는다. 종이에서는 누를 수 없다(PG-22)
+        self.assertIn('table.lc tr[data-row] button.slot::after, table.lc tr[data-row] button.slot[aria-pressed="true"]::after { content: none; }', prn)
 
     def test_sheet_and_narrow_table_rules(self):
         """별지(설계 3.1절 (나), 3.7절): 최대 1400px, 640px 부터 번호 64px + 사이 24px, 1248px 부터 방주 288px. 휴대 전화 폭에서
@@ -2225,6 +2233,10 @@ class ExtendedMarkdownTest(unittest.TestCase):
         self.assertIn("diff <옛 것> <새 것> --json", text_of(h))
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertIn(".sheet .tb code .nb { white-space: nowrap; }", css)   # 접은 표의 .nb(PG-21)와 다른 규칙이다
+        # 생애 주기 표의 칸은 코드가 접히게 두지만, 표 안의 한국어 글(결과, 이름 풀이, 읽으면서 물을 것)은 본문처럼 어절에서 접는다
+        rule = 'table.lc td[lang="ko"] { word-break: keep-all; }'
+        self.assertIn(rule, css)
+        self.assertGreater(css.index(rule), css.index("table.lc th, table.lc td {"))
         # 표의 첫 칸이 이름이 아니라 문장이면(60칸 넘음) 표시한다. 언어 안내서의 양식은 짧은 이름만 한 줄로 둔다
         for head, long in (("가" * 30, False), ("가" * 31, True), ("`" + "x" * 60 + "`", False)):
             with self.subTest(head=head[:6], columns=len(head)):
@@ -3626,18 +3638,21 @@ class ResultPlacesTest(unittest.TestCase):
 
     def test_a_label_folded_under_its_row_is_not_said_twice(self):
         """1000px 미만의 창과 종이에는 방주가 없어 라벨이 그 행 아래로 접히고, 바로 다음 줄의 결과가 같은 라벨로 시작한다. 그때는
-        라벨을 감춘다(PG-22). 양식이 기대는 꼴도 본다: 라벨이 있는 행의 바로 다음 행이 결과이고, 결과의 줄마다 라벨이 있다."""
+        라벨을 감춘다(PG-22). 양식이 기대는 꼴도 본다: 라벨이 있는 행의 바로 다음 행이 결과이고, 결과의 줄마다 라벨이 있다. 다른
+        행의 진단에서 온 표시가 든 라벨(data-pair)은 아래의 결과가 그 말을 하지 않으므로 감추지 않는다."""
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
-        self.assertIn("@media (max-width: 999px) { .place > a.mn:has(~ .res .lab), "
-                      "table.lc tr:has(+ tr.res .msg .lab) a.mn { display: none; } }", css)
+        self.assertIn("@media (max-width: 999px) { .place > a.mn:not([data-pair]):has(~ .res .lab), "
+                      "table.lc tr:has(+ tr.res .msg .lab) a.mn:not([data-pair]) { display: none; } }", css)
         rows = []
         for name, out in self.chapters.items():
-            for m in re.finditer(r'<tr id="([^"]+)"(?:(?!</tr>).)*<a class="mn"[^>]*>(.*?)</a></td></tr>(<tr class="res">.*?</tr>)?',
+            for m in re.finditer(r'<tr id="([^"]+)"(?:(?!</tr>).)*<a class="mn"([^>]*)>(.*?)</a></td></tr>(<tr class="res">.*?</tr>)?',
                                  out.decode("utf-8"), re.S):
                 rows.append(m.group(1))
-                self.assertIsNotNone(m.group(3), m.group(1))
-                said = re.findall(r'<p class="msg">(?:<a [^>]*>)?<span class="lab[^>]*>(.*?)</span>', m.group(3))
-                self.assertIn(text_of(m.group(2)).split(" +")[0], said, m.group(1))
+                if " data-pair" in m.group(2):
+                    continue
+                self.assertIsNotNone(m.group(4), m.group(1))
+                said = re.findall(r'<p class="msg">(?:<a [^>]*>)?<span class="lab[^>]*>(.*?)</span>', m.group(4))
+                self.assertIn(re.split(r" [#+]", text_of(m.group(3)))[0], said, m.group(1))
         self.assertGreaterEqual(len(rows), 6, rows)      # 4장, 5장, 6장의 도판과 11장의 연습
 
     def test_margin_first_mark_is_the_heaviest(self):
@@ -3649,7 +3664,16 @@ class ResultPlacesTest(unittest.TestCase):
         d = {"code": "overlap", "label": "오류", "severity": "error", "message": "겹침", "params": {"rids": ["6", "7"]},
              "location": {"section": "lifecycle", "row": "7"}}
         marks = typeset.row_marks({"7": [d]}, {id(d): 4})
-        self.assertEqual(marks, {"7": [("오류 #6", True, 0, 4)], "6": [("오류 #7", True, 0, 4)]})
+        self.assertEqual(marks, {"7": [("오류 #6", True, 0, 4)], "6": [("오류 #7", True, 0, 4, True)]})
+        # 겹침의 글은 7행의 아래에만 있다. 6행의 라벨은 제 결과가 따로 있어도 좁은 폭에서 감추지 않게 표시한다(PG-22)
+        note = {"code": "handled", "label": "참고", "severity": "note", "message": "넘김", "location": {"section": "lifecycle", "row": "6"}}
+        both = typeset.row_marks({"7": [d], "6": [note]}, {id(d): 4, id(note): 5})
+        self.assertEqual(typeset.margin_html(both["6"], "x"),
+                         '<a class="mn" href="#x" lang="ko" data-marks="2" data-pair><span class="lab spot">오류 #7</span> <span class="more">+1</span></a>')
+        for own in (both["7"], typeset.diag_marks([note])):
+            self.assertNotIn("data-pair", typeset.margin_html(own, "x"))
+        # 빌드가 읽는 칸의 낱말에 이 라벨은 들지 않는다
+        self.assertEqual(build.MARGIN_LABEL.sub("", "Submit" + typeset.margin_html(both["6"], "x")), "Submit")
 
     def test_test_mismatch_sits_under_the_row_it_expected(self):
         result, text = results_of(["test", "place_order.goethe", "--impl", "order_service_buggy.py"])[0]
@@ -4956,6 +4980,22 @@ class DocumentPagesTest(unittest.TestCase):
                 self.assertRaises(build.BuildError) as cm:
             build.workshop_page(frames, limit)
         self.assertIn("frame-name", str(cm.exception))
+
+    def test_the_proof_hint_points_at_the_sections_that_explain_the_words(self):
+        """교정지의 안내가 "…의 뜻은 …에"라고 보내는 절은 그 낱말을 풀이하는 절이다(PG-22). 한때 라벨의 뜻을 범례로 보냈는데, 범례는
+        책의 자리의 이름만 적은 목록이라 라벨의 뜻이 없다."""
+        hint = re.search(r'<p class="hint" id="proof-hint">(.*?)</p>', build.read_text(os.path.join(build.STATIC, "workshop.html")), re.S).group(1)
+        doc = build.read_text(os.path.join(build.SITE, "language", "14-mistakes.html"))
+        sections = {m.group(1): m.group(0) for m in re.finditer(r'<h2 id="(s\d+)">.*?(?=<h2 |</main>)', doc, re.S)}
+        m = re.search(r'([가-힣, ]+)의 뜻은 [^<]*<a href="language/14-mistakes\.html#(s\d+)">[^<]*</a>에, '
+                      r'메시지의 뜻은 [^<]*<a href="language/14-mistakes\.html#(s\d+)">([^<]*)</a>에 있습니다\.', hint)
+        self.assertIsNotNone(m, hint)
+        words, labels, messages, name = m.groups()
+        words = [w.strip() for w in words.split(",")]
+        self.assertEqual(words, ["오류", "주의", "참고"])
+        for w in words:
+            self.assertRegex(sections[labels], rf"<code[^>]*>{w}(:[^<]*)?</code>", w)
+        self.assertIn(name, text_of(re.search(r"<h2 .*?</h2>", sections[messages], re.S).group(0)))
 
     def test_the_workshop_is_shut_until_it_opens(self):
         """자료를 받는 동안 누른 단추가 헛돌거나 친 글이 사라지지 않게, 찍힌 쪽의 단추와 틀의 탭은 꺼져 있고 칸은 읽기 전용이며 여는 중이라고 적는다.

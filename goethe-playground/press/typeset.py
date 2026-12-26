@@ -504,7 +504,8 @@ def diag_marks(ds, order=None):
 
 def row_marks(by_row, order=None):
     """행마다의 방주 표시. 짝 행의 문제(겹침)는 그 진단이 놓인 행에 '<라벨> #<짝>'을, 짝 행에는
-    '<라벨> #<놓인 행>'을 적는다(설계 3.4절 표의 2: "겹침은 두 행의 방주에 서로의 번호")."""
+    '<라벨> #<놓인 행>'을 적는다(설계 3.4절 표의 2: "겹침은 두 행의 방주에 서로의 번호"). 짝 행의 표시에는 다섯째로 True 를
+    단다: 그 글은 짝 행의 아래가 아니라 진단이 놓인 행의 아래에 있다(margin_html 의 data-pair)."""
     marks, order = {}, order or {}
     for row, ds in by_row.items():
         for d in ds:
@@ -517,7 +518,7 @@ def row_marks(by_row, order=None):
                 mk = (f"{d['label']} #{', #'.join(others)}",) + mk[1:]
                 for r in others:
                     rest = [x for x in rids if x != r]
-                    marks.setdefault(r, []).append((f"{d['label']} #{', #'.join(rest)}",) + mk[1:])
+                    marks.setdefault(r, []).append((f"{d['label']} #{', #'.join(rest)}",) + mk[1:] + (True,))
             marks.setdefault(row, []).append(mk)
     return marks
 
@@ -527,7 +528,8 @@ def margin_html(marks, href, ev=None):
     것(오류, 주의, 참고의 차례) 가운데 결과의 차례(진단의 차례. 짝 행의 번호는 그 진단의 차례)로 앞선 것이다. 라벨은 그 행이나 문장으로 가는 고리다(3.8절).
 
     방주에는 라벨과 번호만 둔다. 검사기의 문장과 시나리오는 행과 문장 아래에 있다. 1000px 미만에서는 CSS 가 이 라벨을
-    그 줄 아래로 접고, 표의 행과 부록 나의 자리에서 바로 아래의 결과가 같은 라벨을 달면 감춘다.
+    그 줄 아래로 접고, 표의 행과 부록 나의 자리에서 바로 아래의 결과가 같은 라벨을 달면 감춘다. 다른 행의 진단에서 온 표시가
+    들었으면 그 말이 아래의 결과에 없으므로 data-pair 를 달아 감추지 않게 한다.
 
     ev 는 감사 결과가 없는 도판의 증거 표시다(4단계 PG-06c. 설계 3.3절 "requires … 는 방주의 증거 표시가 된다"). (줄 번호, 글)이고
     글은 원문의 requires 줄 그대로다. 라벨과 같은 상자 안 다음 줄에 늘 보이고 +n 에 세지 않는다. 감사가 있는 도판에서는
@@ -542,7 +544,8 @@ def margin_html(marks, href, ev=None):
         lab = f'<span class="lab{" spot" if spot else ""}">{esc(text)}</span>{more}'
     if ev:
         lab += f'<span class="ev" lang="en" translate="no" data-line="{ev[0]}">{esc(ev[1])}</span>'
-    return f'<a class="mn" href="#{esc(href)}" lang="ko" data-marks="{len(marks)}">{lab}</a>'
+    pair = " data-pair" if any(len(m) > 4 for m in marks) else ""
+    return f'<a class="mn" href="#{esc(href)}" lang="ko" data-marks="{len(marks)}"{pair}>{lab}</a>'
 
 
 # ───────────────────────── 이름 풀이 (4단계 PG-06c) ─────────────────────────

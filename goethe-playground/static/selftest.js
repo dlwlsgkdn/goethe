@@ -684,6 +684,30 @@ async function main() {
     doc.querySelector('input[name="view"][value="all"]').click();
     row("판정 줄의 고리는 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다", lands && went && opened && nums,
       `판정 줄의 고리 ${links.map((a) => a.textContent).join(", ") || "없음"} ${lands} · 자리 ${place ? place.dataset.at : "없음"} ${went} · 감춘 줄이면 전문을 폄 ${opened} · 줄 번호 ${nums}`);
+    // 닫힘 검사의 오류를 찍은 뒤에 멈춘 판(종료 2): 앞에 찍힌 오류 줄에도 자리가 붙고, 판정은 제가 옮겨 적은 줄로 가며 오류를 모두 센다
+    const cut = api.sampleFiles("order", "place-order");
+    cut.feature.text = examples.files["place_order_missing_row.goethe"].replace(/all_lines_reserved(\(order: order\) equals yes \| Cancelled )/, "all_lines_reservd$1");
+    api.loadFiles(cut);
+    const stop = await api.print();
+    const spotsOf = (head) => [...doc.querySelectorAll("#runs .l")].filter((l) => head.test(l.textContent))
+      .map((l) => (l.querySelector("a.at") ? l.querySelector("a.at").dataset.at : "없음"));
+    const spots = spotsOf(/^ *오류(  |: )/);
+    const aim = doc.querySelector("#verdict a"), hit = aim && doc.getElementById(aim.getAttribute("href").slice(1));
+    const no = hit && /:(\d+): /.exec(hit.textContent);
+    row("멈춘 판의 교정지: 먼저 찍힌 오류 줄에도 자리가 붙고, 판정은 멈춘 오류의 줄로 간다",
+      Boolean(stop.run) && stop.run.exit === 2 && spots.length === 3 && spots.every((t) => /^기능 \d+줄$/.test(t)) && Boolean(no) && spots[2] === `기능 ${no[1]}줄`
+        && at("verdict").textContent === `${hit.textContent.trim()} · 오류 모두 3곳`,
+      `종료 ${stop.run ? stop.run.exit : "없음"} · 자리 ${spots.join(", ") || "없음"} · 판정 "${at("verdict").textContent}"`);
+    // 예시가 어긋나고 그 걸음을 건너뛴 판: 검사기는 걸음의 주의를 먼저 싣고 예시의 충돌을 먼저 찍는다
+    const slip = api.sampleFiles("order", "place-order");
+    slip.feature.text = slip.feature.text.replace("StockReserved(line: line)", "StockReleased(line: line)");
+    api.loadFiles(slip);
+    const off = await api.print(), src = slip.feature.text.split("\n");
+    const homes = ["E1", "E2"].map((id) => `기능 ${src.findIndex((l) => l.trim().startsWith(id + " ")) + 1}줄`);
+    const clash = spotsOf(/^ *충돌  /), warned = spotsOf(/^ *주의  E\d+: /);
+    row("실린 차례와 찍힌 차례가 다른 줄: 예시의 충돌과 건너뛴 걸음의 주의가 저마다 그 예시의 줄로 간다",
+      Boolean(off.run) && off.run.exit === 1 && clash.join() === homes.join() && warned.join() === homes.join(),
+      `종료 ${off.run ? off.run.exit : "없음"} · 예시 ${homes.join(", ")} · 충돌 ${clash.join(", ") || "없음"} · 주의 ${warned.join(", ") || "없음"}`);
     const bad = api.sampleFiles("order", "place-order");
     bad.vocab.text = bad.vocab.text.replace("vocabulary", "vocabulry");
     api.loadFiles(bad);
