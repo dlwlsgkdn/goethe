@@ -2713,7 +2713,8 @@ async function writingChecks(fidelity, proofsData) {
     }
   }
   // 끊겼을 때 원문 칸의 글을 남긴다(PG-18): 도판 11-7 에 오래 도는 범위를 써서 찍고, 감시 장치의 한도를 잠깐 줄여 끊는다. 창의 아래 끝에서
-  // 누른 [찍기]를 끊었다는 알림이 덮지 않는다(PG-23, 결정 353)
+  // 두 번 누르고, 두 번 다 끊었다는 알림이 [찍기]를 덮지 않는지도 본다(PG-23, 결정 353). 알림이 새로 뜰 때는 PG-22 부터 밀었으므로 앞의 알림이
+  // 떠 있는 채로 다시 누르는 쪽이 새 것이다
   {
     const id = "11-7";
     const fig = w.document.getElementById("fig-" + id);
@@ -2723,15 +2724,19 @@ async function writingChecks(fidelity, proofsData) {
     const draft = orig.replace("  stock A: on_hand 3", "  stock A: on_hand 4");
     api.limit(1);
     ta.value = draft;
-    toEdge(w, btn);
-    btn.click();
-    const r = await api.settled(id);
+    const cuts = [];
+    for (let k = 0; k < 2; k++) {
+      toEdge(w, btn);
+      btn.click();
+      const r = await api.settled(id);
+      cuts.push({ cut: r && r.cut, ...unnoted(w, fig, btn) });
+    }
     api.limit(null);
-    const note = fig.querySelector(".engnote span").textContent, clear = unnoted(w, fig, btn);
-    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며, 알림이 뜨고 방금 누른 [찍기]를 덮지 않는다",
-      Boolean(r && r.cut === "timeout") && api.state(id).state === "print" && ta.value === draft && note === api.cutNote(true)
-        && fig.querySelector("pre.out").textContent === groups[id].samples.find((s) => s.id === "시작 상태").expected.stdout && clear.ok,
-      `끊김 ${r && r.cut} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}" · ${clear.note}`);
+    const note = fig.querySelector(".engnote span").textContent;
+    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며, 알림이 뜨고 방금 누른 [찍기]를 덮지 않는다(다시 눌러도)",
+      cuts.every((c) => c.cut === "timeout" && c.ok) && api.state(id).state === "print" && ta.value === draft && note === api.cutNote(true)
+        && fig.querySelector("pre.out").textContent === groups[id].samples.find((s) => s.id === "시작 상태").expected.stdout,
+      `끊김 ${cuts.map((c) => c.cut).join(", ")} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}" · ${cuts.map((c) => c.note).join(" · ")}`);
     ta.value = orig;
     await api.settled(id);
   }
