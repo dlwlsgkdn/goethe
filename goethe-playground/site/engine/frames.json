@@ -527,7 +527,7 @@
       "catches": [
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -553,7 +553,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: robot  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -582,7 +582,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n  effect: locker of parcel.locker slots decreases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -611,7 +611,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker state increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -640,7 +640,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : Count\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -669,7 +669,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2, color red\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -698,7 +698,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1:\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -727,7 +727,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L9\n"
           },
@@ -756,7 +756,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nrule Capacity\n  parcels per locker at most slots\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -782,7 +782,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Cuont\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -808,7 +808,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n  parcel p2: locker L1\n"
           },
@@ -843,7 +843,7 @@
       "limits": [
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\ndefine free(locker) : Count\n  is locker.slots - locker.used\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -878,7 +878,7 @@
       "misses": [
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\ntype Money is integer KRW, between 0 and 1000000 inclusive, step 1\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -899,7 +899,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.sloots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -920,7 +920,7 @@
         },
         {
           "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n"
           },
@@ -958,7 +958,7 @@
             }
           },
           "files": {
-            "sketch.goethe": "feature Sketch uses Sketch  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "sketch.goethe": "feature Sketch uses Sketch  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "small.world": "world small\n",
             "vocabulary.goethe": "vocabulary Sketch  owner: human  grammar: 2\n"
           },
@@ -993,7 +993,7 @@
             "timer-exit"
           ]
         },
-        "text": "feature Sketch uses {vocabulary}  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n"
+        "text": "feature Sketch uses {vocabulary}  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n"
       },
       "title": "새 어휘"
     }

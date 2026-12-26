@@ -90,7 +90,7 @@
       requires checked
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">I1: given ShareBasket.I9 의 문장 I9 이(가) 이 기능 ShareBasket 에 없습니다</code></p>
-<p><code lang="en" translate="no">given</code>은 불변식에만 적습니다. 다른 문장에 적은 <code lang="en" translate="no">given</code>은 검사기가 말없이 버립니다. 기대는 문장이 여럿이면 쉼표로 이어 한 줄에 적습니다(<code lang="en" translate="no">given Restock.I1, Stocktake.I2</code>). <code lang="en" translate="no">given</code> 줄을 둘 적으면 앞 줄이 말없이 버려집니다(부록 라).</p>
+<p><code lang="en" translate="no">given</code>은 불변식에만 적습니다. 가정과 기한에 적은 <code lang="en" translate="no">given</code>은 검사기가 읽지 못합니다. 위임과 관할 밖과 예시에 적은 <code lang="en" translate="no">given</code>은 아직 말없이 버립니다(부록 라). 기대는 문장이 여럿이면 쉼표로 이어 한 줄에 적습니다(<code lang="en" translate="no">given Restock.I1, Stocktake.I2</code>). <code lang="en" translate="no">given</code> 줄을 둘 적으면 읽지 못합니다(부록 라).</p>
 <h2 id="s5"><span class="no">5.</span> 뺄셈의 근거</h2>
 <p>2장 4절에서 미뤄 둔 정의 <code lang="en" translate="no">free</code>를 이제 어휘에 넣을 수 있습니다. 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수입니다. 뺄셈의 결과가 음수가 아니라는 근거가 I1입니다. <code lang="en" translate="no">line_fits</code>도 이 정의를 써서 다시 적습니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>-- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.
@@ -134,7 +134,7 @@ define line_fits(shelf, line) : yes or no
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="06-conditions.html"><span class="dir">앞 쪽</span> 6장. 조건식</a><a class="next" rel="next" href="08-deadlines.html"><span class="dir">다음 쪽</span> 8장. 기한과 타이머</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">c51aedba4bf4</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">322bca07036a</code>)</p>
 </footer>
 </article>
 </main>

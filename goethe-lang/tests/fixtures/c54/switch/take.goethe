@@ -4,7 +4,7 @@ unapproved
 
 assumes
   A1  opaque: a terminal never sends a part from 10 to 29
-      if broken: escalate to human
+      if broken: emit Waved
       requires assumed
 
 observes

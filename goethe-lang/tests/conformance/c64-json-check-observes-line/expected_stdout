@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "observes-line",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 줄 'sent     : Thanks' 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 줄만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_sent.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "sent     : Thanks"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "observes-line",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 줄 'sent     : Thanks' 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 줄만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_sent.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "text": "sent     : Thanks"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

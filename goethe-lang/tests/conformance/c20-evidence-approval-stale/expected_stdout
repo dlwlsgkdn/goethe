@@ -21,6 +21,8 @@
   관할 밖   O1
   넘긴 칸   #8 → RefundOrder
   밖의 문장  I1 given Inventory.I2 (확인하지 않음)
+  적지 않음 행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
+            범위에 적지 않아 0 에서 시작하는 필드: Stock.reserved
   축소      없음
   범위의 끝  없음
   전수      상태 Stock.reserved: 도달한 값 0부터 3까지 1 간격 4개

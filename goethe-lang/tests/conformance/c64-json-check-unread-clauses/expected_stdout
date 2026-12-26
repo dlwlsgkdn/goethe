@@ -1,0 +1,476 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 7,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: 가정에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "form": "assumes-given"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "given-twice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "I1: given 줄을 두 번 적었습니다. 기댄 문장이 여럿이면 한 줄에 쉼표로 이어 적습니다(given <기능>.<문장 번호>, <기능>.<문장 번호>)",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "I1: 불변식 아래에 따로 적은 since 는 읽지 않습니다. since 는 어휘의 정의의 식과 표의 칸에 적고, 불변식이 기댄 다른 기능의 문장은 given 으로 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "form": "always-since"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: 기한에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 33,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "form": "within-given"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "D1: 위임에 적은 requires 는 읽지 않습니다. 위임은 검사기가 확인하지 않으므로 증거를 요구하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "delegated",
+        "row": null,
+        "statement": "D1"
+      },
+      "trace": null,
+      "params": {
+        "id": "D1",
+        "form": "delegated-requires"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "O1: 관할 밖에 적은 requires 는 읽지 않습니다. 관할 밖은 검사기가 확인하지 않으므로 증거를 요구하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "outside",
+        "row": null,
+        "statement": "O1"
+      },
+      "trace": null,
+      "params": {
+        "id": "O1",
+        "form": "outside-requires"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 예시에 적은 requires 는 읽지 않습니다. 예시에는 trace 와 expect 만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 47,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "form": "examples-requires"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: 가정에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "form": "assumes-given"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "given-twice",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "I1: given 줄을 두 번 적었습니다. 기댄 문장이 여럿이면 한 줄에 쉼표로 이어 적습니다(given <기능>.<문장 번호>, <기능>.<문장 번호>)",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 27,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "I1: 불변식 아래에 따로 적은 since 는 읽지 않습니다. since 는 어휘의 정의의 식과 표의 칸에 적고, 불변식이 기댄 다른 기능의 문장은 given 으로 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "form": "always-since"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "L1: 기한에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 33,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "form": "within-given"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "D1: 위임에 적은 requires 는 읽지 않습니다. 위임은 검사기가 확인하지 않으므로 증거를 요구하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "delegated",
+        "row": null,
+        "statement": "D1"
+      },
+      "trace": null,
+      "params": {
+        "id": "D1",
+        "form": "delegated-requires"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "O1: 관할 밖에 적은 requires 는 읽지 않습니다. 관할 밖은 검사기가 확인하지 않으므로 증거를 요구하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 42,
+        "section": "outside",
+        "row": null,
+        "statement": "O1"
+      },
+      "trace": null,
+      "params": {
+        "id": "O1",
+        "form": "outside-requires"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "clause-unread",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "E1: 예시에 적은 requires 는 읽지 않습니다. 예시에는 trace 와 expect 만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_clauses.goethe",
+        "role": "feature",
+        "line": 47,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1",
+        "form": "examples-requires"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

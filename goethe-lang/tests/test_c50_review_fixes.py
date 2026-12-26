@@ -535,7 +535,8 @@ class DocsTest(unittest.TestCase):
         self.assertIn("불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다.",
                       rows["`test-mismatch`"])
         self.assertIn("횟수를 필드와 견주는 문장과 횟수를 읽어 값을 정하는 `does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 "
-                      "한계 확인이 포화된 횟수를 읽은 거짓 통과는 실제 횟수로 한계를 넘는 시나리오와 함께 알린다.",
+                      "한계 확인과 불변식이 포화된 횟수를 읽은 거짓 통과는, 실제 횟수로 한계를 넘거나 불변식이 깨지는 시나리오를 찾으면 그 "
+                      "시나리오와 함께 알린다.",      # 불변식은 C-64(결정 334의 4)
                       rows["`count-over-cap`, `saturated`"])
 
     def test_duplicate_example_ids_stop_check_and_diff(self):

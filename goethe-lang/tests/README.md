@@ -1145,7 +1145,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c63-questions-parking`, `c63-questions-climate` | 오류 4. 질문의 두 선택지가 정말 갈리는 시나리오로 묻는다. 0 | 아무 일도 하지 않는 전이와 무시를 가르는 시나리오(0) |
 | `c63-diff-ignored-nothing` | 오류 4. `ignored` 행을 `any \| nothing \| nothing`으로 바꾼 `diff`는 동치다. 0 | 동작의 차이(0) |
 | `c63-test-broken-impossible` | 오류 5. `drop` 없는 가정을 깬 `Pickup(o1)`에서만 틀린 구현을 잡는다. 1 | 통과(0) |
-| `c63-test-skipped-steps`, `c63-json-test-skipped-steps` | 오류 5. 바른 구현은 통과하고, 견주지 않은 걸음의 까닭과 수를 적는다(`skipped`). 넘긴 칸에 닿은 사건에 `if broken`의 경보가 걸려 있으면 그 경보는 `monitor`가 본다고 적는다(`alerts`). 0 | 그 걸음을 말없이 건너뜀(0) |
+| `c63-test-skipped-steps`, `c63-json-test-skipped-steps` | 오류 5. 바른 구현은 통과하고, 견주지 않은 걸음의 까닭과 수를 적는다(`skipped`). 넘긴 칸에 닿은 사건에 `if broken`의 경보가 걸려 있으면 그 경보만 따로 견준 수를 적는다(`alerts`. C-64 전에는 `monitor`가 본다고 적었다). 0 | 그 걸음을 말없이 건너뜀(0) |
 | `c63-monitor-broken-impossible` | 오류 5. 같은 걸음을 보는 `monitor`. 1 | 같은 출력 |
 | `c63-check-timer-not-resting` | 오류 8. 걸린 타이머가 보내는 상태가 머무는 상태가 아니라고 적는다. 1 | 타이머가 걸려 있지 않다는 글(1) |
 | `c63-check-world-list-named`, `c63-check-world-list-comma` | 오류 9. 목록 항목을 잘못 적은 인스턴스 줄에 받는 꼴을 붙인다. 2 | 꼴이 없는 글(2) |
@@ -1174,6 +1174,30 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 `test_c63_answers.py`는 소유자의 세 답의 시험입니다. 경보를 세는 때와 그대로인 것(`AlertIsCountedAfterTheRowTest`), 가정과 타이머의 수 3, 4, 9와 상한 100, 겹쳐 적은 이름, 예전대로 3에서 멈춰 읽는 식의 횟수(늘 같은 두 횟수의 비교, 닿을 수 없는 행, `drop` 없는 가정의 `diff`), 그 횟수를 읽는 진술에서 놓치는 위반 넷(결정 334의 대가. 바뀌면 알 수 있게 고정함), `diff`와 `monitor`(`CountedToTheWrittenNumberTest`), 예제 넷의 수(`NewExamplesTest`), 기록과 안내서의 글(`DocsTest`)을 봅니다.
 
 기존 시험에서 바꾼 것은 셋입니다. `test_c51_review_answers.py`의 예시를 훑는 시험은 새 예제의 기능 셋을 더해 쉰을 봅니다. `test_c21_contract.py`는 사본에서 돌린 결과를 ASCII로 이스케이프한 JSON으로 받습니다(결과에 짝 없는 대리 문자가 있으면 UTF-8로 받을 수 없음. 견주는 것은 그대로). `test_c62_check_tools.py`의 `test_different_places`는 관찰하는 자리가 다른 두 모형을 다르다고 하던 옛 동작을 지키던 시험이라, 한쪽에 없는 필드를 범위에 적힌 값으로 채워 견주는 새 동작을 보게 했습니다(오류 2).
+
+### 뜻 없이 통과하는 줄과 소유자가 정한 판정과 출력 (C-64)
+
+`cmd`의 주석이 `C-64`로 시작하는 사례 14개입니다. 소유자가 2026-12-26에 정한 것 넷(결정 334의 4, 336~338)을 고정합니다. 고정 자료는 `fixtures/c64/`이고, `lines/`의 진술은 `ride_lines.goethe`에 줄을 더하거나 바꾼 것입니다. `stamp/`, `gate/`와 `kitchen/kitchen_adapter`(바른 구현을 어댑터 프로토콜로 감싼 것. 환경 변수 `C64_BUG`가 결함을 정함)는 단위 시험만 씁니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c64-check-lines-right` | 받는 꼴만 적은 진술. 0 | 같은 출력 |
+| `c64-check-unread-clauses`, `c64-json-check-unread-clauses` | 결정 336. 그 절에서 읽지 않는 부속 절 여섯(`clause-unread`)과 둘째 `given` 줄(`given-twice`)을 줄마다 알린다. 2 | 통과(0) |
+| `c64-check-section-text`, `c64-json-check-section-text` | 결정 336. 절의 머리 줄에서 절 이름 뒤의 글(`section-text`). 2 | 통과(0) |
+| `c64-check-observes-line`, `c64-json-check-observes-line` | 결정 336. `observes`의 모르는 줄(`observes-line`). 2 | 통과(0) |
+| `c64-check-opaque-broken` | 결정 336. `opaque` 가정의 `if broken`에서 `emit <사건>`으로 읽히지 않는 글(`broken-action`). 2 | 통과(0) |
+| `c64-expand-some-zero`, `c64-json-expand-some-zero` | 결정 337. 일부 개체만 범위에 적지 않은 필드는 그 개체를 댄다. 0 | 그 두 줄이 없음(0) |
+| `c64-test-handed-alert`, `c64-json-test-handed-alert` | 결정 338. 넘긴 칸에 닿은 두 번째 `Pickup`이 깬 가정의 경보를 빠뜨린 구현. 1 | 통과(0) |
+| `c64-check-saturated-invariant`, `c64-json-check-saturated-invariant` | 결정 334의 4. 넷째 `Ride`에서 깨지는 불변식과 그 시나리오를 짚는 주의. 0 | 포화의 일반 주의만(0) |
+
+기대 출력이 바뀐 기존 사례는 50개이고 종료 코드는 모두 그대로입니다. 까닭은 다음과 같습니다.
+
+- 46개는 `audit`와 `expand`가 적지 않아도 정해지는 것 둘을 적습니다(결정 337). `prototype/demo_output.txt`도 같은 두 줄이 늘었습니다. 그 가운데 `c54-switch-audit`와 `c54-switch-json-audit`는 `fixtures/c54/switch/take.goethe`를 새 규칙에 맞춰 진술 해시도 바뀌었습니다.
+- 둘(`c63-test-skipped-steps`, `c63-json-test-skipped-steps`)은 넘긴 칸의 경보를 견준 수를 적습니다(결정 338).
+- 하나(`c54-count-over-cap-mixed`)는 포화된 횟수를 읽은 불변식 I7의 주의가 더 붙습니다(결정 334의 4).
+- 하나(`c03-json-closure`)는 빠진 절의 할 일이 `observes`에는 `state : none`을 권합니다(결정 336).
+
+`test_c64_silent_lines.py`가 단위 시험입니다. 열 꼴마다의 오류와 그 줄 번호, 그대로 받는 이웃(`SilentLineTest`), 주문 접수의 기능과 어휘와 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는 것(`EraseTest`), 적지 않아도 정해지는 것(`UnwrittenTest`), 넘긴 칸의 경보와 견주지 않는 것(`HandedAlertTest`), 포화된 횟수를 읽은 불변식(`SaturatedInvariantTest`)을 봅니다. `EraseTest`는 해시를 가리고, 어휘와 범위의 줄은 `diff`의 글 견줌을 빼고 봅니다. 그렇게 보면 어휘의 여섯 줄(쓰이지 않는 타입 `Money`와, 효과도 값도 없이 내보내기만 하는 사건의 선언 다섯)이 남습니다. 시험은 그 여섯을 이름으로 적어 두고, 새로 생기면 알립니다.
 
 ## 문서 출력 검사
 

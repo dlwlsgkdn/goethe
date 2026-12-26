@@ -1,0 +1,30 @@
+feature StampCard      uses Stamp  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ride, Look
+  emitted  : Rode, Free
+  state    : Pass.marks
+
+reactions Pass
+  | # | on   | when                       | does                                | emits  |
+  | 1 | Ride | pass.marks less than 4     | pass.marks increases by 1 since guard | Rode() |
+  | 2 | Ride | not (pass.marks less than 4) | pass.marks becomes 0                | Free() |
+  | 3 | Look | any                        | nothing                             | nothing |
+  requires checked
+
+always
+  I1  for every pass in passs: (count of Free(pass)) at most 3
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

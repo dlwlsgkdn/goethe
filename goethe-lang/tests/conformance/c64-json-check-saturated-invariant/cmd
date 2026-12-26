@@ -1,0 +1,2 @@
+# C-64(결정 334): c64-check-saturated-invariant 의 JSON 꼴
+check w/ride_inv.goethe --world w/ride.world --json

@@ -1,0 +1,1 @@
+오류: w/ride_sent.goethe:16: observes 의 줄 'sent     : Thanks' 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 줄만 적습니다

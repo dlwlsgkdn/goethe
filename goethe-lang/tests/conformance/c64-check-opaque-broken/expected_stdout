@@ -1,0 +1,1 @@
+오류: w/ride_shout.goethe:8: A2: 깨졌을 때의 동작(if broken) 'shout loudly' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다

@@ -5,7 +5,7 @@ assumes
   none
 
 observes
-  none
+  state : none
 
 always
   none
