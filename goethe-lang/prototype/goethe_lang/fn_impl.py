@@ -23,7 +23,7 @@ from .fn_questions import required
 from .function import examine, load, problems, recorded, recorded_line
 from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess
 from .ledger import impl_hash, ledger_path
-from .registry import diag, part
+from .registry import clean, diag, part
 from .result import add, failed, finish, new
 from .syntax import need_file, rel
 
@@ -48,11 +48,6 @@ def start(path, name, deadline):
         host.close()
         raise
     return host, clean(first.get("out", ""))
-
-
-def clean(text):
-    """구현이 낸 글을 표준 출력과 JSON 에 적을 수 있게 한 것. 짝 없는 대리 문자(\\ud800)는 UTF-8 이 아니라 그 이스케이프로 적는다."""
-    return text.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
 def said(f, reply):

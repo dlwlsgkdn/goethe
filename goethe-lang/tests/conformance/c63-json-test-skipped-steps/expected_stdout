@@ -1,0 +1,49 @@
+{
+  "format": 4,
+  "command": "test",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "KitchenAlert",
+  "impl": "kitchen_right.py",
+  "mismatch": null,
+  "evidence": {
+    "kind": "tested",
+    "detail": "tested 2880 cases, kitchen_right.py@499019dcb191",
+    "statements": [
+      "lifecycle",
+      "I1",
+      "I2"
+    ],
+    "impl_hash": "499019dcb191"
+  },
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  },
+  "states": 4,
+  "exhaustive": 19,
+  "walks": 50,
+  "length": 60,
+  "random": 2861,
+  "cases": 2880,
+  "skipped": [
+    {
+      "kind": "handled",
+      "exhaustive": 1,
+      "random": 139,
+      "alerts": [
+        "Pickup"
+      ]
+    }
+  ],
+  "scope_edges": []
+}

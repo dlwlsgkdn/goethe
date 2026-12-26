@@ -1,0 +1,45 @@
+feature SellLot                               uses Auction  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Begin, Bid, Close
+  emitted  : Opened, Leading, TooLow, SoldFor, Unsold, Alarm
+  state    : Lot.state, Lot.start, Lot.top
+  timer T1 : Close: only after Opened, at most 1 in total; if broken: drop, emit Alarm
+
+lifecycle Lot.state                           resting: Ready, Sold, Passed
+  | #  | in                  | on    | when                                                         | next   | does                   | emits                    |
+  | 1  | Ready               | Begin | any                                                          | Open   | nothing                | Opened(start: lot.start) |
+  | 2  | Open                | Bid   | (lot.top equals 0) and (amount at least lot.start)           | Open   | lot.top becomes amount | Leading(amount: amount)  |
+  | 3  | Open                | Bid   | (lot.top equals 0) and (amount less than lot.start)          | Open   | nothing                | TooLow(top: lot.top)     |
+  | 4  | Open                | Bid   | (lot.top more than 0) and (amount at least (lot.top + 100))  | Open   | lot.top becomes amount | Leading(amount: amount)  |
+  | 5  | Open                | Bid   | (lot.top more than 0) and (amount less than (lot.top + 100)) | Open   | nothing                | TooLow(top: lot.top)     |
+  | 6  | Open                | Close | lot.top more than 0                                          | Sold   | nothing                | SoldFor(amount: lot.top) |
+  | 7  | Open                | Close | lot.top equals 0                                             | Passed | nothing                | Unsold()                 |
+  | 8  | Ready, Sold, Passed | Bid   | ignored |
+  | 9  | Open, Sold, Passed  | Begin | ignored |
+  | 10 | Ready, Sold, Passed | Close | impossible since T1 |
+  requires checked
+
+always
+  I1  for every lot in lots: whenever lot.top more than 0: lot.top at least lot.start
+      requires checked
+  I2  for every lot in lots: ((count of SoldFor(lot)) + (count of Unsold(lot))) at most 1
+      requires checked
+
+within
+  L1  within 10 minutes of Opened(lot): lot.state is one of Sold, Passed
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Begin(l1), Bid(l1, amount: 400), Bid(l1, amount: 500), Bid(l1, amount: 500), Bid(l1, amount: 1000), Close(l1)
+      expect: (l1.state equals Sold) and (l1.top equals 1000) and ((count of TooLow(l1)) equals 2)

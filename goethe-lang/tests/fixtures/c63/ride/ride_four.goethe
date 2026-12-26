@@ -1,0 +1,35 @@
+feature RideFour                              uses Ticket  grammar: 2
+unapproved
+
+assumes
+  A1  Ride: only after Bought, at most 4 in total
+      if broken: drop, emit Alarm
+      requires monitored
+
+observes
+  received : Buy, Ride
+  emitted  : Bought, Rode, Alarm
+  state    : Pass.used
+
+reactions Pass
+  | # | on   | when                  | does                                 | emits    |
+  | 1 | Buy  | any                   | nothing                              | Bought() |
+  | 2 | Ride | pass.used less than 4 | pass.used increases by 1 since guard | Rode()   |
+  | 3 | Ride | impossible since A1 |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Buy(p1), Ride(p1)
+      expect: p1.used equals 1

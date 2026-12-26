@@ -1,0 +1,69 @@
+주의: w/hold_temperature.goethe:24: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 HeaterOff, HeaterOn 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+
+기능 HoldTemperature: 진술을 한 군데씩 바꾼 변이 17개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 7개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits HeaterOn: HeaterOn 을(를) 내보내지 않음  ⇒  I2 위반
+  - lifecycle #1 의 다음 상태: Heating → Off  ⇒  lifecycle #3, lifecycle #4 위반
+  - lifecycle #2 의 다음 상태: Off → Heating  ⇒  I2 위반
+  - lifecycle #3 의 다음 상태: Off → Heating  ⇒  I2 위반
+  - lifecycle #5 의 다음 상태: Off → Heating  ⇒  I2 위반
+  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  lifecycle #1 위반
+  - lifecycle #1 의 칸 Off, Reading: 무시(ignored)로 바꿈  ⇒  lifecycle #3, lifecycle #4 위반
+
+변이를 하나도 기각하지 못한 문장 1개  (이 범위에서 비활성)
+  주의  I1: 이 범위의 변이 17개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+
+이미 답한 변이 2개  (examples 가 배제합니다)
+  - lifecycle #5 의 does thermostat.target: thermostat.target 을(를) 바꾸지 않음  ⇒  E1
+  - lifecycle #5 의 칸 Off, SetTarget: 무시(ignored)로 바꿈  ⇒  E1
+
+사람이 답해야 하는 질문 8개
+
+  질문 1 / 8     대상: lifecycle #3 의 emits HeaterOff
+    시나리오 : Reading(h1, temp: -100) → Reading(h1, temp: 200)      [h1: target 200]
+    현재 진술: h1: Heating → Off, emits HeaterOff(h1)  (lifecycle #3)
+    변이     : h1: Heating → Off, emits nothing  (lifecycle #3)      (HeaterOff 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 8     대상: lifecycle #5 의 emits TargetChanged
+    시나리오 : SetTarget(h1, target: 180)      [h1: target 200]
+    현재 진술: h1: Off → Off, target 200 → 180, emits TargetChanged(h1, target: 180)  (lifecycle #5)
+    변이     : h1: Off → Off, target 200 → 180, emits nothing  (lifecycle #5)      (TargetChanged 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 8     대상: lifecycle #4 의 다음 상태
+    시나리오 : Reading(h1, temp: -100) → Reading(h1, temp: -100)      [h1: target 200]
+    현재 진술: h1: Heating → Heating, emits nothing  (lifecycle #4)
+    변이     : h1: Heating → Off, emits nothing  (lifecycle #4)      (Heating → Off)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 8     대상: lifecycle #3, #4 의 조건
+    시나리오 : Reading(h1, temp: -100) → Reading(h1, temp: -100)      [h1: target 200]
+    현재 진술: h1: Heating → Heating, emits nothing  (lifecycle #4)
+    변이     : h1: Heating → Off, emits HeaterOff(h1)  (lifecycle #3)      (조건을 뒤집음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 8     대상: lifecycle #1 의 조건 'temp less than thermostat.target', lifecycle #2 의 조건 'temp less than thermostat.target'
+    시나리오 : Reading(h1, temp: 200)      [h1: target 200]
+    현재 진술: h1: Off → Off, emits nothing  (lifecycle #2)
+    변이     : h1: Off → Heating, emits HeaterOn(h1, gap: 0)  (lifecycle #1)      (less than → at most (이웃한 갈래도 함께 옮김))
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 8     대상: lifecycle #3 의 조건 'temp at least thermostat.target', lifecycle #4 의 조건 'temp at least thermostat.target'
+    시나리오 : Reading(h1, temp: -100) → Reading(h1, temp: 200)      [h1: target 200]
+    현재 진술: h1: Heating → Off, emits HeaterOff(h1)  (lifecycle #3)
+    변이     : h1: Heating → Heating, emits nothing  (lifecycle #4)      (at least → more than (이웃한 갈래도 함께 옮김))
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 7 / 8     대상: lifecycle #3 의 칸 Heating, Reading
+    시나리오 : Reading(h1, temp: -100) → Reading(h1, temp: 200)      [h1: target 200]
+    현재 진술: h1: Heating → Off, emits HeaterOff(h1)  (lifecycle #3)
+    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 8 / 8     대상: lifecycle #5 의 칸 Heating, SetTarget
+    시나리오 : Reading(h1, temp: -100) → SetTarget(h1, target: 180)      [h1: target 200]
+    현재 진술: h1: Heating → Off, target 200 → 180, emits TargetChanged(h1, target: 180)  (lifecycle #5)
+    변이     : 무시  (lifecycle #5)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

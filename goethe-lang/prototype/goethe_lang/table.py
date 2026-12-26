@@ -19,7 +19,7 @@ grammar: 2 파일의 6칸 행은 지금 그대로다(결정 140). 6칸 행과 7�
 """
 import re
 
-from .errors import GoetheError
+from .errors import GoetheError, whole
 from .expr import Parser2, kind_of
 from .registry import part
 
@@ -503,8 +503,8 @@ def check_example(vocab, feat, x, fat):
     return out
 
 
-def parse_trace_item(item):
-    """예시의 trace 의 항목 하나 → (사건, 인스턴스, ((이름, 값), …)). 읽지 못하면 None."""
+def parse_trace_item(item, at=None):
+    """예시의 trace 의 항목 하나 → (사건, 인스턴스, ((이름, 값), …)). 읽지 못하면 None. at 은 그 예시의 자리다."""
     m = re.match(r"^(\w+)\((\w+)((?:\s*,[^,()]+)*)\)$", item.strip())
     if m is None:
         return None
@@ -514,6 +514,6 @@ def parse_trace_item(item):
         if mv is None:
             return None
         val = mv.group(2)
-        args.append((mv.group(1), int(val) if re.match(r"^-?\d+$", val) else val))
+        args.append((mv.group(1), whole(val, at) if re.match(r"^-?\d+$", val) else val))
     return m.group(1), m.group(2), tuple(args)
 

@@ -1,0 +1,2 @@
+# C-63(예제 96): 기능 ShareStrip 이 상태 12개, 전이 48개로 통과한다
+check w/share_strip.goethe --world w/outlet.world

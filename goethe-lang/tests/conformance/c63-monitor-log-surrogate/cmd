@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 1): 로그의 사건 이름이 짝 없는 대리 문자면 log-syntax 이고, 그 글자는 \u 로 적는다(예전에는 Traceback)
+monitor w/count_up_down.goethe w/surrogate.jsonl --world w/counter.world

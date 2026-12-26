@@ -1,0 +1,84 @@
+기능 CountSpaces: 진술을 한 군데씩 바꾼 변이 30개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 18개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 does lot.free: lot.free 을(를) 바꾸지 않음  ⇒  I1 위반
+  - lifecycle #2 의 does lot.free: lot.free 을(를) 바꾸지 않음  ⇒  lifecycle #1, lifecycle #3, lifecycle #4, lifecycle #6 위반
+  - lifecycle #2 의 does lot.free: decreases by → increases by  ⇒  lifecycle #1, lifecycle #2, lifecycle #3, lifecycle #4, lifecycle #6 위반
+  - lifecycle #4 의 does lot.free: increases by → decreases by  ⇒  I1, I2 위반
+  - lifecycle #6 의 does lot.free: lot.free 을(를) 바꾸지 않음  ⇒  I1, I2 위반
+  - lifecycle #2 의 does lot.free: 양 → 양 + 1  ⇒  I1, I2 위반
+  - lifecycle #2 의 does lot.free: 양 → 양 - 1  ⇒  lifecycle #1, lifecycle #3, lifecycle #4, lifecycle #6 위반
+  - lifecycle #4 의 does lot.free: 양 → 양 + 1  ⇒  lifecycle #4 위반
+  - lifecycle #1 의 다음 상태: Full → Open  ⇒  I1, I2 위반
+  - lifecycle #2 의 다음 상태: Open → Full  ⇒  I1 위반
+  - lifecycle #3 의 다음 상태: Full → Open  ⇒  I1, I2 위반
+  - lifecycle #4 의 다음 상태: Open → Full  ⇒  I1 위반
+  - lifecycle #5 의 다음 상태: Open → Full  ⇒  I1 위반
+  - lifecycle #6 의 다음 상태: Open → Full  ⇒  I1 위반
+  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  I1, I2 위반
+  - lifecycle #4, #5 의 조건: 조건을 뒤집음  ⇒  lifecycle #4 위반
+  - lifecycle #4 의 조건 'lot.free less than 3', lifecycle #5 의 조건 'lot.free less than 3': less than → at most (이웃한 갈래도 함께 옮김)  ⇒  lifecycle #4, lifecycle #5 위반
+  - lifecycle #1 의 칸 Open, Enter: 무시(ignored)로 바꿈  ⇒  lifecycle #3, lifecycle #4, lifecycle #6 위반
+
+이 범위에서 원본과 구별되지 않는 변이 2개  (묻지 않습니다)
+  - always I1 의 'exactly when': exactly when → whenever A: B
+  - always I1 의 'exactly when': exactly when → whenever B: A
+
+이미 답한 변이 1개  (examples 가 배제합니다)
+  - lifecycle #6 의 칸 Full, Leave: 무시(ignored)로 바꿈  ⇒  E1
+
+사람이 답해야 하는 질문 9개
+
+  질문 1 / 9     대상: lifecycle #1 의 emits Admitted
+    시나리오 : Enter(p1) → Enter(p1) → Enter(p1)      [p1: free 3]
+    현재 진술: p1: Open → Full, free 1 → 0, emits Admitted(p1, free: 0)  (lifecycle #1)
+    변이     : p1: Open → Full, free 1 → 0, emits nothing  (lifecycle #1)      (Admitted 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 9     대상: lifecycle #2 의 emits Admitted
+    시나리오 : Enter(p1)      [p1: free 3]
+    현재 진술: p1: Open → Open, free 3 → 2, emits Admitted(p1, free: 2)  (lifecycle #2)
+    변이     : p1: Open → Open, free 3 → 2, emits nothing  (lifecycle #2)      (Admitted 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 9     대상: lifecycle #3 의 emits TurnedAway
+    시나리오 : Enter(p1) → Enter(p1) → Enter(p1) → Enter(p1)      [p1: free 3]
+    현재 진술: p1: Full → Full, emits TurnedAway(p1)  (lifecycle #3)
+    변이     : p1: Full → Full, emits nothing  (lifecycle #3)      (TurnedAway 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 9     대상: lifecycle #4 의 emits Freed
+    시나리오 : Enter(p1) → Leave(p1)      [p1: free 3]
+    현재 진술: p1: Open → Open, free 2 → 3, emits Freed(p1, free: 3)  (lifecycle #4)
+    변이     : p1: Open → Open, free 2 → 3, emits nothing  (lifecycle #4)      (Freed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 9     대상: lifecycle #6 의 emits Freed
+    시나리오 : Enter(p1) → Enter(p1) → Enter(p1) → Leave(p1)      [p1: free 3]
+    현재 진술: p1: Full → Open, free 0 → 1, emits Freed(p1, free: 1)  (lifecycle #6)
+    변이     : p1: Full → Open, free 0 → 1, emits nothing  (lifecycle #6)      (Freed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 9     대상: lifecycle #4 의 does lot.free
+    시나리오 : Enter(p1) → Leave(p1)      [p1: free 3]
+    현재 진술: p1: Open → Open, free 2 → 3, emits Freed(p1, free: 3)  (lifecycle #4)
+    변이     : p1: Open → Open, free 2 → 2, emits Freed(p1, free: 3)  (lifecycle #4)      (lot.free 을(를) 바꾸지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 7 / 9     대상: lifecycle #4 의 does lot.free
+    시나리오 : Enter(p1) → Leave(p1)      [p1: free 3]
+    현재 진술: p1: Open → Open, free 2 → 3, emits Freed(p1, free: 3)  (lifecycle #4)
+    변이     : p1: Open → Open, free 2 → 2, emits Freed(p1, free: 3)  (lifecycle #4)      (양 → 양 - 1)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 8 / 9     대상: lifecycle #3 의 칸 Full, Enter
+    시나리오 : Enter(p1) → Enter(p1) → Enter(p1) → Enter(p1)      [p1: free 3]
+    현재 진술: p1: Full → Full, emits TurnedAway(p1)  (lifecycle #3)
+    변이     : 무시  (lifecycle #3)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 9 / 9     대상: lifecycle #4 의 칸 Open, Leave
+    시나리오 : Enter(p1) → Leave(p1)      [p1: free 3]
+    현재 진술: p1: Open → Open, free 2 → 3, emits Freed(p1, free: 3)  (lifecycle #4)
+    변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

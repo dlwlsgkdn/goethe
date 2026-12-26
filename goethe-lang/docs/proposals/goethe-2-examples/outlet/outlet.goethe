@@ -1,0 +1,18 @@
+vocabulary Outlet                             owner: human  grammar: 2
+
+-- 멀티탭의 정격을 2단계 꼴의 생애 주기 표로 적었다(평가 반복 17바퀴의 반영 C-63, 예제 96). 켜면 같은 멀티탭에 켜져
+-- 있는 플러그의 와트를 더해 정격(limit)을 넘지 않을 때만 켜고, 넘으면 Overload 를 알린다.
+type Watts is integer W, between 0 and 3000 inclusive, step 100
+
+entity Strip
+  limit : Watts
+
+entity Plug
+  state : one of Off, On
+  watts : Watts
+  strip : Strip
+
+event Press(plug)
+event TurnedOn(plug)
+event TurnedOff(plug)
+event Overload(plug, watts: Watts)

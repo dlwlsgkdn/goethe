@@ -1,0 +1,20 @@
+vocabulary Auction                            owner: human  grammar: 2
+
+-- 경매 입찰을 2단계 꼴의 생애 주기 표로 적었다(평가 반복 17바퀴의 반영 C-63, 예제 97). 첫 입찰은 시작 값 이상, 그 뒤는
+-- 가장 높은 값보다 100원 이상 높아야 받는다. 마감(타이머 T1)에 입찰이 있으면 팔리고 없으면 유찰된다.
+type Won is integer KRW, between 0 and 2000 inclusive, step 100
+
+entity Lot
+  state : one of Ready, Open, Sold, Passed
+  start : Won
+  top   : Won (changes)
+
+event Begin(lot)
+event Bid(lot, amount: Won)
+event Close(lot)
+event Opened(lot, start: Won)
+event Leading(lot, amount: Won)
+event TooLow(lot, top: Won)
+event SoldFor(lot, amount: Won)
+event Unsold(lot)
+event Alarm(lot)

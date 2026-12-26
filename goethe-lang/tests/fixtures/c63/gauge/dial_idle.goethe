@@ -1,0 +1,12 @@
+vocabulary Dial                               owner: human  grammar: 2
+-- C-59 의 시험 자료(평가 반복 15바퀴의 반영): 표의 when 칸과 함수의 when 갈래의 between(결정 300), 머리 행의 자리(결정
+-- 301), 결정표의 부름 칸(결정 302), 예·아니오 값(결정 303), 결정표의 거절(결정 304)
+type Small is integer, between 0 and 9 inclusive
+type Level is one of Low, Mid, High
+
+entity Gauge
+  level : Small (changes)
+
+event Set(gauge, n: Small)
+event Shown(gauge, value: Small)
+event Idle(gauge)

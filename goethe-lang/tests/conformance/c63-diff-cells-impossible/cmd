@@ -1,0 +1,2 @@
+# C-63(PR 215 가 넘긴 것(평가 반복 17바퀴의 오류 2와 같다)): 한쪽만 바꾸는 필드가 있는 두 진술의 diff
+diff w/life_impossible_any.goethe w/life_impossible.goethe --world w/kiosk.world

@@ -1,0 +1,6 @@
+tests/fixtures/c63/lend/lend.goethe w/old/lend.goethe
+tests/fixtures/c63/lend/lend.world w/old/lend.world
+tests/fixtures/c63/lend/lend.goethe w/new/lend.goethe
+tests/fixtures/c63/lend/lend.world w/new/lend.world
+tests/fixtures/c63/lend/use_unit.goethe w/old/use_unit.goethe
+tests/fixtures/c63/lend/use_unit_five.goethe w/new/use_unit.goethe

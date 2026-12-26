@@ -1,0 +1,40 @@
+feature CookDish                              uses Stove  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Cook, Stir
+  emitted  : Served, Ringed
+  state    : Dish.state, Dish.time
+
+lifecycle Dish.state                          resting: Raw, Done
+  | # | in  | on   | when                                                    | next | does                                                                                | emits                                                                                                                                         |
+  | 1 | Raw | Cook | (sum of dish.time for dish in dishs in Raw) at least 4  | Done | dish.time becomes (sum of part.quantity for part in parts of dishs in Raw) since I3 | for every part in parts of dishs in Raw: Served(part: part), Ringed(total: (sum of part.quantity for part in parts of dishs in Raw) since I3) |
+  | 2 | Raw | Cook | (sum of dish.time for dish in dishs in Raw) less than 4 | Raw  | nothing                                                                             | nothing                                                                                                                                       |
+  | 3 | Done | Cook | ignored |
+  | 4 | Raw, Done | Stir | ignored |
+  requires checked
+
+always
+  I1  for every dish in dishs in Done: dish.time at most 9
+      requires checked
+  I2  (for some dish in dishs in Raw: dish.time at least 0) exactly when (for some dish in dishs: dish.state equals Raw)
+      requires checked
+  I3  (sum of part.quantity for part in parts of dishs in Raw) at most 3
+      requires checked
+
+within
+  L1  within 1 hours of Ringed(dish): for every dish in dishs in Done: dish.time at most 9
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Cook(d1)
+      expect: (for some dish in dishs in Done: dish.time equals 3)

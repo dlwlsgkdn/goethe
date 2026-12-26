@@ -93,7 +93,7 @@
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  E4  trace: Cancle(b1)
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">E4: trace 의 Cancle(b1) 을(를) 읽지 못했습니다. 사건 Cancle 은(는) 이 기능의 observes 의 received 에 없습니다</code></p>
-<p>받는 사건이 아닌 이름은 읽지 못합니다. 선반처럼 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙여도, 필드 뒤에 다시 필드를 이어도(<code lang="en" translate="no">b1.state.zzz</code>) 읽지 못합니다. 이런 <code lang="en" translate="no">expect</code>는 정의를 거쳐 씁니다(E5의 <code lang="en" translate="no">free</code>).</p>
+<p>받는 사건이 아닌 이름은 읽지 못합니다. 선반처럼 생애 주기 대상이 아닌 인스턴스에 바로 필드를 붙여도, 다른 엔티티를 가리키지 않는 필드 뒤에 다시 필드를 이어도(<code lang="en" translate="no">b1.state.zzz</code>) 읽지 못합니다. 다른 엔티티를 가리키는 필드 뒤에는 한 번 더 이을 수 있습니다(<code lang="en" translate="no">b1.home.on_hand</code>, 6장 2절). 이런 <code lang="en" translate="no">expect</code>는 정의를 거쳐 씁니다(E5의 <code lang="en" translate="no">free</code>).</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>      expect: rice.set_aside equals 0
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">E5: expect 의 rice.set_aside 을(를) 읽지 못했습니다. rice 은(는) 표의 대상 Basket 의 인스턴스가 아니라 Shelf 의 인스턴스라서 .필드를 바로 붙이지 못합니다. shelf of rice 로 찾아 정의의 인자로 넘기거나 for some 으로 고릅니다</code></p>
@@ -127,7 +127,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="10-boundaries.html"><span class="dir">앞 쪽</span> 10장. 위임과 관할 밖</a><a class="next" rel="next" href="12-evidence.html"><span class="dir">다음 쪽</span> 12장. 증거와 장부</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/11-examples.md</code> 1–161행 (파일의 sha256 <code lang="en" translate="no">a1321131805c</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/11-examples.md</code> 1–161행 (파일의 sha256 <code lang="en" translate="no">b81bfbf7992f</code>)</p>
 </footer>
 </article>
 </main>

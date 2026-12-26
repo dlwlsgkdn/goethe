@@ -1,0 +1,1 @@
+오류: w/stove_comma.world:2: 세계 파일을 해석하지 못했습니다: dish d1: mood Calm, time 2, egg x 2 rice x 1 ('egg x 2 rice x 1' 을(를) 읽지 못했습니다. 콜론 뒤에는 항목을 쉼표로 이어 적습니다. 항목은 '<필드> <값>' 이거나 목록 parts 의 '<이름> x <수>' 이고, 목록의 이름은 적지 않습니다)

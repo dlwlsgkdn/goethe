@@ -1,0 +1,2 @@
+# C-63(결정 334): at most 4 in total 의 타이머를 다 쓴 뒤의 Start 가 갇힌다. 예전에는 통과했다
+check w/use_unit.goethe --world w/lend.world

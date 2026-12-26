@@ -90,7 +90,7 @@
   무작위 실행: 2000회 × 최대 60걸음 = 120000건
 결과: 통과. 'tested 227520 cases' 증거를 구현 해시 c341a9ba6793 에 묶어 기록했습니다.
 </code></pre></div>
-<p><code lang="en" translate="no">test</code>는 두 가지를 합니다. 전수 대조는 <code lang="en" translate="no">check</code>가 찾은 모든 상태에서 모든 사건을 구현에 넣어, 내보낸 사건과 바뀐 상태가 진술과 같은지 봅니다. 무작위 실행은 사건열을 무작위로 길게 만들어 구현에 넣어 봅니다. 한 번의 <code lang="en" translate="no">handle</code>이 내보낸 사건들은 진술의 <code lang="en" translate="no">delegated</code>와 상관없이 언제나 차례 없이 견줍니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 7절). 이 진술에서는 위임 D1이 한 신청의 <code lang="en" translate="no">ItemHeld</code> 차례를 구현에 맡겼으므로 그 대조가 진술과 어긋나지 않습니다. 출력의 "사건의 차례" 줄이 이것을 말합니다.</p>
+<p><code lang="en" translate="no">test</code>는 두 가지를 합니다. 전수 대조는 <code lang="en" translate="no">check</code>가 찾은 모든 상태에서 모든 사건을 구현에 넣어, 내보낸 사건과 바뀐 상태가 진술과 같은지 봅니다. 무작위 실행은 사건열을 무작위로 길게 만들어 구현에 넣어 봅니다. 한 번의 <code lang="en" translate="no">handle</code>이 내보낸 사건들은 진술의 <code lang="en" translate="no">delegated</code>와 상관없이 언제나 차례 없이 견줍니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 7절). 이 진술에서는 위임 D1이 한 신청의 <code lang="en" translate="no">ItemHeld</code> 차례를 구현에 맡겼으므로 그 대조가 진술과 어긋나지 않습니다. 출력의 "사건의 차례" 줄이 이것을 말합니다. <code lang="en" translate="no">handled by</code>로 넘긴 칸에 닿은 걸음처럼 진술이 구현의 동작을 다 정하지 않는 걸음은 견주지 않고, 그런 걸음이 있으면 "견주지 않음" 줄에 수를 적습니다.</p>
 <p>구현이 틀리면 반례를 보여 줍니다. 전수 대조는 탐색이 찾은 상태마다 그 상태에 이르는 가장 짧은 사건열에 사건 하나를 더해 넣어 보므로, 거기서 찾은 반례는 그 가운데 가장 짧은 것이고 "가장 짧은 반례"로 나옵니다(구현이 진술에 없는 것, 예를 들어 버린 사건의 수를 따로 기억하면 다른 길로만 닿는 더 짧은 반례가 있을 수 있습니다). 무작위 실행에서만 찾은 반례는 씨앗(<code lang="en" translate="no">--seed</code>)마다 길이가 달라, "무작위 실행에서 찾은 반례"로 나옵니다. 기한이 지난 꾸러미의 물건을 풀지 않는 틀린 구현(<code lang="en" translate="no">basket_service_buggy.py</code>)으로 돌려 봅니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
 불일치 발견  (가장 짧은 반례, 사건 2개)
@@ -197,7 +197,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–265행 (파일의 sha256 <code lang="en" translate="no">9963817b8ff2</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–265행 (파일의 sha256 <code lang="en" translate="no">b6a1c143b15e</code>)</p>
 </footer>
 </article>
 </main>

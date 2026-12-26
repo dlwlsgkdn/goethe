@@ -1,0 +1,47 @@
+feature TakePill                              uses Dose  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Remind, Take, Nudge, GiveUp
+  emitted  : Reminded, Nudged, Done, CallFamily, Alarm
+  state    : Pill.state
+  timer T1 : Nudge: only after Reminded, at most 1 in total; if broken: drop, emit Alarm
+  timer T2 : GiveUp: only after Nudged, at most 1 in total; if broken: drop, emit Alarm
+
+lifecycle Pill.state                          resting: Planned, Late, Taken, Missed
+  | #  | in                       | on     | when | next   | does    | emits        |
+  | 1  | Planned                  | Remind | any  | Due    | nothing | Reminded()   |
+  | 2  | Due, Late                | Take   | any  | Taken  | nothing | Done()       |
+  | 3  | Due                      | Nudge  | any  | Late   | nothing | Nudged()     |
+  | 4  | Late                     | GiveUp | any  | Missed | nothing | CallFamily() |
+  | 5  | Planned                  | Take   | ignored |
+  | 6  | Due, Late, Taken, Missed | Remind | ignored |
+  | 7  | Taken, Missed            | Take   | ignored |
+  | 8  | Taken                    | Nudge  | ignored |
+  | 9  | Planned, Late, Missed    | Nudge  | impossible since T1 |
+  | 10 | Taken                    | GiveUp | ignored |
+  | 11 | Planned, Due, Missed     | GiveUp | impossible since T2 |
+  requires checked
+
+always
+  I1  for every pill in pills: whenever (count of CallFamily(pill)) at least 1: (count of Done(pill)) equals 0
+      requires checked
+
+within
+  L1  within 30 minutes of Reminded(pill): pill.state is one of Late, Taken, Missed
+      requires checked, monitored
+  L2  within 30 minutes of Nudged(pill): pill.state is one of Taken, Missed
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Remind(a1), Nudge(a1), Take(a1), GiveUp(a1)
+      expect: (a1.state equals Taken) and ((count of CallFamily(a1)) equals 0)

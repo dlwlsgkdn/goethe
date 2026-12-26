@@ -36,7 +36,8 @@ import tempfile
 import threading
 import time
 
-from .errors import GoetheError
+from .errors import GoetheError, whole
+from .fmt import json_text
 from .monitor import Reader, integer, read_v2
 from .registry import part
 from .syntax import rel
@@ -411,10 +412,10 @@ def parse_reply(raw, op):
     탈출로 적은 글(UTF-8 로 적을 수 없어 글로 옮기지 못함)도 JSON 객체 한 줄이 아닌 것으로 본다."""
     try:
         text = raw.decode("utf-8")
-        reply = json.loads(text, parse_constant=no_constant)
+        reply = json.loads(text, parse_constant=no_constant, parse_int=whole)
         if "\\" in text and SURROGATE.search(text):
             json.dumps(reply, ensure_ascii=False).encode("utf-8")
-    except (ValueError, RecursionError):      # UnicodeDecodeError 와 UnicodeEncodeError 도 ValueError 다
+    except (ValueError, RecursionError, GoetheError):     # UnicodeDecodeError 와 UnicodeEncodeError 도 ValueError 다
         reply = None
     if not isinstance(reply, dict):
         raise Broken(part("test-mismatch", "proto-line", op=op, line=shown_line(raw)))
@@ -423,9 +424,9 @@ def parse_reply(raw, op):
         raise Broken(part("test-mismatch", "proto-keys", op=op, keys=", ".join(want),
                           got=", ".join(reply) or "없음"))
     if not integer(reply["v"]) or reply["v"] != 2:
-        raise Broken(part("test-mismatch", "proto-v", op=op, value=json.dumps(reply["v"], ensure_ascii=False)))
+        raise Broken(part("test-mismatch", "proto-v", op=op, value=json_text(reply["v"])))
     if reply["op"] != op:
-        raise Broken(part("test-mismatch", "proto-op", op=op, value=json.dumps(reply["op"], ensure_ascii=False)))
+        raise Broken(part("test-mismatch", "proto-op", op=op, value=json_text(reply["op"])))
     return reply
 
 

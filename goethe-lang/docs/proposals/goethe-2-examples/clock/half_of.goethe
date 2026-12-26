@@ -1,0 +1,10 @@
+function HalfOf(hour: Hour) : Half            uses Clock  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when hour less than 12: Am
+  when hour at least 12: Pm
+always
+  none

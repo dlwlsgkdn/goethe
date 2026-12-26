@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 9): 범위의 인스턴스 줄에 목록 필드의 이름을 적으면 항목의 꼴을 알린다
+check w/cook.goethe --world w/stove_named.world

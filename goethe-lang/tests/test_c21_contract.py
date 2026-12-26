@@ -54,7 +54,8 @@ try:
     out.update(res=json.loads(json.dumps(res)), text=text, stray=stray.getvalue())
 except BaseException as e:
     out = {"leak": "%s: %s" % (type(e).__name__, e)}
-sys.stdout.write(json.dumps(out, ensure_ascii=False))
+# 로그의 이름은 짝 없는 대리 문자일 수 있어(C-63 의 사례) ASCII 로 싣는다
+sys.stdout.write(json.dumps(out))
 '''
 
 

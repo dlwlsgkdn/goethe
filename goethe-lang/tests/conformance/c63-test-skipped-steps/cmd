@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 5): 바른 구현은 통과하고, 견주지 않은 걸음의 수를 적는다
+test w/kitchen_alert.goethe --world w/delivery.world --impl w/kitchen_right.py --walks 50

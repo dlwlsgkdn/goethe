@@ -62,6 +62,6 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | 앞에 `either`가 없는 `or` | `either (A) or (B)`, 상태는 `is one of` |
 | `if` | `whenever A: B` |
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | `less than`, `at most`, `more than`, `at least`, `equals`, `is not` |
-| `*`, `/` | 없습니다 |
+| `*`, `/` | `times`, `divided by … rounded <방향> to <단위>` |
 | `True`, `False` | 조건 그 자체 |
 | 기한의 단수 단위(`minute`, `day`) | 복수(`1 minutes`, `1 days`) |

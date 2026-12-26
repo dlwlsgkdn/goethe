@@ -1,0 +1,28 @@
+기능 UseUnit  (어휘 Lend, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 2 = 4칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 18개, 전이 30개를 모두 확인했습니다
+  오류  [L1] 상태 Busy 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 u1)
+        시나리오: Start(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Start(u1)
+  오류  [L1] Started(u1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (u1 의 상태 Busy)
+        시나리오: Start(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Start(u1)
+  주의  사건 Started 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Start(u1) → Expire(u1) → Start(u1) → Expire(u1) → Start(u1) → Expire(u1) → Start(u1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Start(u1)
+       ⇒ u1: Idle → Busy, emits Started(u1)  (lifecycle #1)
+  #2  Start(u1) → Expire(u1)
+       ⇒ u1: Busy → Idle, emits Freed(u1)  (lifecycle #2)
+  #3  Start(u1) → Start(u1)
+       ⇒ 무시  (lifecycle #3)
+  #4  Start(u1) → Expire(u1) → Expire(u1)
+       ⇒ 무시  (lifecycle #4)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Start(u1) → Expire(u1)  ⇒  u1.state equals Idle
+
+결과: 실패. 위 오류를 해결해야 합니다.

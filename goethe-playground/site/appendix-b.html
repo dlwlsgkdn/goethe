@@ -101,9 +101,10 @@
 </span><span class="pl" id="b-3-p2">
 </span><span class="pl" id="b-3-p3">  전수 대조  : 도달 가능한 상태 1232개 × 모든 사건 = 17904건
 </span><span class="pl" id="b-3-p4">  무작위 실행: 2000회 × 최대 60걸음 = 117931건
-</span><span class="pl" id="b-3-p5">  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다
-</span><span class="pl" id="b-3-p6">
-</span><span class="pl" id="b-3-p7">결과: 통과. &#x27;tested 135835 cases&#x27; 증거를 구현 해시 8d35ea2a6a23 에 묶어 기록했습니다.
+</span><span class="pl" id="b-3-p5">  견주지 않음: handled by 칸에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다(전수 대조 576건, 무작위 실행 2069건)
+</span><span class="pl" id="b-3-p6">  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다
+</span><span class="pl" id="b-3-p7">
+</span><span class="pl" id="b-3-p8">결과: 통과. &#x27;tested 135835 cases&#x27; 증거를 구현 해시 8d35ea2a6a23 에 묶어 기록했습니다.
 </span></pre></div></section>
 <section class="step" id="b-4" aria-labelledby="b-4-h"><h2 id="b-4-h">4. 버그가 있는 구현을 진술과 대조: 가장 짧은 반례를 보여줍니다</h2><div class="results"><div class="places"><div class="place" id="b-4-at1" data-place="row 11"><p class="pk"><code lang="en" translate="no">lifecycle #11</code></p><a class="mn" href="#b-4-at1" lang="ko" data-marks="1"><span class="lab spot">불일치</span></a><div class="res" lang="ko"><p class="msg"><a href="#b-4-p3"><span class="lab spot">불일치</span></a> 불일치 발견  (가장 짧은 반례, 사건 3개)</p><p class="cmp"><span class="k">시나리오</span> <code lang="en" translate="no">Submit(o1) → Cancel(o1) → PaymentApproved(o1)</code></p><p class="cmp"><span class="k">진술이 요구하는 것</span> <code lang="en" translate="no">o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)</code></p><p class="cmp"><span class="k">구현이 한 것</span> <code lang="en" translate="no">emits nothing</code></p></div></div></div></div><p class="verdict" role="status"><span class="lab">결과: 실패</span> · <a href="#b-4-p3"><span class="lab spot">불일치 1</span></a></p><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py test place_order.goethe --impl order_service_buggy.py</code> · 종료 코드 1 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="b-4-proof"><span class="pl" id="b-4-p1">구현 order_service_buggy.py 을(를) 기능 PlaceOrder 와(과) 대조
 </span><span class="pl" id="b-4-p2">
@@ -294,7 +295,7 @@
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-a.html"><span class="dir">앞 쪽</span> 부록 가 예시 전문</a><a class="next" rel="next" href="colophon.html"><span class="dir">다음 쪽</span> 판권</a></nav>
 <footer class="colophon" id="colophon">
 <p>데모의 명령 · <code lang="en" translate="no">goethe-lang/prototype/run_demo.sh</code> (파일의 sha256 <code lang="en" translate="no">2434b12df464</code>)</p>
-<p>데모의 기대 출력 · <code lang="en" translate="no">goethe-lang/prototype/demo_output.txt</code> (파일의 sha256 <code lang="en" translate="no">75f3bcf06ba2</code>)</p>
+<p>데모의 기대 출력 · <code lang="en" translate="no">goethe-lang/prototype/demo_output.txt</code> (파일의 sha256 <code lang="en" translate="no">dab81e6216f3</code>)</p>
 </footer>
 </article>
 </main>

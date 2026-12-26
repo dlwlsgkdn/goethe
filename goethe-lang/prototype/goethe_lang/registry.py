@@ -103,6 +103,11 @@ def part(code, piece, **params):
     return ENTRIES[code].parts[piece].format(**params)
 
 
+def clean(text):
+    """표준 출력에도 JSON 에도 같은 글자로 적을 수 있는 글. 짝 없는 대리 문자(\\ud800)는 UTF-8 이 아니라 그 이스케이프로 적는다."""
+    return text.encode("utf-8", "backslashreplace").decode("utf-8")
+
+
 class Diagnostic:
     """진단 하나. at 은 자리(LOCATION_KEYS), who 는 사람용 출력의 [ ] 안에 보이는 문장 이름,
     trace 는 시나리오의 사건열 [(사건, 주문), …] 이다. 나머지 키워드는 문안 틀을 채우는 값이다."""
@@ -116,7 +121,8 @@ class Diagnostic:
         assert not unknown, unknown
         self.who, self.trace = who, trace
         shown = dict(params, **self.entry.shape(params)) if self.entry.shape else params    # 문안에만 쓰는 값(C-59)
-        self.message = self.entry.template(params).format(**shown)   # 틀에 없는 값이 빠지면 여기서 KeyError
+        # 틀에 없는 값이 빠지면 여기서 KeyError. message 는 사람용 출력에 찍히는 글 그대로다(C-63). 원래 값은 params 에 있다
+        self.message = clean(self.entry.template(params).format(**shown))
 
     def to_dict(self):
         from .ir import trace_json      # 받은 사건의 값을 싣는 걸음(C-37 라)
@@ -187,7 +193,8 @@ guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니�
        "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."],
       ["edit-human-files"], "conditional")
 guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 상태에서 빠져나갈 길이 없다.",
-      ["타이머와 그 사건의 행을 확인한다.",
+      ["타이머와 그 사건의 행을 확인한다. 걸린 타이머가 보내는 상태가 머무는 상태가 아니라는 글이면 그 사건의 행의 next와 "
+       "`resting:`을 확인하고, 그 상태에 머물 수 있는지는 사람에게 묻는다.",
        # C-50(평가 반복 9바퀴의 오류 2): 기한의 조건이 포화된 횟수를 읽은 위반은 실제 횟수로는 성립할 수 있다
        "기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 고치지 "
        "말고 9절의 보고에 적는다."], ["move-out"])
@@ -222,8 +229,11 @@ guide("names", "`알 수 없는 이름`, `어휘에 없는 정의`, `알 수 없
       "식이 어휘와 범위에 없는 것을 가리킨다.",
       ["어휘와 범위에 있는 이름으로 고친다.", "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."],
       ["edit-human-files"], "conditional")
-guide("limit", "`탐색이 상태 상한 … 에 걸려 끝나지 않았습니다`", "탐색이 끝나지 않아 통과의 근거가 없다.",
-      ["`--max-states`를 늘려 다시 실행한다.", "범위를 줄여야 하면 사람에게 제안한다."],
+guide("limit", "`탐색이 상태 상한 … 에 걸려 끝나지 않았습니다`, `… 은(는) 탐색이 셀 수 있는 수 … 을(를) 넘습니다`",
+      "탐색이 끝나지 않아 통과의 근거가 없다. 가정이나 타이머의 `at most <n> in total`에 탐색이 셀 수 있는 것보다 큰 수를 "
+      "적어도 그렇다.",
+      ["상태 상한에 걸렸다는 글이면 `--max-states`를 늘려 다시 실행한다.", "범위를 줄여야 하면 사람에게 제안한다.",
+       "`at most`의 수가 크다는 글이면 그 수를 스스로 줄이지 말고 사람에게 묻는다."],
       ["edit-human-files"], "conditional")
 guide("section", "`절 '…' 이(가) 없습니다`", "있어야 하는 절이 빠졌다.",
       ["절을 더한다.", "내용이 없으면 `none`이라고 적는다."], ["move-out"])
@@ -367,7 +377,10 @@ zone("syntax")
 entry("world-syntax", "error", "오류", "세계 파일을 해석하지 못했습니다: {text}", "human-file", "syntax",
       # 콜론이 빠진 인스턴스 줄(평가 반복 8바퀴의 오류 11, C-49). 예전에는 까닭 없이 위의 글뿐이었다
       forms={"colon": "세계 파일을 해석하지 못했습니다: {text} (인스턴스 줄은 '<엔티티> <이름>:' 뒤에 필드를 적습니다. "
-                      "필드가 없어도 콜론은 적습니다: '{fix}')"})
+                      "필드가 없어도 콜론은 적습니다: '{fix}')",
+             # 목록 필드가 있는 엔티티의 인스턴스 줄(평가 반복 17바퀴의 오류 9, C-63). 예전에는 까닭 없이 위의 글뿐이었다
+             "item": "세계 파일을 해석하지 못했습니다: {text} ('{item}' 을(를) 읽지 못했습니다. 콜론 뒤에는 항목을 쉼표로 이어 "
+                     "적습니다. 항목은 '<필드> <값>' 이거나 목록 {field} 의 '<이름> x <수>' 이고, 목록의 이름은 적지 않습니다)"})
 entry("effect-syntax", "error", "오류", "효과를 해석하지 못했습니다: {text}", "human-file", "syntax")
 entry("vocabulary-not-found", "error", "오류", "어휘 {name} 을(를) 찾지 못했습니다", "human-file", "syntax")
 # C-42(결정 162): 새 꼴의 기능 옆에 같은 이름의 어휘 파일이 둘 이상이면 말없이 고르지 않는다. 옛 꼴은 지금처럼 첫 파일이다
@@ -551,8 +564,13 @@ entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이
       forms={"entity": "범위 {world} 의 {subject} {order} 이(가) 범위에 없는 {entity} {sku} 을(를) 가리킵니다"})
 entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
       "syntax", parts={"log-line": "로그 {no}번째 줄"})
+# 어휘, 범위, 기능, 함수, 결정표에 적은 정수의 자릿수(평가 반복 17바퀴의 오류 1, C-63). 예전에는 ValueError 의 Traceback 이었다
+entry("number-digits", "error", "오류", "정수는 {most}자리까지 적습니다(받은 수는 {digits}자리)", "form", "syntax")
 entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 못했습니다: {reason}", "log", "syntax",
-      parts={"not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다",
+      # deep 과 digits(평가 반복 17바퀴의 오류 1, C-63): 예전에는 깊이 겹친 줄이 Traceback 이었다
+      parts={"deep": "너무 깊이 겹친 JSON 입니다",
+             "digits": "정수는 {most}자리까지 적습니다(받은 수는 {digits}자리)",
+             "not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다",
              # C-37 마: 기록 형식 2판의 줄(제안 문서 5절, 결정 125, 136, 190~193). 정해지지 않은 곳은 가장 좁게 받는다(PR의 남은 질문)
              "v": "v 는 기록 형식의 판 번호 2 여야 합니다(받은 값: {value})",
              "extra": "기록 형식 2판의 줄에 없는 키 {keys} 이(가) 있습니다. 키는 v, seq, t, dir, event, args 입니다",
@@ -620,11 +638,15 @@ entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 
 # C-48(평가 반복 7바퀴의 오류 4): 장부를 쓰지 못함(장부나 그 폴더에 쓸 권한이 없음 따위). 증거는 기록하지 않았다.
 # 예전에는 check, test --impl, monitor 가 Traceback 으로 멈췄다(check 는 판정도 찍지 않았다)
 entry("ledger-write", "error", "오류", "증거 장부 {path} 에 쓰지 못했습니다(쓸 권한 따위). 증거를 기록하지 않았습니다",
-      "log", "syntax")
+      "log", "syntax",
+      # C-63(평가 반복 17바퀴의 오류 1): 이름이 UTF-8 이 아닌 구현이나 로그. 예전에는 UnicodeEncodeError 의 Traceback 이었다
+      forms={"name": "증거 장부 {path} 에 쓰지 못했습니다. 구현이나 로그의 파일 이름이 UTF-8 이 아니어서 장부에 적을 수 없습니다. "
+                     "증거를 기록하지 않았습니다"})
 # C-06: 엔티티를 어휘에서 읽으면서 생긴 오류. 범위 파일의 값을 어휘의 필드와 견준다.
 entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습니다: {text} ({reason})", "human-file", "syntax",
       parts={"state": "{entity}.{field} 는 생애 주기의 상태라 범위 파일에 적지 않습니다",
              "unknown": "{entity} 에 없는 필드 {field}",
+             "list": "목록 {field} 의 이름은 적지 않고 항목마다 '<이름> x <수>' 로 적습니다",
              "number": "필드 {field} 에는 수를 적어야 합니다",
              "value": "필드 {field} 의 값 {value} 이(가) 어휘에 없습니다",
              "yesno": "필드 {field} 은(는) 예·아니오 값이라 yes 나 no 를 적습니다. {value} 은(는) 받지 않습니다(결정 161)",
@@ -1139,7 +1161,13 @@ entry("unknown-state", "error", "오류",
              "resting-empty": "lifecycle 머리줄의 resting: 의 쉼표 앞이나 뒤에 상태가 없습니다. resting: 에는 {field} 의 "
                               "상태({states}) 가운데 머물 수 있는 것을 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "resting-blank": "lifecycle 머리줄의 resting: 이 비었습니다. resting: 에는 {field} 의 상태({states}) 가운데 "
-                              "머물 수 있는 것을 씁니다"})
+                              "머물 수 있는 것을 씁니다",
+             # 상태로 고른 모음의 in 뒤의 상태가 아닌 열거 값(평가 반복 17바퀴의 오류 3, C-63). 예전에는 말없이 받아 모음이
+             # 늘 비었다. collection-none 은 상태가 없는 대상(reactions 표)이다
+             "collection": "{where}: 모음의 in 뒤에 적은 {state} 은(는) 상태가 아닙니다. 상태로 고르는 모음의 in 뒤에는 "
+                           "{field} 의 상태({states}) 가운데 하나를 씁니다",
+             "collection-none": "{where}: 모음의 in 뒤에 {state} 을(를) 적었지만 {entity} 에는 상태가 없습니다. reactions 표의 "
+                                "대상은 상태로 고르지 않고 '<복수형>' 만 씁니다"})
 # 표의 이름은 표의 갈래를 따른다(reactions #n). 예전에는 reactions 표의 행에도 lifecycle 이라 적었다(평가 반복 11바퀴의 오류 1,
 # C-55. 빈 항목의 두 꼴은 C-50 의 독립 검토가 먼저 고쳤다)
 entry("unknown-received", "error", "오류", "{table} #{rid}: observes 에 없는 수신 사건 {event}", "references",
@@ -1172,6 +1200,10 @@ entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word}
       "없으면 emitted 줄을 뺍니다", "form")
 entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(if broken)이 없습니다", "if-broken",
       parts={"assumption": "가정", "timer": "타이머"})
+# 17-2 의 답 (가)(결정 334, C-63): 탐색은 가정과 타이머가 제약하는 사건을 적힌 수까지 센다. 그 수의 상한이다
+entry("assumption-over-cap", "error", "오류",
+      "{what} {id} 의 at most {max} in total 은(는) 탐색이 셀 수 있는 수 {most} 을(를) 넘습니다. 넘은 뒤의 판정은 확인할 수 없습니다",
+      "limit", parts={"assumption": "가정", "timer": "타이머"})
 entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit")
 entry("sub-no-since", "error", "오류", "정의 {name}: 뺄셈에 since 근거가 없습니다", "sub-basis")
 entry("sub-unknown-basis", "error", "오류", "정의 {name}: 근거 {since} 이(가) 없습니다", "sub-basis")
@@ -1291,7 +1323,11 @@ entry("negative-reached", "error", "오류", "값이 정해지지 않음: {detai
       # 판정은 그대로다. 자리에는 다시 걸어 찾은 그 걸음의 행을 적는다(포화되지 않았을 때도)
       forms={"saturated": "값이 정해지지 않음: {detail}. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 값이 "
                           "정해질 수 있습니다"})
-entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 {order})", "timer")
+entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 {order})", "timer",
+      # C-63(평가 반복 17바퀴의 오류 8): 타이머는 걸려 있는데 머물지 않는 상태로 보낸다. 예전에는 위의 글이었다. 판정은 그대로다
+      forms={"not-resting": "상태 {state} 에 타이머가 걸려 있지만, {sends} 은(는) 머무는 상태(resting)가 아닙니다 "
+                            "(인스턴스 {order})"},
+      parts={"send": "{timer} 이(가) 보내는 {to}"})
 entry("within", "error", "오류",
       "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
       "({order} 의 상태 {state})", "timer",
@@ -1340,6 +1376,10 @@ entry("saturated", "warning", "주의",
       # 상한 없이 더 걸은 시나리오에서는 한계를 넘는다(explore.limit_notes)
       forms={"limit": "{table} #{rid}: 담는 자리의 한계 확인이 포화된 횟수 {counts} 을(를) 읽었습니다. 실제 횟수로는 "
                       "다음 시나리오에서 {detail}",
+             # C-63(결정 334): 가정이나 타이머가 적힌 수로 제약하는 사건은 더 세지만, 식은 멈춘 수를 읽는다
+             "raised": "사건 {event} 의 횟수가 상한 {cap} 에 이른 뒤에도 일어났습니다(포화). 이 사건을 제약하는 가정과 타이머는 "
+                       "{most} 까지 세어 판정하지만, 식이 읽는 횟수는 {cap} 에서 멈추므로 그 뒤의 상태에서 이 사건의 횟수를 "
+                       "쓰는 확인은 상한 {cap} 까지만 유효합니다",
              # C-51(독립 검토): test 의 무작위 실행은 횟수를 상한 없이 세므로(결정 250) 탐색이 닿지 않은 상태에서 진술이
              # 다음 상태를 정하지 못하는 걸음(wd, guard-error)에 닿는다. 그 걸음은 견줄 기대가 없어 건너뛰고 수를 알린다
              "walk": "test 의 무작위 실행이 횟수를 상한 없이 세며 걷다가, 진술이 다음 상태를 정하지 못하는 걸음 {count}개를 "

@@ -26,7 +26,8 @@ BAD_HANDLER = ("handled-no-target", "handled-form", "handled-self")
 
 def row_order(rid):
     """행 번호의 차례. 수가 아닌 번호(8a 따위)는 수인 번호 뒤에 글자 차례로 둔다."""
-    return (0, int(rid), "") if rid.isdigit() else (1, 0, rid)
+    n = rid.lstrip("0")     # 자릿수와 글자로 견준다. 아주 큰 번호도 정수로 바꾸지 않는다(C-63)
+    return (0, len(n), n) if rid.isdigit() else (1, 0, rid)
 
 
 def run_check(args):
@@ -141,7 +142,9 @@ def print_check(res):
     if "exploration" not in res:
         return
     x = res["exploration"]
-    if x["truncated"]:
+    # at most 의 수가 탐색이 세는 상한을 넘으면(결정 334, C-63) 그 문장을 끝까지 지키지 못했으니 모두 보았다고 적지 않는다
+    capped = any(d["code"] == "assumption-over-cap" for d in res["diagnostics"])
+    if x["truncated"] or capped:
         print(f"  상태 {x['states']}개, 전이 {x['edges']}개까지만 확인했습니다")
     else:
         print(f"  도달 가능한 상태 {x['states']}개, 전이 {x['edges']}개를 모두 확인했습니다")
@@ -149,7 +152,7 @@ def print_check(res):
         print(f"  오류  [{p['who']}] {p['message']}")
         if p["trace"] is not None:
             print(f"        시나리오: {fmt_trace(p['trace'])}")
-    if not x["problems"]:
+    if not x["problems"] and not capped:
         print(f"  통과  불변식 {x['invariants']}개, 기한 {x['within']}개의 조건, impossible 주장, 타이머 탈출, "
               f"담는 자리의 한계와 근거가 모든 상태에서 성립합니다")
     for d in [d for d in res["diagnostics"] if d["code"] in ("saturated", "scope-edge")]:
