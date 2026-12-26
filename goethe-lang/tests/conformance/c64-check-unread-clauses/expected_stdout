@@ -1,0 +1,7 @@
+오류: w/ride_clauses.goethe:8: A1: 가정에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다
+오류: w/ride_clauses.goethe:27: I1: given 줄을 두 번 적었습니다. 기댄 문장이 여럿이면 한 줄에 쉼표로 이어 적습니다(given <기능>.<문장 번호>, <기능>.<문장 번호>)
+오류: w/ride_clauses.goethe:28: I1: 불변식 아래에 따로 적은 since 는 읽지 않습니다. since 는 어휘의 정의의 식과 표의 칸에 적고, 불변식이 기댄 다른 기능의 문장은 given 으로 적습니다
+오류: w/ride_clauses.goethe:33: L1: 기한에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다
+오류: w/ride_clauses.goethe:38: D1: 위임에 적은 requires 는 읽지 않습니다. 위임은 검사기가 확인하지 않으므로 증거를 요구하지 않습니다
+오류: w/ride_clauses.goethe:42: O1: 관할 밖에 적은 requires 는 읽지 않습니다. 관할 밖은 검사기가 확인하지 않으므로 증거를 요구하지 않습니다
+오류: w/ride_clauses.goethe:47: E1: 예시에 적은 requires 는 읽지 않습니다. 예시에는 trace 와 expect 만 적습니다

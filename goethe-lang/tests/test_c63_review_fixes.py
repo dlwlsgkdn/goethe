@@ -613,8 +613,9 @@ class BrokenOnImpossibleTest(unittest.TestCase):
         self.assertGreater(res["skipped"][0]["random"], 0)
 
     def test_the_alert_of_a_handed_cell(self):
-        """넘긴 칸에 닿은 Pickup 이 가정을 깨면 경보는 내야 하고 monitor 가 본다(독립 검토). test 가 그 걸음이 가정을 깼는지 아는 꼴(6행을
-        넘긴 것)과 모르는 꼴(4행의 두 번째 Pickup) 모두에서 그렇게 적는다. 견주지는 않는다."""
+        """넘긴 칸에 닿은 Pickup 이 가정을 깨면 경보는 내야 한다(독립 검토). test 가 그 걸음이 가정을 깼는지 아는 꼴(6행을
+        넘긴 것)과 모르는 꼴(4행의 두 번째 Pickup) 모두에서 그렇게 적는다. C-64 부터 그 경보를 test 가
+        견준다(결정 338. 시험은 test_c64_silent_lines.HandedAlertTest)."""
         wide = kitchen(self).edit("kitchen_alert.goethe", "| 6  | Placed, Cooking                                | Pickup | impossible since A1 |",
                                   "| 6  | Placed, Cooking                                | Pickup | handled by RiderFlow |")
         for c, count in ((kitchen(self), 1), (wide, 3)):

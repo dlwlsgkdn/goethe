@@ -12,7 +12,7 @@ from .errors import GoetheError, WDViolation
 from .ir import args_of, step_of, walk
 from .core import impossible_pair
 from .fn_cited import claimed
-from .model import View, ev, safe_step, show_value
+from .model import View, ev, safe_step, show_value, state_reads
 from .registry import diag, part
 from .syntax import rel
 
@@ -500,15 +500,16 @@ def diverged(model, tr):
     return []
 
 
-def real_search(model, rep, seeds, goal, wanted):
+def real_search(model, rep, seeds, goal, wanted, reads=None):
     """상한 없는 사본으로 탐색의 상태 seeds 의 시나리오 끝에서 너비 우선으로 더 걷는다. 걸음마다 goal(real, s, 사건, 인스턴스,
-    값, 결과)가 돌려준 열쇠(None 이 아니고 wanted 에 든 것)마다 처음 찾은 (시나리오, 포화된 횟수들, 결과)의 사전이다. 포화된
+    값, 결과)가 돌려준 열쇠(하나나 목록. None 이 아니고 wanted 에 든 것)마다 처음 찾은 (시나리오, 포화된 횟수들, 결과)의 사전이다. 포화된
     횟수는 그 걸음에서 읽어 상한을 넘은 횟수이고, 없으면 그 시나리오에서 상한 있는 걸음과 처음 갈린 걸음의 것이다(diverged).
     REAL_STEPS 걸음에서 그친다. 탐색처럼 가정 아래의 사건만 넣고, 범위의 끝을 넘은 상태에서는 더 걷지 않는다(C-50).
 
     탐색의 상태는 사건의 횟수를 상한(Model.CAP)에서 멈춰 세므로 상한 너머의 횟수를 읽는 조건과 칸은 거기서 갈리지 않는다.
     그래서 공허함이나 담는 자리의 한계처럼 '그런 걸음이 없다'는 판정은 실제 횟수로 다시 걸어 보아야 한다. 시나리오는 앞
-    걸음을 가리키는 고리로 두고 찾았을 때만 잇는다(걸음마다 시나리오를 베끼면 깊이의 제곱으로 느려짐. C-50의 독립 검토)."""
+    걸음을 가리키는 고리로 두고 찾았을 때만 잇는다(걸음마다 시나리오를 베끼면 깊이의 제곱으로 느려짐. C-50의 독립 검토).
+    reads(real, 열쇠, 결과)를 주면 포화된 횟수를 그 걸음 대신 걸음 뒤의 상태에서 읽은 것으로 본다(불변식, C-64)."""
     real = model.uncapped()
     found, q, seen = {}, deque(), set()
 
@@ -544,16 +545,21 @@ def real_search(model, rep, seeds, goal, wanted):
                     except GoetheError:
                         continue
                     step = step_of(evn, o, args)
-                    if key is not None and key in wanted and key not in found:
-                        rec = recording(real)
-                        try:
-                            rec.step(s, evn, o, args=args)
-                        except (WDViolation, GoetheError):
-                            pass
+                    for k in key if isinstance(key, list) else [key]:
+                        if k is None or k not in wanted or k in found:
+                            continue
                         tr = path(node, step)
-                        names = over_cap(model, rec.seen, None, s) or diverged(model, tr)
+                        if reads is not None:
+                            names = reads(real, k, r) or diverged(model, tr)
+                        else:
+                            rec = recording(real)
+                            try:
+                                rec.step(s, evn, o, args=args)
+                            except (WDViolation, GoetheError):
+                                pass
+                            names = over_cap(model, rec.seen, None, s) or diverged(model, tr)
                         if names:
-                            found[key] = (tr, names, r)
+                            found[k] = (tr, names, r)
                     if r.kind in ("transition", "ignored", "broken") and not real.beyond(r.st) and r.st not in seen:
                         seen.add(r.st)
                         q.append((r.st, (node, step)))
@@ -718,6 +724,54 @@ def limit_notes(model, rep):
                         who=f"{table} #{rid}", trace=tr, form="limit", table=table, rid=rid,
                         counts=", ".join(names), detail=r.info))
     return out
+
+
+def invariant_notes(model, rep):
+    """포화된 횟수를 읽어 탐색에서는 성립했지만 실제 횟수로는 깨지는 불변식의 주의(219-2 의 답에 딸린 일, 결정 334, C-64).
+    limit_notes 처럼 통과와 실패는 바꾸지 않는다. 상한 없이 더 걸어 깨지는 상태를 찾았을 때만 내고, 시나리오는 그 상태까지다.
+    찾지 못한 것이 성립한다는 뜻은 아니다(real_search 의 크기만큼만 걷는다). 그 사건의 포화의 주의는 그대로 함께 난다.
+    탐색이 끊겼으면 보지 않고, 탐색에서 이미 깨진 불변식은 그 오류(invariant-broken)가 알린다."""
+    if not rep["saturated"] or rep["truncated"]:
+        return []
+    f, watched, events = model.f, {}, set()
+    for inv in f.invariants:
+        if inv["id"] in rep["inv"]:
+            continue
+        got = state_reads(inv["expr"], model.vocab, model.state_field)
+        counts = set(rep["saturated"]) if got is None else got[2] & set(rep["saturated"])
+        if counts:
+            watched[inv["id"]] = inv
+            events |= counts
+    if not watched:
+        return []
+    held = set()        # 이미 본 상태. 같은 상태에 여러 걸음이 닿는다
+
+    def goal(real, s, evn, o, args, r):
+        if r.kind not in ("transition", "ignored", "broken") or r.st in held:
+            return None
+        held.add(r.st)
+        return [iid for iid, inv in watched.items() if not holds(real, inv["expr"], r.st)]
+
+    def reads(real, iid, r):
+        rec = recording(real)
+        try:
+            rec.truth(watched[iid]["expr"], None, None, r.st)
+        except (WDViolation, GoetheError):
+            pass
+        return over_cap(model, rec.seen, None, r.st)
+    found = real_search(model, rep, capped_seeds(model, rep, events), goal, set(watched), reads)
+    return [diag("saturated", {"file": rel(f.path), "role": "feature", "section": "always", "statement": iid,
+                               "line": inv.get("line")},
+                 who=iid, trace=found[iid][0], form="invariant", id=iid, counts=", ".join(found[iid][1]))
+            for iid, inv in watched.items() if iid in found]
+
+
+def holds(model, expr, st):
+    """불변식의 식이 상태 st 에서 성립하는가. 탐색처럼 값이 정해지지 않으면 깨진 것으로 본다."""
+    try:
+        return model.truth(expr, None, None, st)
+    except WDViolation:
+        return False
 
 
 def fired_row(model, st, evn, o, args, guard=False):

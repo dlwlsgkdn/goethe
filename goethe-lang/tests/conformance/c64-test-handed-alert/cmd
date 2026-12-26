@@ -1,0 +1,2 @@
+# C-64(결정 338): 넘긴 칸에 닿은 두 번째 Pickup 이 깬 가정의 경보를 빠뜨린 구현)
+test w/kitchen_alert.goethe --world w/delivery.world --impl w/kitchen_quiet.py --walks 50

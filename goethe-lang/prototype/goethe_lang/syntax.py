@@ -1333,13 +1333,14 @@ def target_kind(e, binds, vocab):
 
 
 def parse_stmts(lines, section=None, errs=None):
-    """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다."""
+    """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다. 같은 부속 절을 두 번 적으면 clauses 에는
+    뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄)로 둔다(check_clauses, C-64)."""
     stmts, cur, orphan = [], None, False
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
         if m:
             cur = {"id": m.group(1), "text": m.group(2).strip(), "clauses": {},
-                   "line": getattr(s, "no", None), "clause_lines": {}}
+                   "line": getattr(s, "no", None), "clause_lines": {}, "written": []}
             stmts.append(cur)
             continue
         if s == "none":
@@ -1356,6 +1357,7 @@ def parse_stmts(lines, section=None, errs=None):
         if mc:
             cur["clauses"][mc.group(1)] = mc.group(2).strip()
             cur["clause_lines"][mc.group(1)] = getattr(s, "no", None)
+            cur["written"].append((mc.group(1), getattr(s, "no", None)))
         else:
             cur["text"] += " " + s
     return stmts
@@ -1495,13 +1497,53 @@ def parse_constraint(cid, text, broken, at=None, timer=False):
             "after": m.group(2), "max": whole(m.group(3), at), "broken": broken, "broken_emits": emits, "drop": drop}
 
 
-def check_opaque_broken(cid, broken, at):
+def check_opaque_broken(cid, broken, at, grammar=1):
     """opaque 가정의 if broken. 닫힘 검사(closure)는 emit 으로 시작하는 항목의 둘째 낱말을 내보내는 사건으로 거두므로,
     그 낱말이 없는 항목은 broken-action 이다(C-40, 발견 2. 예전에는 closure 에서 IndexError).
-    그 밖의 낱말은 지금처럼 해석하지 않는다(치트북의 '검사기가 오류도 주의도 없이 넘기는 것')."""
+    새 꼴에서는 emit <사건> 으로도 drop 으로도 읽히지 않는 글(shout loudly, emitter Foo, emit Foo loudly)도 같은 오류다
+    (결정 336, C-64. 예전에는 말없이 버렸다). drop 과 쉼표 앞뒤의 빈 항목은 그 결정이 적지 않은 것이라 예전처럼 받는다."""
     for x in broken.split(","):
-        if x.strip().startswith("emit") and len(x.split()) < 2:
+        words = x.split()
+        if x.strip().startswith("emit") and len(words) < 2 or grammar == 2 and words not in ([], ["drop"]) and (
+                len(words) != 2 or words[0] != "emit"):
             raise GoetheError("broken-action", at, id=cid, text=x.strip())
+
+
+# 문장에 적어도 검사기가 읽지 않는 부속 절(결정 336, C-64). 소유자가 정한 짝만 둔다. 그 밖의 짝(불변식의 if broken 과 expect,
+# 위임과 관할 밖과 예시의 given 따위)은 예전처럼 말없이 버린다(C-64 의 PR 의 남은 질문)
+UNREAD_CLAUSES = {"assumes": ("given",), "always": ("since",), "within": ("given",), "delegated": ("requires",),
+                  "outside": ("requires",), "examples": ("requires",)}
+
+
+def check_clauses(stmts, section, errs):
+    """새 꼴의 문장에 적은 부속 절 가운데 그 절에서는 읽지 않는 것(UNREAD_CLAUSES)은 clause-unread, 한 불변식의 둘째부터의
+    given 줄은 given-twice 다. 줄마다 하나씩 알린다(결정 336, C-64. 예전에는 말없이 버려, 지워도 어느 명령의 출력도 같았다)."""
+    for s in stmts:
+        givens = 0
+        for name, no in s["written"]:
+            at = {"section": section, "statement": s["id"], "line": no or s["line"]}
+            if name in UNREAD_CLAUSES[section]:
+                errs.errors.append(GoetheError("clause-unread", at, id=s["id"], form=f"{section}-{name}"))
+            elif section == "always" and name == "given":
+                givens += 1
+                if givens > 1:
+                    errs.errors.append(GoetheError("given-twice", at, id=s["id"]))
+
+
+def check_header(w, ln, errs):
+    """새 꼴의 절의 머리 줄 ln 에서 절 이름 w 뒤의 글은 section-text 다(결정 336, C-64. 예전에는 말없이 버렸다). lifecycle 의
+    대상과 resting: 은 그대로 받고 그 사이의 글만 본다. 대상이나 resting: 이 없는 머리줄과 reactions 의 머리줄은 row-form,
+    없앤 policy 절은 policy-unsupported 가 알리므로 보지 않는다."""
+    rest = ln.strip()[len(w):].strip()
+    if w in ("reactions", "policy") or not rest:
+        return
+    if w == "lifecycle":
+        m = re.match(r"\w+\.\w+(.*?)resting:", rest)
+        rest = m.group(1).strip() if m else ""
+        if not rest:
+            return
+    errs.errors.append(GoetheError("section-text", dict(at_line(ln), section=w), section=w, text=rest,
+                                   **({"form": "lifecycle"} if w == "lifecycle" else {})))
 
 
 def check_broken_together(placed, errs):
@@ -1602,6 +1644,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 sec = w
                 f.present.append(w)
                 headers[w] = ln.strip()
+                if f.grammar == 2:      # 같은 절을 두 번 적었어도 머리 줄마다 본다
+                    check_header(w, ln, errs)
                 f.section_lines[w] = ln.no
                 if w == "policy":
                     f.policy_lines.append(ln.no)
@@ -1619,15 +1663,21 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 continue
             buf[sec].append(numbered(ln.strip(), ln.no))
 
+    def stmts_of(sec):
+        got = parse_stmts(buf[sec], sec, errs)
+        if f.grammar == 2:      # 옛 꼴은 이전 도구만 읽고 예전처럼 말없이 버린다
+            check_clauses(got, sec, errs)
+        return got
+
     # assumes
     f.assumptions = []
     placed = []   # (가정이나 타이머, 그 if broken 의 자리). 한 사건에 걸린 것끼리 견준다(check_broken_together)
-    for s in parse_stmts(buf["assumes"], "assumes", errs):
+    for s in stmts_of("assumes"):
         with errs.item():
             opaque = s["text"].startswith("opaque:")
             broken = s["clauses"].get("if broken")
             if opaque and broken:
-                check_opaque_broken(s["id"], broken, stmt_at(s, "assumes"))
+                check_opaque_broken(s["id"], broken, stmt_at(s, "assumes"), f.grammar)
             f.assumptions.append({
                 "id": s["id"], "text": s["text"], "opaque": opaque, "broken": broken,
                 "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,
@@ -1669,6 +1719,9 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 elif key.strip() == "state":
                     f.observed_state = vals
                     f.observed_state_line = l.no
+                elif f.grammar == 2:    # 예전에는 말없이 버렸다(결정 336, C-64). 맨 none 도 받지 않는다
+                    raise GoetheError("observes-line", at_line(l, section="observes"), text=l,
+                                      **({"form": "none"} if l == "none" else {}))
 
     check_broken_together(placed, errs)
     f.broken_places = placed    # if broken 의 emit 과 어휘의 사건 선언의 대조(table.check_broken_emits, 결정 226)
@@ -1794,7 +1847,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
 
     # always
     f.invariants = []
-    for s in parse_stmts(buf["always"], "always", errs):
+    for s in stmts_of("always"):
         with errs.item():
             e = parse_expr(s["text"], enums, at=stmt_at(s, "always"), names=names, grammar=f.grammar)
             if f.grammar == 2:
@@ -1805,7 +1858,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
 
     # within
     f.within = []
-    for s in parse_stmts(buf["within"], "within", errs):
+    for s in stmts_of("within"):
         with errs.item():
             m = WITHIN.match(s["text"])
             if not m:
@@ -1824,12 +1877,12 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.policy_none = all(l == "none" for l in buf["policy"])
     for no in f.policy_lines if f.grammar == 2 else [] if f.policy_none else f.policy_lines[-1:]:
         errs.errors.append(GoetheError("policy-unsupported", {"section": "policy", "line": no}))
-    f.delegated = parse_stmts(buf["delegated"], "delegated", errs)
-    f.outside = parse_stmts(buf["outside"], "outside", errs)
+    f.delegated = stmts_of("delegated")
+    f.outside = stmts_of("outside")
 
     # examples
     f.examples = []
-    for s in parse_stmts(buf["examples"], "examples", errs):
+    for s in stmts_of("examples"):
         with errs.item():
             if not s["text"].startswith("trace:") or "expect" not in s["clauses"]:
                 raise GoetheError("example-form", stmt_at(s, "examples"), id=s["id"])

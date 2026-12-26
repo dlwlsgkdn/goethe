@@ -336,8 +336,8 @@ guide("within-vacuous", "`공허함: 기점 사건 … 이(가) 탐색에서 한
 guide("saturated", "`… 포화` (check)",
       "탐색이 사건의 횟수를 상한에서 멈춰 셌다. 상한 너머는 확인하지 않는 것이 아니라 멈춘 수로 평가한다. "
       "그래서 횟수끼리 더하거나 견주는 문장은 거짓 위반이 날 수 있다. 횟수를 필드와 견주는 문장과 횟수를 읽어 값을 정하는 "
-      "`does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 한계 확인이 포화된 횟수를 읽은 거짓 통과는 실제 횟수로 한계를 "
-      "넘는 시나리오와 함께 알린다. 횟수를 `is one of`의 수들과 견주는 문장은 거짓 통과가 날 수 있다.",
+      "`does`, `emits` 칸도 실제와 다를 수 있고, 담는 자리의 한계 확인과 불변식이 포화된 횟수를 읽은 거짓 통과는, 실제 횟수로 "
+      "한계를 넘거나 불변식이 깨지는 시나리오를 찾으면 그 시나리오와 함께 알린다. 횟수를 `is one of`의 수들과 견주는 문장은 거짓 통과가 날 수 있다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
        "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."], ["weaken-invariant"], "conditional")
 # 1단계의 사(PR #169가 넘긴 것, 평가 반복 2바퀴의 발견 12): 범위의 끝은 포화의 행에서 떼어 제 행을 둔다. bound 안에서
@@ -388,6 +388,31 @@ entry("vocabulary-twice", "error", "오류", "어휘 {name} 이(가) 이 폴더�
       "같은 이름의 어휘를 하나만 둡니다(결정 162)", "human-file", "syntax")
 entry("unknown-section", "error", "오류", "알 수 없는 절: {text}", "form", "syntax")
 entry("outside-section", "error", "오류", "절 밖에 있는 줄: {text}", "form", "syntax")
+# 뜻 없이 통과하던 줄(결정 336, C-64). 예전에는 말없이 버려, 지워도 어느 명령의 출력도 달라지지 않았다. 글은 그 줄을 읽지
+# 않는다는 것과 그 자리에 적는 것을 알린다
+entry("section-text", "error", "오류",
+      "{section} 절의 머리 줄에서 절 이름 뒤의 글 {text!r} 은(는) 읽지 않습니다. 머리 줄에는 절 이름만 적습니다", "form", "syntax",
+      forms={"lifecycle": "lifecycle 절의 머리 줄에서 대상과 resting: 사이의 글 {text!r} 은(는) 읽지 않습니다. 머리 줄에는 "
+                          "'lifecycle <엔티티>.<상태 필드> resting: <상태>, …' 만 적습니다"})
+entry("observes-line", "error", "오류",
+      "observes 의 줄 {text!r} 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 "
+      "줄만 적습니다", "form", "syntax",
+      forms={"none": "observes 의 줄 {text!r} 은(는) 읽지 않습니다. 읽는 필드가 없으면 'state : none' 으로 적고, 받거나 내보내는 "
+                     "사건이 없으면 그 줄을 뺍니다"})
+entry("clause-unread", "error", "오류",
+      "{id}: 이 문장의 부속 절은 읽지 않습니다", "form", "syntax",
+      forms={"assumes-given": "{id}: 가정에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다",
+             "within-given": "{id}: 기한에 적은 given 은 읽지 않습니다. given 은 always 의 불변식에만 적습니다",
+             "always-since": "{id}: 불변식 아래에 따로 적은 since 는 읽지 않습니다. since 는 어휘의 정의의 식과 표의 칸에 적고, "
+                             "불변식이 기댄 다른 기능의 문장은 given 으로 적습니다",
+             "delegated-requires": "{id}: 위임에 적은 requires 는 읽지 않습니다. 위임은 검사기가 확인하지 않으므로 증거를 "
+                                   "요구하지 않습니다",
+             "outside-requires": "{id}: 관할 밖에 적은 requires 는 읽지 않습니다. 관할 밖은 검사기가 확인하지 않으므로 증거를 "
+                                 "요구하지 않습니다",
+             "examples-requires": "{id}: 예시에 적은 requires 는 읽지 않습니다. 예시에는 trace 와 expect 만 적습니다"})
+entry("given-twice", "error", "오류",
+      "{id}: given 줄을 두 번 적었습니다. 기댄 문장이 여럿이면 한 줄에 쉼표로 이어 적습니다"
+      "(given <기능>.<문장 번호>, <기능>.<문장 번호>)", "form", "syntax")
 entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
 # 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
@@ -1376,6 +1401,10 @@ entry("saturated", "warning", "주의",
       # 상한 없이 더 걸은 시나리오에서는 한계를 넘는다(explore.limit_notes)
       forms={"limit": "{table} #{rid}: 담는 자리의 한계 확인이 포화된 횟수 {counts} 을(를) 읽었습니다. 실제 횟수로는 "
                       "다음 시나리오에서 {detail}",
+             # C-64(결정 334): 불변식이 포화된 횟수를 읽어 탐색에서는 성립했지만, 상한 없이 더 걸은 시나리오에서는 깨진다
+             # (explore.invariant_notes)
+             "invariant": "불변식 {id} 의 확인이 포화된 횟수 {counts} 을(를) 읽었습니다. 탐색에서는 성립했지만 실제 횟수로는 "
+                          "다음 시나리오에서 깨집니다",
              # C-63(결정 334): 가정이나 타이머가 적힌 수로 제약하는 사건은 더 세지만, 식은 멈춘 수를 읽는다
              "raised": "사건 {event} 의 횟수가 상한 {cap} 에 이른 뒤에도 일어났습니다(포화). 이 사건을 제약하는 가정과 타이머는 "
                        "{most} 까지 세어 판정하지만, 식이 읽는 횟수는 {cap} 에서 멈추므로 그 뒤의 상태에서 이 사건의 횟수를 "
@@ -1427,9 +1456,12 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
       # 가장 짧은 반례다. 판정과 종료 코드는 그대로다
       forms={"saturated": "불일치 발견  (가장 짧은 반례, 사건 {n}개). 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다",
              "walk": "불일치 발견  (무작위 실행에서 찾은 반례, 사건 {n}개)",
+             # C-64(219-3 의 답, 결정 338): 넘긴 칸에 닿은 사건이 drop 없는 가정을 깬 걸음은 if broken 의 경보만 견준다
+             "alert": "불일치 발견  (넘긴 칸의 if broken 경보가 빠진 반례, 사건 {n}개)",
              # 2단계의 마(fn_impl): 함수와 결정표는 입력 하나의 결과를 견준다
              "unit": "불일치 발견  (범위의 차례로 처음 어긋난 입력)"},
-      parts={"emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
+      parts={"alert-due": "{step}. 그 기능의 동작은 견주지 않지만, {ids} 이(가) 깨졌으므로 emits {emits} 은(는) 있어야 합니다",
+             "emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
              "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",

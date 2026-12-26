@@ -62,8 +62,12 @@
      questions 는 원본이 check 를 통과하지 못하면 mutants 대신 refusal(spec-not-checked)과 problems(check 의 오류)를 둔다
      C-63 이 판을 올리지 않고 더한 것(평가 반복 17바퀴). 기능의 test 의 skipped([{kind, exhaustive, random}]. 진술이 구현의
      동작을 정하지 않아 견주지 않은 걸음의 갈래와 수. 갈래 handled 의 alerts 는 넘긴 칸에 닿은 사건 가운데
-     if broken 의 경보가 걸린 것. 그런 걸음과 사건이 있을 때만 있음). 진단의 message 는 사람용 출력에 찍히는 글과 같게, 짝 없는 대리 문자를 \\ud800 처럼 적는다(params 는
+     if broken 의 경보가 걸린 것. 그런 걸음과 사건이 있을 때만 있음. C-64 부터 alerts 가 있으면 그 경보만 따로 견준 수
+     alerts_compared 와, 구현이 그 앞의 넘긴 걸음에서 멈춰 견주지 못한 수 alerts_blocked 가 함께 있음. cases 에는 들지 않음). 진단의 message 는 사람용 출력에 찍히는 글과 같게, 짝 없는 대리 문자를 \\ud800 처럼 적는다(params 는
      원래 값)
+     C-64 가 판을 올리지 않고 더한 것. 기능의 expand 와 audit 의 reliance 의 unwritten({changes, zero[{field, instances,
+     every}]}. 적지 않아도 정해지는 것: 그대로인 (changes) 필드들과, 범위에 적지 않아 0 에서 시작하는 필드와 그 개체. every 는 그
+     엔티티의 개체 모두가 적지 않았는가. (changes) 필드가 있을 때만 있음, 결정 337)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

@@ -1,0 +1,339 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 4,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 사건 횟수는 3 에서 멈추므로(포화) 'less than 4' 비교는 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_inv.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "where": "I1",
+        "cap": 3,
+        "op": "less than",
+        "n": 4
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 Bought 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "w/ride_inv.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Buy",
+          "p1"
+        ]
+      ],
+      "params": {
+        "event": "Bought",
+        "order": "p1",
+        "cap": 3
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 Ride 의 횟수가 상한 3 에 이른 뒤에도 일어났습니다(포화). 이 사건을 제약하는 가정과 타이머는 4 까지 세어 판정하지만, 식이 읽는 횟수는 3 에서 멈추므로 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "w/ride_inv.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ]
+      ],
+      "params": {
+        "event": "Ride",
+        "order": "p1",
+        "cap": 3,
+        "form": "raised",
+        "most": 4
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "불변식 I1 의 확인이 포화된 횟수 Ride(p1) 을(를) 읽었습니다. 탐색에서는 성립했지만 실제 횟수로는 다음 시나리오에서 깨집니다",
+      "who": "I1",
+      "location": {
+        "file": "w/ride_inv.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": [
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ]
+      ],
+      "params": {
+        "form": "invariant",
+        "id": "I1",
+        "counts": "Ride(p1)"
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 사건 횟수는 3 에서 멈추므로(포화) 'less than 4' 비교는 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/ride_inv.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "where": "I1",
+        "cap": 3,
+        "op": "less than",
+        "n": 4
+      },
+      "repairs": {
+        "allowed": [
+          "9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "RideFour",
+  "vocabulary": "Ticket",
+  "world": {
+    "name": "small",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 2,
+    "problems": [],
+    "table": "reactions"
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 16,
+    "edges": 28,
+    "invariants": 1,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 16,
+      "trace": [
+        [
+          "Buy",
+          "p1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "p1",
+        "text": "p1: emits Bought(p1)  (reactions #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 17,
+      "trace": [
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "p1",
+        "text": "p1: used 0 → 1, emits Rode(p1)  (reactions #2)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 34,
+      "ok": true,
+      "trace": [
+        [
+          "Buy",
+          "p1"
+        ],
+        [
+          "Ride",
+          "p1"
+        ]
+      ],
+      "expect": "p1.used equals 1",
+      "diagnostic": null
+    }
+  ],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": [
+      "reactions",
+      "I1"
+    ]
+  }
+}

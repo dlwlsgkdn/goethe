@@ -1,0 +1,2 @@
+# C-64(결정 336): c64-check-unread-clauses 의 JSON 꼴)
+check w/ride_clauses.goethe --world w/ride.world --json

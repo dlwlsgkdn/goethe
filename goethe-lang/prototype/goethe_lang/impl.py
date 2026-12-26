@@ -305,18 +305,26 @@ def same(model, want, got, always=False):
         return True
     if not (model.valued or always):
         return False
-    left, rest = Counter(want), []
+    left, extra = unmatched(model, want, got, True)
+    return not extra and not left
+
+
+def unmatched(model, want, got, loose):
+    """진술의 출력 want(Counter)와 구현의 출력 got 을 짝지은 뒤에 남는 것: (구현이 내지 않은 것(Counter), 진술에 없는 것의 목록).
+    loose 가 참이면 대상만 정한 출력과도 짝짓는다(short)."""
+    left, rest, extra = Counter(want), [], []
     for g in got:
         if left[g] > 0:
             left[g] -= 1
         else:
             rest.append(g)
     for g in rest:
-        s = short(model, g)
+        s = short(model, g) if loose else None
         if s is None or left[s] <= 0:
-            return False
-        left[s] -= 1
-    return not +left
+            extra.append(g)
+        else:
+            left[s] -= 1
+    return +left, extra
 
 
 DEEP = 50     # typed 가 들어가는 깊이. 진술의 값은 이보다 얕으므로 더 깊은 값은 어떤 기대와도 다르다
@@ -494,6 +502,13 @@ class Runner:
                 return results, out, fault, None
         return results, out, None, (None, first, None)
 
+    def alone(self, steps):
+        """시나리오 하나를 걸음마다의 답과 함께 넣는다. 답의 꼴은 collect 와 같다. 앞에서 프로세스가 끝났으면 새로 띄운다."""
+        if self.host is None:
+            self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model, first=False)
+        self.post("walks", [steps])
+        return self.collect()
+
     def send(self, key, item):
         if self.host is None:
             self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model, first=False)
@@ -598,24 +613,51 @@ def judged(r):
 
 
 def alerting(model, evn):
-    """사건 evn 이 가정이나 타이머를 깨면 진술이 if broken 의 경보를 요구하는가. handled by 칸에 닿은 걸음에서도 그렇고, 그 경보는
-    monitor 가 본다(결정 188의 3). test 는 넘긴 칸을 견주지 않고, 그 칸에 닿은 받은 사건을 세지 않아(결정 327의 1) 그 걸음이 가정을
-    깼는지도 다 알지 못한다. 그래서 걸음이 아니라 사건을 알린다(C-63 의 독립 검토)."""
+    """사건 evn 이 drop 없는 가정이나 타이머를 깨면 진술이 if broken 의 경보를 요구하는가. handled by 칸에 닿은 걸음에서도 그렇다
+    (결정 188의 3). drop 이 있으면 깨진 사건은 그 칸에 닿지 않고 버려지므로 다른 걸음처럼 견준다."""
     return any(c["broken_emits"] for c in model.constraints_for.get(evn, ()))
+
+
+def handed_alerts(model, st, evn, o, args):
+    """상태 st 에서 handled by 칸에 닿는 사건 evn 을 거듭 넣을 때 진술이 요구하는 if broken 의 경보(219-3 의 답, 결정 338, C-64).
+    넣는 횟수와 {그 몇 번째(0부터): (앞 상태, 걸음, 깨진 문장들)} 를 돌려준다. 요구하는 경보가 없으면 (0, {}).
+
+    test 의 셈은 넘긴 칸의 받은 사건을 세지 않는다(결정 327의 1). 그 셈으로는 'at most 1 in total' 을 깨는 두 번째 사건을 알 수
+    없다. 그래서 monitor 처럼 상태 밖에서 센 수(Model.handed)를 이 자리에서만 쓰고 버린다. 전수 대조와 무작위 실행의 걸음, 식의
+    count of, 증거에 적는 건수에는 들어가지 않는다. 수를 적은 문장이 모두 깨질 때까지 넣는다(많아야 Model.MOST 번 남짓)."""
+    if not alerting(model, evn):
+        return 0, {}
+    m = model.uncapped()
+    m.handed, due = {}, {}
+    limits = {c["id"] for c in m.constraints_for[evn]}
+    for k in range(m.MOST + 1):
+        bad = [c["id"] for c in m.broken(st, evn, o)]
+        r = safe_step(m, st, evn, o, args)
+        if r.kind != "handled":     # drop 이 있는 가정(broken)은 다른 걸음처럼 견준다
+            break
+        if r.em:
+            due[k] = (st, r, bad)
+        if limits <= set(bad):
+            break
+        m.handed[(evn, o)] = m.handed.get((evn, o), 0) + 1
+        st = r.st
+    return (max(due) + 1 if due else 0), due
 
 
 def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다. ih 는 대조하기 전에 셈한 구현의 해시다."""
     skipped = Counter()     # (갈래, 전수 대조인가) → 견주지 않은 걸음의 수
     alerts = set()          # 그런 걸음 가운데 handled by 칸에 닿은 사건으로, if broken 의 경보가 걸린 것(alerting)
+    handed = []             # 그 경보만 견줄 시나리오(handed_alerts): (앞의 사건열, 사건, 대상, 값, 넣는 횟수, 요구하는 경보)
 
     def skip(m, evn, r, exhaustive):
         skipped[(r.kind, exhaustive)] += 1
         if r.kind == "handled" and alerting(m, evn):
             alerts.add(evn)
 
-    def fail(tr, pre, r, o, what, got=None, obs=None, m=model):
-        """m 은 그 걸음을 정한 모형이다. 전수 대조는 탐색의 모형(상한에서 멈춘 횟수), 무작위 실행은 상한 없는 사본이다."""
+    def fail(tr, pre, r, o, what, got=None, obs=None, m=model, bad=None):
+        """m 은 그 걸음을 정한 모형이다. 전수 대조는 탐색의 모형(상한에서 멈춘 횟수), 무작위 실행은 상한 없는 사본이다.
+        bad 가 있으면 handled by 칸의 경보만 견준 걸음이고, 그 걸음이 깬 가정과 타이머다(handed_alerts)."""
         more = {}
         if got is not None and m is model:
             # 전수 대조의 진술이 요구하는 것이 포화된 횟수를 읽었으면 덧붙인다(평가 반복 9바퀴의 오류 1, C-50). 무작위
@@ -627,8 +669,12 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
             # 상태마다 그곳에 이르는 가장 짧은 사건열에 한 걸음을 더해 너비 우선 차례로 넣어 본 것이라 그 가운데 가장 짧다.
             # 걸음을 줄이지는 않는다(지시: 판정을 바꾸지 않고 글만 좁힘)
             more = {"form": "walk"}
+        expected = describe(m, pre, r, o)
+        if bad:
+            more = {"form": "alert"}
+            expected = part("test-mismatch", "alert-due", step=expected, ids=", ".join(bad), emits=fmt_ems(r.em))
         d = diag("test-mismatch", {"file": rel(args.impl), "role": "impl"}, trace=tr, n=len(tr),
-                 expected=describe(m, pre, r, o), actual=what, row=r.row, **more)
+                 expected=expected, actual=what, row=r.row, **more)
         res["mismatch"] = add(res, d)
         return finish(res, 1)
 
@@ -639,17 +685,20 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
         for x in tr[:-1]:
             st = safe_step(m, st, x[0], x[1], m.own(x[0], args_of(x))).st
         r = safe_step(m, st, tr[-1][0], tr[-1][1], m.own(tr[-1][0], args_of(tr[-1])))
+        return fail(tr, st, r, tr[-1][1], stopped(tr, fault, died), m=m)
+
+    def stopped(tr, fault, died):
+        """시나리오 tr 의 마지막 사건에서 구현이 멈춘 까닭의 글."""
         if fault is not None and "protocol" in fault:     # 어댑터가 프로토콜을 어긴 걸음(C-18)
-            what = part("test-mismatch", "protocol", detail=fault["protocol"])
-        elif fault is not None:
-            what = part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
-        else:       # 어댑터가 그 시나리오의 첫 사건을 받기 전의 reset 에서 끝났으면 그렇게 적는다(C-18)
-            key = "exited-reset" if run.at_reset else "exited"
-            # Python 클래스의 구현은 그 반례만 새 프로세스에 넣어 다시 끝나는지 본다(평가 반복 9바퀴의 오류 11, C-50)
-            if not run.records and not run.confirm([wire_step(x) for x in tr]):
-                key = "exited-unconfirmed"
-            what = part("test-mismatch", key, status=died[1])
-        return fail(tr, st, r, tr[-1][1], what, m=m)
+            return part("test-mismatch", "protocol", detail=fault["protocol"])
+        if fault is not None:
+            return part("test-mismatch", "raised", exception=fault["exception"], detail=fault["detail"])
+        # 어댑터가 그 시나리오의 첫 사건을 받기 전의 reset 에서 끝났으면 그렇게 적는다(C-18)
+        key = "exited-reset" if run.at_reset else "exited"
+        # Python 클래스의 구현은 그 반례만 새 프로세스에 넣어 다시 끝나는지 본다(평가 반복 9바퀴의 오류 11, C-50)
+        if not run.records and not run.confirm([wire_step(x) for x in tr]):
+            key = "exited-unconfirmed"
+        return part("test-mismatch", key, status=died[1])
 
     def unstable(died):
         if died is not None and died[0] is None:   # 하나씩 다시 넣으면 끝나지 않는다. 시나리오를 댈 수 없다
@@ -675,6 +724,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                         cases.append((tr, evn, o, st, r, vals))
                     else:
                         skip(model, evn, r, True)
+                        times, due = handed_alerts(model, st, evn, o, model.own(evn, vals)) if r.kind == "handled" else (0, {})
+                        if due:
+                            handed.append((tr, evn, o, vals, times, due))
     exhaustive = len(cases)
     jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
     if jobs:
@@ -748,6 +800,33 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                 return broke(cut(tr + [step_of(evn, o, vals)], fault, died), fault, died)
             steps = [step_of(e, oo, a) for e, oo, _, _, a in chunk[i]]
             return broke(cut(steps, fault, died), fault, died, m=real)
+    seen = Counter()        # 넘긴 칸의 경보: 견준 것(True)과 구현이 그 앞의 넘긴 칸에서 멈춰 견주지 못한 것(False)
+    for tr, evn, o, vals, times, due in handed:     # 마지막에 하나씩 넣는다. 다른 불일치가 있으면 위에서 그것을 먼저 알렸다
+        steps = tr + [step_of(evn, o, vals)] * times
+        results, out, fault, died = run.alone([wire_step(x) for x in steps])
+        run.out.append(out)
+        unstable(died)
+        got_steps = results[0] if results else []
+        for k in sorted(due):
+            n = len(tr) + k
+            if n >= len(got_steps):
+                break
+            pre, r, bad = due[k]
+            got = got_steps[n][0] if run.records else emitted(got_steps[n][0], value_decls(model))
+            if unmatched(model, Counter(r.em), got, model.valued or run.records)[0]:
+                seen_as = fmt_ems(got) if run.records else shown(got_steps[n][0], value_decls(model))
+                return fail(steps[:n + 1], pre, r, o, part("test-mismatch", "emits", emits=seen_as), bad=bad)
+            seen[True] += 1
+        if fault is not None or died is not None:
+            # 경보를 내야 하는 걸음이나 그 앞의 견주는 걸음에서 멈추면 불일치다. 경보가 아직 걸리지 않은 넘긴 걸음에서 멈추면
+            # 이 진술이 정하지 않은 동작이라 판정하지 않고, 견주지 못한 수만 적는다
+            n = fault["at"][1] if fault is not None else died[2] - 1
+            if n < len(tr):
+                return broke(steps[:n + 1], fault, died)
+            if n - len(tr) in due:
+                pre, r, bad = due[n - len(tr)]
+                return fail(steps[:n + 1], pre, r, o, stopped(steps[:n + 1], fault, died), bad=bad)
+            seen[False] += sum(1 for k in due if k > n - len(tr))
     if undefined[1] is not None:
         tr, pre, o, r = undefined[1]
         detail = r.info if r.kind == "wd" else guard_count(real.ostate(pre, o), tr[-1][0], r.info)
@@ -758,7 +837,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                random=cases - exhaustive, cases=cases)
     if skipped:     # 견주지 않은 걸음이 있을 때만 둔다(C-63)
         res["skipped"] = [{"kind": k, "exhaustive": skipped[(k, True)], "random": skipped[(k, False)],
-                           **({"alerts": sorted(alerts)} if k == "handled" and alerts else {})}
+                           **({"alerts": sorted(alerts), "alerts_compared": seen[True], "alerts_blocked": seen[False]}
+                              if k == "handled" and alerts else {})}
                           for k in SKIPPED if skipped[(k, True)] or skipped[(k, False)]]
     # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
     res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
@@ -833,8 +913,9 @@ def print_test(res):
         print(f"  견주지 않음: {SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다"
               f"(전수 대조 {x['exhaustive']}건, 무작위 실행 {x['random']}건)")
         if x.get("alerts"):
-            print(f"               다만 {', '.join(x['alerts'])} 이(가) 가정이나 타이머를 깨면 if broken 의 경보는 내야 합니다. "
-                  "그 경보는 test 가 아니라 monitor 가 봅니다")
+            blocked = f", 구현이 그 앞에서 멈춰 견주지 못한 것 {x['alerts_blocked']}건" if x["alerts_blocked"] else ""
+            print(f"               다만 {', '.join(x['alerts'])} 이(가) 가정이나 타이머를 깨면 if broken 의 경보는 내야 하므로, "
+                  f"그 경보만 따로 견주었습니다({x['alerts_compared']}건{blocked})")
     for e in res.get("scope_edges", []):
         print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
     # 한 걸음에 내보낸 사건은 어느 기능이든 차례 없이 견준다(compare). 옛 글은 주문 접수의 위임 D1 을 늘 찍었다(C-49)
