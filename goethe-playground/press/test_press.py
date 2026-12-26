@@ -2224,7 +2224,7 @@ class ExtendedMarkdownTest(unittest.TestCase):
         self.assertEqual(re.findall(r'<span class="nb">(.*?)</span>', h), ["&lt;옛 것&gt;", "&lt;새 것&gt;", "--json"])   # 코드 안에서만
         self.assertIn("diff <옛 것> <새 것> --json", text_of(h))
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
-        self.assertIn(".nb { white-space: nowrap; }", css)
+        self.assertIn(".sheet .tb code .nb { white-space: nowrap; }", css)   # 접은 표의 .nb(PG-21)와 다른 규칙이다
         # 표의 첫 칸이 이름이 아니라 문장이면(60칸 넘음) 표시한다. 언어 안내서의 양식은 짧은 이름만 한 줄로 둔다
         for head, long in (("가" * 30, False), ("가" * 31, True), ("`" + "x" * 60 + "`", False)):
             with self.subTest(head=head[:6], columns=len(head)):
@@ -3623,6 +3623,22 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertNotIn('class="mn"', res2)
         # 방주의 라벨은 칸의 낱말이 아니다: 빌드가 읽는 칸은 원문과 같다
         self.assertEqual(build.printed_rows(self.spec_html)["2"][2], "Submit")
+
+    def test_a_label_folded_under_its_row_is_not_said_twice(self):
+        """1000px 미만의 창과 종이에는 방주가 없어 라벨이 그 행 아래로 접히고, 바로 다음 줄의 결과가 같은 라벨로 시작한다. 그때는
+        라벨을 감춘다(PG-22). 양식이 기대는 꼴도 본다: 라벨이 있는 행의 바로 다음 행이 결과이고, 결과의 줄마다 라벨이 있다."""
+        css = build.read_text(os.path.join(build.STATIC, "book.css"))
+        self.assertIn("@media (max-width: 999px) { .place > a.mn:has(~ .res .lab), "
+                      "table.lc tr:has(+ tr.res .msg .lab) a.mn { display: none; } }", css)
+        rows = []
+        for name, out in self.chapters.items():
+            for m in re.finditer(r'<tr id="([^"]+)"(?:(?!</tr>).)*<a class="mn"[^>]*>(.*?)</a></td></tr>(<tr class="res">.*?</tr>)?',
+                                 out.decode("utf-8"), re.S):
+                rows.append(m.group(1))
+                self.assertIsNotNone(m.group(3), m.group(1))
+                said = re.findall(r'<p class="msg">(?:<a [^>]*>)?<span class="lab[^>]*>(.*?)</span>', m.group(3))
+                self.assertIn(text_of(m.group(2)).split(" +")[0], said, m.group(1))
+        self.assertGreaterEqual(len(rows), 6, rows)      # 4장, 5장, 6장의 도판과 11장의 연습
 
     def test_margin_first_mark_is_the_heaviest(self):
         marks = [("주의", False, 1, 0), ("오류 나중", True, 0, 5), ("참고", False, 2, 1), ("오류 먼저", True, 0, 3)]

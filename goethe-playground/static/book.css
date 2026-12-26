@@ -1313,7 +1313,8 @@ figure.lesson .after { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid
 
 /* 결과의 자리와 방주의 라벨 (설계 3.2절 "방주", 3.4절, 3.7절. 10절 4단계 PG-06b). press/typeset.py 가 짓는 조각의 양식이다.
    방주에는 라벨과 번호(a.mn)만 둔다. 한 행이나 문장에 표시가 둘 이상이면 첫 표시와 +n 이다. 1000px 미만과 넓은 표(.wide)에서는
-   라벨을 그 줄 아래로 접는다. 1000px 부터는 방주 단(판면에서 2.5em 떨어진 15em)에 놓는다.
+   라벨을 그 줄 아래로 접는다. 1000px 미만에서 바로 다음 줄의 결과가 같은 라벨을 달면 감춘다. 아래에 결과가 없는 라벨(겹침의 짝 행,
+   문장의 증거)은 그대로 보인다. 1000px 부터는 방주 단(판면에서 2.5em 떨어진 15em)에 놓는다.
    - 표의 행: 마지막 칸(position: relative)에서 표의 오른쪽 끝부터 방주 단까지 내어 놓는다(--tw 는 # 칸을 뺀 표의 폭).
      판면의 실제 폭은 도판을 크기 컨테이너로 두어 100cqw 로 읽는다(창 폭과 스크롤 막대에 따라 612px 보다 좁을 수 있다).
      넓은 표(.wide)는 조판기가 라벨을 행 아래의 결과 행 머리에 둔다(설계 3.3절).
@@ -1327,7 +1328,7 @@ table.lc tr.struck a.mn { visibility: hidden; }
 .stmts, .places { position: relative; }
 .st, .place { display: flex; flex-direction: column; }
 .st > pre { order: 0; } .st > a.mn, .place > a.mn { order: 1; } .st > .res, .place > .res { order: 2; }
-@media (max-width: 999px) { .place > a.mn:has(~ .res .lab) { display: none; } }   /* 방주가 없는 폭에서는 바로 아래의 줄이 같은 라벨을 단다 */
+@media (max-width: 999px) { .place > a.mn:has(~ .res .lab), table.lc tr:has(+ tr.res .msg .lab) a.mn { display: none; } }
 @media (min-width: 1000px) {
   table.lc:not(.wide) :is(td, th):last-child { position: relative; }
   figure.plate { container-type: inline-size; }
