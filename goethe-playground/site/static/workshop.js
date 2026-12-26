@@ -920,7 +920,7 @@ function notesFor(run, kind) {
     // 주의의 꼴(params 의 form)마다 싣는 값이 다르므로(횟수끼리의 비교에는 수가 없다) 까닭은 주의 줄에 맡긴다. does 와 emits 칸은 행이다
     const p = d.params || {};
     const what = p.form === "cell" ? "이 행" : "이 문장";
-    out.push(`${p.where || what}: ${what}의 통과는 믿을 수 없습니다. 까닭은 위의 주의 줄에 있습니다.`);
+    out.push(`${p.where || what}: ${what}의 통과는 믿을 수 없습니다. 까닭은 교정지의 주의 줄에 있습니다.`);
   }
   if (isVocabFrame() && kind === "check" && !run.crash) {
     const rd = vocabReading(run);

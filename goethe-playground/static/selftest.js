@@ -804,7 +804,7 @@ async function main() {
     const notes = w.document.getElementById("notes").textContent;
     const shown = proofs(w)[0] ? proofs(w)[0].textContent : "";
     row("횟수 비교(조건 2): (count of Submit(order)) at most 3 에 검사기의 주의 줄과 조판자 주가 뜬다", fits && Boolean(warn) && shown.includes(warn)
-      && r.run.result.diagnostics.some((d) => d.code === "count-over-cap") && notes.includes("I19: 이 문장의 통과는 믿을 수 없습니다. 까닭은 위의 주의 줄에 있습니다.") && !notes.includes("undefined"),
+      && r.run.result.diagnostics.some((d) => d.code === "count-over-cap") && notes.includes("I19: 이 문장의 통과는 믿을 수 없습니다. 까닭은 교정지의 주의 줄에 있습니다.") && !notes.includes("undefined"),
       `주의 "${warn}" · 조판자 주 "${notes.slice(0, 240)}"`);
   }
 
