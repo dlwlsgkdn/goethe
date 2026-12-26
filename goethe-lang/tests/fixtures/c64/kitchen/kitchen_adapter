@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """kitchen_right.py 를 어댑터 프로토콜 jsonl 2(docs/adapter-protocol.md)로 감싼 것(C-64). 환경 변수 C64_BUG 가 있으면 넘긴 칸(Ready 의
-Pickup)의 첫 답에서 그 결함을 낸다: error 는 프로토콜에 없는 키, exit 는 프로세스의 끝."""
+Pickup)의 첫 답에서 그 결함을 낸다: error 는 프로토콜에 없는 키, exit 는 프로세스의 끝, mixed 는 그 프로세스가 받은 reset 의 수에 따라 둘 가운데
+하나. late 는 경보를 내야 하는 둘째 Pickup 에서 mixed 처럼 멈춘다."""
 import json
 import os
 import sys
@@ -9,22 +10,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kitchen_right import Service  # noqa: E402
 
 BUG = os.environ.get("C64_BUG", "")
-service = None
+service, resets = None, 0
 for line in sys.stdin:
     msg = json.loads(line)
     reply = {"v": 2, "op": msg["op"]}
     if msg["op"] == "reset":
-        service = Service({"entities": msg["world"]})
+        service, resets = Service({"entities": msg["world"]}), resets + 1
     elif msg["op"] == "observe":
         reply["state"] = service.observe()
     else:
         rec = msg["record"]
         order = rec["args"]["order"]
         handed = rec["event"] == "Pickup" and service.state[order] == "Ready"
-        if handed and BUG == "exit":
+        again = handed and service.picked[order] == 1
+        if handed and (BUG == "exit" or BUG == "mixed" and resets == 2 or BUG == "late" and again and resets != 5):
             sys.exit(4)
         reply["records"] = [{"v": 2, "seq": rec["seq"] + k, "t": rec["t"], "dir": "out", "event": e, "args": {"order": o}}
                             for k, (e, o) in enumerate(service.handle(rec["event"], order), 1)]
-        if handed and BUG == "error":
+        if handed and (BUG in ("error", "mixed") or BUG == "late" and again):
             reply["error"] = "handled elsewhere"
     print(json.dumps(reply), flush=True)

@@ -299,12 +299,15 @@ class HandedAlertTest(unittest.TestCase):
                 self.assertEqual((self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), want)
         c = self.kitchen().edit("kitchen_right.py", self.LATER, self.LATER + always)
         c.write("delivery.world", "world w\n" + "".join(f"order o{n}:\n" for n in range(1, 4)))
-        runs = []
-        real = impl.Runner.alone
+        runs, starts = [], []
+        real, start = impl.Runner.alone, impl.start_impl
         self.addCleanup(setattr, impl.Runner, "alone", real)
+        self.addCleanup(setattr, impl, "start_impl", start)
         impl.Runner.alone = lambda run, steps: runs.append(steps) or real(run, steps)
+        impl.start_impl = lambda *a, **k: starts.append(a) or start(*a, **k)
         res = self.judge(c, walks="0")
-        self.assertEqual((res["exit"], len(runs)), (0, 3), messages(res))      # 다른 주문만 다른 상태에서는 다시 넣지 않는다
+        # 다른 주문만 다른 상태에서는 다시 넣지 않는다. 띄우는 것은 처음 한 번과 시나리오마다 한 번이다
+        self.assertEqual((res["exit"], len(runs), len(starts)), (0, 3, 4), messages(res))
         self.assertEqual(self.handled(res)["alerts_blocked"], 3)
 
     def two(self, received):
@@ -345,13 +348,19 @@ class HandedAlertTest(unittest.TestCase):
         self.addCleanup(setattr, impl, "IMPL_TIMEOUT", limit)
         self.addCleanup(os.environ.pop, "C64_BUG", None)
         impl.IMPL_TIMEOUT = 30
-        c.write("delivery.world", "world w\norder o1:\norder o2:\n")
-        for bug, want in (("", (2, 0)), ("exit", (0, 2)), ("error", (0, 2))):
+        c.write("delivery.world", "world w\norder o1:\norder o2:\norder o3:\n")
+        for bug, want in (("", (3, 0)), ("exit", (0, 3)), ("error", (0, 3)), ("mixed", (0, 3))):
             with self.subTest(bug=bug):
                 os.environ["C64_BUG"] = bug
                 res = self.judge(c, c.path("kitchen_adapter"), walks="0")
                 self.assertEqual(res["exit"], 0, messages(res))
                 self.assertEqual((self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), want)
+        # 경보를 내야 하는 걸음에서 멈추면, 다시 넣을 때마다 다르게 멈춰도 불일치다(C-64 의 세 번째 독립 검토)
+        c.write("delivery.world", "world w\norder o1:\n")
+        os.environ["C64_BUG"] = "late"
+        res = self.judge(c, c.path("kitchen_adapter"), walks="0")
+        self.assertEqual(res["exit"], 1, messages(res))
+        self.assertEqual([x[0] for x in res["mismatch"]["trace"]], ["Accept", "Finish", "Pickup", "Pickup"])
 
     def test_every_value_and_every_field_of_the_subject(self):
         """값이나 대상 자신의 필드에 따라서만 경보를 빠뜨리거나 멈추는 구현도 잡는다(C-64 의 두 번째 독립 검토). reactions 표의 행은 그

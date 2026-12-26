@@ -128,23 +128,9 @@ delegated
 
 검사: 통과합니다(종료 코드 0).
 
-불변식 하나에 `given` 줄을 둘 적으면 읽지 못합니다(7장 4절).
+불변식 하나에 `given` 줄을 둘 적으면 읽지 못합니다(종료 코드 2). 오류는 `I1: given 줄을 두 번 적었습니다`로 시작합니다(7장 4절).
 
-```
-      given Restock.I1
-      given Stocktake.I2
-```
-
-검사: 읽지 못합니다(종료 코드 2). `I1: given 줄을 두 번 적었습니다`
-
-읽지 않는 부속 절 가운데 여섯도 읽지 못합니다. 가정과 기한에 적은 `given`, 불변식 아래에 따로 적은 `since`, 위임과 관할 밖과 예시에 적은 `requires`입니다.
-
-```
-  D1  order of ItemHeld events for the lines of one Submit: any order
-      requires tested
-```
-
-검사: 읽지 못합니다(종료 코드 2). `D1: 위임에 적은 requires 는 읽지 않습니다`
+읽지 않는 부속 절 가운데 여섯도 읽지 못합니다(종료 코드 2). 가정과 기한에 적은 `given`, 불변식 아래에 따로 적은 `since`, 위임과 관할 밖과 예시에 적은 `requires`입니다. 위임 D1 아래에 `requires tested`를 적으면 오류는 `D1: 위임에 적은 requires 는 읽지 않습니다`로 시작합니다.
 
 같은 절을 두 번 적어도 오류가 없습니다. 근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
 

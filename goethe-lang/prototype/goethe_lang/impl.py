@@ -503,15 +503,30 @@ class Runner:
         return results, out, None, (None, first, None)
 
     def alone(self, steps):
-        """시나리오 하나를 걸음마다의 답과 함께 넣는다. 답의 꼴은 collect 와 같다. 앞에서 프로세스가 끝났거나
-        어댑터가 프로토콜을 어겼으면 새로 띄운다."""
-        if self.host is None:
-            self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model, first=False)
-        self.post("walks", [steps])
-        results, out, fault, died = self.collect()
-        if fault is not None and "protocol" in fault:   # 프로토콜을 어긴 어댑터의 프로세스에는 더 보낼 수 없다(adapter.receive)
-            self.close()
-        return results, out, fault, died
+        """시나리오 하나를 걸음마다의 답과 함께 넣는다. 답의 꼴은 collect 와 같다. 떠 있는 프로세스가 있으면 통째로 넣고, 거기서 프로세스가
+        끝나거나 떠 있는 것이 없으면 새 프로세스 하나에 앞부분을 한 걸음씩 늘려 넣어 멈추는 걸음을 찾는다(시나리오마다 한 번만 띄움).
+        끝까지 멈추지 않으면 그 답이 결과다. 프로토콜을 어긴 어댑터의 프로세스에는 더 보낼 수 없으므로(adapter.receive) 닫는다."""
+        def answer(reply):
+            fault = reply.get("fail")
+            if fault and "protocol" in fault:
+                self.close()
+            return reply.get("results", []), reply.get("out", ""), fault or None, None
+        if self.host is not None:
+            try:
+                return answer(self.send("walks", steps))
+            except HostDied:        # send 가 닫았다
+                pass
+        reply = {}
+        for n in range(1, len(steps) + 1):
+            before = reply
+            try:
+                reply = self.send("walks", steps[:n])
+            except HostDied as e:
+                self.at_reset = e.at_reset
+                return before.get("results", []), before.get("out", ""), None, (0, e.code, n)
+            if reply.get("fail"):
+                break
+        return answer(reply)
 
     def send(self, key, item):
         if self.host is None:
@@ -863,11 +878,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                 seen_as = fmt_ems(got) if run.records else shown(got_steps[n][0], value_decls(model))
                 return fail(steps[:n + 1], pre, r, o, part("test-mismatch", "emits", emits=seen_as), bad=bad)
             seen[True] += 1
-        if died is not None and died[2] is None:
-            # 하나씩 다시 넣으면 끝나지 않는다. 넘긴 칸에서 끝나는 까닭은 이 진술이 정하지 않으므로 impl-unstable 로 치지 않는다.
-            # 다시 넣어 얻은 답은 위에서 견주었다(C-64 의 독립 검토)
-            seen[False] += sum(1 for k in due if len(tr) + k >= len(got_steps))
-        elif fault is not None or died is not None:
+        if fault is not None or died is not None:
             # 경보를 내야 하는 걸음이나 그 앞의 견주는 걸음에서 멈추면 불일치다. 경보가 아직 걸리지 않은 넘긴 걸음에서 멈추면
             # 이 진술이 정하지 않은 동작이라 판정하지 않고, 견주지 못한 수만 적는다
             n = fault["at"][1] if fault is not None else died[2] - 1
