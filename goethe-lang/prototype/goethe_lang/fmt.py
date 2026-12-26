@@ -63,7 +63,7 @@ def describe(m, pre, r, o, also=()):
         return (f"{o}: {m.ostate(pre, o)} → {m.ostate(r.st, o)}, emits {fmt_ems(r.em)}"
                 f"  (lifecycle #{r.row}{kept})")
     if r.kind == "handled":
-        return f"{r.info} 기능이 처리  (lifecycle #{r.row})"
+        return f"{r.info} 기능이 처리  ({table} #{r.row})"
     if r.kind == "impossible" and r.em:     # drop 없는 가정이 깨진 사건이 닿았다: 상태는 그대로이고 경보만 낸다(C-63)
         return f"{o}: 상태와 필드는 그대로, emits {fmt_ems(r.em)}  ({table} #{r.row}, 일어날 수 없다고 진술한 칸{kept})"
     if r.kind == "impossible":

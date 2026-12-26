@@ -304,8 +304,125 @@ class HandedAlertTest(unittest.TestCase):
         self.addCleanup(setattr, impl.Runner, "alone", real)
         impl.Runner.alone = lambda run, steps: runs.append(steps) or real(run, steps)
         res = self.judge(c, walks="0")
-        self.assertEqual((res["exit"], len(runs)), (0, 3), messages(res))      # 주문마다 한 번
-        self.assertEqual(self.handled(res)["alerts_blocked"], 48)
+        self.assertEqual((res["exit"], len(runs)), (0, 3), messages(res))      # 다른 주문만 다른 상태에서는 다시 넣지 않는다
+        self.assertEqual(self.handled(res)["alerts_blocked"], 3)
+
+    def two(self, received):
+        """Pickup 은 한 번까지, Pickup 과 Arrive 는 합쳐 세 번까지다. 둘 다 Ready 에서 넘긴다."""
+        c = self.kitchen()
+        c.edit("kitchen_alert.goethe", "      requires monitored\n", "      requires monitored\n"
+               "  A2  Pickup, Arrive: only after FoodReady, at most 3 in total\n      if broken: emit AssumptionAlert\n"
+               "      requires monitored\n")
+        c.edit("kitchen_alert.goethe", "Pickup, Arrive\n  emitted", received + "\n  emitted")
+        c.edit("kitchen_alert.goethe", self.ROW4, self.ROW4.replace("| Pickup |", "| Pickup, Arrive |"))
+        return c.edit("kitchen_alert.goethe", "| 11 | Placed, Cooking, Ready, Delivered, Cancelled   | Arrive | ignored |",
+                      "| 11 | Placed, Cooking, Delivered, Cancelled          | Arrive | impossible since A2 |")
+
+    def test_a_stop_where_the_alert_is_due_is_never_hidden(self):
+        """경보가 걸린 걸음에서 프로세스가 끝나면 received 의 차례와 무관하게 불일치다. 다른 시나리오에서 같은 자리에 끝난 것을 보았다고
+        건너뛰지 않는다(C-64 의 두 번째 독립 검토)."""
+        for received in ("Pickup, Arrive", "Arrive, Pickup"):
+            with self.subTest(received=received):
+                c = self.two(received)
+                c.edit("kitchen_right.py", 'if event == "Pickup" and s != "Ready"', 'if event in ("Pickup", "Arrive") and s != "Ready"')
+                c.edit("kitchen_right.py", 'if event == "Pickup":', 'if event in ("Pickup", "Arrive"):')
+                c.edit("kitchen_right.py", self.LATER, "            self.both[order] += 1\n"
+                       "            self.picked[order] += event == \"Pickup\"\n            if self.picked[order] == 2:\n"
+                       "                import os\n                os._exit(3)\n"
+                       "            if self.both[order] > 3:\n                return self.early(order)\n")
+                c.edit("kitchen_right.py", "        self.picked = {o: 0 for o in self.state}\n",
+                       "        self.picked = {o: 0 for o in self.state}\n        self.both = dict(self.picked)\n")
+                res = self.judge(c, walks="0")
+                self.assertEqual(res["exit"], 1, messages(res))
+                self.assertEqual([x[0] for x in res["mismatch"]["trace"]], ["Accept", "Finish", "Pickup", "Pickup"])
+
+    def test_an_adapter_that_stops_in_the_handed_cell(self):
+        """프로토콜을 어긴 어댑터의 프로세스에는 더 보내지 않고 새로 띄운다. 예전에는 시간 제한까지 기다렸다(C-64 의 두 번째 독립 검토)."""
+        c = self.kitchen()
+        c.write("kitchen_adapter", read(os.path.join(C64, "kitchen", "kitchen_adapter")))
+        os.chmod(c.path("kitchen_adapter"), 0o755)
+        limit = impl.IMPL_TIMEOUT
+        self.addCleanup(setattr, impl, "IMPL_TIMEOUT", limit)
+        self.addCleanup(os.environ.pop, "C64_BUG", None)
+        impl.IMPL_TIMEOUT = 30
+        c.write("delivery.world", "world w\norder o1:\norder o2:\n")
+        for bug, want in (("", (2, 0)), ("exit", (0, 2)), ("error", (0, 2))):
+            with self.subTest(bug=bug):
+                os.environ["C64_BUG"] = bug
+                res = self.judge(c, c.path("kitchen_adapter"), walks="0")
+                self.assertEqual(res["exit"], 0, messages(res))
+                self.assertEqual((self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), want)
+
+    def test_every_value_and_every_field_of_the_subject(self):
+        """값이나 대상 자신의 필드에 따라서만 경보를 빠뜨리거나 멈추는 구현도 잡는다(C-64 의 두 번째 독립 검토). reactions 표의 행은 그
+        표의 이름으로 적는다."""
+        c = Copy(self, ("ride.goethe", "ride.world"), os.path.join(C63, "ride"))
+        c.write("till.goethe", "vocabulary Till  owner: human  grammar: 2\n\ntype Few is integer, between 0 and 3 inclusive\n\n"
+                "entity Cart\n  held : Few (changes)\n\nevent Add(cart)\nevent Pay(cart)\nevent Added(cart)\nevent Alert(cart)\n")
+        c.write("till.world", "world w\ncart c1:\ncart c2:\n")
+        c.write("cart.goethe", """feature CartTill  uses Till  grammar: 2
+unapproved
+
+assumes
+  A1  Pay: only after Added, at most 1 in total
+      if broken: emit Alert
+      requires monitored
+
+observes
+  received : Add, Pay
+  emitted  : Added, Alert
+  state    : Cart.held
+
+reactions Cart
+  | # | on  | when                      | does                                  | emits   |
+  | 1 | Add | cart.held less than 3     | cart.held increases by 1 since guard  | Added() |
+  | 2 | Add | not (cart.held less than 3) | nothing                             | nothing |
+  | 3 | Pay | handled by Cashier |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+""")
+        body = """import os
+
+
+class Service:
+    def __init__(self, world):
+        self.held = {c: 0 for c in world["entities"]["Cart"]}
+        self.paid = {c: 0 for c in self.held}
+
+    def handle(self, event, cart):
+        if event == "Add":
+            if self.held[cart] == 3:
+                return []
+            self.held[cart] += 1
+            return [("Added", cart)]
+        self.paid[cart] += 1
+        late = not self.held[cart] or self.paid[cart] > 1
+        WRONG
+        return [("Alert", cart)] if late else []
+
+    def observe(self):
+        return {"Cart.held": dict(self.held)}
+"""
+        args = ("test", "cart.goethe", "--world", "till.world", "--impl", "cart.py", "--walks", "0")
+        for wrong, code in (("pass", 0), ("late = late and self.held[cart] != 2", 1),
+                            ("if self.held[cart] == 1:\n            os._exit(3)\n        late = not self.held[cart]", 1)):
+            with self.subTest(wrong=wrong):
+                c.write("cart.py", body.replace("WRONG", wrong))
+                res = c.run(*args)
+                self.assertEqual(res["exit"], code, messages(res))
+                if code:
+                    self.assertIn("Cashier 기능이 처리  (reactions #3)", res["mismatch"]["params"]["expected"])
 
     def test_an_alert_broken_by_two_handed_events(self):
         """한 문장이 함께 세는 두 사건이 모두 넘긴 칸에 닿으면, 다른 사건 뒤의 경보도 견준다(C-64 의 독립 검토)."""
@@ -363,6 +480,13 @@ class SaturatedInvariantTest(unittest.TestCase):
         c.edit("ride_inv.goethe", "at most 4 in total", "at most 9 in total")
         c.write("ride.world", "world small\nbound Pass.used: up to 4\npass p1: used 0\n")
         self.assertEqual(self.notes(c), [])
+
+    def test_a_scenario_the_assumptions_rule_out_is_not_named(self):
+        """탐색의 멈춘 횟수로만 갈 수 있는 시나리오(실제로는 A1 이 막는 Enter)에서 깨진 것은 알리지 않는다(C-64 의 두 번째 독립 검토)."""
+        c = Copy(self, ("gate.goethe", "gate.world", "gate_card.goethe"), os.path.join(C64, "gate"))
+        res = c.run("check", "gate_card.goethe", "--world", "gate.world")
+        self.assertEqual((res["exit"], [d["params"]["id"] for d in res["diagnostics"] if d["params"].get("form") == "invariant"]),
+                         (0, []), messages(res))
 
     def test_a_true_invariant_does_not_hide_it(self):
         """얕은 상태에서 상한에 이르는 다른 사건(Look)이 다시 걸을 자리를 다 차지하지 않는다(C-64 의 독립 검토)."""

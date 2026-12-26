@@ -503,11 +503,15 @@ class Runner:
         return results, out, None, (None, first, None)
 
     def alone(self, steps):
-        """시나리오 하나를 걸음마다의 답과 함께 넣는다. 답의 꼴은 collect 와 같다. 앞에서 프로세스가 끝났으면 새로 띄운다."""
+        """시나리오 하나를 걸음마다의 답과 함께 넣는다. 답의 꼴은 collect 와 같다. 앞에서 프로세스가 끝났거나
+        어댑터가 프로토콜을 어겼으면 새로 띄운다."""
         if self.host is None:
             self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model, first=False)
         self.post("walks", [steps])
-        return self.collect()
+        results, out, fault, died = self.collect()
+        if fault is not None and "protocol" in fault:   # 프로토콜을 어긴 어댑터의 프로세스에는 더 보낼 수 없다(adapter.receive)
+            self.close()
+        return results, out, fault, died
 
     def send(self, key, item):
         if self.host is None:
@@ -637,39 +641,44 @@ def handed_alerts(model, st, evn, o, args, others=()):
     m, out = model.uncapped(), []
     limits = {c["id"]: c for c in m.constraints_for[evn]}
 
-    def run(fed, stop):
-        """fed 의 넘긴 사건들을 차례로 센다. 걸음마다의 (앞 상태, 결과, 깨진 문장들)이고, 넘긴 칸이 아닌 걸음이나 stop(깨진 문장들)이
-        참인 걸음에서 그친다."""
-        steps, s, m.handed = [], st, {}
-        for e, vals in fed:
-            bad = [c["id"] for c in m.broken(s, e, o)]
-            r = safe_step(m, s, e, o, model.own(e, vals))
-            if r.kind != "handled":
-                break
-            steps.append((s, r, bad))
-            if stop(bad):
-                break
-            m.handed[(e, o)] = m.handed.get((e, o), 0) + 1
-            s = r.st
-        return steps
-    fed = [(evn, args)] * (m.MOST + 1)
-    steps = run(fed, lambda bad: set(limits) <= set(bad))
-    due = {k: x for k, x in enumerate(steps) if x[1].em}
+    def step(s, e, vals):
+        """넘긴 사건 하나의 (앞 상태, 결과, 깨진 문장들). 넘긴 칸이 아니면 None."""
+        r = safe_step(m, s, e, o, model.own(e, vals))
+        return (s, r, [c["id"] for c in m.broken(s, e, o)]) if r.kind == "handled" else None
+
+    def count(e):
+        m.handed[(e, o)] = m.handed.get((e, o), 0) + 1
+    s, due, first = st, {}, None
+    for k in range(m.MOST + 1):
+        x = step(s, evn, args)
+        if x is None:
+            break
+        first = first or x
+        if x[1].em:
+            due[k] = x
+        if set(limits) <= set(x[2]):
+            break
+        count(evn)
+        s = x[1].st
     if due:
-        out.append((fed[:max(due) + 1], due))
+        out.append(([(evn, args)] * (max(due) + 1), due))
     for c in limits.values():
-        if not steps or c["id"] in steps[0][2]:     # 처음부터 깨져 있으면(only after) 다른 사건을 앞세울 것이 없다
+        if first is None or c["id"] in first[2]:    # 처음부터 깨져 있으면(only after) 다른 사건을 앞세울 것이 없다
             continue
         for other, vals in others:
             if other == evn or other not in c["events"]:
                 continue
+            s, m.handed = st, {}
             for n in range(1, m.MOST + 1):
-                fed = [(other, vals)] * n + [(evn, args)]
-                got = run(fed, lambda bad: False)
-                if len(got) <= n:       # 다른 사건이 넘긴 칸에 닿지 않는다
+                x = step(s, other, vals)
+                if x is None:       # 다른 사건이 넘긴 칸에 닿지 않는다
                     break
-                if c["id"] in got[n][2]:
-                    out.append((fed, {n: got[n]}))
+                count(other)
+                s = x[1].st
+                if any(b["id"] == c["id"] for b in m.broken(s, evn, o)):
+                    x = step(s, evn, args)
+                    if x is not None:
+                        out.append(([(other, vals)] * n + [(evn, args)], {n: x}))
                     break
     return out
 
@@ -678,7 +687,12 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     """도달 가능한 모든 상태의 모든 사건(전수 대조)과 무작위 실행으로 구현을 진술과 견준다. ih 는 대조하기 전에 셈한 구현의 해시다."""
     skipped = Counter()     # (갈래, 전수 대조인가) → 견주지 않은 걸음의 수
     alerts = set()          # 그런 걸음 가운데 handled by 칸에 닿은 사건으로, if broken 의 경보가 걸린 것(alerting)
-    handed = []             # 그 경보만 견줄 시나리오(handed_alerts): (앞의 사건열, 대상, 그 상태, 넣을 넘긴 사건들, 요구하는 경보)
+    handed = []             # 그 경보만 견줄 시나리오(handed_alerts): (앞의 사건열, 대상, 넣을 넘긴 사건들, 요구하는 경보)
+    # 요구하는 경보는 대상 자신의 상태와 횟수만으로 정해진다. 다른 개체만 다른 상태마다 넣으면 상태의 수만큼 느려지므로, 대상 자신의
+    # 상태와 필드와 횟수가 같은 것은 처음 닿은(사건열이 가장 짧은) 상태에서 한 번만 넣는다(C-64 의 독립 검토)
+    given = set()
+    own = {o: ([j for j, (k, i, _) in enumerate(model.dyn) if (k, i) == (model.subject, o)],
+               [j for (_, i), j in model.cidx.items() if i == o]) for o in model.order_ids}
 
     def skip(m, evn, r, exhaustive):
         skipped[(r.kind, exhaustive)] += 1
@@ -754,10 +768,12 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                         cases.append((tr, evn, o, st, r, vals))
                     else:
                         skip(model, evn, r, True)
-                        if r.kind == "handled":
+                        mine = (o, model.ostate(st, o), tuple(st[1][j] for j in own[o][0]),
+                                tuple(st[2][j] for j in own[o][1]), evn, vals)
+                        if r.kind == "handled" and mine not in given:
+                            given.add(mine)
                             others = [(e, (combos[e] or [()])[0]) for e in feat.received]
-                            handed += [(tr, o, model.ostate(st, o), fed, due)
-                                       for fed, due in handed_alerts(model, st, evn, o, vals, others)]
+                            handed += [(tr, o, fed, due) for fed, due in handed_alerts(model, st, evn, o, vals, others)]
     exhaustive = len(cases)
     jobs = [("cases", cases[k:k + CHUNK]) for k in range(0, len(cases), CHUNK)]
     if jobs:
@@ -832,12 +848,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
             steps = [step_of(e, oo, a) for e, oo, _, _, a in chunk[i]]
             return broke(cut(steps, fault, died), fault, died, m=real)
     seen = Counter()        # 넘긴 칸의 경보: 견준 것(True)과 구현이 그 앞의 넘긴 칸에서 멈춰 견주지 못한 것(False)
-    ends = set()            # 경보가 걸리기 전에 구현의 프로세스가 끝난 넘긴 사건: (대상, 그 상태, 사건)
-    for tr, o, state, fed, due in handed:           # 마지막에 하나씩 넣는다. 다른 불일치가 있으면 위에서 그것을 먼저 알렸다
-        if any((o, state, e) in ends for e, _ in fed[:min(due)]):
-            # 프로세스를 거듭 새로 띄우면 상태의 수만큼 느려진다. 끝난 자리는 다시 넣지 않고 견주지 못한 수에 넣는다(C-64 의 독립 검토)
-            seen[False] += len(due)
-            continue
+    for tr, o, fed, due in handed:          # 마지막에 하나씩 넣는다. 다른 불일치가 있으면 위에서 그것을 먼저 알렸다
         steps = tr + [step_of(e, o, vals) for e, vals in fed]
         results, out, fault, died = run.alone([wire_step(x) for x in steps])
         run.out.append(out)
@@ -852,8 +863,6 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                 seen_as = fmt_ems(got) if run.records else shown(got_steps[n][0], value_decls(model))
                 return fail(steps[:n + 1], pre, r, o, part("test-mismatch", "emits", emits=seen_as), bad=bad)
             seen[True] += 1
-        if died is not None:
-            ends |= {(o, state, e) for e, _ in fed[:min(due)]}
         if died is not None and died[2] is None:
             # 하나씩 다시 넣으면 끝나지 않는다. 넘긴 칸에서 끝나는 까닭은 이 진술이 정하지 않으므로 impl-unstable 로 치지 않는다.
             # 다시 넣어 얻은 답은 위에서 견주었다(C-64 의 독립 검토)

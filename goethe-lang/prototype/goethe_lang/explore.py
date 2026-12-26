@@ -512,6 +512,7 @@ def real_search(model, rep, seeds, goal, wanted, reads=None, limit=REAL_STEPS):
     걸음을 가리키는 고리로 두고 찾았을 때만 잇는다(걸음마다 시나리오를 베끼면 깊이의 제곱으로 느려짐. C-50의 독립 검토).
     reads(real, 열쇠, 결과)를 주면 포화된 횟수를 그 걸음 대신 걸음 뒤의 상태에서 읽은 것으로 본다(불변식, C-64)."""
     real = model.uncapped()
+    real.own_memo = {}      # 걸음의 수가 limit 로 묶여 있으므로 모아도 된다. 식이 읽는 것이 같은 상태에서 다시 셈하지 않는다(C-64)
     found, q, seen = {}, deque(), set()
 
     def path(node, last):
@@ -735,6 +736,20 @@ def limit_notes(model, rep):
     return out
 
 
+def within_reach(real, tr):
+    """시나리오 tr 이 상한 없는 사본 real 에서도 가정 아래의 것이고 범위의 끝(bound)을 넘은 상태를 지나 더 걷지 않는가. 탐색은 멈춘
+    횟수로 그렇게 골랐으므로, 횟수를 읽는 칸이 갈리면 실제로는 가정이 막는 걸음이 들 수 있다(C-64 의 독립 검토)."""
+    s = real.initial()
+    for step in tr:
+        if real.beyond(s) or not real.allowed(s, step[0], step[1]):
+            return False
+        try:
+            s = safe_step(real, s, step[0], step[1], args_of(step)).st
+        except GoetheError:
+            return False
+    return not real.beyond(s)
+
+
 def invariant_notes(model, rep):
     """포화된 횟수를 읽어 탐색에서는 성립했지만 실제 횟수로는 깨지는 불변식의 주의(219-2 의 답에 딸린 일, 결정 334, C-64).
     limit_notes 처럼 통과와 실패는 바꾸지 않는다. 상한 없이 더 걸어 깨지는 상태를 찾았을 때만 내고, 시나리오는 그 상태까지다.
@@ -769,7 +784,9 @@ def invariant_notes(model, rep):
         except (WDViolation, GoetheError):
             pass
         return over_cap(model, rec.seen, None, r.st)
-    found = real_search(model, rep, seeds_of_each(model, rep, events), goal, set(watched), reads, INV_STEPS)
+    plain = model.uncapped()
+    seeds = [st for st in seeds_of_each(model, rep, events) if within_reach(plain, rep["trace"](st))]
+    found = real_search(model, rep, seeds, goal, set(watched), reads, INV_STEPS)
     return [diag("saturated", {"file": rel(f.path), "role": "feature", "section": "always", "statement": iid,
                                "line": inv.get("line")},
                  who=iid, trace=found[iid][0], form="invariant", id=iid, counts=", ".join(found[iid][1]))

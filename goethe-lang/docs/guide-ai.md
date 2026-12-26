@@ -226,7 +226,7 @@ always
   | 가정이나 타이머가 깨졌지만 `drop`이 없어 처리로 끝나는 행이나 `ignored` 행이 처리함 | 센다 | 센다 |
   | `impossible` 행에 닿음 | 세지 않는다 | 세지 않는다 |
   | 행이 없는 칸에 닿음 | 세지 않는다 | 세지 않는다 |
-  | `handled by` 행에 닿음 | 세지 않는다 | `check`, 예시, `test`는 그 칸을 따라가지 않아 세지 않는다. `monitor`는 센다 |
+  | `handled by` 행에 닿음 | 세지 않는다 | `check`, 예시, `test`는 그 칸을 따라가지 않아 세지 않는다(`test`가 그 칸의 `if broken` 경보를 견줄 때만 따로 센다). `monitor`는 센다 |
 - 수 타입은 `integer` 뒤에 단위의 이름을 붙일 수 있다(`type Won is integer KRW, between 0 and 3000 inclusive`). 단위를 붙이지 않은 타입의 값, `count of`, 같은 단위끼리 나눈 몫은 단위 없는 수다(`count of`는 더하고 빼고 견줄 때만 상대의 단위를 받는다. 결정 308, 아래 표). 식의 단위는 아래 표대로 정해지고, 맞지 않으면 읽을 때의 오류다(`unit-mismatch`, 종료 코드 2). 중간값에는 타입의 한계가 없다. 한계는 담는 자리에서만 본다. 예의 `credit`과 `price`는 `KRW`, `weight`는 `g`, `count`는 단위 없는 수의 필드다.
 
   | 식 | 단위 | 예 |
