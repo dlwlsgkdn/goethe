@@ -892,7 +892,8 @@ async function main() {
   }
 
   // 저장이 막힌 탭(PG-22): 막혔다가 풀려도, 막힌 채 열어도 저장소에 있던 원고를 지우지 않는다. 다른 자리의 것은 그대로 두고, 같은 자리를 다른
-  // 탭이 고쳤으면 지난 원고에 쌓아 막힌 동안에도 되살린다. 막는 것은 그 틀의 저장소뿐이고, 다른 탭의 저장은 이 쪽에서 바로 쓴다
+  // 탭이 고쳤으면 지난 원고에 쌓아 막힌 동안에도 되살린다. 막힌 동안 남긴 쇄는 이 탭에만 있다고 알리고, 풀리면 다른 탭이 남긴 쇄와 함께
+  // 남는다. 막는 것은 그 틀의 저장소뿐이고, 다른 탭의 저장은 이 쪽에서 바로 쓴다
   {
     const KEY = "goethe-workshop:v1:selftest", here = "order/place-order", there = "machine/approval";
     const full = () => { throw new DOMException("가득 찼습니다", "QuotaExceededError"); };
@@ -904,6 +905,7 @@ async function main() {
     const other = (key, s) => { const b = book(), d = structuredClone(b.drafts[here]); d.files.feature.text += line(s); d.at = new Date().toISOString(); d.line = "자체 검사"; b.drafts[key] = d; localStorage.setItem(KEY, JSON.stringify(b)); };
     const steps = {};
 
+    clearImpressions(w);
     api.switchFrame("order", "place-order");
     typeIn(w, "막히기 전");
     const was = book().drafts[there], proto = w.Storage.prototype, put = proto.setItem;
@@ -919,10 +921,15 @@ async function main() {
       const li = [...w.document.querySelectorAll("#history-list li")].find((x) => x.textContent.includes("다른 탭에서 저장한 원고"));
       if (li) li.querySelector("button").click();
       steps.막힌_동안_되살림 = text(w).includes(line("같은 자리")) && (api.storeGet().history[here] || []).some((e) => has(e, "막힌 동안 둘째"));
+      const mine = api.impress().added, b = book();
+      steps.막힌_쇄 = Boolean(mine) && mine.n === 1 && w.document.getElementById("toast").textContent.includes("저장하지 못했습니다") && api.impressions().length === 1;
+      b.impressions = { [here]: [{ ...mine, id: "다른 탭의 쇄", at: new Date(Date.parse(mine.at) + 1000).toISOString() }] };
+      localStorage.setItem(KEY, JSON.stringify(b));
     } finally { proto.setItem = put; }
     typeIn(w, "풀린 뒤");
     const b = book();
     steps.풀림 = api.storageOK() && has(b.drafts[here], "풀린 뒤") && (b.history[here] || []).some((e) => has(e, "막힌 동안 둘째")) && has(b.drafts[there], "다른 자리");
+    steps.풀린_쇄 = JSON.stringify((b.impressions[here] || []).map((e) => [e.n, e.id === "다른 탭의 쇄"])) === "[[1,false],[2,true]]";
 
     // 모듈은 문서를 다 읽은 뒤에 돈다. 그 앞에 막으려고 새 창이 설 때까지 쉬지 않고 본다
     const f = document.createElement("iframe");
@@ -942,16 +949,21 @@ async function main() {
     const v = f.contentWindow;
     await v.workshop.started;
     steps.막힌_채_엶 = !v.workshop.storageOK() && text(v).includes(line("풀린 뒤"));
+    v.workshop.impress();   // 원고를 고치지 않고 쇄만 남긴다
+    steps.쇄만_남김 = v.workshop.impressions().length === 3 && book().impressions[here].length === 2;
+    other(here, "쇄만 남긴 사이");
+    steps.쇄만_남긴_탭은_다른_탭의_글을_둠 = has(v.workshop.storeGet().drafts[here], "쇄만 남긴 사이");
     typeIn(v, "막힌 채 연 탭");
     steps.저장소는_그대로 = !has(book().drafts[here], "막힌 채 연 탭") && has(v.workshop.storeGet().drafts[here], "막힌 채 연 탭");
     free();
     typeIn(v, "다시 풀린 뒤");
     const c = book();
-    steps.다시_풀림 = has(c.drafts[here], "막힌 채 연 탭") && has(c.drafts[here], "다시 풀린 뒤") && has(c.drafts[there], "다른 자리") && (c.history[here] || []).some((e) => has(e, "막힌 동안 둘째"));
+    steps.다시_풀림 = has(c.drafts[here], "막힌 채 연 탭") && has(c.drafts[here], "다시 풀린 뒤") && has(c.drafts[there], "다른 자리") && (c.history[here] || []).some((e) => has(e, "막힌 동안 둘째"))
+      && (c.impressions[here] || []).length === 3;
     f.remove();
     if (was) c.drafts[there] = was; else delete c.drafts[there];   // 뒤의 줄이 보는 자리를 되돌려 둔다
     localStorage.setItem(KEY, JSON.stringify(c));
-    row("저장이 막힌 탭: 막혔다가 풀려도, 막힌 채 열어도 저장소의 원고를 지우지 않는다", Object.values(steps).every(Boolean),
+    row("저장이 막힌 탭: 막혔다가 풀려도, 막힌 채 열어도 저장소의 원고와 쇄를 지우지 않는다", Object.values(steps).every(Boolean),
       Object.entries(steps).map(([k, v2]) => `${k.replaceAll("_", " ")} ${v2}`).join(" · "));
   }
 
@@ -1080,6 +1092,20 @@ async function main() {
       && notes.includes("머물 수 있는 상태(resting)를 넓혔습니다") && spotNotes.some((t) => t.includes("이 쇄는 예시를 바꿨습니다 (E1)"))
       && spotNotes.some((t) => t.includes("진술의 보증을 약하게 고쳤습니다")) && box.querySelector(".rev-head").textContent.startsWith("1쇄("),
       rv.run ? `diff 종료 ${rv.run.exit} · 약화 줄 ${JSON.stringify(weak).slice(0, 120)} · 색 ${red} / ${ink} · 조판자 주 "${notes.slice(0, 300)}"` : JSON.stringify(r).slice(0, 200));
+    // 교정 내역은 면주 아래에 실려 단추를 누른 자리에서는 보이지 않는다. 판정 줄의 끝에 그리로 가는 고리와 거기서 볼 것의 수가 붙고, 교정 내역에
+    // 실린 교정지의 자리도 원문 칸의 그 줄로 간다(PG-22)
+    const tail = [...w.document.querySelectorAll("#verdict a")].pop();
+    const tells = Boolean(tail) && tail.getAttribute("href") === "#revisions" && tail.textContent === "교정 내역: 약화 1, 바뀐 예시 1, 늘어난 resting 1" && Boolean(tail.querySelector(".spot"));
+    if (tail) tail.click();
+    for (let i = 0; i < 40 && !inView(w, w.document.getElementById("rev-h")); i++) await new Promise((res) => setTimeout(res, 25));
+    const lands = inView(w, w.document.getElementById("rev-h"));
+    const place = box.querySelector("pre.out a.at");
+    const want = place ? Number(/\d+/.exec(place.dataset.at)[0]) : 0;
+    if (place) place.click();
+    const got = shown(ff);
+    row("교정 내역: 판정 줄의 고리로 가고, 거기 실린 교정지의 자리는 원문 칸의 그 줄로 간다",
+      tells && lands && want > 0 && place.dataset.at === `기능 ${want}줄` && got.focused && got.line === want && got.picked.trim().startsWith("E1 "),
+      `판정 "${w.document.getElementById("verdict").textContent}" · 교정 내역이 보임 ${lands} · 자리 ${place ? place.dataset.at : "없음"} · 고른 글 ${JSON.stringify(got.picked).slice(0, 60)}`);
     // 찍은 뒤 원고를 고치면 교정 내역이 찍은 판의 것임을 밝힌다.
     ff.value += "-- 고침\n";
     ff.dispatchEvent(new w.Event("input"));
@@ -1104,7 +1130,141 @@ async function main() {
       && list.length === 2 && list[0].why === "파일을 다시 들이기 전의 원고" && list[1].why === "다시 들인 파일" && Boolean(rv.run) && rv.base.n === 1
       && weak.length === 1 && weak[0].includes("L1: 요구 증거에서 monitored 이(가) 빠졌습니다"),
       `쇄 ${JSON.stringify(list.map((e) => [e.n, e.why]))} · 교정 내역 ${rv.run ? rv.run.argv.join(" ") : JSON.stringify(rv).slice(0, 80)} · 약화 ${JSON.stringify(weak)}`);
+    // 검사를 통과해도 교정 내역에는 볼 것이 있을 수 있다. 보증과 예시를 함께 고치면 사람이 전에 답한 예시와의 충돌과 바뀐 예시가, 범위를 좁히면
+    // 직전 쇄의 범위에서만 나는 오류가, 머물 수 있는 상태를 늘리면 그것이 거기에만 실린다. 판정 줄의 끝이 그 수를 적는다(PG-22)
+    const world = order.names.world, i5 = "  I5  for every order in orders in Cancelled:\n      (count of RefundRequested(order)) equals (count of PaymentApproved(order))\n      requires checked, tested\n";
+    const swap = (t, cuts) => cuts.reduce((s, [a, b]) => (s.split(a).length === 2 ? s.replace(a, b) : ""), t);
+    const said = ({ run }) => `${run ? run.exit : "없음"}${(w.document.querySelector("#verdict .tail") || { textContent: "" }).textContent}`;
+    const again = async (feature, small) => {
+      await api.importFiles([[name, feature], [world, small]].map(([n, t]) => new File([new TextEncoder().encode(t)], n)));
+      return said(await api.print());
+    };
+    const lineOf = (n) => order.files[name].split("\n").find((l) => l.startsWith(`  | ${n} |`));
+    const redone = await again(swap(order.files[name], [
+      ["OrderConfirmed, RefundRequested, AssumptionAlert", "OrderConfirmed, AssumptionAlert"], [lineOf(11) + "\n", ""],
+      [lineOf(12), "  | 11 | Cancelled | Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout | ignored |"], [i5, ""],
+      ["expect: (count of RefundRequested(o1)) equals 1", "expect: o1.state equals Cancelled"]]), order.files[world]);
+    const narrowed = await again(swap(order.files[name], [["resting: Draft", "resting: AwaitingPayment, Draft"], [i5, i5 + "  I19 for every stock in stocks: stock.reserved at most 2\n      requires checked\n"]]),
+      swap(order.files[world], [["  order o2: checkout k2, A x 1\n", ""]]));
+    row("교정 내역: 검사를 통과한 원고라도 바뀐 예시, 늘어난 resting, 사람이 답한 예시와의 충돌, 직전 쇄의 범위에서 나는 오류를 판정 줄의 끝이 말한다",
+      redone === "0 · 교정 내역: 약화 1, 충돌 1, 바뀐 예시 1" && narrowed === "0 · 교정 내역: 오류 1, 바뀐 예시 1, 늘어난 resting 1", `예시를 고침 ${redone} · 범위를 좁힘 ${narrowed}`);
+
+    // 검사기가 읽지 못한 쇄는 건너뛴다. 오타가 든 파일을 한 번 들인 뒤에도 그 앞의 쇄와 견주므로, 오타와 함께 약해진 보증이 드러난다. 상태
+    // 상한에 걸려 견주지 못한 때는 판정 줄의 끝이 그렇게 말한다(PG-22)
     clearImpressions(w);
+    api.selectFrame("order", "place-order");
+    const typo = await again(swap(order.files[name], [["resting: Draft", "restin: Draft"]]), order.files[world]);
+    const mended = await again(text, order.files[world]);
+    const head = (w.document.querySelector("#revisions .rev-head") || { textContent: "" }).textContent;
+    const ff = w.document.getElementById("f-feature");
+    const type = (s) => { ff.value = s; ff.dispatchEvent(new w.Event("input")); };
+    type(ff.value + "-- 고침\n");
+    api.setMaxStates(5);
+    const capped = said(await api.print());
+    api.setMaxStates(frames.maxStates);
+    row("교정 내역: 검사기가 읽지 못한 쇄는 건너뛰고, 견주지 못한 때는 판정 줄의 끝이 그렇게 말한다",
+      typo === "2" && mended === "0 · 교정 내역: 약화 1" && head.startsWith("1쇄(") && head.endsWith("(2쇄는 검사기가 읽지 못해 건너뜀)") && capped === "1 · 교정 내역: 견주지 못함",
+      `오타 ${typo} · 고친 뒤 ${mended} · 머리 "${head}" · 상한 5개 ${capped}`);
+
+    // 넣어 본 글은 이 자리의 원고가 아니고, 어휘만 같은 다른 기능은 다른 진술이다. 둘 다 쇄와 견주지 않는다. 다른 기능으로 본 것은 들일 때와 판정
+    // 줄의 끝에서 말한다. AI 가 두 이름을 함께 바꿔 돌려주었으면 약화가 가려지기 때문이다. 다시 그 기능으로 돌아오면 그 기능의 쇄와 견준다고 말한다.
+    // 파일 이름만 바꿔 돌려준 것은 그 파일 하나만 들여도 견준다. 견본을 넣어 보는 동안 들였으면 저장해 둔 내 원고와 견준다(PG-22)
+    const box = w.document.getElementById("revisions"), S = api.state();
+    const pit = frames.pitfalls.find((q) => q.case && q.case.frame === "order");
+    api.tryCase(pit.title, pit.case.frame, pit.case.sample, pit.case.edits);
+    const tried = said(await api.print()), apart = box.hidden && api.impressions().length === 3;
+    api.selectFrame("order", "place-order");
+    const take = (n, t) => api.importFiles([[order.names.vocab, order.files[order.names.vocab]], [n, t]].map(([m, s]) => new File([new TextEncoder().encode(s)], m)));
+    const other = await take("other_order.goethe", order.files[name].replace("feature PlaceOrder", "feature OtherOrder"));
+    const says = (t) => w.document.getElementById("toast").textContent.includes(t);
+    const told = says("다른 기능으로 보았습니다. 앞의 원고나 쇄와 견주지 않습니다.") && other.took.length === 2 && other.impression === null;
+    const strange = said(await api.print()), away = box.textContent.includes("다른 기능의 것이라 견주지 않았습니다") && api.impressions().length === 3;
+    const weaker = swap(order.files[name], [[i5, ""]]);
+    await take(name, weaker);
+    const back = says("이 기능의 3쇄와 견줍니다") && said(await api.print()) === "0 · 교정 내역: 약화 1";
+    clearImpressions(w);
+    api.selectFrame("order", "place-order");
+    type(ff.value + "-- 내 원고\n");
+    w.document.getElementById("btn-reset").click();
+    const trying = Boolean(S.trial);
+    const v2 = await api.importFiles([new File([new TextEncoder().encode(weaker)], "place_order_v2.goethe")]);
+    const renamed = said(await api.print()), mine = trying && v2.impression === 2 && api.impressions()[0].files.feature.text.endsWith("-- 내 원고\n");
+    row("교정 내역: 넣어 본 글은 쇄와 견주지 않고, 다른 기능이면 견주지 않았다고 말하고, 같은 기능이면 파일 이름이 바뀌었어도 내 원고와 견준다",
+      tried === "0" && apart && told && strange === "0 · 교정 내역: 견주지 않음" && away && back && mine && renamed === "0 · 교정 내역: 약화 1",
+      `넣어 본 글 ${tried}, 감춤 ${apart} · 다른 기능 ${strange}, 들일 때 ${told}, 내역 ${away} · 돌아온 기능 ${back} · 넣어 보는 동안 들인, 파일 이름이 바뀐 기능 ${renamed}, ${v2.impression}쇄, 내 원고 ${mine}`);
+
+    // 앞 판의 작업이 끊겨도 교정 내역은 기다리던 [찍기]를 밀어내지 않고, 뒤에 찍은 판의 것을 덮지 않는다. 교정 내역이 끊기면 까닭을 싣고, 판정은
+    // 그대로 두고 그 끝에 견주지 못했다고 적는다. 쪽의 맨 위에서 기다리면 내역이 그 자리에 보이고, 거기서 읽는 동안 뒤의 결과가 와도 끌고 오지 않는다.
+    // 교정지가 줄거나 늘어 브라우저가 쪽을 옮긴 것은 사람이 옮겨 간 것이 아니다. 파일을 들이지 못한 까닭은 뒤에 온 판정도, 끊긴 작업의 말도 덮지
+    // 않는다(PG-22)
+    const until = async (f) => { for (let i = 0; i < 4000 && !f(); i++) await new Promise((res) => setTimeout(res, 5)); return f(); };
+    const runs = (kinds) => S.engine.current && kinds.includes(S.engine.current.job.kind) ? S.engine.current.job.kind : "";
+    clearImpressions(w);
+    api.selectFrame("machine", "approval");
+    const own = ff.value;
+    api.impress();
+    type(own + "-- 앞 판\n");
+    const p1 = api.print();
+    await until(() => runs(["questions", "revision"]));
+    type(own + "오타\n");
+    const p2 = api.print();
+    const cut1 = runs(["questions", "revision"]);
+    S.engine.cut("timeout");
+    const late = said(await p2);
+    await p1;
+    const last = S.printed.files.feature.text === ff.value && Boolean(S.revision) && S.revision.files.feature.text === ff.value && Boolean(S.revision.skipped);
+    type(own + "-- 뒤 판\n");
+    const p3 = api.print();
+    const cut2 = await until(() => runs(["revision"]));
+    S.engine.cut("timeout");
+    const kept = said(await p3), whys = box.querySelector(".rev-note") ? box.querySelector(".rev-note").textContent : "";
+    row("교정 내역: 작업이 끊겨도 마지막에 누른 [찍기]와 그 판정이 남는다",
+      late === "2" && last && kept === "0 · 교정 내역: 견주지 못함" && whys.startsWith("교정 내역") && whys.includes("끊었습니다"),
+      `끊은 것 ${cut1}, ${cut2} · 뒤의 [찍기] ${late}, 그 판의 것 ${last} · 교정 내역이 끊김 ${kept} "${whys}"`);
+
+    type(own + "-- 셋째 판\n");
+    ff.blur();
+    const top = () => w.scrollTo({ top: 0, behavior: "instant" });
+    const p4 = api.print();
+    await until(() => runs(["revision"]));
+    top();
+    await p4;
+    const h = w.document.getElementById("rev-h"), waited = !box.hidden && inView(w, h) && w.scrollY < 100;
+    w.document.getElementById("verdict").scrollIntoView({ block: "center" });
+    const p5 = api.questions();
+    top();
+    await p5;
+    const read = inView(w, h) && w.document.getElementById("toast").textContent.includes("질문 ");
+    type(own + "-- 넷째 판\n");
+    ff.blur();
+    top();
+    await api.print();
+    const pulled = inView(w, w.document.getElementById("verdict"));
+    const p6 = api.questions();
+    top();
+    const broken = () => api.importFiles([new File([new Uint8Array([0xff, 0xfe, 0x00])], "broken.goethe")]);
+    await broken();
+    await p6;
+    const refused = [says("broken.goethe") && Boolean(S.printed.questions)];
+    clearImpressions(w);
+    const stays = [];
+    for (const t of ["오타\n", "-- 다섯째 판\n"]) {
+      type(own + t);
+      ff.blur();
+      w.scrollTo({ top: w.document.documentElement.scrollHeight, behavior: "instant" });
+      await new Promise((res) => w.requestAnimationFrame(() => setTimeout(res, 0)));
+      const y = w.scrollY;
+      await api.print();
+      stays.push(`${Math.round(y)} → ${Math.round(w.scrollY)} ${inView(w, w.document.getElementById("verdict"))}`);
+    }
+    await broken();
+    const p7 = api.questions();
+    await until(() => runs(["questions"]));
+    S.engine.cut("timeout");
+    await p7;
+    refused.push(says("broken.goethe") && w.document.getElementById("notes").textContent.includes("질문 뽑기가"));
+    row("보던 자리: 교정 내역의 자리에서 기다리거나 읽는 사람을 끌고 오지 않고, 누른 자리에 있던 사람에게는 판정을 보인다", waited && read && pulled && refused.every(Boolean) && stays.every((s) => s.endsWith("true")),
+      `기다림 ${waited} · 읽음 ${read} · 누른 자리 ${pulled} · 거절의 까닭 ${refused.join(", ")} "${w.document.getElementById("toast").textContent}" · 쪽 끝에서 ${stays.join(", ")}`);
   }
 
   // 횟수 비교(6단계 조건 2, 설계 7.3절의 3): (count of Submit(order)) at most 3 에 검사기의 주의 줄과 조판자 주가 뜬다.
@@ -1122,6 +1282,16 @@ async function main() {
     row("횟수 비교(조건 2): (count of Submit(order)) at most 3 에 검사기의 주의 줄과 조판자 주가 뜬다", fits && Boolean(warn) && shown.includes(warn)
       && r.run.result.diagnostics.some((d) => d.code === "count-over-cap") && notes.includes("I19: 이 문장의 통과는 믿을 수 없습니다. 까닭은 교정지의 주의 줄에 있습니다.") && !notes.includes("undefined"),
       `주의 "${warn}" · 조판자 주 "${notes.slice(0, 240)}"`);
+    // 뒤에 맡긴 작업이 끊겨도 남은 결과의 주는 지우지 않는다. 판정은 통과라고만 말하므로 이 주가 없으면 믿어도 되는 통과로 읽힌다(PG-22)
+    ff.value = ff.value.replace("(count of Submit(order)) at most 3", "(count of PaymentRequested(order)) at most 3");
+    ff.dispatchEvent(new w.Event("input"));
+    const passed = await api.print();
+    const q = api.questions();
+    api.state().engine.stop();
+    await q;
+    const after = w.document.getElementById("notes").textContent;
+    row("조판자 주: 뒤에 맡긴 작업이 끊겨도 남은 결과의 주는 그대로 있다", passed.run && passed.run.exit === 0
+      && after.includes("I19: 이 문장의 통과는 믿을 수 없습니다") && after.includes("질문 뽑기를 그만두었습니다"), `종료 ${passed.run && passed.run.exit} · 조판자 주 "${after}"`);
   }
 
   // 청탁서: 지침 전문과 원고가 실린다.
@@ -1580,9 +1750,11 @@ async function bookChecks(fidelity) {
   w.document.getElementById("fig-5-1").scrollIntoView();   // 첫 살아 있는 도판이 화면에 들어올 때 받기 시작한다(설계 4절)
   const mark = await until(() => w.performance.getEntriesByName("book-engine-start")[0], 15000);
   const paint = w.performance.getEntriesByName("first-contentful-paint")[0] || w.performance.getEntriesByName("first-paint")[0];
+  // startTime 은 화면에 나간 시각이라 기기가 바쁘면 늦고, 4ms 눈금으로 올려 적힌다. 그리기를 끝낸 시각(paintTime)을 주는 브라우저에서는 그것을 본다
+  const drawn = paint && (paint.paintTime || paint.startTime);
   if (!mark) row("책: 첫 그리기가 엔진의 요청보다 먼저다", false, "15초 안에 엔진을 받기 시작하지 않았습니다");
   else if (!paint) row("책: 첫 그리기가 엔진의 요청보다 먼저다", true, "이 브라우저는 iframe 의 첫 그리기 시각을 주지 않습니다(tools/selftest_browser.py 가 맨 위 쪽에서 봅니다)", { skipped: true });
-  else row("책: 첫 그리기가 엔진의 요청보다 먼저다", paint.startTime < mark.startTime, `${paint.name} ${Math.round(paint.startTime)}ms · 엔진을 받기 시작 ${Math.round(mark.startTime)}ms`);
+  else row("책: 첫 그리기가 엔진의 요청보다 먼저다", drawn < mark.startTime, `${paint.name} ${Math.round(drawn)}ms · 엔진을 받기 시작 ${Math.round(mark.startTime)}ms`);
   const t0 = performance.now();
   let info = null;
   try { info = await api.ready(); } catch (e) { info = null; }
