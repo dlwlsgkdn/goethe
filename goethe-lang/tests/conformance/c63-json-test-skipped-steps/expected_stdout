@@ -42,7 +42,10 @@
       "random": 139,
       "alerts": [
         "Pickup"
-      ]
+      ],
+      "alerts_compared": 1,
+      "alerts_blocked": 0,
+      "alerts_dropped": []
     }
   ],
   "scope_edges": []

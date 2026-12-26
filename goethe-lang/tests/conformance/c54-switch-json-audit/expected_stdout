@@ -116,7 +116,7 @@
     }
   ],
   "feature": "Take",
-  "spec_hash": "572fc8d56c9c",
+  "spec_hash": "d73c9af0a775",
   "approval": "unapproved",
   "stale": null,
   "void": null,
@@ -275,6 +275,12 @@
         "how": "type"
       }
     ],
+    "unwritten": {
+      "changes": [
+        "Desk.paid"
+      ],
+      "zero": []
+    },
     "walk_edges": null,
     "log_edges": [],
     "impossible": [
@@ -360,7 +366,7 @@
     "path": "w/take.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "2b0c331caca2",
+    "current_hash": "1ead06515859",
     "bound": false
   }
 }

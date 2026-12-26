@@ -9,7 +9,7 @@ function.print_check 가 맡는다.
 from . import function
 from .closure import closure
 from .errors import GoetheError
-from .explore import (bound_unreached_notes, exploration_problems, explore, limit_notes, run_example,
+from .explore import (bound_unreached_notes, exploration_problems, explore, invariant_notes, limit_notes, run_example,
                       saturation_notes, scope_edge_notes, unreached_cell_notes)
 from .fmt import describe, fmt_ev, fmt_trace
 from .ir import trace_json
@@ -56,6 +56,8 @@ def run_check(args):
     for d in saturation_notes(model, rep):   # 포화의 주의는 diagnostics 에만 있다(코드 saturated)
         add(res, d)
     for d in limit_notes(model, rep):   # 포화된 횟수를 읽은 담는 자리의 한계 확인(코드 saturated 의 limit, C-50)
+        add(res, d)
+    for d in invariant_notes(model, rep):   # 포화된 횟수를 읽은 불변식(코드 saturated 의 invariant, C-64)
         add(res, d)
     for d in scope_edge_notes(model, rep):   # 범위의 끝의 주의도 diagnostics 에만 있다(코드 scope-edge, C-37 다)
         add(res, d)

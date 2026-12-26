@@ -18,6 +18,8 @@
   {"world": 범위}                           {"ok": true}
   {"cases": [[시나리오, 사건, 인스턴스], …]}  {"results": [[내보낸 것, 관찰, 글의 끝 자리], …], "out": 글, "fail": 멈춤}
   {"walks": [[[사건, 인스턴스], …], …]}     {"results": [[[내보낸 것, 관찰, 글의 끝 자리], …], …], "out", "fail"}
+  {"walks": [시나리오], "live": true}      위의 답 앞에 {"step": null}(새 Service 를 만듦)과 걸음마다 {"step": 그 걸음의 결과, "out": 그
+                                            걸음까지 새로 찍은 글}을 바로 보낸다. 끝난 자리를 검사기가 안다(C-64)
   {"calls": [{입력: 값}, …]}                {"results": [["value", 수나 글, 끝 자리] 나 ["other", repr, 끝 자리] 나
                                                         ["huge", 비트 수, 끝 자리] 나
                                                         ["raised", 예외, 글, 끝 자리], …], "out"}
@@ -182,9 +184,13 @@ def main(path, unit=None):
                     out, step = [], 0
                     try:
                         svc = service(world)
+                        if msg.get("live"):
+                            send({"step": None})
                         for step, s in enumerate(walk):
                             got = _handle(svc, s)
                             out.append([_events(got), _plain(svc.observe()), buf.tell()])
+                            if msg.get("live"):
+                                send({"step": out[-1], "out": buf.getvalue()[out[-2][2] if step else 0:]})
                         results.append(out)
                     except BaseException as e:   # noqa: BLE001
                         results.append(out)

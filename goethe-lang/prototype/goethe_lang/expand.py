@@ -6,13 +6,15 @@
   함수      갈래마다 조건 하나와 결과 하나(또는 거절 하나)의 쌍
   결정표    행마다 같은 쌍. 조건은 칸 모두의 논리곱이다
 내보냄은 행에 적은 차례다(결정 106의 4. check 의 행별 시나리오는 글의 차례다). 갱신 묶음에는 내보낸 사건의 효과(어휘의 effect:)가
-함께 들고, 그 갱신에는 어느 내보냄이 낳은 것인지 적는다. 효과가 읽는 사건의 인자와 값은 그 내보냄에 적은 것으로 바꾸어 적는다. impossible 행에는 근거로 든 문장의 글을 적는다."""
+함께 들고, 그 갱신에는 어느 내보냄이 낳은 것인지 적는다. 효과가 읽는 사건의 인자와 값은 그 내보냄에 적은 것으로 바꾸어 적는다. impossible 행에는 근거로 든 문장의 글을 적는다.
+기능의 머리 아래에는 적지 않아도 정해지는 것 둘(model.unwritten)을 한 번만 적는다(결정 337, C-64)."""
 from . import core
 from .errors import GoetheError
 from .formatter import Writer
 from .function import is_unit, load as load_unit
 from .ir import sentence_texts, walk
 from .lint import load
+from .model import unwritten, unwritten_lines
 from .result import failed, finish, new, warn
 from .table import REST
 
@@ -183,12 +185,15 @@ def run_expand(args):
             res["unit"] = {"kind": f.KIND, "name": f.name}
             res["entries"] = [branch(f, b) for b in f.branches]
             return finish(res, 0)
-        vocab, feat, _, ws = load(args.feature, args.world)
+        vocab, feat, world, ws = load(args.feature, args.world)
     except GoetheError as e:
         return failed(res, e)
     warn(res, ws)
     c = core.expand(feat, vocab)
     res["feature"], res["table"] = feat.name, feat.table
+    law = unwritten(vocab, world)
+    if law:
+        res["unwritten"] = law
     texts = sentence_texts(feat)
     res["entries"] = [entry(x, feat, c, texts) for x in c.entries]
     return finish(res, 0)
@@ -216,6 +221,8 @@ def print_expand(res):
         print({"function": "함수 ", "decision": "결정표 "}[unit["kind"]] + unit["name"] + "  (조건과 결과의 쌍)")
     else:
         print(f"기능 {res['feature']}  ({res['table']} 표를 펼친 꼴)")
+        if res.get("unwritten"):
+            print_block("적지 않음", unwritten_lines(res["unwritten"]))
     for x in res["entries"]:
         kind = {"transition": "전이", "ignored": "전이", "impossible": "끝", "handled": "끝", "function": "갈래",
                 "decision": "행"}[x["kind"]]

@@ -1,4 +1,6 @@
 기능 Vend  (lifecycle 표를 펼친 꼴)
+  적지 않음  행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
+             범위에 적지 않아 0 에서 시작하는 필드: 없음
 
 전이 Vend#1
   조건       (machine.state is one of Idle, Collecting)

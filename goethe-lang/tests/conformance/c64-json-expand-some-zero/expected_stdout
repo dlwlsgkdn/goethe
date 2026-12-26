@@ -1,0 +1,62 @@
+{
+  "format": 4,
+  "command": "expand",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "RideLines",
+  "table": "reactions",
+  "unwritten": {
+    "changes": [
+      "Pass.used"
+    ],
+    "zero": [
+      {
+        "field": "Pass.used",
+        "instances": [
+          "p2"
+        ],
+        "every": false
+      }
+    ]
+  },
+  "entries": [
+    {
+      "id": "1",
+      "kind": "transition",
+      "name": "RideLines#1",
+      "line": 19,
+      "condition": [
+        "사건 is Buy"
+      ],
+      "updates": [],
+      "emits": [
+        "Bought(pass: pass)"
+      ],
+      "next": null
+    },
+    {
+      "id": "2",
+      "kind": "transition",
+      "name": "RideLines#2",
+      "line": 20,
+      "condition": [
+        "사건 is Ride"
+      ],
+      "updates": [
+        "pass.used := pass.used + 1 since A1"
+      ],
+      "emits": [
+        "Rode(pass: pass)"
+      ],
+      "next": null
+    }
+  ]
+}

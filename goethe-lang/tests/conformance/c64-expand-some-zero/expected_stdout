@@ -1,0 +1,13 @@
+기능 RideLines  (reactions 표를 펼친 꼴)
+  적지 않음  행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
+             범위에 적지 않아 0 에서 시작하는 필드: Pass.used(p2)
+
+전이 RideLines#1
+  조건       사건 is Buy
+  갱신 묶음  (없음)
+  내보냄     1. Bought(pass: pass)
+
+전이 RideLines#2
+  조건       사건 is Ride
+  갱신 묶음  pass.used := pass.used + 1 since A1
+  내보냄     1. Rode(pass: pass)
