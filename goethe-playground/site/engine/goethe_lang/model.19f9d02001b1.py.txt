@@ -270,9 +270,35 @@ class View:
         self.m, self.st = model, st
 
 
+def unwritten(vocab, world):
+    """진술과 범위에 적지 않아도 정해지는 것 둘(결정 337, C-64). expand 와 audit 가 한 번씩 적는다. 판정에는 쓰지 않는다.
+    {"changes": [(changes) 필드. 행의 does 에도 내보낸 사건의 효과에도 적지 않으면 그대로다(Model._step)],
+     "zero": [{"field", "instances"}. 범위에 적지 않아 0 에서 시작하는 필드와 그런 개체(Model.initial)]}. (changes) 필드가 없으면 None.
+    수 필드 가운데 적지 않아도 되는 것은 바뀌는 필드뿐이다(그 밖의 수 필드를 빼면 syntax.check_world 가 오류로 알린다). 생애 주기의 상태 필드는
+    next 칸이 바꾸므로 (changes) 라고 적었어도 넣지 않는다."""
+    changes = [f"{e.name}.{f}" for e in vocab.entities.values() for f, _ in e.fields
+               if (e.name, f) in vocab.changes and (e.name, f) != (vocab.subject, vocab.state_field)]
+    if not changes:
+        return None
+    zero = []
+    for k, f in vocab.dynamic:
+        ents = world.ents.get(k, {})
+        bare = [i for i, rec in ents.items() if f not in rec["fields"]]
+        if bare:
+            zero.append({"field": f"{k}.{f}", "instances": bare, "every": len(bare) == len(ents)})
+    return {"changes": changes, "zero": zero}
+
+
+def unwritten_lines(got):
+    """unwritten 의 두 줄(expand 와 audit 의 사람용 출력). 어느 개체는 적고 어느 개체는 적지 않은 필드는 적지 않은 개체를 댄다."""
+    zero = ", ".join(z["field"] if z["every"] else f"{z['field']}({', '.join(z['instances'])})" for z in got["zero"])
+    return ["행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다",
+            f"범위에 적지 않아 0 에서 시작하는 필드: {zero or '없음'}"]
+
+
 class Model:
     CAP = 3  # 사건 횟수는 여기서 포화시킨다. 탐색을 유한하게 유지하기 위한 프로토타입의 제한.
-    MOST = 100  # 가정과 타이머의 at most 에 적어 탐색이 끝까지 셀 수 있는 가장 큰 수(결정 334 의 초안, C-63)
+    MOST = 100  # 가정과 타이머의 at most 에 적어 탐색이 끝까지 셀 수 있는 가장 큰 수(결정 334, C-63)
 
     def __init__(self, vocab, feat, world, extra_tracked=(), memo=None):
         """memo 를 주면 조건, 불변식, 기한의 참거짓을 그 사전에 모아 같은 memo 를 받은 모델끼리 나눠 쓴다.
