@@ -387,7 +387,7 @@ class NewVocabularyFrameTest(unittest.TestCase):
         self.assertNotIn("checked up to", run["stdout"])
 
     def test_lifecycle_without_subject_takes_the_first_one_of_field(self):
-        """대상이 없는 lifecycle 머리는 어휘의 첫 one of 필드를 생애 주기로 삼는다(조건 5). 뼈대가 기대는 숨은
+        """lifecycle 절이 없으면 어휘의 첫 one of 필드를 생애 주기로 삼는다(조건 5). 뼈대가 기대는 숨은
         기본값이다(어휘 문법 제안 §1.2). 이 동작이 바뀌면 뼈대를 다시 짜야 한다."""
         vocab = ("vocabulary Two  owner: human  grammar: 2\n\nentity Door\n  state : one of Open, Shut\n\n"
                  "entity Lamp\n  mode : one of On, Off, Dim\n")
@@ -492,7 +492,7 @@ class QuestionWatchTest(unittest.TestCase):
     둘을 재어 그 중앙값을 쓴다. G 와 T 는 한 번의 질문 뽑기에서 잰 그대로 쓴다.
     """
     FLOOR = 1.5           # 네이티브 판에 남길 여유
-    BROWSER_FLOOR = 1.0   # 브라우저에는 가를 수 있는 것만 본다(build.py 의 주석: 모두에 1.5배를 남기는 배수는 없다)
+    BROWSER_FLOOR = 1.0   # 브라우저에는 가를 수 있는 것만 본다(2026-11-25 의 표에서 모두에 1.5배를 남기는 배수가 없어 정했다. build.py 의 주석)
     CHECKS_BEFORE, CHECKS_AFTER = 3, 2
 
     def room(self, longest_per_check, total_per_check, per_check=None):
@@ -526,10 +526,12 @@ class QuestionWatchTest(unittest.TestCase):
             self.assertGreaterEqual(above, floor, said)
 
     def test_room_check_rejects_a_misplaced_limit(self):
-        """위 셈이 헛돌지 않는다: 3.13 의 G/C 아래쪽, 3.9 의 T/C 위쪽으로 배수를 어긋나게 두면 여유가 문턱 아래다."""
+        """위 셈이 헛돌지 않는다: 표의 양 끝을 내는 판(지금은 둘 다 3.14)에서 배수를 어긋나게 두면 여유가 문턱 아래다."""
         rows = build.QUESTION_WATCH_MEASURED
-        g_hi = rows["native 3.13"]["longestPerCheck"][1]
-        t_lo = rows["native 3.9"]["totalPerCheck"][0]
+        native = [r for p, r in rows.items() if p.startswith("native ")]
+        g_hi = max(r["longestPerCheck"][1] for r in native)
+        t_lo = min(r["totalPerCheck"][0] for r in native)
+        self.assertEqual((g_hi, t_lo), (rows["native 3.14"]["longestPerCheck"][1], rows["native 3.14"]["totalPerCheck"][0]))
         self.assertLess(self.room(g_hi, t_lo, per_check=self.FLOOR * g_hi * 0.99)[0], self.FLOOR)
         self.assertLess(self.room(g_hi, t_lo, per_check=t_lo / self.FLOOR * 1.01)[1], self.FLOOR)
 
@@ -657,15 +659,16 @@ class MarkdownTest(unittest.TestCase):
         cls.title, cls.first, cls.lines = markdown.chapter(cls.text, 5)
         cls.blocks = markdown.parse(cls.lines, cls.first)
 
-    def test_chapter_five_is_lines_72_to_91(self):
+    def test_chapter_five_is_lines_74_to_123(self):
         self.assertEqual(self.title, "생애 주기 표 읽기")
-        self.assertEqual((self.first, self.first + len(self.lines) - 1), (72, 91))
+        self.assertEqual((self.first, self.first + len(self.lines) - 1), (74, 123))
         self.assertEqual(self.text.split("\n")[self.first - 1], "## 5. 생애 주기 표 읽기")
 
     def test_chapter_five_reads_as_these_blocks(self):
         self.assertEqual([b["kind"] for b in self.blocks],
-                         ["chapter", "paragraph", "fence", "paragraph", "paragraph", "table", "paragraph"])
-        self.assertEqual([b["line"] for b in self.blocks], [72, 74, 76, 80, 82, 84, 91])
+                         ["chapter", "paragraph", "fence", "paragraph", "paragraph", "table", "paragraph",
+                          "paragraph", "fence", "paragraph", "paragraph", "fence", "fence", "paragraph"])
+        self.assertEqual([b["line"] for b in self.blocks], [74, 76, 78, 82, 84, 86, 93, 95, 97, 104, 106, 108, 114, 123])
         table = self.blocks[5]
         self.assertEqual((len(table["head"]), len(table["rows"])), (3, 4))
 
@@ -828,7 +831,7 @@ class ChapterTest(unittest.TestCase):
         text = build.read_text(GUIDE_HUMAN).replace("모든 상태와 모든 사건의 조합이", "> 모든 상태와 모든 사건의 조합이")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
-        self.assertIn("guide-human.md:82: 모르는 구문입니다 (인용)", str(cm.exception))
+        self.assertIn("guide-human.md:84: 모르는 구문입니다 (인용)", str(cm.exception))
 
     def test_build_stops_on_unknown_keys_and_bad_figures(self):
         bad = [
@@ -1015,10 +1018,10 @@ class BookTest(unittest.TestCase):
             self.assertNotIn("goethe-output", self.html[f"ch{b['number']:02d}.html"].split("<main>")[1])
 
     def test_every_code_block_of_the_manuscript_is_in_the_imposition(self):
-        """4단계 조건 1: 원고의 코드 블록(지금 14개. 설계 문서가 적은 9개는 그 전의 수이고, 11개였던 것에 PG-07e 가 연습 7~9 의
-        본문과 함께 셋을 더했다)이 모두 조판 지시서에 있다."""
+        """4단계 조건 1: 원고의 코드 블록(지금 17개. 설계 문서가 적은 9개는 그 전의 수이고, 11개였던 것에 PG-07e 가 연습 7~9 의
+        본문과 함께 셋을, PG-21 이 5장의 reactions 표와 함수, 결정표의 토막 셋을 더했다)이 모두 조판 지시서에 있다."""
         fences = manuscript_fences(self.text)
-        self.assertEqual(len(fences), 14)
+        self.assertEqual(len(fences), 17)
         entries = [(c["chapter"], f) for c in self.imposition["chapters"] for f in c.get("fences", [])]
         entries += [(b["title"], f) for b in self.imposition["back"] for f in b.get("fences", [])]
         self.assertEqual(len(entries), len(fences))
@@ -1030,11 +1033,11 @@ class BookTest(unittest.TestCase):
         chapter_entry(imp, 10)["fences"].pop()
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(imposition=imp)
-        self.assertIn("282행", str(cm.exception))
+        self.assertIn("316행", str(cm.exception))
         text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n```\nx\n```\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
-        self.assertIn("조판 지시서에 없습니다(256행)", str(cm.exception))
+        self.assertIn("조판 지시서에 없습니다(290행)", str(cm.exception))
         bad = []
         for change in ({"cites": "quote"}, {"cites": "excerpt"}, {"of": "goethe-lang/prototype/small.world"},
                        {"fence_starts_with": "없는 상자"}, {"fence_starts_with": "$ "},
@@ -1075,7 +1078,7 @@ class BookTest(unittest.TestCase):
         text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n- 항목\n\n  ```\n  x\n  ```\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
-        self.assertIn("목록 항목에 딸린 코드 블록(258행)", str(cm.exception))
+        self.assertIn("목록 항목에 딸린 코드 블록(292행)", str(cm.exception))
 
     def test_demo_proofs_are_the_blocks_of_demo_output(self):
         """4단계 조건 2: 부록 나의 교정지 아홉의 textContent 가 demo_output.txt 의 그 단계의 토막과 같다."""
@@ -1327,7 +1330,7 @@ class NewWritingTest(unittest.TestCase):
         """도판 3-1: 3장의 "열어 놓고 따라 읽습니다" 문단 바로 뒤의 별지. 기능 전문의 조판(결과 없이)과 원문 보기이고, 절마다 원고의
         표의 "읽으면서 물을 것"을 그 절 표제 바로 아래에 싣는다(lifecycle 은 표의 머리줄 아래)."""
         h = self.html["ch03.html"]
-        at = h.index("는 강제하지 않으므로, 순서가 다르면 AI에게 고쳐 달라고 합니다.</p>\n")
+        at = h.index("가 있습니다(5절 끝).</p>\n")
         fig = re.search(r'<figure class="plate sheet" id="fig-3-1".*?</figure>', h, re.S)
         self.assertEqual(fig.start(), h.index("\n", at) + 1)
         f = fig.group(0)
@@ -1375,7 +1378,7 @@ class NewWritingTest(unittest.TestCase):
             with self.subTest(imp=json.dumps(imp, ensure_ascii=False)[-200:]), self.assertRaises(build.BuildError):
                 build.build_chapters(imposition=imp)
         # 원고의 표에 진술에 없는 절이 있으면 멈춘다(빠뜨린 절이 조용히 사라지지 않는다)
-        text = self.text.replace("| 9 | `examples` |", "| 10 | `ledger` | 장부는? |\n| 9 | `examples` |")
+        text = self.text.replace("| 8 | `examples` |", "| 9 | `ledger` | 장부는? |\n| 8 | `examples` |")
         self.assertNotEqual(text, self.text)
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
@@ -1640,19 +1643,19 @@ class CitationReportTest(unittest.TestCase):
     """원고 인용 대조 보고(설계 8.4절 press, 10절 4단계 조건 4). 빌드를 멈추지 않고 다른 곳을 블록마다 보고한다."""
 
     def test_the_manuscript_cites_the_checker_as_it_is(self):
-        """교정한 뒤의 원고: 코드 블록 14개가 모두 같다(교정 전의 기록은 docs/measurements/2026-11-27-stage4-manuscript.md).
-        연습 7~9 의 본문(PG-07e)이 셋을 더했다. 연습 8 의 질문 블록은 명령 없이 발췌한 출력이다(output)."""
+        """교정한 뒤의 원고: 코드 블록 17개가 모두 같다(교정 전의 기록은 docs/measurements/2026-11-27-stage4-manuscript.md).
+        연습 7~9 의 본문(PG-07e)이 셋을, 5장의 reactions 표와 함수, 결정표(PG-21)가 셋을 더했다. 연습 8 의 질문 블록은 명령 없이 발췌한 출력이다(output)."""
         rep = build.citation_report()
         fences = manuscript_fences(build.read_text(GUIDE_HUMAN))
         self.assertEqual(len(rep), len(fences))
         self.assertEqual([(r["line"], r["cites"]) for r in rep],
                          [(b[0], c) for b, c in zip(fences,
-                                                     ["excerpt", "session", "session", "excerpt", "session", "session",
-                                                      "session", "excerpt", "excerpt", "commands", "commands",
-                                                      "commands", "output", "commands"])])
+                                                     ["excerpt", "excerpt", "excerpt", "excerpt", "session", "session",
+                                                      "excerpt", "session", "session", "session", "excerpt", "excerpt",
+                                                      "commands", "commands", "commands", "output", "commands"])])
         self.assertEqual([r for r in rep if not r["ok"]], [])
-        self.assertEqual(rep[12]["of"], "python3 goethe.py questions place_order.goethe")
-        self.assertIn("코드 블록 14개(명령과 출력 5, 파일의 토막 4, 따라 칠 명령 4, 발췌한 출력 1)를 견주었습니다. 다른 곳 0곳.",
+        self.assertEqual(rep[15]["of"], "python3 goethe.py questions place_order.goethe")
+        self.assertIn("코드 블록 17개(명령과 출력 5, 파일의 토막 7, 따라 칠 명령 4, 발췌한 출력 1)를 견주었습니다. 다른 곳 0곳.",
                       build.report_summary(rep, "guide-human.md"))
 
     def test_report_catches_quotes_that_differ(self):
@@ -1669,16 +1672,16 @@ class CitationReportTest(unittest.TestCase):
             text = text.replace(old, new)
         rep = build.citation_report(guide_text=text)
         bad = {r["line"]: r for r in rep if not r["ok"]}
-        self.assertEqual(sorted(bad), [126, 162, 282, 314, 348])
-        self.assertEqual([p[0] for p in bad[348]["problems"]], [352])
-        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[348]["problems"][0][2])
-        self.assertEqual([p[0] for p in bad[126]["problems"]], [133])
-        self.assertEqual([p[0] for p in bad[162]["problems"]], [179])
-        self.assertIn("small.world", bad[282]["problems"][0][2])
-        self.assertIn("종료 코드 2", bad[314]["problems"][0][2])
+        self.assertEqual(sorted(bad), [158, 194, 316, 348, 382])
+        self.assertEqual([p[0] for p in bad[382]["problems"]], [386])
+        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[382]["problems"][0][2])
+        self.assertEqual([p[0] for p in bad[158]["problems"]], [165])
+        self.assertEqual([p[0] for p in bad[194]["problems"]], [211])
+        self.assertIn("small.world", bad[316]["problems"][0][2])
+        self.assertIn("종료 코드 2", bad[348]["problems"][0][2])
         lines = build.report_lines(rep, "g.md")
-        self.assertIn("다른 곳 5곳: 126행(7장), 162행(8장), 282행(10장), 314행(11장), 348행(11장).", lines[-1])
-        self.assertIn("다름  g.md:126  7장  명령과 출력", lines)
+        self.assertIn("다른 곳 5곳: 158행(7장), 194행(8장), 316행(10장), 348행(11장), 382행(11장).", lines[-1])
+        self.assertIn("다름  g.md:158  7장  명령과 출력", lines)
 
     def test_excerpt_rules(self):
         src = ["  | 6  | A   | b |", "  E1  trace: x", "      expect: y", "", "define f", "  is g"]
@@ -1739,7 +1742,7 @@ class CitationReportTest(unittest.TestCase):
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         out = p.stdout.decode("utf-8")
         self.assertEqual(p.returncode, 0, out + p.stderr.decode("utf-8"))
-        self.assertEqual(out.count("\n같음  goethe-lang/docs/guide-human.md:") + out.startswith("같음"), 14)
+        self.assertEqual(out.count("\n같음  goethe-lang/docs/guide-human.md:") + out.startswith("같음"), 17)
         self.assertIn("다른 곳 0곳.", out)
 
 
@@ -1749,7 +1752,8 @@ CHEATSHEET = os.path.join(build.REPO, "goethe-lang", "docs", "cheatsheet.md")
 class SheetTest(unittest.TestCase):
     """코어 문법 치트북(PG-13): 원고 goethe-lang/docs/cheatsheet.md 를 site/cheatsheet.html 한 쪽으로 찍는다.
 
-    원고의 상자마다 '검사:' 줄이 있고, 빌드가 상자를 주문 접수 예시에 넣어 check 를 돌려 그 줄과 견준다.
+    원고의 상자마다 '검사:' 줄이 있고, 빌드가 상자를 주문 접수 예시(reactions 표와 함수, 결정표의 상자는 항목이 적은 다른
+    예시)에 넣어 check 를 돌려 그 줄과 견준다.
     어긋나면 빌드가 멈춘다."""
 
     @classmethod
@@ -1839,7 +1843,7 @@ class SheetTest(unittest.TestCase):
             ("검사: 통과합니다(종료 코드 0).\n\n```\ndefine has_stock",
              "검사: 실패합니다(종료 코드 1). `무엇`\n\n```\ndefine has_stock", "종료 코드"),
             # 인용한 오류가 출력에 없음
-            ("`알 수 없는 절: policies`", "`알 수 없는 절: policy`", "인용한 오류"),
+            ("`알 수 없는 절: outsides`", "`알 수 없는 절: outside`", "인용한 오류"),
             # 종료 코드가 다름
             ("검사: 실패합니다(종료 코드 1). `빈칸:", "검사: 읽지 못합니다(종료 코드 2). `빈칸:", "종료 코드"),
             # 상자를 바꿔 결과가 달라짐
@@ -1865,7 +1869,7 @@ class SheetTest(unittest.TestCase):
             (self.replaced("## 3. 범위 파일\n\n", "## 3. 범위 파일\n\n```\nworld tiny\n```\n\n검사: 통과합니다(종료 코드 0).\n\n"),
              "맞는 항목이 0개"),
             # 조판 지시서의 항목에 맞는 상자가 없음
-            (self.replaced("```\npolicies\n  none\n```\n\n검사: 읽지 못합니다(종료 코드 2). `알 수 없는 절: policies`\n\n", ""),
+            (self.replaced("```\noutsides\n  none\n```\n\n검사: 읽지 못합니다(종료 코드 2). `알 수 없는 절: outsides`\n\n", ""),
              "맞는 상자가 0개"),
         ]
         for text, why in cases:
@@ -1876,15 +1880,38 @@ class SheetTest(unittest.TestCase):
     def test_recipe_is_strict(self):
         ex = json.loads(json.dumps(self.recipe["examples"]))
         bad = []
-        e = json.loads(json.dumps(ex)); e[3]["before"] = "delegated\n  nothing"; bad.append(("examples", e, "0번"))
+        e = json.loads(json.dumps(ex)); e[3]["replace"] = "outside\n  nothing"; bad.append(("examples", e, "0번"))
         e = json.loads(json.dumps(ex)); e[0]["before"] = "x"; bad.append(("examples", e, "하나만"))
         e = json.loads(json.dumps(ex)); e[0]["into"] = "log"; bad.append(("examples", e, "into"))
         e = json.loads(json.dumps(ex)); e[0]["line"] = 45; bad.append(("examples", e, "line"))
+        own = next(k for k, x in enumerate(ex) if "whole" in x)
+        e = json.loads(json.dumps(ex)); e[own]["whole"] = "x"; bad.append(("examples", e, "whole 의 값은 true"))
+        e = json.loads(json.dumps(ex)); del e[own]["base"]["world"]; bad.append(("examples", e, "world"))
         bad.append(("file", "grammar.html", "cheatsheet.html"))
         for key, value, why in bad:
             with self.subTest(key=key, why=why), self.assertRaises(build.BuildError) as cm:
                 self.build_with(**{key: value})
             self.assertIn(why, str(cm.exception))
+
+    def test_boxes_of_other_examples_name_their_base_on_the_colophon(self):
+        """주문 접수에 없는 꼴(reactions 표, 함수, 결정표)의 상자는 항목이 적은 예시에 넣고, 판에 그 진술을 적는다."""
+        own = [ex["base"]["dir"] + "/" + ex["base"]["feature"] for ex in self.recipe["examples"] if "base" in ex]
+        self.assertEqual([p.rsplit("/", 1)[1] for p in own], ["issue_ticket.goethe", "delivery.goethe", "discount.goethe"])
+        colophon = self.html.split('id="colophon"', 1)[1]
+        self.assertEqual(re.findall(r'상자를 넣은 진술 · <code[^>]*>([^<]+)</code>', colophon),
+                         ["goethe-lang/prototype/place_order.goethe"] + own)
+
+    def test_arithmetic_idioms_are_checked(self):
+        """자주 쓰는 셈의 표(짝수, 배수로 내림, 백분율)의 식과 값은 상자의 불변식으로 적혀 있고, 값을 바꾸면 빌드가 멈춘다."""
+        rows = next(b for b in self.blocks if b["kind"] == "table" and "price</code>가 12345" in b["head"][-1])["rows"]
+        box = next(b["text"] for b in self.blocks if b["kind"] == "fence" and "remainder of 12345" in b["text"])
+        for row in rows[1:]:
+            self.assertIn(f"({text_of(row[1]).replace('price', '12345')}) equals {row[2]}", box)
+        self.assertIn("(remainder of 12345 by 2) equals 1", box)
+        for old, new in (("equals 12300", "equals 12400"), ("equals 1235", "equals 1234"), ("equals 1200", "equals 1300")):
+            with self.subTest(new=new), self.assertRaises(build.BuildError) as cm:
+                self.build_with(self.replaced(old + "\n", new + "\n"))
+            self.assertIn("종료 코드", str(cm.exception))
 
     def test_document_syntax(self):
         ok = markdown.document("# 제목\n\n글.\n\n## 1. 하나\n\n글.\n\n## 2. 둘\n\n```\nx\n```\n")
@@ -2777,6 +2804,31 @@ class VocabularyPageTest(unittest.TestCase):
         (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
         self.assertEqual(sec, declared(build.read_text(path)))
 
+    def test_named_event_values_are_on_the_page(self):
+        """사건의 이름 붙은 값(n: Count)도 머리줄에 적은 차례로 싣는다(PR #180 의 남은 질문 61). 머리줄이 파서가 읽은 인자로 지은
+        글과 다르면 멈춘다."""
+        path = self.copy_of(VOCABULARIES[4], "event Confirm(booking)\n",
+                            "event Confirm(booking)\n\nevent Refund( booking , n:Count)\n\nevent Moved(from_row: Count, booking, to_row: Count)\n")
+        (_n, _s, sec), = vocab_sections(build.build_vocabularies([path])["vocabulary.html"].decode("utf-8"))
+        self.assertIn(("Refund", ["booking", "n: Count"], None), sec["events"])
+        self.assertIn(("Moved", ["from_row: Count", "booking", "to_row: Count"], None), sec["events"])
+        runner.prepare(build.PROTOTYPE)
+        from goethe_lang import syntax
+        real = syntax.parse_vocab
+
+        def reading(**change):
+            def parse(p, *args, **kw):
+                v = real(p, *args, **kw)
+                v.events["Refund"].update(change)
+                return v
+            return parse
+        line = next(k for k, ln in enumerate(build.read_text(path).split("\n"), 1) if ln.startswith("event Refund"))
+        for change, read in ((dict(values=[]), "booking"),                                                  # 값을 버린 파서
+                             (dict(values=[{"name": "n", "type": "Seat"}]), "booking, n"),                  # 다른 타입으로 읽은 파서
+                             (dict(params=[]), "n"), (dict(params=["booking", "show"]), "booking, show, n")):   # 엔티티를 빠뜨리거나 더한 파서
+            with self.subTest(read=read), mock.patch("goethe_lang.syntax.parse_vocab", side_effect=reading(**change)):
+                self.stops_at(path, line, f"사건 Refund 의 머리줄이 검사기가 읽은 인자({read})와 다릅니다")
+
     def test_duplicate_names_stop_the_build(self):
         """같은 이름의 정의나 사건이 둘이면 쪽에 하나씩 싣지 못하므로 멈춘다. 새 꼴의 파서는 둘째 선언을 거부하고, 옛 꼴로 읽히는
         블록(vocabulary 줄 앞)에서는 파서가 뒤의 것으로 앞의 것을 덮으므로 lexicon 이 선언의 수로 잡는다."""
@@ -2922,12 +2974,12 @@ class TypesetTest(unittest.TestCase):
 
     def test_on_and_emits_break_after_commas_and_keep_them(self):
         self.assertIn('<td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td>', self.table)
-        self.assertIn('<td>for every line in order.lines: StockReserved(line: line),<br>PaymentRequested()</td>', self.table)
+        self.assertIn('<td><span class="f">for every line in order.lines: StockReserved(<wbr><span class="nb">line: line),</span></span><br>PaymentRequested()</td>', self.table)
 
     def test_does_breaks_after_semicolons_and_keeps_them(self):
         """새 꼴의 7칸 표: does 칸은 next 와 emits 사이에 있고 갱신의 세미콜론 뒤에서 줄을 바꾼다(C-37 사). 갱신이 없으면 nothing."""
         self.assertIn('<th scope="col">next</th><th scope="col">does</th><th scope="col">emits</th>', self.table)
-        self.assertIn('<td>AwaitingPayment</td><td>nothing</td><td>for every line in order.lines:', self.table)
+        self.assertIn('<td>AwaitingPayment</td><td>nothing</td><td><span class="f">for every line in order.lines:', self.table)
         row = {"id": "1", "in": ["A"], "on": ["E"], "kind": "transition", "form": 2, "guard_text": "any", "next": "A",
                "does": [{"text": "m.a becomes 0"}, {"text": "m.b increases by 1 since guard"}], "sends": [{"text": "Done()"}]}
         c = typeset.row_cells(row)
@@ -2967,14 +3019,76 @@ class TypesetTest(unittest.TestCase):
         self.assertEqual(build.source_cells("  | 7  | A | Submit | ignored |   -- 주석 | 둘"), ["7", "A", "Submit", "ignored"])
 
     def test_column_widths_come_from_counted_characters(self):
-        """on / when / next / does / emits 는 16 + 43 + 15 + 7 + 57 자이고 반각 7px, 칸 사이 12px 이다(설계 3.3절. 새 꼴의 7칸 표)."""
-        self.assertEqual(typeset.column_px(self.feat.rows),
-                         {"on": 16 * 7 + 12, "when": 43 * 7 + 12, "next": 15 * 7 + 12, "does": 7 * 7 + 12, "emits": 57 * 7})
-        self.assertIn('<table class="lc wide" lang="en" translate="no" style="width:1054px;--tw:1014px">', self.table)
-        # 임시: 판면은 뒤의 PG 작업에서 정한다. 그때까지 지금 폭에 맞춘다(goethe-lang 결정 230, PR #180 의 남은 질문 54). C-54 의 바가
-        # when 칸에 equals yes 를 붙여 937px 가 1014px 가 되었다. 예전 단언은 판면 612px 에 든다는 것이었다.
-        self.assertLessEqual(sum(typeset.column_px(self.feat.rows).values()), 1014)
+        """접지 않으면 on / when / next / does / emits 는 16 + 43 + 15 + 7 + 57 자(반각 7px, 칸 사이 12px 로 1014px)라 판면
+        612px 를 넘는다. 그래서 when 과 emits 를 19 자와 23 자에서 접는다(설계 3.3절). 칸의 합은 판면과 같고, 표는 방주 자리로
+        넘치지 않으므로 행의 라벨이 방주에 선다. goethe-lang 결정 230 의 임시 단언(937px, 뒤에 1014px)을 대신한다."""
+        self.assertEqual(typeset.TEXT_PX, 612)
+        px = typeset.column_px(self.feat.rows)
+        self.assertEqual(px, {"on": 16 * 7 + 12, "when": 19 * 7 + 12, "next": 15 * 7 + 12, "does": 7 * 7 + 12, "emits": 165})
+        self.assertEqual(sum(px.values()), typeset.TEXT_PX)
+        self.assertIn('<table class="lc" lang="en" translate="no" style="width:652px;--tw:612px">', self.table)
         self.assertEqual(typeset.width("가a"), 3)
+
+    def test_every_printed_table_fits_the_text_column(self):
+        """책의 예시(prototype 의 진술)와 틀의 견본의 표는 모두 판면에 든다. 읽히지 않는 진술은 건너뛰지 않고 실패한다."""
+        import glob
+        import goethe
+        proto = os.path.join(build.REPO, "goethe-lang", "prototype")
+        worlds = {"lend_book.goethe": "library.world", "refund_order.goethe": "refund.world"}      # 나머지는 small.world
+        printed = {(p, os.path.join(proto, worlds.get(os.path.basename(p), "small.world")))
+                   for p in glob.glob(os.path.join(proto, "*.goethe")) if build.read_text(p).startswith("feature ")}
+        for card in glob.glob(os.path.join(build.FRAMES, "*", "card.json")):
+            for s in json.loads(build.read_text(card)).get("samples") or []:
+                printed.add(tuple(os.path.join(build.REPO, s["dir"], s[k]) for k in ("feature", "world")))
+        self.assertGreaterEqual(len(printed), 9)
+        for path, world in sorted(printed):
+            with self.subTest(path=build.rel(path)):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    _v, feat, _w = goethe.load(path, world)
+                self.assertLessEqual(sum(typeset.column_px(feat.rows, typeset.has_does(feat.rows, feat)).values()), typeset.TEXT_PX)
+                self.assertNotIn(' wide"', typeset.lifecycle_table(feat, {}, "", "fig-x").split(">", 1)[0])
+
+    def test_a_long_ending_folds_inside_the_text_column(self):
+        """네 칸짜리 행의 끝말만 긴 표도 판면까지만 넓히고 끝말을 접는다. 칸은 머리글보다 좁아지지 않는다."""
+        rows = [{"id": "1", "in": ["On"], "on": ["Press"], "kind": "impossible", "since": [f"A{n}" for n in range(1, 31)]},
+                {"id": "2", "in": ["Off"], "on": ["Press"], "kind": "transition", "form": 2, "guard_text": "any", "next": "On",
+                 "does": [], "sends": []}]
+        px = typeset.column_px(rows)
+        self.assertEqual({k: px[k] for k in ("on", "when", "next", "does")},
+                         {"on": 5 * 7 + 12, "when": 4 * 7 + 12, "next": 4 * 7 + 12, "does": 7 * 7 + 12})
+        self.assertEqual(sum(px.values()), typeset.TEXT_PX)
+        table = typeset.lifecycle_table(type("F", (), {"rows": rows, "grammar": 2})(), {}, "", "fig-x")
+        self.assertIn('<table class="lc" ', table)
+        self.assertIn('<td colspan="4" class="end"><span class="f">impossible since A1, A2, ', table)
+        self.assertEqual(typeset.column_px(rows[:1], True)["when"], 4 * 7 + 12)      # 전이 행이 없는 표
+
+    def test_a_folded_cell_keeps_its_words_and_breaks_only_between_them(self):
+        """접은 칸의 글은 원문 그대로이고, 접는 자리는 빈칸과 부름의 괄호 뒤뿐이다. '이름: 값'은 가르지 않는다."""
+        text = "for every line in order.lines: StockReserved(line: line)"
+        words = typeset.fold_words(text)
+        self.assertEqual([w for w, _s in words], ["for", "every", "line", "in", "order.lines:", "StockReserved(", "line: line)"])
+        self.assertEqual("".join(w + s for w, s in words), text)
+        self.assertEqual([w for w, _s in typeset.fold_words("not ((fits(a: x, b: y) equals no) and Done())")],
+                         ["not", "((fits(", "a: x,", "b: y)", "equals", "no)", "and", "Done())"])
+        self.assertEqual([typeset.fold_lines(words, n) for n in (56, 31, 23, 16)], [1, 2, 4, 5])
+        folded = typeset.fold_html(text, 23)
+        self.assertEqual(folded, '<span class="f">for every line in order.lines: StockReserved(<wbr><span class="nb">line: line)</span></span>')
+        self.assertEqual(typeset.fold_html(text, 56), text)   # 들면 접는 자리를 달지 않는다
+        row1 = self.table.split('id="fig-t-r1"', 1)[1].split("</tr>", 1)[0]
+        self.assertEqual(text_of(row1.split(">", 1)[1]),
+                         "1Submitall_lines_fit(order: order) equals yesAwaitingPaymentnothing" + text + ",PaymentRequested()")
+
+    def test_a_table_that_cannot_fold_keeps_its_words_whole(self):
+        """낱말을 자르지 않고는 판면에 들 수 없는 표는 넓은 표(wide)로 남고, 라벨은 행 아래로 내린다(설계 3.3절)."""
+        long = "A" * 50
+        rows = [{"id": "1", "in": ["S"], "on": [long], "kind": "transition", "form": 2, "guard_text": "any", "next": "B" * 40,
+                 "does": [], "sends": [{"text": "Done()"}]}]
+        px = typeset.column_px(rows)
+        self.assertEqual(px["on"], 50 * 7 + 12)
+        self.assertGreater(sum(px.values()), typeset.TEXT_PX)
+        table = typeset.lifecycle_table(type("F", (), {"rows": rows, "grammar": 2})(), {}, "", "fig-x")
+        self.assertTrue(table.startswith('<table class="lc wide"'))
+        self.assertIn(f"<td>{long}</td>", table)
 
     def test_a_long_ending_widens_the_last_column(self):
         rows = [{"id": "1", "in": ["A"], "on": ["E"], "kind": "impossible", "since": ["A1", "A2", "A3", "A4", "A5", "A6"]}]
@@ -2984,9 +3098,10 @@ class TypesetTest(unittest.TestCase):
     def test_results_sit_under_their_row(self):
         """행에 걸린 결과는 그 행 바로 아래에 판면 폭으로 편다. 라벨은 교정지의 그 줄로 잇는다(설계 3.4절 2)."""
         after8 = self.table.split('id="fig-t-r8"', 1)[1].split("</tr>", 1)[1]
-        # 새 꼴의 표는 판면보다 넓어(wide) 행의 방주 라벨이 결과의 행 머리에 선다(설계 3.3절)
-        self.assertTrue(after8.startswith('<tr class="res"><td></td><td colspan="5" lang="ko"><a class="mn" href="#fig-t-r8" lang="ko" '
-                                          'data-marks="1"><span class="lab">참고</span></a><p class="msg">'), after8[:200])
+        # 표가 판면에 드니 방주의 라벨은 그 행의 마지막 칸 끝에 있고 결과의 행은 검사기의 문장으로 시작한다(설계 3.3절)
+        self.assertTrue(after8.startswith('<tr class="res"><td></td><td colspan="5" lang="ko"><p class="msg">'), after8[:200])
+        self.assertIn('class="end">handled by RefundOrder<a class="mn" href="#fig-t-r8" lang="ko" data-marks="1"><span class="lab">참고</span></a></td>',
+                      self.table)
         k = self.text.split("\n").index("  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다")
         self.assertIn(f'<a href="#fig-t-p{k + 1}"><span class="lab">참고</span></a> lifecycle #8 은', after8)
         self.assertEqual(self.table.count('class="res"'), 1)
@@ -3016,15 +3131,14 @@ class TypesetTest(unittest.TestCase):
         탐색의 문장과 시나리오가 놓인다(설계 3.4절 2, 3단계 조건 3의 자리)."""
         self.assertEqual(self.rows_by_group(self.mtable)[-1], ["Cancelled", ["12"]])
         cancelled = self.mtable.split('data-in="Cancelled"', 1)[1]
-        # 새 꼴의 표는 판면보다 넓어(wide) 빈칸의 방주 라벨이 그 아래 결과의 행 머리에 선다(설계 3.3절)
+        # 표가 판면에 드니 빈칸의 방주 라벨은 그 빈 행의 마지막 칸에 있다(설계 3.3절)
         self.assertIn('<tr class="empty" id="fig-t-c-Cancelled-PaymentApproved" data-cell="Cancelled PaymentApproved">'
-                      '<th scope="row" class="no"></th><td>PaymentApproved</td><td></td><td></td><td></td><td></td></tr>'
-                      '<tr class="res"><td></td><td colspan="5" lang="ko">'
+                      '<th scope="row" class="no"></th><td>PaymentApproved</td><td></td><td></td><td></td><td>'
                       '<a class="mn" href="#fig-t-c-Cancelled-PaymentApproved" lang="ko" data-marks="2"><span class="lab spot">오류</span>'
-                      ' <span class="more">+1</span></a><p class="msg">', cancelled)
+                      ' <span class="more">+1</span></a></td></tr>'
+                      '<tr class="res"><td></td><td colspan="5" lang="ko"><p class="msg">', cancelled)
         under = cancelled.split('<tr class="empty"', 1)[1]
         self.assertEqual(text_of(under.split("</tr>", 2)[1] + "</tr>"),
-                         "오류 +1"
                          "오류 빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다"
                          "오류 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved"
                          "시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)")
@@ -3092,7 +3206,7 @@ class TypesetTest(unittest.TestCase):
 
     def test_table_is_english_and_results_under_rows_are_korean(self):
         """Goethe 낱말에는 lang="en" 을 준다(설계 3.8절). 행 아래의 검사기 문장은 한국어다."""
-        self.assertTrue(self.table.startswith('<table class="lc wide" lang="en" translate="no"'))
+        self.assertTrue(self.table.startswith('<table class="lc" lang="en" translate="no"'))
         # 방주의 라벨(a.mn)도 한국어 낱말이다
         self.assertEqual(self.table.count('lang="ko"'), self.table.count('class="res"') + self.table.count('class="mn"'))
         self.assertEqual(text_of(re.search(r"<caption>.*?</caption>", self.table).group(0)),
@@ -3187,11 +3301,11 @@ class PlateTest(unittest.TestCase):
     def test_build_stops_when_the_table_would_change_words(self):
         """칸의 낱말이 바뀌거나, 열의 차례가 바뀌거나, 행이 빠지면 빌드가 멈춘다. 찍힌 HTML 을 견준다."""
         saved_cells, saved_table = typeset.row_cells, typeset.lifecycle_table
-        swap = ('<td>Submit</td><td>all_lines_fit(order: order) equals no</td><td>Draft</td>',
-                '<td>Submit</td><td>Draft</td><td>all_lines_fit(order: order) equals no</td>')
+        # 2행의 when 칸과 next 칸을 맞바꾼다. when 칸은 접은 조각(span.f)이라 칸째로 옮긴다(PG-21)
+        swap = (r'(<tr id="[^"]*-r2".*?<td>Submit</td>)(<td>.*?</td>)(<td>Draft</td>)', r"\1\3\2")
         breakers = [
             ("cells", lambda r: dict(saved_cells(r), when="ALWAYS") if "when" in saved_cells(r) else saved_cells(r)),
-            ("table", lambda *a: saved_table(*a).replace(*swap)),
+            ("table", lambda *a: re.sub(*swap, saved_table(*a))),
             ("table", lambda *a: re.sub(r'<tr id="[^"]*-r7".*?</tr>', "", saved_table(*a))),
         ]
         try:
@@ -3350,12 +3464,14 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertIsNone(places["3"])
         self.assertEqual(self.spec_html.count('class="mn"'),
                          sum(1 for m in places.values() if m) + self.spec_html.count('<p class="sh'))
-        # 견본의 표는 틀린 조건이 길어 판면보다 넓다. 그래서 라벨은 방주 단이 아니라 그 행 아래(결과의 행 머리)에 있다
-        self.assertIn('<table class="lc wide"', self.spec_html)
-        row2 = re.search(r'<tr id="fig-m-1-r2".*?</tr>(<tr class="res">.*?</tr>)', self.spec_html).group(1)
-        self.assertIn('<td colspan="5" lang="ko"><a class="mn" href="#fig-m-1-r2" lang="ko" data-marks="4">'
-                      '<span class="lab spot">오류</span> <span class="more">+3</span></a><p class="msg">', row2)
-        self.assertNotIn('class="mn"', re.search(r'<tr id="fig-m-1-r2".*?</tr>', self.spec_html).group(0))
+        # 견본의 표는 틀린 조건이 길지만 칸 안에서 접어 판면에 든다. 그래서 라벨은 그 행의 마지막 칸 끝(방주 단)에 있고,
+        # 결과의 행은 검사기의 문장으로 시작한다
+        self.assertIn('<table class="lc" lang="en"', self.spec_html)
+        row2, res2 = re.search(r'(<tr id="fig-m-1-r2".*?</tr>)(<tr class="res">.*?</tr>)', self.spec_html).groups()
+        self.assertIn('OrderRejected()<a class="mn" href="#fig-m-1-r2" lang="ko" data-marks="4">'
+                      '<span class="lab spot">오류</span> <span class="more">+3</span></a></td>', row2)
+        self.assertIn('<td colspan="5" lang="ko"><p class="msg">', res2)
+        self.assertNotIn('class="mn"', res2)
         # 방주의 라벨은 칸의 낱말이 아니다: 빌드가 읽는 칸은 원문과 같다
         self.assertEqual(build.printed_rows(self.spec_html)["2"][2], "Submit")
 
@@ -3616,7 +3732,9 @@ class FeatureTypesetTest(unittest.TestCase):
     def test_names_open_their_definitions_under_the_row(self):
         body = self.chapters["ch06.html"].decode()
         t61 = re.search(r'<table class="lc.*?</table>', body, re.S).group(0)
-        self.assertIn('<td><a class="nm" href="#fig-6-1-g-r2-all_lines_fit">all_lines_fit</a>(order: order) equals no</td>', t61)
+        # when 칸은 접은 조각이고(판면에 맞춤. PG-21) 고리는 그 안의 정의 이름에 걸린다
+        self.assertIn('<td><span class="f"><a class="nm" href="#fig-6-1-g-r2-all_lines_fit">all_lines_fit</a>(<wbr>'
+                      '<span class="nb">order: order)</span> equals no</span></td>', t61)
         gloss = re.search(r'<tr class="gloss" id="fig-6-1-g-r2-all_lines_fit">.*?</tr>', t61).group(0)
         defs = re.findall(r'<pre class="def"[^>]*data-vline="(\d+)">(.*?)</pre>', gloss)
         # 부른 정의와, 그 정의가 부르는 정의(파서가 읽은 식에서)가 차례로 펴진다. 글은 어휘 파일의 원문이다
@@ -5187,20 +5305,20 @@ class WritingLessonTest(unittest.TestCase):
         self.assertIn("choose 꼴만", str(cm.exception))
 
     def test_manuscript_bodies_and_their_blocks(self):
-        """본문 셋은 원고 11절의 연습 6 뒤, 12절 앞에 있고(결정 72의 4, 결정 78의 1), 5장의 행(72–91)은 그대로다. 10절, 11절의
-        앞 블록의 행(282, 314)은 본문 셋이 옮기지 않았다(PG-07e 때는 283, 315. C-37 사가 10절의 define 토막을 새 꼴의 한 줄 본문으로
-        바꿔 한 줄씩 당겨졌다). 연습 8 의 질문 블록은 검사기의 실제 출력에서 줄 다섯을 그대로 옮긴 것이다."""
+        """본문 셋은 원고 11절의 연습 6 뒤, 12절 앞에 있고(결정 72의 4, 결정 78의 1), 5장은 74행에서 시작한다(PG-21 이 4절의 표에
+        두 줄을 더하기 전에는 72행). 본문 셋은 그 앞의 블록의 행을 옮기지 않았다. 연습 8 의 질문 블록은 검사기의 실제 출력에서 줄 다섯을 그대로 옮긴 것이다."""
         text = build.read_text(GUIDE_HUMAN)
         lines = text.split("\n")
-        self.assertTrue(lines[71].startswith("## 5. "))
-        self.assertEqual([no for no, _f in manuscript_fences(text)], [76, 110, 126, 145, 162, 198, 213, 275, 282, 314, 325, 338, 348, 360])
+        self.assertTrue(lines[73].startswith("## 5. "))
+        self.assertEqual([no for no, _f in manuscript_fences(text)], [78, 97, 108, 114, 142, 158, 177, 194, 230, 245, 309, 316, 348,
+                                                                   359, 372, 382, 394])
         block = writing_bodies(text)[1].split("```\n")[1].rstrip("\n").split("\n")
         q = build.cli_run(build.engine_tree(), {n: example(n) for n in ("place_order.goethe", "commerce.goethe", "small.world")},
                           [["questions", "place_order.goethe"]])[0]["stdout"].split("\n")
         k = q.index(block[0])
         self.assertEqual(q[k:k + 5], block)
-        self.assertTrue(lines[335].startswith("**연습 7. "))
-        self.assertNotIn("goethe-output", "\n".join(lines[335:]))
+        self.assertTrue(lines[369].startswith("**연습 7. "))
+        self.assertNotIn("goethe-output", "\n".join(lines[369:]))
 
 
 def by_text(sid, text):
@@ -5209,7 +5327,7 @@ def by_text(sid, text):
 
 class AuditColumnTest(unittest.TestCase):
     """6장의 감사 열(5단계 조건 3, PG-07c. cur 3절 레슨 11): 빈 장부에서 check, test, monitor 를 하나씩 더하며 다시 돌린 감사의 열.
-    미달이 8 → 5 → 2 → 0 으로 준다. 워커는 test --impl 과 감사가 다시 돌리는 test 를 돌리지 못하므로 빌드가 열마다의 결과를
+    미달이 13 → 5 → 2 → 0 으로 준다. 워커는 test --impl 과 감사가 다시 돌리는 test 를 돌리지 못하므로 빌드가 열마다의 결과를
     plates.json 에 싣고 책은 그것을 놓는다(연습 6 과 같은 꼴)."""
 
     @classmethod
@@ -5220,7 +5338,7 @@ class AuditColumnTest(unittest.TestCase):
         cls.fig = re.search(r'<figure class="plate column" id="fig-6-3".*?</figure>', cls.h, re.S).group(0)
         cls.imp = next(c for c in build.read_json(build.IMPOSITION)["chapters"] if c["chapter"] == 6)["columns"][0]
 
-    def test_unmet_falls_eight_five_two_zero(self):
+    def test_unmet_falls_thirteen_five_two_zero(self):
         self.assertTrue(self.plate["column"])
         self.assertNotIn("files", self.plate)   # 워커에 보내지 않는다
         # 빈 장부의 미달은 lifecycle, A1, I1~I10, L1 의 13건이다(새 꼴은 I6~I10 을 더했다. 조판 지시서의 expect 와 같다)
