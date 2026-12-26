@@ -747,12 +747,12 @@ details.reading input:focus-visible { outline: none; }
 :is(details.srcview, details.grid, details.explain, details.ts-face, details.src-face) > summary::-webkit-details-marker { display: none; }
 :is(details.srcview, details.grid, details.explain, details.ts-face, details.src-face)[open] > summary { background: var(--key-low); box-shadow: var(--press); }
 
-/* 맞춤과 문단: 원고의 산문 문단(.prose 바로 아래의 이름 없는 p)에만 건다. 양끝맞춤은 40em(720px) 이하에서 걸지 않는다
+/* 맞춤과 문단: 원고의 산문 문단(.prose 바로 아래의 이름 없는 p 와 연습의 첫 문단 p.ex)에만 건다. 양끝맞춤은 40em(720px) 이하에서 걸지 않는다
    (설계 3.2절 "맞춤"의 후보 가: 양끝맞춤 + word-break: normal + line-break: strict). 문단 띄우기는 들여쓰기를 거둔다 */
 @media (min-width: 720px) {
-  :root[data-justify="on"] .prose > p:not([class]) { text-align: justify; word-break: normal; line-break: strict; }
+  :root[data-justify="on"] .prose > p:is(:not([class]), .ex) { text-align: justify; word-break: normal; line-break: strict; }
 }
-:root[data-spacing="on"] .prose > p:not([class]) { text-indent: 0; margin-bottom: 0.9em; }
+:root[data-spacing="on"] .prose > p:is(:not([class]), .ex) { text-indent: 0; margin-bottom: 0.9em; }
 
 /* 본문: 문단 들여쓰기 1em, 문단 사이 0, 제목 뒤 첫 문단은 들이지 않음 (klreq 7.2.3.1) */
 main { padding-bottom: 72px; }
@@ -837,6 +837,7 @@ table.lc {
 table.lc caption { caption-side: top; padding: 0 0 6px 40px; text-align: left; font-size: 14px; color: var(--ink-soft); }
 table.lc caption .rest { margin-left: 2ch; }
 table.lc th, table.lc td { padding: 3px 12px 3px 0; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: anywhere; word-break: normal; }
+table.lc td[lang="ko"] { word-break: keep-all; }   /* 결과, 이름 풀이, 읽으면서 물을 것의 글은 본문처럼 어절에서 접는다 */
 table.lc :is(th, td):last-child { padding-right: 0; }
 table.lc thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--edge); color: var(--ink-soft); }
 table.lc > tbody:last-of-type > tr:last-child > * { border-bottom: 2px solid var(--ink); }
@@ -1313,7 +1314,8 @@ figure.lesson .after { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid
 
 /* 결과의 자리와 방주의 라벨 (설계 3.2절 "방주", 3.4절, 3.7절. 10절 4단계 PG-06b). press/typeset.py 가 짓는 조각의 양식이다.
    방주에는 라벨과 번호(a.mn)만 둔다. 한 행이나 문장에 표시가 둘 이상이면 첫 표시와 +n 이다. 1000px 미만과 넓은 표(.wide)에서는
-   라벨을 그 줄 아래로 접는다. 1000px 부터는 방주 단(판면에서 2.5em 떨어진 15em)에 놓는다.
+   라벨을 그 줄 아래로 접는다. 1000px 미만에서 바로 다음 줄의 결과가 같은 라벨을 달면 감춘다. 아래에 없는 말을 하는 라벨(다른 행의
+   진단에서 온 겹침의 짝 표시 [data-pair], 문장의 증거)은 그대로 보인다. 1000px 부터는 방주 단(판면에서 2.5em 떨어진 15em)에 놓는다.
    - 표의 행: 마지막 칸(position: relative)에서 표의 오른쪽 끝부터 방주 단까지 내어 놓는다(--tw 는 # 칸을 뺀 표의 폭).
      판면의 실제 폭은 도판을 크기 컨테이너로 두어 100cqw 로 읽는다(창 폭과 스크롤 막대에 따라 612px 보다 좁을 수 있다).
      넓은 표(.wide)는 조판기가 라벨을 행 아래의 결과 행 머리에 둔다(설계 3.3절).
@@ -1327,7 +1329,7 @@ table.lc tr.struck a.mn { visibility: hidden; }
 .stmts, .places { position: relative; }
 .st, .place { display: flex; flex-direction: column; }
 .st > pre { order: 0; } .st > a.mn, .place > a.mn { order: 1; } .st > .res, .place > .res { order: 2; }
-@media (max-width: 999px) { .place > a.mn:has(~ .res .lab) { display: none; } }   /* 방주가 없는 폭에서는 바로 아래의 줄이 같은 라벨을 단다 */
+@media (max-width: 999px) { .place > a.mn:not([data-pair]):has(~ .res .lab), table.lc tr:has(+ tr.res .msg .lab) a.mn:not([data-pair]) { display: none; } }
 @media (min-width: 1000px) {
   table.lc:not(.wide) :is(td, th):last-child { position: relative; }
   figure.plate { container-type: inline-size; }
@@ -1695,6 +1697,7 @@ body:has(figure.plate[data-state="loading"]) .runhead .loadnote { display: none;
   pre.code, pre.src, figure.plate pre.src, .appendix pre.src { white-space: pre-wrap; overflow-wrap: anywhere; }
   pre.code { padding-left: 0; }
   button.slot { text-decoration: none; }
+  table.lc tr[data-row] button.slot::after, table.lc tr[data-row] button.slot[aria-pressed="true"]::after { content: none; }   /* 좁은 종이에서 쌓은 행의 "· 지우기"는 누를 수 없다 */
   figure.plate.touched > p.verdict { position: static; }
   /* 영수증은 종이에서 흰 바탕 그대로다: 종이의 배경과 출력구, 톱니, 그림자를 찍지 않고 판정과 교정지 사이의 점선만 남긴다 */
   p.verdict, .sheet > p.verdict, .contents > .start, p.away, div.perror, .proof { background: none; filter: none; margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0;
@@ -1714,5 +1717,6 @@ body:has(figure.plate[data-state="loading"]) .runhead .loadnote { display: none;
   .proof.only-changed pre.out .pl:not(.chg) { display: block; }
   h1, h2, h3, figcaption, caption, .stmts .sh, .proof .ph, .appendix p.src { break-after: avoid; }
   table.lc thead, table.lc tr.grp { break-after: avoid; }   /* 표의 머리와 상태의 이름만 쪽 끝에 남기지 않는다 */
+  table.lc tr.res { break-before: avoid; }   /* 행과 그 결과를 가르지 않는다. 종이에서는 그 결과의 라벨이 결과의 줄에만 있다 */
   tr, .st, pre.src .l, pre.out .pl, .verdict, .cmp, .res, .usage li, .exs li, .qs .q { break-inside: avoid; }
 }

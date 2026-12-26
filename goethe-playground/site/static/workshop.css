@@ -717,7 +717,7 @@ section { margin: 0 0 22px; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0 0 4px; font: 400 12px/1.5 var(--pixel); color: var(--ink-soft); }
 .pick-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 1099px) { .pick-actions { flex-basis: 100%; } }   /* 글꼴이 바뀌는 동안 단추 줄이 두 자리를 오가지 않게 처음부터 다음 줄에 둔다 */
+@media (max-width: 1139px) { .pick-actions { flex-basis: 100%; } }   /* 글꼴이 바뀌는 동안 단추 줄이 두 자리를 오가지 않게 처음부터 다음 줄에 둔다 */
 
 /* 탭 (결정 270, 271): 틀과 견본의 라디오, 교정지의 [전문 | 달라진 줄만]. 파인 받침(--recess) 안의 키이고, 고른 키는 솟고(--key 의
    면과 그림자. 테의 선은 없다) 앞의 점이 켠 표시등(주황)이다. 나머지는 받침과 같은 면에 꺼진 점(회색)이다. 역할과 키보드는 라디오 그대로다 */
@@ -842,6 +842,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
 .verdict.is-stale { color: var(--ink-soft); }
 .verdict.is-stale .lab { color: var(--ink-soft); }
+.verdict .tail .one { white-space: nowrap; }   /* 교정 내역에서 볼 것의 라벨과 수 */
 .verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 var(--pad) 10px;
   background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
 .verdict + .spot-line::after { content: ""; position: absolute; pointer-events: none; left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
@@ -882,11 +883,12 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 /* 원고를 저장하지 못한다는 알림은 검사기의 결과도 주 동작도 아니므로 주황을 쓰지 않는다(결정 258, 270). 먹색 테로 둔다 */
 .storage-note { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--ink); border-radius: var(--r-key); color: var(--ink); font-size: 14px; }
 .history { margin-top: 12px; font-size: 14px; }
-.history ol { margin: 0; padding-left: 1.4em; }
+.history :is(ol, ul) { margin: 0; padding-left: 1.4em; }
+.history ul { padding-left: 0; list-style: none; }   /* 쇄에는 제 번호가 있다 */
 .history li { margin: 2px 0; }
 .spot-line { margin: 0 0 6px; font-size: 14px; line-height: 1.6; }
 .spot-line button.small { margin-left: 4px; }
-.notes { margin: 0 0 14px; border-left: 2px solid var(--edge); padding: 2px 0 2px calc(var(--pad) - 2px); color: var(--ink-soft); }
+.notes { margin: 0 0 14px; border-left: 2px solid var(--edge); padding: 2px var(--pad) 2px calc(var(--pad) - 2px); color: var(--ink-soft); }
 .notes p { margin: 0 0 .4em; font-size: 14px; line-height: 1.65; max-width: 48em; }
 .notes .tag { font-weight: var(--w-head); margin-right: .4em; }
 
@@ -914,6 +916,27 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 .run .lab { color: var(--signal); }
 [aria-busy="true"] .run { color: var(--ink-soft); }
 [aria-busy="true"] .run pre { color: var(--ink-soft); }
+/* 교정 내역: 면주 아래(설계 7.4절, PG-08a). 저절로 돌린 diff 의 결과라 판정 줄과 교정지를 영수증으로 싣고(결정 271 의 5), 찍은 뒤
+   원고가 바뀌었다는 알림은 낡은 판의 알림(.stale)과 같은 표시창이다(결정 271 의 2). 조판자 주는 책의 글이라 종이 밖이다.
+   [찍기]의 영수증이 이미 나온 뒤에 실리므로 나오는 움직임은 없다. 보증의 약화는 줄 전체를 별색으로. 글의 왼쪽 끝은 제목, 패널,
+   판정, 교정지와 한 줄이다(--pad) */
+.revisions > h2, .revisions > .hint, .revisions .rev-head, .revisions .rev-note { padding: 0 var(--pad); }
+.revisions .rev-head { margin: 0 0 10px; font-family: var(--mono); font-size: 14px; color: var(--ink-soft); }
+.revisions .rev-note { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.revisions .rev-verdict, .revisions .run { position: relative; margin: 0 0 calc(var(--zig) + 12px); padding: 12px var(--pad) 10px; background: var(--paper);
+  filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
+.revisions .rev-verdict { font-weight: var(--w-head); }
+.revisions .rev-verdict::before, .revisions .rev-verdict::after, .revisions .run::before, .revisions .run::after { content: ""; position: absolute; pointer-events: none; }
+.revisions .rev-verdict::before, .revisions .run::before { top: -3px; left: calc(-1 * var(--slot)); right: calc(-1 * var(--slot)); height: 6px; box-sizing: border-box;
+  background: var(--lcd); border: 1px solid var(--edge); border-radius: 3px; }
+.revisions .rev-verdict::after, .revisions .run::after { left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
+  background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
+.revisions .rev-notes { margin: 0 0 18px; }
+.revisions .rev-stale { display: none; margin: 0 var(--pad) 10px; }
+.revisions.is-stale .rev-stale { display: block; }
+.revisions.is-stale .run, .revisions.is-stale .run pre, .revisions.is-stale .rev-verdict { color: var(--ink-soft); }
+.run .l.weak { color: var(--signal); }
+.notes p.spot { color: var(--signal); }
 
 /* 동작 줄이기와 강제 색 모드 (결정 270, 271): 책과 같다(book.css 의 같은 덩이). 동작 줄이기에서는 영수증이 나오는 움직임도 없다 */
 @media (prefers-reduced-motion: reduce) {
@@ -926,9 +949,9 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 }
 /* 인쇄 (결정 270, 271): 작업실에는 따로 짠 인쇄 양식이 없다. 기기가 바탕을 찍지 않으면 LCD 의 밝은 글이 종이에서 사라지므로
    면주의 LCD 와 상태 표시창만 흰 종이 위의 먹으로 찍는다(어두운 지면에서 찍어도 먹이도록 값을 적는다). 영수증이 나오는 움직임은
-   종이에 남지 않는다 */
+   종이에 남지 않는다. 영수증의 그림자(filter)는 거둔다. 있으면 그 안의 글이 PDF 에 그림으로 남아 찾거나 옮길 수 없다 */
 @media print {
   .runhead .scope, .runhead .scope b, .busy > span, .stale, .toast:not(:empty), .trial-bar { color: #1b1b1b; background: none; border-color: currentColor; box-shadow: none; }
-  .verdict, .spot-line, .proof { clip-path: none !important; }
+  .verdict, .verdict + .spot-line, .proof, .revisions .rev-verdict, .revisions .run { clip-path: none !important; filter: none; }
   .runhead, .bar, .runhead .toast { position: static; }   /* 굴린 채로 찍어도 붙박이가 본문 위에 찍히지 않는다 */
 }
