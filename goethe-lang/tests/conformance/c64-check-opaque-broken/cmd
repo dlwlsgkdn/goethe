@@ -1,2 +1,2 @@
-# C-64(결정 336): opaque 가정의 if broken 에서 emit 으로 읽히지 않는 글)
+# C-64(결정 336): opaque 가정의 if broken 에서 emit 으로 읽히지 않는 글
 check w/ride_shout.goethe --world w/ride.world

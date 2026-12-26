@@ -274,8 +274,11 @@ def unwritten(vocab, world):
     """진술과 범위에 적지 않아도 정해지는 것 둘(결정 337, C-64). expand 와 audit 가 한 번씩 적는다. 판정에는 쓰지 않는다.
     {"changes": [(changes) 필드. 행의 does 에도 내보낸 사건의 효과에도 적지 않으면 그대로다(Model._step)],
      "zero": [{"field", "instances"}. 범위에 적지 않아 0 에서 시작하는 필드와 그런 개체(Model.initial)]}. (changes) 필드가 없으면 None.
-    적지 않아도 되는 것은 바뀌는 수 필드뿐이다(그 밖의 필드를 빼면 syntax.check_world 가 오류로 알린다)."""
-    if not vocab.changes:
+    적지 않아도 되는 것은 바뀌는 수 필드뿐이다(그 밖의 필드를 빼면 syntax.check_world 가 오류로 알린다). 생애 주기의 상태 필드는
+    next 칸이 바꾸므로 (changes) 라고 적었어도 넣지 않는다."""
+    changes = [f"{e.name}.{f}" for e in vocab.entities.values() for f, _ in e.fields
+               if (e.name, f) in vocab.changes and (e.name, f) != (vocab.subject, vocab.state_field)]
+    if not changes:
         return None
     zero = []
     for k, f in vocab.dynamic:
@@ -283,8 +286,7 @@ def unwritten(vocab, world):
         bare = [i for i, rec in ents.items() if f not in rec["fields"]]
         if bare:
             zero.append({"field": f"{k}.{f}", "instances": bare, "every": len(bare) == len(ents)})
-    return {"changes": [f"{e.name}.{f}" for e in vocab.entities.values() for f, _ in e.fields if (e.name, f) in vocab.changes],
-            "zero": zero}
+    return {"changes": changes, "zero": zero}
 
 
 def unwritten_lines(got):

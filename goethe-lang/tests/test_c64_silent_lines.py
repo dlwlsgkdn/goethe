@@ -18,6 +18,8 @@ from tests.test_c42_review_fixes import Copy, errors, read
 from tests.test_c61_review_fixes import messages
 from tests.test_c63_review_fixes import C63, FIX, shell
 
+from goethe_lang import impl  # noqa: E402
+
 C64 = os.path.join(FIX, "c64")
 ORDER = ("place_order.goethe", "commerce.goethe", "small.world")
 HASH = re.compile(r"\b[0-9a-f]{12}\b")
@@ -94,8 +96,34 @@ class SilentLineTest(unittest.TestCase):
                 c.write("place_order.goethe", read(c.path("place_order.goethe")).replace(lines, new))
                 self.assertEqual("observes-line" in [d["code"] for d in errors(check(c))], code == "observes-line")
 
+    def test_a_missing_observes_offers_what_is_read(self):
+        """observes 절이 없다는 오류가 맨 none 을 권하면, 따른 사람이 observes-line 을 만난다(C-64 의 독립 검토)."""
+        c = Copy(self, ("ride.goethe", "ride.world"), os.path.join(C63, "ride"))
+        c.write("empty.goethe", "feature Empty uses Ticket grammar: 2\nunapproved\n\nreactions Pass\n")
+        res = c.run("check", "empty.goethe", "--world", "ride.world")
+        said = {d["location"]["section"]: d["message"] for d in errors(res) if d["code"] == "missing-section"}
+        self.assertEqual(sorted(said), ["always", "assumes", "delegated", "observes", "outside", "within"], messages(res))
+        for name, text in said.items():
+            self.assertIn("'state : none' 이라고" if name == "observes" else "내용이 없으면 none 이라고", text)
+
+    def test_lines_that_a_later_one_covers(self):
+        """같은 if broken 이나 같은 절의 머리 줄을 두 번 적으면 앞의 것이 버려진다. 읽지 못할 글이면 버리기 전에 알린다(독립 검토)."""
+        broken, life = "      if broken: emit AssumptionAlert\n", "\nlifecycle Order.state "
+        for old, new, want in (
+                (broken, "      if broken: shout loudly\n" + broken, [("broken-action", None)]),
+                (broken, broken + "      if broken: shout loudly\n", [("broken-action", None)]),
+                (broken, broken + broken, []),
+                (life, "\nlifecycle whatever I like\n" + life, [("section-text", "covered")]),
+                (life, "\nlifecycle Order.state of the shop\n" + life, [("section-text", "covered")]),
+                (life, "\nlifecycle Order.state resting: Draft\n" + life, []),
+                (life, "\nlifecycle\n" + life, [])):
+            with self.subTest(new=new):
+                c = order(self)
+                c.write("place_order.goethe", read(c.path("place_order.goethe")).replace(old, new, 1))
+                self.assertEqual([(d["code"], d["params"].get("form")) for d in errors(check(c))], want)
+
     def test_a_given_that_names_no_feature_is_still_read(self):
-        """열째 꼴(없는 기능을 가리키는 given)은 올리지 않았다. 다른 기능의 파일이 있는지는 보지 않는다(결정 319의 2)."""
+        """열째 꼴(없는 기능을 가리키는 given)은 올리지 않았다. 다른 기능의 파일이 있는지는 보지 않는다."""
         c = order(self).edit("place_order.goethe", "given Inventory.I2", "given Nowhere.I9")
         self.assertEqual(check(c)["exit"], 0)
 
@@ -190,6 +218,18 @@ class UnwrittenTest(unittest.TestCase):
         self.assertNotIn("unwritten", c.run("expand", "kitchen_alert.goethe", "--world", "delivery.world"))
 
 
+    def test_the_state_field_is_not_said_to_stay(self):
+        """생애 주기의 상태 필드는 (changes) 라고 적었어도 next 칸이 바꾼다(C-64 의 독립 검토)."""
+        c = order(self)
+        text = read(c.path("commerce.goethe"))
+        head, body = text.split("\nentity Order\n", 1)
+        new = head + "\nentity Order\n" + re.sub(r"(?m)^(  state +: one of [^\n]*?)( *--.*)?$", r"\1 (changes)\2", body, count=1)
+        self.assertEqual(new.count("(changes)"), text.count("(changes)") + 1)
+        c.write("commerce.goethe", new)
+        res = c.run("expand", "place_order.goethe", "--world", "small.world")
+        self.assertEqual((res["exit"], res["unwritten"]["changes"]), (0, ["Stock.reserved"]), messages(res))
+
+
 class HandedAlertTest(unittest.TestCase):
     """(다) handled by 칸에 닿은 사건이 drop 없는 가정을 깨면 if broken 의 경보만 견준다."""
     ROW4 = "| 4  | Ready                                          | Pickup | handled by RiderFlow |"
@@ -217,7 +257,8 @@ class HandedAlertTest(unittest.TestCase):
 
     def test_the_right_one_passes_and_the_count_stays(self):
         res = self.judge(self.kitchen())
-        self.assertEqual((res["exit"], self.handled(res)), (0, {"alerts": ["Pickup"], "alerts_compared": 1, "alerts_blocked": 0}))
+        self.assertEqual((res["exit"], self.handled(res)), (0, {"alerts": ["Pickup"], "alerts_compared": 1, "alerts_blocked": 0,
+                                                          "alerts_dropped": []}))
         self.assertEqual(res["exhaustive"], 19)
 
     def test_only_the_alert_is_compared(self):
@@ -241,11 +282,57 @@ class HandedAlertTest(unittest.TestCase):
                 else:
                     self.assertIn("ValueError", res["mismatch"]["params"]["actual"])
 
-    def test_a_dropped_event_never_reaches_the_cell(self):
-        """drop 이 있으면 깨진 사건은 버려지므로 넘긴 칸의 경보로 견줄 것이 없다."""
+    def test_an_implementation_whose_process_ends_in_the_handed_cell(self):
+        """프로세스가 끝나도 경보가 걸리기 전이면 판정하지 않는다. 다시 넣으면 끝나지 않는 것(전역 변수)에서 Traceback 이 나거나
+        impl-unstable 이 되지 않고, 끝난 자리를 상태마다 다시 넣지 않는다(C-64 의 독립 검토)."""
+        ends = "                import os\n                os._exit(3)\n"
+        always = "            if self.picked[order] == 1:\n" + ends
+        # 앞부분만 거듭 넣어 보면 끝나지 않는다: 그 프로세스의 둘째 Pickup 이고 이 주문의 둘째일 때만 끝난다
+        shared = "            global SEEN\n            SEEN += 1\n            if SEEN == 2 and self.picked[order] == 2:\n" + ends
+        once = "            if not __import__('os').path.exists(GONE):\n                open(GONE, 'w').close()\n" + ends
+        for name, body, want in (("always", always, (0, 1)), ("shared", shared, (1, 0)), ("once", once, (1, 0))):
+            with self.subTest(name=name):
+                c = self.kitchen().edit("kitchen_right.py", self.LATER, self.LATER + body)
+                c.write("kitchen_right.py", read(c.path("kitchen_right.py")) + f"\n\nSEEN, GONE = 0, {c.path('gone')!r}\n")
+                res = self.judge(c, walks="0")
+                self.assertEqual(res["exit"], 0, messages(res))
+                self.assertEqual((self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), want)
+        c = self.kitchen().edit("kitchen_right.py", self.LATER, self.LATER + always)
+        c.write("delivery.world", "world w\n" + "".join(f"order o{n}:\n" for n in range(1, 4)))
+        runs = []
+        real = impl.Runner.alone
+        self.addCleanup(setattr, impl.Runner, "alone", real)
+        impl.Runner.alone = lambda run, steps: runs.append(steps) or real(run, steps)
+        res = self.judge(c, walks="0")
+        self.assertEqual((res["exit"], len(runs)), (0, 3), messages(res))      # 주문마다 한 번
+        self.assertEqual(self.handled(res)["alerts_blocked"], 48)
+
+    def test_an_alert_broken_by_two_handed_events(self):
+        """한 문장이 함께 세는 두 사건이 모두 넘긴 칸에 닿으면, 다른 사건 뒤의 경보도 견준다(C-64 의 독립 검토)."""
+        c = self.kitchen()
+        c.edit("kitchen_alert.goethe", "A1  Pickup: only after", "A1  Pickup, Arrive: only after")
+        c.edit("kitchen_alert.goethe", self.ROW4, self.ROW4.replace("| Pickup |", "| Pickup, Arrive |"))
+        c.edit("kitchen_alert.goethe", "| 11 | Placed, Cooking, Ready, Delivered, Cancelled   | Arrive | ignored |",
+               "| 11 | Placed, Cooking, Delivered, Cancelled          | Arrive | impossible since A1 |")
+        text = read(c.path("kitchen_right.py")).replace('if event == "Pickup"', 'if event in ("Pickup", "Arrive")')
+        c.write("kitchen_right.py", text)
+        c.write("kitchen_apart.py", text.replace("self.picked[order]", "self.picked[order, event]").replace(
+            "{o: 0 for o in self.state}", '{(o, e): 0 for o in self.state for e in ("Pickup", "Arrive")}'))
+        res = self.judge(c)
+        self.assertEqual((res["exit"], self.handled(res)["alerts_compared"]), (0, 4), messages(res))
+        res = self.judge(c, "kitchen_apart.py")
+        self.assertEqual(res["exit"], 1, messages(res))
+        self.assertEqual([x[0] for x in res["mismatch"]["trace"]], ["Accept", "Finish", "Arrive", "Pickup"])
+
+    def test_a_dropped_event_is_left_to_monitor(self):
+        """drop 이 있는 가정의 경보는 견주지 않고, 예전처럼 monitor 가 본다고 적는다."""
         c = self.kitchen().edit("kitchen_alert.goethe", "if broken: emit AssumptionAlert", "if broken: drop, emit AssumptionAlert")
         res = self.judge(c)
-        self.assertEqual((res["exit"], self.handled(res).get("alerts_compared")), (0, 0), messages(res))
+        self.assertEqual((res["exit"], self.handled(res)), (0, {"alerts": ["Pickup"], "alerts_compared": 0, "alerts_blocked": 0,
+                                                                "alerts_dropped": ["Pickup"]}), messages(res))
+        out = shell(c, "test", "kitchen_alert.goethe", "--world", "delivery.world", "--impl", "kitchen_quiet.py", "--walks", "20")[1]
+        self.assertIn("그 경보는 test 가 아니라 monitor 가 봅니다", out)
+        self.assertNotIn("따로 견주었습니다", out)
 
 
 class SaturatedInvariantTest(unittest.TestCase):
@@ -269,6 +356,23 @@ class SaturatedInvariantTest(unittest.TestCase):
     def test_an_invariant_that_holds_is_not_named(self):
         self.assertEqual(self.notes(self.ride("((count of Ride(pass)) at most 4) and (pass.used at most 9)")), [])
         self.assertEqual(self.notes(self.ride("pass.used at most 4")), [])
+
+    def test_a_break_past_the_bound_is_not_named(self):
+        """범위의 끝을 넘은 상태에서만 깨지는 것은 포화 때문이 아니다(C-64 의 독립 검토)."""
+        c = self.ride("((count of Ride(pass)) at most 90) and (pass.used at most 4)")
+        c.edit("ride_inv.goethe", "at most 4 in total", "at most 9 in total")
+        c.write("ride.world", "world small\nbound Pass.used: up to 4\npass p1: used 0\n")
+        self.assertEqual(self.notes(c), [])
+
+    def test_a_true_invariant_does_not_hide_it(self):
+        """얕은 상태에서 상한에 이르는 다른 사건(Look)이 다시 걸을 자리를 다 차지하지 않는다(C-64 의 독립 검토)."""
+        c = Copy(self, ("stamp.goethe", "stamp.world", "stamp_card.goethe"), os.path.join(C64, "stamp"))
+        for extra in ("", "  I2  for every pass in passs: (count of Look(pass)) at least 0\n      requires checked\n"):
+            with self.subTest(extra=extra):
+                c.write("two.goethe", read(c.path("stamp_card.goethe")).replace("\nwithin\n", extra + "\nwithin\n", 1))
+                res = c.run("check", "two.goethe", "--world", "stamp.world")
+                self.assertEqual((res["exit"], [d["params"]["id"] for d in res["diagnostics"] if d["params"].get("form") == "invariant"]),
+                                 (0, ["I1"]), messages(res))
 
     def test_two_invariants_that_break_together(self):
         c = self.ride()

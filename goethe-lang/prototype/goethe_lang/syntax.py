@@ -1334,7 +1334,7 @@ def target_kind(e, binds, vocab):
 
 def parse_stmts(lines, section=None, errs=None):
     """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다. 같은 부속 절을 두 번 적으면 clauses 에는
-    뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄)로 둔다(check_clauses, C-64)."""
+    뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄, 글)로 둔다(check_clauses, C-64)."""
     stmts, cur, orphan = [], None, False
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
@@ -1357,7 +1357,7 @@ def parse_stmts(lines, section=None, errs=None):
         if mc:
             cur["clauses"][mc.group(1)] = mc.group(2).strip()
             cur["clause_lines"][mc.group(1)] = getattr(s, "no", None)
-            cur["written"].append((mc.group(1), getattr(s, "no", None)))
+            cur["written"].append((mc.group(1), getattr(s, "no", None), mc.group(2).strip()))
         else:
             cur["text"] += " " + s
     return stmts
@@ -1520,7 +1520,7 @@ def check_clauses(stmts, section, errs):
     given 줄은 given-twice 다. 줄마다 하나씩 알린다(결정 336, C-64. 예전에는 말없이 버려, 지워도 어느 명령의 출력도 같았다)."""
     for s in stmts:
         givens = 0
-        for name, no in s["written"]:
+        for name, no, _ in s["written"]:
             at = {"section": section, "statement": s["id"], "line": no or s["line"]}
             if name in UNREAD_CLAUSES[section]:
                 errs.errors.append(GoetheError("clause-unread", at, id=s["id"], form=f"{section}-{name}"))
@@ -1532,8 +1532,8 @@ def check_clauses(stmts, section, errs):
 
 def check_header(w, ln, errs):
     """새 꼴의 절의 머리 줄 ln 에서 절 이름 w 뒤의 글은 section-text 다(결정 336, C-64. 예전에는 말없이 버렸다). lifecycle 의
-    대상과 resting: 은 그대로 받고 그 사이의 글만 본다. 대상이나 resting: 이 없는 머리줄과 reactions 의 머리줄은 row-form,
-    없앤 policy 절은 policy-unsupported 가 알리므로 보지 않는다."""
+    대상과 resting: 은 그대로 받고 그 사이의 글만 본다. 대상이나 resting: 이 없는 머리줄과 reactions 의 머리줄은 row-form(뒤에 같은
+    절의 머리 줄이 또 있으면 check_covered), 없앤 policy 절은 policy-unsupported 가 알리므로 보지 않는다."""
     rest = ln.strip()[len(w):].strip()
     if w in ("reactions", "policy") or not rest:
         return
@@ -1544,6 +1544,15 @@ def check_header(w, ln, errs):
             return
     errs.errors.append(GoetheError("section-text", dict(at_line(ln), section=w), section=w, text=rest,
                                    **({"form": "lifecycle"} if w == "lifecycle" else {})))
+
+
+def check_covered(w, header, line, errs):
+    """같은 절의 머리 줄이 뒤에 또 나와 버려지는 lifecycle 이나 reactions 의 머리 줄 header(줄 line). row-form 은 남는 머리 줄만 보므로,
+    꼴이 틀린 앞의 머리 줄은 여기서 section-text 로 알린다(C-64 의 독립 검토). 바른 꼴의 머리 줄은 예전처럼 말없이 버린다."""
+    rest = header[len(w):].strip()
+    form = {"lifecycle": r"\w+\.\w+.*?resting:", "reactions": r"\w+$"}.get(w)
+    if form and rest and not re.match(form, rest):
+        errs.errors.append(GoetheError("section-text", {"section": w, "line": line}, section=w, text=rest, form="covered"))
 
 
 def check_broken_together(placed, errs):
@@ -1643,9 +1652,11 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             elif w in SECTIONS or (w == "reactions" and f.grammar == 2):   # reactions 표는 새 꼴에만 있다(C-37 라)
                 sec = w
                 f.present.append(w)
-                headers[w] = ln.strip()
                 if f.grammar == 2:      # 같은 절을 두 번 적었어도 머리 줄마다 본다
                     check_header(w, ln, errs)
+                    if w in headers:
+                        check_covered(w, headers[w], f.section_lines[w], errs)
+                headers[w] = ln.strip()
                 f.section_lines[w] = ln.no
                 if w == "policy":
                     f.policy_lines.append(ln.no)
@@ -1676,8 +1687,10 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
         with errs.item():
             opaque = s["text"].startswith("opaque:")
             broken = s["clauses"].get("if broken")
-            if opaque and broken:
-                check_opaque_broken(s["id"], broken, stmt_at(s, "assumes"), f.grammar)
+            # 새 꼴은 if broken 을 두 번 적었어도 줄마다 본다. 앞의 것은 버려지므로 여기서 보지 않으면 말없이 통과한다(C-64)
+            for text in ([x for name, _, x in s["written"] if name == "if broken"] if f.grammar == 2 else [broken]):
+                if opaque and text:
+                    check_opaque_broken(s["id"], text, stmt_at(s, "assumes"), f.grammar)
             f.assumptions.append({
                 "id": s["id"], "text": s["text"], "opaque": opaque, "broken": broken,
                 "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,

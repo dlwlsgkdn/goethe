@@ -1177,24 +1177,25 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 뜻 없이 통과하는 줄과 소유자가 정한 판정과 출력 (C-64)
 
-`cmd`의 주석이 `C-64`로 시작하는 사례 12개입니다. 소유자가 2026-12-26에 정한 것 넷(결정 334의 4, 336~338)을 고정합니다. 고정 자료는 `fixtures/c64/`이고, `lines/`의 진술은 `ride_lines.goethe`에 줄을 더하거나 바꾼 것입니다.
+`cmd`의 주석이 `C-64`로 시작하는 사례 14개입니다. 소유자가 2026-12-26에 정한 것 넷(결정 334의 4, 336~338)을 고정합니다. 고정 자료는 `fixtures/c64/`이고, `lines/`의 진술은 `ride_lines.goethe`에 줄을 더하거나 바꾼 것입니다.
 
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
 | `c64-check-lines-right` | 받는 꼴만 적은 진술. 0 | 같은 출력 |
 | `c64-check-unread-clauses`, `c64-json-check-unread-clauses` | 결정 336. 그 절에서 읽지 않는 부속 절 여섯(`clause-unread`)과 둘째 `given` 줄(`given-twice`)을 줄마다 알린다. 2 | 통과(0) |
-| `c64-check-section-text` | 결정 336. 절의 머리 줄에서 절 이름 뒤의 글(`section-text`). 2 | 통과(0) |
-| `c64-check-observes-line` | 결정 336. `observes`의 모르는 줄(`observes-line`). 2 | 통과(0) |
+| `c64-check-section-text`, `c64-json-check-section-text` | 결정 336. 절의 머리 줄에서 절 이름 뒤의 글(`section-text`). 2 | 통과(0) |
+| `c64-check-observes-line`, `c64-json-check-observes-line` | 결정 336. `observes`의 모르는 줄(`observes-line`). 2 | 통과(0) |
 | `c64-check-opaque-broken` | 결정 336. `opaque` 가정의 `if broken`에서 `emit <사건>`으로 읽히지 않는 글(`broken-action`). 2 | 통과(0) |
 | `c64-expand-some-zero`, `c64-json-expand-some-zero` | 결정 337. 일부 개체만 범위에 적지 않은 필드는 그 개체를 댄다. 0 | 그 두 줄이 없음(0) |
 | `c64-test-handed-alert`, `c64-json-test-handed-alert` | 결정 338. 넘긴 칸에 닿은 두 번째 `Pickup`이 깬 가정의 경보를 빠뜨린 구현. 1 | 통과(0) |
 | `c64-check-saturated-invariant`, `c64-json-check-saturated-invariant` | 결정 334의 4. 넷째 `Ride`에서 깨지는 불변식과 그 시나리오를 짚는 주의. 0 | 포화의 일반 주의만(0) |
 
-기대 출력이 바뀐 기존 사례는 49개이고 종료 코드는 모두 그대로입니다. 까닭은 다음과 같습니다.
+기대 출력이 바뀐 기존 사례는 50개이고 종료 코드는 모두 그대로입니다. 까닭은 다음과 같습니다.
 
 - 46개는 `audit`와 `expand`가 적지 않아도 정해지는 것 둘을 적습니다(결정 337). `prototype/demo_output.txt`도 같은 두 줄이 늘었습니다. 그 가운데 `c54-switch-audit`와 `c54-switch-json-audit`는 `fixtures/c54/switch/take.goethe`를 새 규칙에 맞춰 진술 해시도 바뀌었습니다.
 - 둘(`c63-test-skipped-steps`, `c63-json-test-skipped-steps`)은 넘긴 칸의 경보를 견준 수를 적습니다(결정 338).
 - 하나(`c54-count-over-cap-mixed`)는 포화된 횟수를 읽은 불변식 I7의 주의가 더 붙습니다(결정 334의 4).
+- 하나(`c03-json-closure`)는 빠진 절의 할 일이 `observes`에는 `state : none`을 권합니다(결정 336).
 
 `test_c64_silent_lines.py`가 단위 시험입니다. 열 꼴마다의 오류와 그 줄 번호, 그대로 받는 이웃(`SilentLineTest`), 주문 접수의 기능과 어휘와 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는 것(`EraseTest`), 적지 않아도 정해지는 것(`UnwrittenTest`), 넘긴 칸의 경보와 견주지 않는 것(`HandedAlertTest`), 포화된 횟수를 읽은 불변식(`SaturatedInvariantTest`)을 봅니다. `EraseTest`는 해시를 가리고, 어휘와 범위의 줄은 `diff`의 글 견줌을 빼고 봅니다. 그렇게 보면 어휘의 여섯 줄(쓰이지 않는 타입 `Money`와, 효과도 값도 없이 내보내기만 하는 사건의 선언 다섯)이 남습니다. 시험은 그 여섯을 이름으로 적어 두고, 새로 생기면 알립니다.
 

@@ -236,7 +236,7 @@ guide("limit", "`탐색이 상태 상한 … 에 걸려 끝나지 않았습니�
        "`at most`의 수가 크다는 글이면 그 수를 스스로 줄이지 말고 사람에게 묻는다."],
       ["edit-human-files"], "conditional")
 guide("section", "`절 '…' 이(가) 없습니다`", "있어야 하는 절이 빠졌다.",
-      ["절을 더한다.", "내용이 없으면 `none`이라고 적는다."], ["move-out"])
+      ["절을 더한다.", "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`)."], ["move-out"])
 guide("references", "`어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다`",
       "표, `observes`, 문장 번호가 서로 맞지 않는다.",
       ["이름의 오타를 고치거나 `observes`에 사건을 더한다.", "근거로 든 번호를 실제 문장의 번호로 고친다.",
@@ -393,7 +393,10 @@ entry("outside-section", "error", "오류", "절 밖에 있는 줄: {text}", "fo
 entry("section-text", "error", "오류",
       "{section} 절의 머리 줄에서 절 이름 뒤의 글 {text!r} 은(는) 읽지 않습니다. 머리 줄에는 절 이름만 적습니다", "form", "syntax",
       forms={"lifecycle": "lifecycle 절의 머리 줄에서 대상과 resting: 사이의 글 {text!r} 은(는) 읽지 않습니다. 머리 줄에는 "
-                          "'lifecycle <엔티티>.<상태 필드> resting: <상태>, …' 만 적습니다"})
+                          "'lifecycle <엔티티>.<상태 필드> resting: <상태>, …' 만 적습니다",
+             # 같은 절의 머리 줄이 뒤에 또 있어 버려지는 머리 줄(syntax.check_covered)
+             "covered": "{section} 절의 머리 줄에서 절 이름 뒤의 글 {text!r} 은(는) 읽지 않습니다. 뒤에 {section} 절의 머리 줄이 또 "
+                        "있어 이 줄은 버려집니다"})
 entry("observes-line", "error", "오류",
       "observes 의 줄 {text!r} 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 "
       "줄만 적습니다", "form", "syntax",
@@ -1166,7 +1169,9 @@ entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록
 # ───────────────────────── 구역: closure (닫힘 검사, check [1/4]) ─────────────────────────
 
 zone("closure")
-entry("missing-section", "error", "오류", "절 '{section}' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.", "section")
+entry("missing-section", "error", "오류", "절 '{section}' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.", "section",
+      # observes 의 맨 none 은 읽지 않는다(observes-line, 결정 336, C-64)
+      forms={"observes": "절 'observes' 이(가) 없습니다. 읽는 필드가 없으면 'state : none' 이라고 적어야 합니다."})
 # 1단계의 사(PR #180 남은 질문 31, 결정 224): 새 꼴은 in 칸의 모르는 상태를 읽을 때 이 코드로 알린다(table.check_rows, 종료
 # 코드 2, 갈래 syntax). 결정 214 의 next-unknown-state 와 맞춰 글이 상태의 목록을 알린다. 닫힘 검사의 이 검사(closure.py)는
 # 옛 자리에 그대로 두었다(새 꼴의 입력으로는 닿지 않음)
@@ -1403,8 +1408,8 @@ entry("saturated", "warning", "주의",
                       "다음 시나리오에서 {detail}",
              # C-64(결정 334): 불변식이 포화된 횟수를 읽어 탐색에서는 성립했지만, 상한 없이 더 걸은 시나리오에서는 깨진다
              # (explore.invariant_notes)
-             "invariant": "불변식 {id} 의 확인이 포화된 횟수 {counts} 을(를) 읽었습니다. 탐색에서는 성립했지만 실제 횟수로는 "
-                          "다음 시나리오에서 깨집니다",
+             "invariant": "불변식 {id} 은(는) 횟수를 상한에서 멈춰 센 탐색에서는 성립했지만, 실제 횟수로는 다음 시나리오에서 "
+                          "깨집니다. 상한을 넘은 횟수: {counts}",
              # C-63(결정 334): 가정이나 타이머가 적힌 수로 제약하는 사건은 더 세지만, 식은 멈춘 수를 읽는다
              "raised": "사건 {event} 의 횟수가 상한 {cap} 에 이른 뒤에도 일어났습니다(포화). 이 사건을 제약하는 가정과 타이머는 "
                        "{most} 까지 세어 판정하지만, 식이 읽는 횟수는 {cap} 에서 멈추므로 그 뒤의 상태에서 이 사건의 횟수를 "

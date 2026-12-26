@@ -179,8 +179,11 @@ class CountedToTheWrittenNumberTest(unittest.TestCase):
                             "always\n  I1  for every pass in passs: (count of Bought(pass)) at most 5\n      requires checked")
         res = check(c, "ride_four.goethe", "ride.world")
         self.assertEqual(res["exit"], 0)
-        self.assertEqual(sorted(codes(res)), ["count-over-cap", "saturated"])
+        # 둘째 saturated 는 실제 횟수로 여섯째 Buy 에서 깨진다는 I1 의 주의다(결정 334의 4, C-64)
+        self.assertEqual(sorted(codes(res)), ["count-over-cap", "saturated", "saturated"])
         self.assertTrue(all("Bought" in m or "'at most 5'" in m for m in messages(res)))
+        self.assertEqual([(d["params"]["id"], [x[0] for x in d["trace"]]) for d in res["diagnostics"]
+                          if d["params"].get("form") == "invariant"], [("I1", ["Buy"] * 6)])
 
     def test_what_an_expression_reads_is_as_before(self):
         """제약하는 사건도 식의 count of 로는 3 에서 멈춰 읽는다. 그래서 늘 같은 두 횟수를 견준 참인 불변식은 n 이 커져도 통과하고,

@@ -1,0 +1,11 @@
+vocabulary Stamp      owner: human  grammar: 2
+
+type Marks is integer, between 0 and 4 inclusive
+
+entity Pass
+  marks : Marks (changes)
+
+event Ride(pass)
+event Look(pass)
+event Rode(pass)
+event Free(pass)

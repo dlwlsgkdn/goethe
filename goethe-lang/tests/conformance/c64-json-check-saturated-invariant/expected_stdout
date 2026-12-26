@@ -160,7 +160,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "불변식 I1 의 확인이 포화된 횟수 Ride(p1) 을(를) 읽었습니다. 탐색에서는 성립했지만 실제 횟수로는 다음 시나리오에서 깨집니다",
+      "message": "불변식 I1 은(는) 횟수를 상한에서 멈춰 센 탐색에서는 성립했지만, 실제 횟수로는 다음 시나리오에서 깨집니다. 상한을 넘은 횟수: Ride(p1)",
       "who": "I1",
       "location": {
         "file": "w/ride_inv.goethe",

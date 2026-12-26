@@ -6,7 +6,7 @@
 """
 import copy
 from collections import Counter, deque
-from itertools import product
+from itertools import product, zip_longest
 
 from .errors import GoetheError, WDViolation
 from .ir import args_of, step_of, walk
@@ -20,6 +20,7 @@ from .syntax import rel
 MAX_STATES = 200000
 REAL_STEPS = 20000      # 걸음. 상한 없이 더 걸어 실제 횟수의 시나리오를 찾는 탐색(real_search)의 크기(C-50)
 REAL_SEEDS = 50         # 그 탐색을 시작하는 상태(횟수가 상한에 이른 탐색의 상태)의 수
+INV_STEPS = 4000        # 불변식을 실제 횟수로 다시 거는 탐색의 걸음(invariant_notes). 성립하는 불변식은 늘 끝까지 걸으므로 작게 둔다(C-64)
 
 
 def define_args(model, d):
@@ -500,11 +501,11 @@ def diverged(model, tr):
     return []
 
 
-def real_search(model, rep, seeds, goal, wanted, reads=None):
+def real_search(model, rep, seeds, goal, wanted, reads=None, limit=REAL_STEPS):
     """상한 없는 사본으로 탐색의 상태 seeds 의 시나리오 끝에서 너비 우선으로 더 걷는다. 걸음마다 goal(real, s, 사건, 인스턴스,
     값, 결과)가 돌려준 열쇠(하나나 목록. None 이 아니고 wanted 에 든 것)마다 처음 찾은 (시나리오, 포화된 횟수들, 결과)의 사전이다. 포화된
     횟수는 그 걸음에서 읽어 상한을 넘은 횟수이고, 없으면 그 시나리오에서 상한 있는 걸음과 처음 갈린 걸음의 것이다(diverged).
-    REAL_STEPS 걸음에서 그친다. 탐색처럼 가정 아래의 사건만 넣고, 범위의 끝을 넘은 상태에서는 더 걷지 않는다(C-50).
+    limit 걸음에서 그친다. 탐색처럼 가정 아래의 사건만 넣고, 범위의 끝을 넘은 상태에서는 더 걷지 않는다(C-50).
 
     탐색의 상태는 사건의 횟수를 상한(Model.CAP)에서 멈춰 세므로 상한 너머의 횟수를 읽는 조건과 칸은 거기서 갈리지 않는다.
     그래서 공허함이나 담는 자리의 한계처럼 '그런 걸음이 없다'는 판정은 실제 횟수로 다시 걸어 보아야 한다. 시나리오는 앞
@@ -534,7 +535,7 @@ def real_search(model, rep, seeds, goal, wanted, reads=None):
         for o in real.order_ids:
             for evn in real.f.received:
                 for args in real.inputs(evn):
-                    if steps >= REAL_STEPS or len(found) == len(wanted):
+                    if steps >= limit or len(found) == len(wanted):
                         return found
                     steps += 1
                     try:
@@ -669,6 +670,14 @@ def capped_seeds(model, rep, events=None):
     return out
 
 
+def seeds_of_each(model, rep, events):
+    """capped_seeds 를 사건마다 고르게 나눈 것. 사건마다 그 횟수가 상한에 이른 처음 상태들을 번갈아 둔다. 한데 모아 고르면 얕은 상태에서
+    상한에 이르는 사건이 자리를 다 차지해, 바로 다음 걸음에서 깨지는 불변식도 찾지 못한다(C-64 의 독립 검토)."""
+    each = [capped_seeds(model, rep, {e})[:max(1, REAL_SEEDS // len(events))] for e in sorted(events)]
+    out = [st for group in zip_longest(*each) for st in group if st is not None]
+    return list(dict.fromkeys(out))
+
+
 def saturated_rows(model, rep, rows):
     """닿지 못한 행들(rows) 가운데 상한 없이 더 걸으면 닿는 것과 그 걸음이 읽어 상한을 넘은 횟수들 {행 번호: ["사건(인스턴스)"]}.
     탐색에서 사건이 포화되지 않았으면 횟수는 실제와 같으므로 걷지 않는다(평가 반복 9바퀴의 오류 1, C-50)."""
@@ -747,7 +756,8 @@ def invariant_notes(model, rep):
     held = set()        # 이미 본 상태. 같은 상태에 여러 걸음이 닿는다
 
     def goal(real, s, evn, o, args, r):
-        if r.kind not in ("transition", "ignored", "broken") or r.st in held:
+        # 범위의 끝(bound)을 넘은 상태의 불변식은 탐색도 보지 않는다. 거기서 깨진 것은 포화 때문이 아니다(C-64 의 독립 검토)
+        if r.kind not in ("transition", "ignored", "broken") or r.st in held or real.beyond(r.st):
             return None
         held.add(r.st)
         return [iid for iid, inv in watched.items() if not holds(real, inv["expr"], r.st)]
@@ -759,7 +769,7 @@ def invariant_notes(model, rep):
         except (WDViolation, GoetheError):
             pass
         return over_cap(model, rec.seen, None, r.st)
-    found = real_search(model, rep, capped_seeds(model, rep, events), goal, set(watched), reads)
+    found = real_search(model, rep, seeds_of_each(model, rep, events), goal, set(watched), reads, INV_STEPS)
     return [diag("saturated", {"file": rel(f.path), "role": "feature", "section": "always", "statement": iid,
                                "line": inv.get("line")},
                  who=iid, trace=found[iid][0], form="invariant", id=iid, counts=", ".join(found[iid][1]))

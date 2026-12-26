@@ -807,7 +807,7 @@ class DocsTest(unittest.TestCase):
         self.assertIn("다음처럼 어겨도 검사기가 알리지 않는 것이 있으므로", text)
         c = power(self)
         body = read(c.path("charge.goethe"))
-        assumed = "  A1  opaque: the plug is fine\n      if broken: panic now\n      requires assumed"
+        assumed = "  A1  opaque: the plug is fine\n      if broken: drop\n      expect: nothing\n      requires assumed"      # C-64(결정 336)
         for new in (body.replace("  I1  ", "  Z1  ").replace("since I1", "since Z1"),
                     body.replace("Charging: battery.level less than 100", "Charging: battery.level less than 100 -- 글"),
                     body.replace("assumes\n  none", "assumes\n" + assumed),
