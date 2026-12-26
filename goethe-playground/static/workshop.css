@@ -914,6 +914,26 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 .run .lab { color: var(--signal); }
 [aria-busy="true"] .run { color: var(--ink-soft); }
 [aria-busy="true"] .run pre { color: var(--ink-soft); }
+/* 교정 내역: 면주 아래(설계 7.4절, PG-08a). 저절로 돌린 diff 의 결과라 판정 줄과 교정지를 영수증으로 싣고(결정 271 의 5), 찍은 뒤
+   원고가 바뀌었다는 알림은 낡은 판의 알림(.stale)과 같은 표시창이다(결정 271 의 2). 조판자 주는 책의 글이라 종이 밖이다.
+   [찍기]의 영수증이 이미 나온 뒤에 실리므로 나오는 움직임은 없다. 보증의 약화는 줄 전체를 별색으로 */
+.revisions h2 { margin: 0 0 6px; }
+.revisions .rev-head { margin: 0 0 10px; font-family: var(--mono); font-size: 14px; color: var(--ink-soft); }
+.revisions .rev-note { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.revisions .rev-verdict, .revisions .run { position: relative; margin: 0 0 calc(var(--zig) + 12px); padding: 12px 16px 10px; background: var(--paper);
+  filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
+.revisions .rev-verdict { font-weight: var(--w-head); }
+.revisions .rev-verdict::before, .revisions .rev-verdict::after, .revisions .run::before, .revisions .run::after { content: ""; position: absolute; pointer-events: none; }
+.revisions .rev-verdict::before, .revisions .run::before { top: -3px; left: calc(-1 * var(--slot)); right: calc(-1 * var(--slot)); height: 6px; box-sizing: border-box;
+  background: var(--lcd); border: 1px solid var(--edge); border-radius: 3px; }
+.revisions .rev-verdict::after, .revisions .run::after { left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
+  background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
+.revisions .rev-notes { margin: 0 0 18px; }
+.revisions .rev-stale { display: none; margin: 0 0 10px; }
+.revisions.is-stale .rev-stale { display: block; }
+.revisions.is-stale .run, .revisions.is-stale .run pre, .revisions.is-stale .rev-verdict { color: var(--ink-soft); }
+.run .l.weak { color: var(--signal); }
+.notes p.spot { color: var(--signal); }
 
 /* 동작 줄이기와 강제 색 모드 (결정 270, 271): 책과 같다(book.css 의 같은 덩이). 동작 줄이기에서는 영수증이 나오는 움직임도 없다 */
 @media (prefers-reduced-motion: reduce) {

@@ -70,7 +70,8 @@ def keys(kind):
     시험도 그렇게 한다). Firefox 는 macOS 의 키보드 탐색 설정을 따르므로 띄울 때 accessibility.tabfocus 를 7(모든 것)로 준다(main). 글 칸 안에서 End 와 Ctrl+End 는 커서를 옮기지 않고 스크롤만 하므로 ⌘+→, ⌘+↓ 를 쓴다. 여러 줄 칸의 찍기는
     macOS 의 단축키인 ⌘+Enter 로 친다(책은 Ctrl+Enter 와 ⌘+Enter 를 함께 받는다. ControlOrMeta 는 macOS 에서 ⌘ 이다).
     닫힌 고르기 칸(<select>)에서 ↑, ↓ 는 macOS 의 Chromium 과 WebKit 에서 값을 바꾸지 않고 목록을 펼치므로, 그 플랫폼에서는 후보의 첫
-    글자를 쳐서 고른다(낱말 자리의 후보 at least, more than 은 첫 글자가 다르다). macOS 의 갈래는 클라우드 세션에서 돌려 보지 못했다."""
+    글자를 쳐서 고른다(낱말 자리의 후보 at least, more than 은 첫 글자가 다르다). macOS 의 갈래는 Chromium 에서만
+    돌려 보았다(2026-12-26)."""
     alt = "Alt+" if MAC and kind == "webkit" else ""
     return {"tab": alt + "Tab", "back": alt + "Shift+Tab", "end": "Meta+ArrowRight" if MAC else "End",
             "doc_end": "Meta+ArrowDown" if MAC else "Control+End", "commit": "ControlOrMeta+Enter",
@@ -432,6 +433,8 @@ def run_book_slots(browser, base, kind):
         tab_to('#fig-s-1 select[data-slot="word-bound"]')
         page.keyboard.press(k["pick_next"])
         a = settle()
+        if MAC:   # 닫힌 고르기 칸은 잇따라 친 글자를 한 낱말로 모아 찾는다. 바로 치면 m 뒤의 a 가 "ma" 가 되어 고르지 못하므로 비워질 때까지 기다린다
+            page.wait_for_timeout(1500)
         page.keyboard.press(k["pick_back"])
         b = settle()
         item("낱말 자리에서 " + ("첫 글자로" if MAC else "화살표로") + " more than 을 고르고 at least 로 돌린다",
