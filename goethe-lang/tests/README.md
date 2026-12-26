@@ -1190,12 +1190,13 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c64-test-handed-alert`, `c64-json-test-handed-alert` | 결정 338. 넘긴 칸에 닿은 두 번째 `Pickup`이 깬 가정의 경보를 빠뜨린 구현. 1 | 통과(0) |
 | `c64-check-saturated-invariant`, `c64-json-check-saturated-invariant` | 결정 334의 4. 넷째 `Ride`에서 깨지는 불변식과 그 시나리오를 짚는 주의. 0 | 포화의 일반 주의만(0) |
 
-기대 출력이 바뀐 기존 사례는 50개이고 종료 코드는 모두 그대로입니다. 까닭은 다음과 같습니다.
+기대 출력이 바뀐 기존 사례는 51개이고 종료 코드는 모두 그대로입니다. 까닭은 다음과 같습니다.
 
 - 46개는 `audit`와 `expand`가 적지 않아도 정해지는 것 둘을 적습니다(결정 337). `prototype/demo_output.txt`도 같은 두 줄이 늘었습니다. 그 가운데 `c54-switch-audit`와 `c54-switch-json-audit`는 `fixtures/c54/switch/take.goethe`를 새 규칙에 맞춰 진술 해시도 바뀌었습니다.
 - 둘(`c63-test-skipped-steps`, `c63-json-test-skipped-steps`)은 넘긴 칸의 경보를 견준 수를 적습니다(결정 338).
 - 하나(`c54-count-over-cap-mixed`)는 포화된 횟수를 읽은 불변식 I7의 주의가 더 붙습니다(결정 334의 4).
 - 하나(`c03-json-closure`)는 빠진 절의 할 일이 `observes`에는 `state : none`을 권합니다(결정 336).
+- 하나(`c18-test-adapter-pass`)는 증거를 묶은 구현의 해시만 다릅니다. 고정 자료 `fixtures/c18/cart_adapter`가 보내는 깊은 JSON을 40만 겹으로 올려서입니다.
 
 `test_c64_silent_lines.py`가 단위 시험입니다. 열 꼴마다의 오류와 그 줄 번호, 그대로 받는 이웃(`SilentLineTest`), 주문 접수의 기능과 어휘와 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는 것(`EraseTest`), 적지 않아도 정해지는 것(`UnwrittenTest`), 넘긴 칸의 경보와 견주지 않는 것(`HandedAlertTest`), 포화된 횟수를 읽은 불변식(`SaturatedInvariantTest`)을 봅니다. `EraseTest`는 해시를 가리고, 어휘와 범위의 줄은 `diff`의 글 견줌을 빼고 봅니다. 그렇게 보면 어휘의 여섯 줄(쓰이지 않는 타입 `Money`와, 효과도 값도 없이 내보내기만 하는 사건의 선언 다섯)이 남습니다. 시험은 그 여섯을 이름으로 적어 두고, 새로 생기면 알립니다.
 
