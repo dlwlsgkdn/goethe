@@ -807,6 +807,10 @@ table.lc .no { text-align: right; color: var(--ink-soft); }
 table.lc tr.grp th { padding-top: 10px; font-weight: 700; }
 table.lc tbody + tbody tr.grp > * { border-top: 1px solid var(--edge); }
 table.lc td.end { color: var(--ink); }
+/* 칸의 합이 판면을 넘는 표는 조판기가 정한 칸 폭 안에서 줄을 접는다(설계 3.3절). 접은 조각(.f)의 이어진 줄은 표 밖의 문장(pre.stx .l)과
+   같이 2칸 내어쓰고, 부름의 "이름: 값"(.nb)은 가르지 않는다 */
+table.lc .f { display: inline-block; padding-left: 2ch; text-indent: -2ch; }
+table.lc .nb { white-space: nowrap; }
 /* 빈칸: 그 상태 묶음 안의 점선 빈 행 (설계 3.4절 2) */
 table.lc tr.empty > td { border-top: 1px dashed var(--edge); border-bottom: 1px dashed var(--edge); }
 /* 행 아래의 결과: 판면 폭으로 펴는 검사기의 문장과 시나리오 */
@@ -818,7 +822,7 @@ table.lc tr.res .trace { margin-left: 1em; padding-left: 10px; border-left: 1px 
 .lab.spot { color: var(--signal); }
 figure.plate a { color: inherit; }
 
-/* 휴대 전화 폭의 lifecycle 표 (설계 3.7절의 390px. PG-06d. 결정 270 부터 720px 미만): 행마다 on / when / next / emits 를 쌓은 블록이고, 행 번호는
+/* 휴대 전화 폭의 lifecycle 표 (설계 3.7절의 390px. PG-06d. 결정 270 부터 720px 미만): 행마다 on / when / next / does / emits 를 쌓은 블록이고, 행 번호는
    블록의 머리줄로 옮긴다. 상태는 그 묶음의 머리줄(Draft …)에 그대로 있다. 칸 앞에는 머리행의 낱말을 보조색으로 붙인다.
    네 칸짜리 행(ignored, impossible since …, handled by …)의 끝말은 이름 없이 같은 칸에서 시작한다. 살아 있는 도판의
    지우기는 머리줄의 낱말 단추다("#11 · 지우기", 되살릴 때는 "되살리기"). 가로로 밀지 않는다 */
@@ -844,6 +848,8 @@ figure.plate a { color: inherit; }
   table.lc tr[data-row] > td:nth-child(6)::before { content: "emits"; }
   table.lc tr[data-row] > td[colspan]::before { content: ""; }
   table.lc tr[data-row] > td > * { text-indent: 0; }
+  table.lc .f { display: inline; padding-left: 0; }   /* 쌓은 칸은 칸마다 이미 7칸 내어쓴다 */
+  table.lc .nb { white-space: normal; }
   table.lc tr.res td, table.lc tr.empty td { padding-left: 0; text-indent: 0; }
   /* 빈칸의 점선 빈 행은 행 하나에 점선 한 쌍이다(칸마다 상자를 긋지 않는다. 설계 3.4절 2) */
   table.lc tr.empty { padding: 4px 0; border-top: 1px dashed var(--edge); border-bottom: 1px dashed var(--edge); }
@@ -959,6 +965,7 @@ button.slot {
 button.slot:disabled { cursor: default; text-decoration: none; color: inherit; }
 button.slot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 table.lc tr.struck > td { text-decoration: line-through 1px; color: var(--ink-soft); }
+table.lc tr.struck .f { text-decoration: line-through 1px; }   /* 칸의 삭제선은 접은 조각(inline-block)에 이어지지 않는다 */
 table.lc tr.struck button.slot { color: var(--ink); }
 /* 받는 중과 검사 중: 교정지 머리 아래의 띠는 상태 표시창(LCD)에 켠 표시등과 글이다(아래 "표시등", "상태 표시창". 결정 271).
    교정지의 글자를 보조색으로 내린다 */

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>8장 변경 검토하기: 의미 diff · Goethe 읽는 법 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/guide-human.md 의 157–252행(8장)과 manuscript/imposition.json 에서 찍었다.
+  press/build.py 가 goethe-lang/docs/guide-human.md 의 189–286행(8장)과 manuscript/imposition.json 에서 찍었다.
   손으로 고치지 않는다. 고칠 것은 원고, 조판 지시서, press/markdown.py, press/typeset.py, static/book.css 다.
 -->
 <script>try{var v=JSON.parse(localStorage.getItem("goethe-book:reading")||"{}")||{},r=document.documentElement;if(v.theme==="light"||v.theme==="dark")r.dataset.theme=v.theme;if(v.justify==="on")r.dataset.justify="on";if(v.spacing==="on")r.dataset.spacing="on"}catch(e){}</script>
@@ -23,7 +23,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose" id="ch08" data-src="goethe-lang/docs/guide-human.md:157-252">
+<article class="wrap prose" id="ch08" data-src="goethe-lang/docs/guide-human.md:189-286">
 <h1><span class="no chap">8.</span> 변경 검토하기: 의미 diff</h1>
 <p>진술이 바뀌면 텍스트가 아니라 동작의 차이를 봅니다. <code lang="en" translate="no">diff</code>는 두 진술을 각자의 폴더에 있는 어휘와 범위로 읽습니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 goethe.py diff place_order.goethe place_order_v2.goethe
@@ -68,10 +68,10 @@
 <p>읽는 순서는 다음과 같습니다.</p>
 <ol>
 <li><strong>동작의 차이</strong>: 이 시나리오에서 달라지는 것이 내가 요청한 변경인가요? 시나리오는 이전 진술의 범위에서, 이전 진술이 받는 사건으로 만든 것입니다.</li>
-<li><strong>보증의 변화</strong>: 줄마다 "약화", "강화", "추가", "변경" 가운데 하나가 붙습니다.<ul>
-<li>"약화"는 문장을 지웠거나 요구 증거를 낮춘 것입니다. 하나라도 있으면 이유를 묻습니다. 요구 증거를 낮추는 것은 검사를 통과시키는 가장 쉬운 방법입니다.</li>
+<li><strong>보증의 변화</strong>: 줄마다 "약화", "강화", "추가", "변경", "참고" 가운데 하나가 붙습니다.<ul>
+<li>"약화"는 문장을 지웠거나, 요구 증거를 낮췄거나, 기한을 늘린 것 따위입니다. 하나라도 있으면 이유를 묻습니다. 요구 증거를 낮추는 것은 검사를 통과시키는 가장 쉬운 방법입니다.</li>
 <li>"약화"에는 사람이 답한 예시를 지운 것, 가정·타이머·불변식·기한을 같은 번호로 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮긴 것, <code lang="en" translate="no">impossible since</code>로 끝나던 칸을 다른 끝(<code lang="en" translate="no">ignored</code>, <code lang="en" translate="no">handled by</code>, 전이 행)으로 옮긴 것도 듭니다. 검사기가 확인하던 "도달하지 않음"의 주장이 없어지기 때문입니다. 예시의 번호만 바꿔도 지우고 더한 것으로 보입니다. 거꾸로 칸이 새로 <code lang="en" translate="no">impossible since</code>가 되면 "강화"입니다.</li>
-<li>"변경"은 문장의 글, 딸린 절(<code lang="en" translate="no">if broken</code>, <code lang="en" translate="no">given</code>, <code lang="en" translate="no">resting</code>), 어휘 파일이나 범위 파일의 내용이 바뀐 것입니다. 동작을 바꾸지 않는 글의 변경도 여기에 나옵니다. 생애 주기 표에서 <code lang="en" translate="no">handled by</code>가 넘기는 기능이나 <code lang="en" translate="no">impossible since</code>의 근거를 바꾸거나 <code lang="en" translate="no">ignored</code>와 <code lang="en" translate="no">handled by</code>를 서로 바꾼 칸(<code translate="no">lifecycle #8: Paid 에서 Cancel 의 끝이 바뀌었습니다</code>), <code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">received</code>·<code lang="en" translate="no">emitted</code>·<code lang="en" translate="no">state</code> 목록, 문장을 옮긴 절(가정과 타이머 사이, <code lang="en" translate="no">delegated</code>와 <code lang="en" translate="no">outside</code> 사이), 생애 주기의 대상, 예시의 사건열이나 <code lang="en" translate="no">expect</code>, 기능의 이름과 <code lang="en" translate="no">uses</code>, 승인하는 쪽으로 바꾼 <code lang="en" translate="no">approved:</code> 줄입니다. 예시를 더하면 "추가"입니다. <code lang="en" translate="no">approved:</code> 줄을 <code lang="en" translate="no">unapproved</code>로 되돌린 것은 진술을 고칠 때 늘 하는 일이어서 "참고"로만 나오고 판정에 세지 않습니다. 도구는 "변경"이 강화인지 약화인지 가리지 않습니다. 직접 읽고 판단합니다. 불변식을 늘 참인 문장으로 바꿔도 "약화"가 아니라 "변경"으로 나옵니다.</li>
+<li>"변경"은 문장의 글, 딸린 절(<code lang="en" translate="no">if broken</code>, <code lang="en" translate="no">given</code>, <code lang="en" translate="no">resting</code>), 어휘 파일이나 범위 파일의 내용이 바뀐 것입니다. 동작을 바꾸지 않는 글의 변경도 여기에 나옵니다. 생애 주기 표에서 <code lang="en" translate="no">handled by</code>가 넘기는 기능이나 <code lang="en" translate="no">impossible since</code>의 근거를 바꾸거나 <code lang="en" translate="no">ignored</code>와 <code lang="en" translate="no">handled by</code>를 서로 바꾼 칸(<code translate="no">lifecycle #8: Paid 에서 Cancel 의 끝이 바뀌었습니다</code>), 표의 <code lang="en" translate="no">when</code>, <code lang="en" translate="no">does</code>, <code lang="en" translate="no">emits</code> 칸에 적은 <code lang="en" translate="no">since</code>의 근거, 부르는 함수나 결정표 파일의 내용, <code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">received</code>·<code lang="en" translate="no">emitted</code>·<code lang="en" translate="no">state</code> 목록, 문장을 옮긴 절(가정과 타이머 사이, <code lang="en" translate="no">delegated</code>와 <code lang="en" translate="no">outside</code> 사이), 생애 주기의 대상, 예시의 사건열이나 <code lang="en" translate="no">expect</code>, 기능의 이름과 <code lang="en" translate="no">uses</code>, 승인하는 쪽으로 바꾼 <code lang="en" translate="no">approved:</code> 줄입니다. 예시를 더하면 "추가"입니다. <code lang="en" translate="no">approved:</code> 줄을 <code lang="en" translate="no">unapproved</code>로 되돌린 것은 진술을 고칠 때 늘 하는 일이어서 "참고"로만 나오고 판정에 세지 않습니다. 도구는 "변경"이 강화인지 약화인지 가리지 않습니다. 직접 읽고 판단합니다. 불변식을 늘 참인 문장으로 바꿔도 "약화"가 아니라 "변경"으로 나옵니다.</li>
 </ul></li>
 <li><strong>두 진술의 자체 검사</strong>: 두 진술을 각자의 어휘와 범위로 <code lang="en" translate="no">check</code>처럼 검사합니다. 줄 머리의 <code translate="no">&lt;파일&gt;:&lt;줄&gt;:</code>이 어느 쪽 진술의 문제인지 알려 줍니다. 위의 예에서는 새 진술이 자기 불변식 I5를 깨고, 내보내는 행이 없는 송신 사건 <code lang="en" translate="no">RefundRequested</code>를 남겼습니다. 어휘와 범위가 바뀌지 않았고 동작을 견줄 수 있었으면, 새 진술의 예시 가운데 이전 예시와 번호, 사건열, <code lang="en" translate="no">expect</code>가 같은 것(위의 E2)은 여기서 다시 보지 않고 4의 충돌에서 봅니다.</li>
 <li><strong>예시와의 충돌</strong>: 이전에 사람이 답한 것과 어긋납니다. 그 답을 바꿀 것인지 변경을 되돌릴 것인지 정합니다.</li>
@@ -113,6 +113,8 @@ $ python3 goethe.py diff place_order.goethe wide/place_order.goethe
 <li>이전 진술의 범위에서, 이전 진술이 받는 사건으로 만든 사건열에서는 두 진술의 동작이 같습니다.</li>
 <li>표 밖의 문장(가정, 타이머, 불변식, 기한, 위임, 관할 밖)의 절과 글과 요구 증거, 생애 주기의 대상과 요구 증거와 <code lang="en" translate="no">resting</code>, 딸린 절(가정과 타이머의 <code lang="en" translate="no">if broken</code>, 불변식의 <code lang="en" translate="no">given</code>)이 같습니다. 글은 빈칸의 차이를 빼고 봅니다.</li>
 <li>생애 주기 표에서 두 쪽 모두 <code lang="en" translate="no">ignored</code>, <code lang="en" translate="no">impossible since</code>, <code lang="en" translate="no">handled by</code>로 끝나는 칸의 끝이 같고, 한쪽에서만 <code lang="en" translate="no">impossible since</code>로 끝나는 칸이 없습니다. <code lang="en" translate="no">impossible since</code>의 근거는 적은 차례를 빼고 봅니다.</li>
+<li>두 쪽 모두 전이 행이 있는 칸에서, 표의 <code lang="en" translate="no">when</code>, <code lang="en" translate="no">does</code>, <code lang="en" translate="no">emits</code> 칸에 적은 <code lang="en" translate="no">since</code>의 근거가 같습니다. 행을 나누거나 합쳤으면 그 행들이 드는 근거를 모아 견줍니다.</li>
+<li>두 진술이 함께 부르는 함수와 결정표 파일의 내용이 같습니다. 그 파일의 승인 줄은 빼고 봅니다.</li>
 <li><code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">received</code>, <code lang="en" translate="no">emitted</code>, <code lang="en" translate="no">state</code> 목록이 같습니다(적은 차례는 빼고 봅니다). 그래서 새 진술에만 있는 수신 사건도 없습니다.</li>
 <li>예시의 번호, 사건열, <code lang="en" translate="no">expect</code>가 같습니다. 예시는 같은 번호의 다른 문장과 짝짓지 않습니다. 번호가 겹친 예시는 읽을 때의 오류(종료 코드 2)라 <code lang="en" translate="no">check</code>와 <code lang="en" translate="no">diff</code>가 거기서 멈춥니다. 기능의 이름과 <code lang="en" translate="no">uses</code>가 같고, <code lang="en" translate="no">approved:</code> 줄은 같거나 <code lang="en" translate="no">unapproved</code>로 되돌린 것뿐입니다.</li>
 <li>어휘 파일과 범위 파일의 내용이 같습니다. 주석, 빈 줄, 줄 안의 빈칸 차이는 빼고 보지만, 줄 머리의 들여쓰기는 봅니다.</li>
@@ -121,13 +123,13 @@ $ python3 goethe.py diff place_order.goethe wide/place_order.goethe
 <p><strong>"동치"가 말하지 않는 것.</strong> 다음은 "동치"여도 달라졌을 수 있습니다. 직접 읽습니다.</p>
 <ul>
 <li>범위 밖의 동작입니다. 범위가 좁으면 드러나지 않는 차이가 있습니다.</li>
-<li>검사기가 읽고 버리는 딸린 절입니다. 문장마다 쓰는 절(가정의 <code lang="en" translate="no">if broken</code>과 <code lang="en" translate="no">requires</code>, 불변식의 <code lang="en" translate="no">given</code>과 <code lang="en" translate="no">requires</code>, 기한의 <code lang="en" translate="no">requires</code>, 예시의 <code lang="en" translate="no">expect</code>) 밖의 절, 예를 들어 기한이나 가정에 적은 <code lang="en" translate="no">given</code>, 위임·관할 밖·예시에 적은 <code lang="en" translate="no">requires</code>, 어느 문장에든 적은 <code lang="en" translate="no">since</code>는 견주지 않습니다.</li>
-<li>생애 주기 표의 행 번호와 행을 나눈 방식입니다. 칸마다의 끝과 동작으로 견주므로, 번호를 바꾸거나 행을 나눠도 칸이 같으면 나오지 않습니다.</li>
+<li>검사기가 읽고 버리는 딸린 절입니다. 문장마다 쓰는 절(가정의 <code lang="en" translate="no">if broken</code>과 <code lang="en" translate="no">requires</code>, 불변식의 <code lang="en" translate="no">given</code>과 <code lang="en" translate="no">requires</code>, 기한의 <code lang="en" translate="no">requires</code>, 예시의 <code lang="en" translate="no">expect</code>) 밖의 절, 예를 들어 기한이나 가정에 적은 <code lang="en" translate="no">given</code>, 위임·관할 밖·예시에 적은 <code lang="en" translate="no">requires</code>, 문장 아래에 따로 적은 <code lang="en" translate="no">since</code>는 견주지 않습니다.</li>
+<li>생애 주기 표의 행 번호와 행을 나눈 방식입니다. 칸마다의 끝과 동작과 <code lang="en" translate="no">since</code>의 근거로 견주므로, 번호를 바꾸거나 행을 나눠도 이 셋이 같으면 나오지 않습니다. 나눈 행이 다른 근거를 들면 "변경"으로 나옵니다.</li>
 </ul>
-<p><code lang="en" translate="no">observes</code>에 수신 사건을 더하면 "변경"으로 나오지만, 그 사건의 행이 하는 일은 동작의 차이에 나오지 않습니다. <code lang="en" translate="no">diff</code>는 이전 진술이 받는 사건만 넣어 보기 때문입니다. 두 진술의 순서를 바꿔 <code lang="en" translate="no">diff</code>를 다시 실행하면 그 행이 동작의 차이로 보입니다. 전이 행의 조건의 글은 견주지 않고 동작으로만 견줍니다. 전이 행과 <code lang="en" translate="no">ignored</code>·<code lang="en" translate="no">handled by</code> 사이를 오간 칸도 동작으로 견주므로, 그 칸에 도달하지 않으면 나오지 않습니다(그런 행은 대개 <code lang="en" translate="no">check</code>의 공허함으로 실패합니다). 그래서 "동치"는 이 범위와 이 사건들 안에서 뜻이 그대로라는 것이지, 범위 밖까지의 증명은 아닙니다.</p>
+<p><code lang="en" translate="no">observes</code>에 수신 사건을 더하면 "변경"으로 나오지만, 그 사건의 행이 하는 일은 동작의 차이에 나오지 않습니다. <code lang="en" translate="no">diff</code>는 이전 진술이 받는 사건만 넣어 보기 때문입니다. 두 진술의 순서를 바꿔 <code lang="en" translate="no">diff</code>를 다시 실행하면 그 행이 동작의 차이로 보입니다. 전이 행의 조건의 글은 견주지 않고 동작으로만 견줍니다(<code lang="en" translate="no">when</code> 칸에 적은 <code lang="en" translate="no">since</code>의 근거는 견줍니다). 다만 같은 칸에 <code lang="en" translate="no">impossible since</code> 행이 함께 있으면 조건의 글도 견줍니다. 전이 행과 <code lang="en" translate="no">ignored</code>·<code lang="en" translate="no">handled by</code> 사이를 오간 칸도 동작으로 견주므로, 그 칸에 도달하지 않으면 나오지 않습니다(그런 행은 대개 <code lang="en" translate="no">check</code>의 공허함으로 실패합니다). <code lang="en" translate="no">ignored</code>와 아무 일도 하지 않는 전이 행은 같은 동작이므로, 도달하는 칸에서 서로 바꿔도 나오지 않습니다. 그래서 "동치"는 이 범위와 이 사건들 안에서 뜻이 그대로라는 것이지, 범위 밖까지의 증명은 아닙니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch07.html"><span class="dir">앞 쪽</span> 7장 승인하기: 질문에 답합니다</a><a class="next" rel="next" href="ch09.html"><span class="dir">다음 쪽</span> 9장 의심해야 할 곳</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 157–252행 (파일의 sha256 <code lang="en" translate="no">ebe991c05b3b</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 189–286행 (파일의 sha256 <code lang="en" translate="no">b4a19f87e03c</code>)</p>
 <p>도판 8-1의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">a8d2594db8e7</code>)</p>
 </footer>
 </article>
