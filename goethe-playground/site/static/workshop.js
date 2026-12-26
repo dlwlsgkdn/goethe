@@ -98,7 +98,7 @@ class Engine {
       setTimeout(() => { if (this.worker === w && this.state === "loading") this.fail("검사기를 받는 데 90초가 넘었습니다"); }, 90000),
     ];
     w.onmessage = (ev) => { if (this.worker === w) this.onMessage(ev.data); };
-    w.onerror = (ev) => { if (this.worker === w) this.onWorkerError(ev.message || "워커가 멈췄습니다"); };
+    w.onerror = (ev) => { if (this.worker === w) this.onWorkerError(ev.message); };
     const at = (p) => new URL(p, this.base).href;
     const pkg = this.m.engine.package;   // 검사기 패키지 goethe_lang/ 의 모듈들 (설계 8.3)
     w.postMessage({
@@ -130,7 +130,7 @@ class Engine {
   }
 
   onWorkerError(message) {
-    if (this.state === "loading") { this.fail(message); return; }
+    if (this.state === "loading") { this.fail(message || "검사기가 멈췄습니다"); return; }
     if (this.current) { this.cut("crashed", message); }
   }
 
@@ -694,7 +694,7 @@ function impress() {
   if (r.refused) toast(`쇄로 남기지 않았습니다. ${r.refused}`);
   else if (r.same) toast(`지금 원고는 이미 ${r.same.n}쇄로 남아 있습니다.`);
   else if (!storageOK) toast(`지금 원고를 ${r.added.n}쇄로 남겼지만 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다). 이 탭을 닫기 전에 그 쇄를 내려받으십시오.`);
-  else toast(`지금 원고를 ${r.added.n}쇄로 남겼습니다.${isVocabFrame() ? "" : " 원고를 고쳐 [찍기]를 누르면 이 쇄와 견준 교정 내역이 면주 아래에 실립니다."}`);
+  else toast(`지금 원고를 ${r.added.n}쇄로 남겼습니다.${isVocabFrame() ? "" : " 원고를 고쳐 [찍기]를 누르면 이 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다."}`);
   updateButtons();
   return r;
 }
@@ -1058,7 +1058,7 @@ function notesFor(run, kind) {
   return out;
 }
 
-// 조판자 주는 글이거나 {t, spot} 이다. spot 이면 별색으로 띄운다(예: "이 쇄는 예시를 바꿨습니다").
+// 조판자 주는 글이거나 {t, spot} 이다. spot 이면 별색으로 띄운다(예: "지금 원고에서 예시가 바뀌었습니다").
 const noteText = (n) => (typeof n === "string" ? n : n.t);
 const noteNode = (n) => el("p", typeof n === "string" || !n.spot ? {} : { class: "spot" }, el("span", { class: "tag", text: "조판자 주" }), noteText(n));
 const uniqNotes = (list) => list.filter((n, i, a) => a.findIndex((m) => noteText(m) === noteText(n)) === i);
@@ -1107,19 +1107,20 @@ function diffNotes(run, kind) {
     out.push(`범위 파일의 이름(${worlds.join(", ")})은 이 교정지에 ${DIFF_WORLD} 로 찍힙니다. diff 는 범위를 주지 않으면 폴더마다 ${DIFF_WORLD} 를 읽으므로 작업실이 두 판의 범위 파일을 그 이름으로 놓았습니다. 원고와 내려받는 파일의 이름은 그대로입니다.`);
   }
   if (WEAKENED.some((c) => diagnosticsOf(run, c).length)) {
-    out.push({ t: `${kind === "revision" ? "이 쇄는" : "이 판은"} 진술의 보증을 약하게 고쳤습니다(별색의 약화 줄). 검사를 통과하려고 진술을 약하게 고친 것이 아닌지 보십시오. 사람의 재승인이 필요합니다.`, spot: true });
+    // 바꾼 쪽은 늘 지금 원고다. "이 쇄"라고 하면 화면에 보이는 하나뿐인 쇄, 곧 견준 앞의 쇄로 읽힌다(PG-23)
+    out.push({ t: "지금 원고에서 진술의 보증이 약해졌습니다(별색의 약화 줄). 검사를 통과하려고 진술을 약하게 고친 것이 아닌지 보십시오. 사람의 재승인이 필요합니다.", spot: true });
   }
   for (const d of diagnosticsOf(run, "clause-changed").filter((x) => (x.params || {}).clause === "resting")) {
     const before = listOf(d.params.before);
     const after = listOf(d.params.after);
     const wider = after.length > before.length && before.every((x) => after.includes(x));
-    out.push(`머물 수 있는 상태(resting)를 ${wider ? "넓혔습니다" : "바꿨습니다"}: ${d.params.before || "없음"} → ${d.params.after || "없음"}. 검사기는 이것을 약화가 아니라 '변경'으로 보입니다. ${wider ? "넓힌 상태에 머문 채 끝나는 시나리오를 검사기가 더는 잡지 않으니" : "머물 수 있는 상태가 달라지면 검사기가 잡는 시나리오도 달라지니"} 까닭을 확인하십시오.`);
+    out.push(`머물 수 있는 상태(resting)를 ${wider ? "넓혔습니다" : "바꿨습니다"}: ${d.params.before || "없음"} → ${d.params.after || "없음"}. 검사기는 이것을 약화가 아니라 '변경'으로 적습니다. ${wider ? "넓힌 상태에 머문 채 끝나는 시나리오를 검사기가 더는 잡지 않으니" : "머물 수 있는 상태가 달라지면 검사기가 잡는 시나리오도 달라지니"} 까닭을 확인하십시오.`);
   }
   const res = run.result;
   const examples = res ? (res.diagnostics || []).filter((d) => EXAMPLE_TEXT.includes(d.code) && (d.location || {}).section === "examples") : [];
   if (examples.length) {
     const ids = [...new Set(examples.map((d) => (d.params || {}).id).filter(Boolean))];
-    out.push({ t: `${kind === "revision" ? "이 쇄는" : "이 판은"} 예시를 바꿨습니다${ids.length ? ` (${ids.join(", ")})` : ""}. 예시는 사람이 답한 것입니다. AI가 돌려준 원고라면 예시를 고치지 말라고 다시 청하십시오.`, spot: true });
+    out.push({ t: `지금 원고에서 예시가 바뀌었습니다${ids.length ? ` (${ids.join(", ")})` : ""}. 예시는 사람이 답한 것입니다. AI가 돌려준 원고라면 예시를 고치지 말라고 다시 청하십시오.`, spot: true });
   }
   return out;
 }
@@ -1250,7 +1251,7 @@ function roleOf(run, f, file) {
   return ROLES.find((r) => f[r].name === file) || (run.worlds && file === DIFF_WORLD ? "world" : null);
 }
 
-// 문제 줄 끝의 자리표("기능 24줄"). 검사기가 결과의 진단에 실은 자리(파일과 줄)를, 그 진단의 글이 찍힌 줄에 잇는다.
+// 문제 줄 끝의 자리표("기능 24번째 줄"). 검사기가 결과의 진단에 실은 자리(파일과 줄)를, 그 진단의 글이 찍힌 줄에 잇는다.
 // 진단은 대개 찍힌 차례로 실리지만 뒤바뀌는 곳이 있어(건너뛴 걸음의 주의와 그 예시의 충돌), 이미 이은 줄만 빼고 처음부터 찾는다.
 // 검사를 멈추게 한 오류(errors)도 diagnostics 안에 있다.
 // 글은 data-at 이고 CSS 가 그리므로 교정지의 글(textContent)은 검사기의 출력 그대로다
@@ -1270,7 +1271,7 @@ function placesOf(run, lines, f) {
 }
 
 function placeLink(at, f) {
-  const text = `${ROLE_NAME[at.role]} ${at.line}줄`;
+  const text = `${ROLE_NAME[at.role]} ${at.line}번째 줄`;
   const a = el("a", { class: "at", href: "#f-" + at.role, "data-at": text, "aria-label": `${text}로` });
   a.addEventListener("click", (ev) => {
     ev.preventDefault();
@@ -1571,7 +1572,7 @@ function marksOf(run, f) {
 const STALE = {
   printed: "원고가 찍은 판과 다릅니다. 아래의 판정과 교정지는 찍은 판의 것입니다.",
   compared: "견준 결과는 지금 원고의 것이고, 검사 결과는 찍은 판의 것입니다. 지금 원고는 아직 찍지 않았습니다.",
-  moved: "견준 뒤에 원고를 더 고쳤습니다. 아래의 판정은 견줄 때의 원고의 것이고, 검사 결과는 찍은 판의 것입니다.",
+  moved: "견준 뒤에 원고를 더 고쳤습니다. 아래의 판정은 견준 원고의 것이고, 검사 결과는 찍은 판의 것입니다.",
 };
 
 // 찍지 않고 견준 원고를 찍은 판으로 되돌렸으면 화면도 찍은 뒤의 것으로 되돌린다. 검사기는 결정적이라 다시 돌리지 않는다
@@ -1633,7 +1634,7 @@ function diffBase(f) {
   const base = !sameFiles(p.files, f) && wasRead(p) ? p : S.previous;
   if (!base) {
     return wasRead(p) ? { ok: false, short: "원고를 고친 뒤에", why: "견줄 직전 판이 없습니다. 원고를 고친 뒤에 누르십시오." }
-      : { ok: false, short: "읽힌 판이 생긴 뒤에", why: "견줄 직전 판이 없습니다. 검사기가 읽은 판이 아직 없습니다." };
+      : { ok: false, short: "오류를 고쳐 찍은 뒤에", why: "견줄 직전 판이 없습니다. 검사기가 읽은 판이 아직 없습니다." };
   }
   if (sameFiles(base.files, f)) return { ok: false, short: "원고를 고친 뒤에", why: "직전 판과 원고가 같습니다." };
   if (checkFilesValid(base.files)) return { ok: false, why: "직전 판의 파일 이름을 작업실이 받지 못합니다." };
@@ -1702,12 +1703,12 @@ function restoreVerdict(fallback) {
 }
 const keptText = () => (S.printed && sameFiles(S.judged, S.printed.files) ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "");
 
-// 엔진을 받지 못한 까닭. 작업실의 말이면 그대로 앞에 두고, 브라우저의 말(영어 오류와 주소)이면 우리말 뒤에 둔다.
-// [찍기]를 누르면 엔진을 다시 받는다(EngineClient.submit)
-function failedText(why) {
+// 엔진을 받지 못한 까닭. 작업실의 말이면 그대로 앞에 두고, 브라우저의 말(영어 오류와 주소)이면 맨 끝에 둔다: 끝에 마침표가 없어서
+// 뒤에 문장을 이으면 한 문장으로 읽힌다(PG-23). kept 는 그 앞에 둘 글이다. [찍기]를 누르면 엔진을 다시 받는다(EngineClient.submit)
+function failedText(why, kept = "") {
   const line = lastLine(why), ours = /[가-힣]/.test(line);
   return (ours ? `${line}. [찍기]를 누르면 다시 받습니다.` : "검사기를 받지 못했습니다. 인터넷 연결을 확인하고 [찍기]를 다시 누르십시오.")
-    + ` 원고는 그대로 있고 내려받을 수 있습니다.${ours ? "" : ` 브라우저의 말: ${line}`}`;
+    + ` 원고는 그대로 있고 내려받을 수 있습니다.${kept}${ours ? "" : ` 브라우저의 말: ${line}`}`;
 }
 
 function cutText(e, what) {
@@ -1716,7 +1717,7 @@ function cutText(e, what) {
   const done = e.progress ? `변이 ${e.progress.done} / ${e.progress.total}까지 끝낸 뒤` : "첫 변이를 끝내기 전에";
   return e.cut === "timeout" ? `${what}${josa(what, "이", "가")} ${s}초를 넘겨 끊었습니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
     : e.cut === "idle" ? `${what}${josa(what, "이", "가")} ${done} ${idle ? idle + "초" : "정한 시간"} 동안 진전이 없어 끊었습니다. 변이 하나의 탐색이 그만큼 걸리는 범위입니다. 범위를 줄이거나 터미널에서 돌려 보십시오.`
-    : e.cut === "stopped" ? `${what}${josa(what, "을", "를")} 그만두었습니다.` : `검사기의 워커가 멈췄습니다 (${lastLine(e.detail)}).`;
+    : e.cut === "stopped" ? `${what}${josa(what, "을", "를")} 그만두었습니다.` : `검사기가 멈췄습니다${e.detail ? ` (${lastLine(e.detail)})` : ""}.`;
 }
 
 function handleJobError(e, what) {
@@ -2075,7 +2076,7 @@ async function importFiles(fileList) {
   if (took.length) parts.push(`들였습니다: ${took.map((r) => `${ROLE_NAME[r]} ${got[r].name}`).join(", ")}.`);
   const base = isVocabFrame() ? null : revisionBase(currentFiles()).base;
   if (apart) parts.push(`파일 이름도 첫 줄의 이름도 달라서 다른 기능으로 보았습니다. ${base ? `[찍기]를 누르면 이 기능의 ${base.n}쇄와 견줍니다.` : "앞의 원고나 쇄와 견주지 않습니다."}`);
-  if (impression) parts.push(`다시 들인 파일을 ${impression.n}쇄로 받았습니다.${base ? " [찍기]를 누르면 직전 쇄와 견준 교정 내역이 면주 아래에 실립니다." : ""}`);
+  if (impression) parts.push(`다시 들인 파일을 ${impression.n}쇄로 받았습니다.${base ? " [찍기]를 누르면 직전 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다." : ""}`);
   if (refused.length) parts.push(`아무것도 들이지 않았습니다. 받지 못한 파일이 있습니다: ${refused.join(", ")}.`);
   if (!took.length && !refused.length) parts.push("들인 파일이 없습니다. .goethe 와 .world 파일만 받습니다.");
   if (ignored.length) parts.push(`원고 파일이 아니라 건너뛴 것: ${ignored.join(", ")}.`);
@@ -2293,7 +2294,7 @@ async function main() {
     onFailed: (why) => {
       S.failNote = true;
       restoreVerdict("검사기를 띄우지 못했습니다");
-      setNotes([failedText(why) + keptText()]);
+      setNotes([failedText(why, keptText())]);
     },
   });
 

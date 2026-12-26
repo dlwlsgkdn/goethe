@@ -768,13 +768,13 @@ textarea:focus { background: var(--paper); }
 textarea.src { display: block; width: 100%; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; resize: vertical; }
 textarea.src { padding-left: calc(4ch + 18px); --face: var(--recess);
   background: linear-gradient(to left, var(--face) 18px, transparent) 100% 0 / 34px 100% no-repeat local,
-    linear-gradient(to left, var(--cut), transparent) 100% 0 / 18px 100% no-repeat scroll, var(--face); }   /* 오른쪽으로 이어지는 줄의 표시. 책의 .scroll 과 같다 */
+    linear-gradient(to left, var(--cut), transparent) calc(100% - 1px) 0 / 18px 100% no-repeat scroll, var(--face); }   /* 오른쪽으로 이어지는 줄의 표시. 책의 .scroll 과 같다 */
 textarea.src:focus { --face: var(--paper); }
 /* 가리키는 줄의 띠: 찍은 뒤 첫 오류의 줄과 넣어 본 입력이 달라진 줄. 초점과 고름을 옮기지 않고 보인다(workshop.js 의 lightLine). 줄의
    높이가 고정이고 줄을 접지 않아 칸의 바탕으로 그리며, local 이라 글과 함께 굴러간다 */
 textarea.src.lit { background: linear-gradient(color-mix(in srgb, var(--ink) 11%, transparent), color-mix(in srgb, var(--ink) 11%, transparent)) 0 calc(9px + var(--lit)) / 100% 21px no-repeat local,
     linear-gradient(to left, var(--face) 18px, transparent) 100% 0 / 34px 100% no-repeat local,
-    linear-gradient(to left, var(--cut), transparent) 100% 0 / 18px 100% no-repeat scroll, var(--face); }
+    linear-gradient(to left, var(--cut), transparent) calc(100% - 1px) 0 / 18px 100% no-repeat scroll, var(--face); }
 textarea.src[readonly] { background: transparent; box-shadow: none; color: var(--ink-soft); }
 /* 줄 번호: 검사기가 "<파일>:<줄>:"로 가리키는 줄을 눈으로 찾게 한다. 글자는 workshop.js 가 넣고 칸의 세로 굴림을 따른다. 칸의 글이
    아니므로 복사되지 않고 읽어 주지 않는다(aria-hidden). 가로로 밀린 글이 번호 아래로 지나가지 않게 칸과 같은 면을 깐다 */

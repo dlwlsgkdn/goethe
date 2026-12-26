@@ -780,13 +780,15 @@ h1 .no.chap { margin-bottom: 8px; font-size: 24px; line-height: 1.5; font-weight
 /* 원고의 코드 블록과 표. 넘치면 그 블록 안에서만 가로로 민다 (설계 3.3절) */
 .scroll, figure.plate .slots code.sline { overflow-x: auto; }
 /* 옆으로 이어진다는 표시: 가려진 쪽의 가장자리에만 그늘이 진다. 그늘(scroll)은 상자에 붙어 있고, 바탕과 같은 색의 덮개(local)는 글과
-   함께 밀리므로 끝까지 밀면 덮개가 그늘을 가린다. 넘치지 않는 상자에서는 두 덮개가 두 그늘을 늘 가려 아무것도 보이지 않는다 */
+   함께 밀리므로 끝까지 밀면 덮개가 그늘을 가린다. 넘치지 않는 상자에서는 두 덮개가 두 그늘을 늘 가려 아무것도 보이지 않는다.
+   오른쪽 그늘은 끝에서 1px 안쪽에 둔다: 상자의 끝이 화소의 가운데에 걸리면(2배 화면의 Chrome) 덮개가 그늘의 마지막 화소를 다
+   덮지 못해 넘치지 않는 상자의 오른쪽 끝에도 가는 세로줄이 보였다(PG-23) */
 .scroll, figure.plate .slots :is(code.sline, textarea) { --face: var(--chassis);
   background:
     linear-gradient(to right, var(--face) 18px, transparent) 0 0 / 34px 100% no-repeat local,
     linear-gradient(to left, var(--face) 18px, transparent) 100% 0 / 34px 100% no-repeat local,
     linear-gradient(to right, var(--cut), transparent) 0 0 / 18px 100% no-repeat scroll,
-    linear-gradient(to left, var(--cut), transparent) 100% 0 / 18px 100% no-repeat scroll, var(--fill, transparent); }
+    linear-gradient(to left, var(--cut), transparent) calc(100% - 1px) 0 / 18px 100% no-repeat scroll, var(--fill, transparent); }
 figure.plate div.perror .scroll { --face: var(--paper); }
 figure.plate .slots code.sline { --face: var(--panel); }
 figure.plate .slots textarea { --face: var(--recess); --fill: var(--face); }
@@ -803,6 +805,13 @@ pre.code { padding: 10px 0; border-top: 1px solid var(--edge); border-bottom: 1p
 .tb thead th { padding-top: 5px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--edge); font-weight: var(--w-head); }
 .tb tbody tr:last-child > * { border-bottom: 2px solid var(--ink); }
 .tb code { white-space: nowrap; }
+/* 휴대 전화 폭: 원고의 장의 표는 쌓지 않고(결정 270의 12) 열이 다 들게 좁힌다. 칸 사이를 줄이고 코드를 빈칸에서 접는다. 글자의 크기는
+   그대로다. 짧은 이름과 자리와 옵션(.nb. press/markdown.py)은 가르지 않는다. 그래도 넘치면 상자 안에서 민다(PG-23) */
+@media (max-width: 639px) {
+  .prose:not(.sheet) > .scroll > .tb:not(.imprint) :is(th, td):not(:last-child) { padding-right: 10px; }
+  .prose:not(.sheet) > .scroll > .tb:not(.imprint) code { white-space: normal; overflow-wrap: break-word; }
+  .prose:not(.sheet) > .scroll > .tb:not(.imprint) code .nb { white-space: nowrap; }
+}
 /* 표의 캡션(설계 3.8절. PG-06d): 표 위, 왼쪽, 보조색. 원고의 표는 "표 <장>-<번호>" 다 */
 .tb > caption { caption-side: top; padding: 0 0 6px; text-align: left; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
 
@@ -998,8 +1007,6 @@ button.slot {
   padding: 3px 4px; margin: -3px -4px; min-width: 24px; text-align: right;
   text-decoration: underline dotted 1px var(--ink); text-underline-offset: 4px;
 }
-/* 엔진이 뜨지 않아 닫은 자리: 고칠 수 있다는 표시(점선 밑줄)와 누르는 손 모양을 거둔다 */
-button.slot:disabled { cursor: default; text-decoration: none; color: inherit; }
 button.slot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 table.lc tr.struck > td { text-decoration: line-through 1px; color: var(--ink-soft); }
 table.lc tr.struck .f { text-decoration: line-through 1px; }   /* 칸의 삭제선은 접은 조각(inline-block)에 이어지지 않는다 */
@@ -1041,14 +1048,14 @@ figure.plate .slots select, figure.plate .slots textarea {
 }
 figure.plate .slots select { padding: 0 2px; background: var(--recess); border-radius: var(--r-small); font-family: var(--mono); font-size: 14px; }
 figure.plate .slots .num { white-space: nowrap; cursor: pointer; }
-figure.plate .slots .num.end { cursor: auto; }   /* 끝값이거나 꺼진 자리 */
+figure.plate .slots .num.end { cursor: auto; }   /* 끝값 */
 figure.plate .slots .num output { display: inline-block; min-width: 2ch; padding: 0 5px; text-align: center; line-height: 22px;
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-small);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
 figure.plate .slots .step { min-width: 24px; min-height: 24px; padding: 0 4px; margin: 0 2px; font: 14px/1 var(--mono); color: var(--ink);
   background: var(--key) linear-gradient(var(--key), var(--key-low)); border: 1px solid transparent; border-radius: var(--r-small);
   box-shadow: var(--key-raise); cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
-figure.plate .slots .step:active:not(:disabled, [aria-disabled="true"]) { transform: translateY(1px); box-shadow: var(--press); }
+figure.plate .slots .step:active:not([aria-disabled="true"]) { transform: translateY(1px); box-shadow: var(--press); }
 figure.plate .slots .tin { display: flex; gap: 8px; align-items: flex-start; }
 @media (max-width: 639px) { figure.plate .slots .tin { flex-wrap: wrap; } figure.plate .slots .tin textarea { flex: 1 1 100%; } }   /* [찍기]를 칸 아래에 두어 글이 잘리지 않게 한다 */
 figure.plate .slots textarea { flex: 1 1 auto; min-width: 0; min-height: 42px; box-sizing: border-box; padding: 9px 10px;
@@ -1056,7 +1063,7 @@ figure.plate .slots textarea { flex: 1 1 auto; min-width: 0; min-height: 42px; b
 figure.plate .slots textarea[aria-multiline="false"] { white-space: pre-wrap; resize: none; }   /* 한 줄 칸: 넘치는 글을 접고 높이를 글에 맞춘다(book.js 의 fit) */
 figure.plate .slots select:focus { background: var(--paper); }
 figure.plate .slots button.print { flex: none; }
-figure.plate .slots :is(:disabled, [aria-disabled="true"]) { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
+figure.plate .slots [aria-disabled="true"] { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
 figure.plate .slots :is(select, textarea, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* 진술을 읽지 못한 판: 표는 마지막으로 읽은 판을 흐리게 남긴다(설계 3.4절 표의 1). 해석 오류의 자리는 교정지 앞이다 */
 figure.plate.unread table.lc { color: var(--ink-soft); }
@@ -1076,13 +1083,12 @@ figure.plate.unread table.lc .lab.spot, figure.plate.unread table.lc a.mn { colo
 }
 .engnote .stop, figure.plate.qa button.answer, .contents .readlog .logbar button { min-height: 30px; padding: 0 12px; font-size: 13px; }
 figure.plate .slots button.print, .quiz button.submit { color: var(--on-orange); background: var(--orange); }
-figure.plate:has(.quiz button.submit:enabled) .slots button.print:enabled,
-figure.plate:has(+ figure.plate .quiz button.submit:enabled) .slots button.print:enabled {
+figure.plate:has(.quiz button.submit:enabled) .slots button.print,
+figure.plate:has(+ figure.plate .quiz button.submit:enabled) .slots button.print {
   color: var(--ink); background: var(--key) linear-gradient(var(--key), var(--key-low)); }
-.contents .readlog .logbar button:last-child:enabled { color: var(--signal); }
+.contents .readlog .logbar button:last-child { color: var(--signal); }
 .contents .readlog .logbar button:last-child::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px;
   border-radius: 50%; vertical-align: 1px; background: var(--signal); }
-.contents .readlog .logbar button:last-child:disabled::before { background: var(--ink-soft); }
 :is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):active:not(:disabled) { transform: translateY(1px); box-shadow: var(--press); }
 :is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):disabled { color: var(--ink-soft); background: transparent; box-shadow: none; cursor: default; }
 :is(.engnote .stop, figure.plate .slots button.print, .quiz button.submit, figure.plate.qa button.answer, .contents .readlog .logbar button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -1145,7 +1151,8 @@ figure.plate > .engnote:focus-visible { outline: 2px solid var(--ink); outline-o
 .hints .hint.pass .lab { color: var(--ink); font-weight: var(--w-head); }
 .toquiz { margin: 4px 0 0; padding-left: 13px; font-size: 14px; line-height: 1.7; }   /* 힌트의 글과 같은 왼쪽(3px 의 세로줄과 10px) */
 /* 문항은 회색 패널(결정 270)이고 [답 내기]가 그 연습의 주 동작이다. 고르는 칸은 테의 선이 없는 키 모양의 동그라미이고(결정 271), 고르면 주황 안에 먹의
-   점이 찍힌다(고른 것을 먹의 점으로도 가른다: 주황만으로 가르지 않는다). 강제 색 모드에서는 기기의 고르는 칸이다(맨 아래 덩이) */
+   점이 찍힌다(고른 것을 먹의 점으로도 가른다: 주황만으로 가르지 않는다). 고르지 않은 칸의 안에는 탭과 같은 꺼진 등을 둔다: 칸의 그림자만으로는
+   바탕에 묻혔고, 등의 테(--edge)가 칸을 3:1 이상으로 알아보게 한다(결정 347). 강제 색 모드에서는 기기의 고르는 칸이다(맨 아래 덩이) */
 .quiz { margin: 12px calc(-1 * var(--rx)) 0; padding: 14px var(--rx) 12px; background: var(--panel); border-radius: var(--r-panel); box-shadow: var(--raise); }
 .quiz .qi { margin: 0 0 14px; }
 .quiz .qa, .quiz .ask { margin: 0 0 4px; font-size: 16px; line-height: 1.7; word-break: keep-all; }
@@ -1158,6 +1165,9 @@ figure.plate > .engnote:focus-visible { outline: 2px solid var(--ink); outline-o
   background: var(--key); border: 1px solid transparent; border-radius: 50%; box-shadow: var(--key-raise); }
 .quiz label.opt input[type="checkbox"] { border-radius: 4px; }
 .quiz label.opt input:checked { background: radial-gradient(circle, var(--on-orange) 0 3px, var(--orange) 3.5px); }
+.quiz label.opt input { position: relative; }
+.quiz label.opt input:not(:checked)::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--key-low); box-shadow: 0 0 0 1px var(--edge); }
+.quiz label.opt input[type="checkbox"]:not(:checked)::before { border-radius: 2px; }
 .quiz .key { flex: none; color: var(--ink-soft); }
 .quiz .ot { flex: 1 1 auto; min-width: 0; }
 .quiz details.explain { margin: 4px 0 0; font-size: 15px; line-height: 1.7; color: var(--ink-soft); }
@@ -1610,6 +1620,7 @@ table.tb.column th:last-child button.stage { margin-right: 0; padding-right: 0; 
 @media (forced-colors: active) {
   :is(.proof .view, .faces .faceview, figure.plate.sheet > .leaf > .verview) button[aria-pressed="true"], details.reading label:has(input:checked) { text-decoration: underline 2px; text-underline-offset: 4px; }
   details.reading input, .quiz label.opt input { appearance: auto; width: auto; height: auto; }
+  .quiz label.opt input:not(:checked)::before { content: none; }   /* 기기의 고르는 칸 위에 등을 겹치지 않는다 */
   pre.out .pl:not(.chg) { border-left-color: Canvas; }   /* 달라지지 않은 줄의 투명한 테를 기기가 칠하면 모든 줄이 달라진 줄로 보인다 */
   /* 별지의 달라진 줄은 그림자로 그은 세로줄이라 이 모드에서 사라진다. 테로 긋고, 원문의 글이 밀리지 않게 그만큼 당긴다 */
   figure[data-answered] .leaf :is(pre.src .l.chg, pre.stx .l.chg, .ev.chg, table.lc tr.chg > :first-child) { border-left: 3px solid CanvasText; }
@@ -1648,6 +1659,7 @@ p.bridge { margin: 32px 0 0; padding: 12px 0; text-indent: 0; border-top: 1px so
 .contents .readlog h2 { margin: 0; font-size: 17px; line-height: 1.6; font-weight: var(--w-head); }
 .contents .readlog p { margin: 4px 0 0; text-indent: 0; font-size: 15px; line-height: 1.7; color: var(--ink-soft); }
 .contents .readlog .logbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; font-size: 0; }
+.contents .readlog .logbar[hidden] { display: none; }   /* 적어 둔 기록이 없다(book.js 의 paintLog) */
 .contents .readlog .logbar .count { margin-right: auto; padding: 2px 12px 0; font-size: 24px; line-height: 1.5; font-variant-numeric: tabular-nums;
   color: var(--lcd-ink); background: var(--lcd); border: 1px solid var(--edge); border-radius: var(--r-lcd);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.5); }
@@ -1714,6 +1726,7 @@ body:has(figure.plate[data-state="loading"]) .runhead .loadnote { display: none;
   .quiz label.opt input, figure.plate.qa button.answer { border-color: var(--edge); }
   figure.plate.qa button.answer[aria-pressed="true"] { border-color: var(--ink); }
   .quiz label.opt input:checked { border: 5px solid var(--ink); }
+  .quiz label.opt input:not(:checked)::before { content: none; }   /* 종이의 칸은 테 하나다 */
   .proof.only-changed pre.out .pl:not(.chg) { display: block; }
   h1, h2, h3, figcaption, caption, .stmts .sh, .proof .ph, .appendix p.src { break-after: avoid; }
   table.lc thead, table.lc tr.grp { break-after: avoid; }   /* 표의 머리와 상태의 이름만 쪽 끝에 남기지 않는다 */
