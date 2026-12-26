@@ -71,14 +71,14 @@ entitiy Room
 
 검사: 읽지 못합니다(종료 코드 2). `Shelf beans 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다`
 
-`observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄은 버립니다.
+`observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄은 읽지 못합니다. 줄에 `none`만 적은 것도 같습니다. 읽는 필드가 없으면 `state : none`으로 적습니다.
 
 ```
   received : Submit, Cancel, Collect, PickupExpired
   sent     : Thanks
 ```
 
-검사: 통과합니다(종료 코드 0).
+검사: 읽지 못합니다(종료 코드 2). `observes 의 줄 'sent     : Thanks' 은(는) 읽지 않습니다`
 
 `observes`의 `state` 목록에서 이름은 어휘의 `<엔티티>.<필드>`여야 하고(아니면 읽지 못합니다), 쉼표 앞이나 뒤의 빈 항목도 읽지 못합니다. `received`와 `emitted` 목록의 빈 항목도 같습니다. 다만 `received`나 `emitted` 뒤가 통째로 빈 줄은 받습니다.
 
@@ -88,13 +88,13 @@ entitiy Room
 
 검사: 읽지 못합니다(종료 코드 2). `observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다`
 
-절의 머리 줄에서 절 이름 뒤의 글은, `lifecycle`의 대상과 `resting:`, `reactions`의 엔티티 말고는 버립니다. 다만 새 꼴의 `lifecycle` 머리줄에 `resting:`이 없거나 `reactions`의 머리줄에 엔티티 이름 말고 다른 글이 있으면 읽지 못합니다.
+절의 머리 줄에는 절 이름만 적습니다. `lifecycle`의 대상과 `resting:`, `reactions`의 엔티티 말고 다른 글이 있으면 읽지 못합니다. `lifecycle` 머리줄에 `resting:`이 없어도 읽지 못합니다.
 
 ```
 lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 ```
 
-검사: 통과합니다(종료 코드 0).
+검사: 읽지 못합니다(종료 코드 2). `lifecycle 절의 머리 줄에서 대상과 resting: 사이의 글 'of the pantry' 은(는) 읽지 않습니다`
 
 `if broken`의 `emit`이 내보내는 사건이 `observes`의 `emitted`에 있는지는 보지 않습니다. 표의 `emits` 칸과 다릅니다(5장 9절).
 
@@ -104,13 +104,13 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 
 검사: 통과합니다(종료 코드 0).
 
-`opaque` 가정의 `if broken`에서 `emit`으로 시작하지 않는 글은 해석하지 않습니다.
+`opaque` 가정의 `if broken`에서 `emit <사건>`으로 읽히지 않는 글은 읽지 못합니다. 다만 `drop`은 뜻이 없는데도 받습니다(9장 6절).
 
 ```
       if broken: shout loudly
 ```
 
-검사: 통과합니다(종료 코드 0).
+검사: 읽지 못합니다(종료 코드 2). `깨졌을 때의 동작(if broken) 'shout loudly' 을(를) 해석하지 못했습니다`
 
 `is one of` 뒤의 이름에 오타가 있으면 검사기가 읽지 못합니다(8장 5절).
 
@@ -128,9 +128,27 @@ delegated
 
 검사: 통과합니다(종료 코드 0).
 
-`given` 줄을 둘 적으면 앞의 것을 버립니다(7장 4절). 같은 절을 두 번 적어도 오류가 없습니다. 근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
+불변식 하나에 `given` 줄을 둘 적으면 읽지 못합니다(7장 4절).
 
-- 기능 파일의 문장 아래에 적은 `since` 부속 절은 읽고 버립니다(4장 4절).
+```
+      given Restock.I1
+      given Stocktake.I2
+```
+
+검사: 읽지 못합니다(종료 코드 2). `I1: given 줄을 두 번 적었습니다`
+
+읽지 않는 부속 절 가운데 여섯도 읽지 못합니다. 가정과 기한에 적은 `given`, 불변식 아래에 따로 적은 `since`, 위임과 관할 밖과 예시에 적은 `requires`입니다.
+
+```
+  D1  order of ItemHeld events for the lines of one Submit: any order
+      requires tested
+```
+
+검사: 읽지 못합니다(종료 코드 2). `D1: 위임에 적은 requires 는 읽지 않습니다`
+
+같은 절을 두 번 적어도 오류가 없습니다. 근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
+
+- 위의 여섯이 아닌 자리에 적은 부속 절은 아직 읽고 버립니다. 불변식의 `if broken`과 `expect`, 위임과 관할 밖과 예시의 `given`, 불변식이 아닌 문장 아래의 `since` 따위입니다(4장 4절). 같은 부속 절을 두 번 적으면, 불변식의 `given` 말고는 뒤의 것만 남습니다.
 - 기능이 내보내는 사건을 어휘에 선언하지 않아도 오류가 없습니다. 받는 사건은 선언하지 않으면 읽지 못합니다(2장 6절).
 - 위의 `entitiy`처럼 예전에는 말없이 넘겼지만 이제 읽지 못하는(종료 코드 2) 것도 있습니다. 두 한계가 없는 수 타입과 모르는 글의 `type` 줄(2장 2절), 필드 타입 뒤에 쉼표로 덧붙인 글(2장 3절), 결과 타입이 없는 정의(2장 4절), 비교가 빠져 수가 된 조건(6장 13절), 예시의 `expect`에서 생애 주기 대상이 아닌 인스턴스에 바로 붙인 필드(11장 4절)입니다.
 - 꾸러미의 줄의 품목은 이 기능이 평가하는 식(행, 불변식, 기한, 예시와 거기서 부르는 정의, 행이 내보내는 사건의 효과)이 `shelf of line.item`처럼 찾는 엔티티(`Shelf`)의 인스턴스인지만 범위 파일을 읽을 때 봅니다(아래). 그런 식이 찾지 않는 줄의 이름 필드는 보지 않습니다. 기능이 부르지 않는 정의만 찾는 이름 필드도 같습니다.

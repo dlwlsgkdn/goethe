@@ -1564,6 +1564,22 @@
         }
       },
       {
+        "starts": "      given Restock.I1",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "      given Restock.I1"
+        }
+      },
+      {
+        "starts": "  D1  order of ItemHeld",
+        "snippet": {
+          "base": "ch12",
+          "file": "share_basket.goethe",
+          "replace": "  D1  order of ItemHeld events for the lines of one Submit: any order"
+        }
+      },
+      {
         "starts": "  basket b3:",
         "snippet": {
           "base": "ch12",
