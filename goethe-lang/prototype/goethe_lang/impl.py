@@ -92,6 +92,22 @@ class ImplProcess:
         self.ch.send(msg)   # 프로세스가 이미 끝났으면 받을 때 답이 없는 것으로 드러난다. close 가 치운 뒤에는 쓰지 않는다
 
     def receive(self):
+        """다음 답. 걸음마다 바로 보낸 답(live)은 모아 두었다가, 프로세스가 끝나면 HostDied 에 싣는다."""
+        done, out = None, ""
+        while True:
+            try:
+                reply = self._receive()
+            except HostDied as e:
+                raise HostDied(e.code, done=done, out=out)
+            if "step" not in reply:
+                return reply
+            if reply["step"] is None:       # 시나리오를 시작했다
+                done = []
+            else:
+                done.append(reply["step"])
+            out += reply.get("out", "")
+
+    def _receive(self):
         try:
             line = self.lines.get(timeout=max(self.deadline - time.monotonic(), 0.001))
         except queue.Empty:
@@ -503,36 +519,28 @@ class Runner:
         return results, out, None, (None, first, None)
 
     def alone(self, steps):
-        """시나리오 하나를 걸음마다의 답과 함께 넣는다. 답의 꼴은 collect 와 같다. 떠 있는 프로세스가 있으면 통째로 넣고, 거기서 프로세스가
-        끝나거나 떠 있는 것이 없으면 새 프로세스 하나에 앞부분을 한 걸음씩 늘려 넣어 멈추는 걸음을 찾는다(시나리오마다 한 번만 띄움).
-        끝까지 멈추지 않으면 그 답이 결과다. 프로토콜을 어긴 어댑터의 프로세스에는 더 보낼 수 없으므로(adapter.receive) 닫는다."""
-        def answer(reply):
-            fault = reply.get("fail")
-            if fault and "protocol" in fault:
-                self.close()
-            return reply.get("results", []), reply.get("out", ""), fault or None, None
-        if self.host is not None:
+        """시나리오 하나를 한 번 넣는다. 답의 꼴은 collect 와 같다. 걸음마다 답을 바로 받으므로 프로세스가 끝나면 어느 걸음에서 끝났는지를
+        그대로 안다. 앞부분을 다시 넣어 찾으면 그 다시 넣기가 구현에 남은 상태를 움직여 다른 자리를 짚거나 끝남을 놓친다(C-64 의 네 번째
+        독립 검토). 시나리오를 시작하기도 전에 끝난 것은 앞 시나리오의 답을 마친 뒤 끝난 프로세스일 수 있어, 새 프로세스에 한 번 더 넣는다."""
+        while True:
+            used = self.host is not None
             try:
-                return answer(self.send("walks", steps))
-            except HostDied:        # send 가 닫았다
-                pass
-        reply = {}
-        for n in range(1, len(steps) + 1):
-            before = reply
-            try:
-                reply = self.send("walks", steps[:n])
-            except HostDied as e:
+                reply = self.send("walks", steps, live=True)
+            except HostDied as e:       # send 가 닫았다
+                if used and e.done is None:
+                    continue
                 self.at_reset = e.at_reset
-                return before.get("results", []), before.get("out", ""), None, (0, e.code, n)
-            if reply.get("fail"):
-                break
-        return answer(reply)
+                return [e.done or []], e.out, None, (0, e.code, len(e.done or []) + 1)
+            fault = reply.get("fail") or None
+            if fault and "protocol" in fault:       # 프로토콜을 어긴 어댑터의 프로세스에는 더 보낼 수 없다(adapter.receive)
+                self.close()
+            return reply.get("results", []), reply.get("out", ""), fault, None
 
-    def send(self, key, item):
+    def send(self, key, item, live=False):
         if self.host is None:
             self.host, _ = start_impl(self.path, self.wd, self.deadline, self.model, first=False)
         try:
-            return self.host.request({key: [item]})
+            return self.host.request({key: [item], **({"live": True} if live else {})})
         except HostDied:
             self.close()
             raise

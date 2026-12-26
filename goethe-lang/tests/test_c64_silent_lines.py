@@ -283,18 +283,29 @@ class HandedAlertTest(unittest.TestCase):
                     self.assertIn("ValueError", res["mismatch"]["params"]["actual"])
 
     def test_an_implementation_whose_process_ends_in_the_handed_cell(self):
-        """프로세스가 끝나도 경보가 걸리기 전이면 판정하지 않는다. 다시 넣으면 끝나지 않는 것(전역 변수)에서 Traceback 이 나거나
-        impl-unstable 이 되지 않고, 끝난 자리를 상태마다 다시 넣지 않는다(C-64 의 독립 검토)."""
+        """프로세스가 끝나도 경보가 걸리기 전이면 판정하지 않고, 경보를 내야 하는 걸음이면 불일치다. 끝난 걸음은 한 번 넣은 그 자리에서
+        안다. 앞부분을 다시 넣어 찾으면 시나리오 너머로 남는 상태(전역 변수, 파일)가 움직여 다른 자리를 짚거나 끝남을 놓친다(C-64 의 네 번째
+        독립 검토)."""
         ends = "                import os\n                os._exit(3)\n"
         always = "            if self.picked[order] == 1:\n" + ends
-        # 앞부분만 거듭 넣어 보면 끝나지 않는다: 그 프로세스의 둘째 Pickup 이고 이 주문의 둘째일 때만 끝난다
+        # 그 프로세스의 둘째 Pickup 이고 이 주문의 둘째일 때만 끝난다. 앞부분만 거듭 넣어 보면 끝나지 않는다
         shared = "            global SEEN\n            SEEN += 1\n            if SEEN == 2 and self.picked[order] == 2:\n" + ends
         once = "            if not __import__('os').path.exists(GONE):\n                open(GONE, 'w').close()\n" + ends
-        for name, body, want in (("always", always, (0, 1)), ("shared", shared, (1, 0)), ("once", once, (1, 0))):
+        # 배달원이 하나뿐이라 두 번째 주문의 첫 Pickup 에서 끝난다. 경보는 늘 낸다. 끝나는 대신 예외를 내도 판정이 같다
+        rider = "            global SEEN\n            SEEN += self.picked[order] == 1\n            if SEEN == 2 and self.picked[order] == 1:\n"
+        raises = "                raise RuntimeError('no rider')\n"
+        for name, body, want in (("always", always, (0, 1)), ("shared", shared, None), ("once", once, (0, 1)),
+                                 ("rider", rider + ends, (1, 1)), ("rider raises", rider + raises, (1, 1))):
             with self.subTest(name=name):
                 c = self.kitchen().edit("kitchen_right.py", self.LATER, self.LATER + body)
                 c.write("kitchen_right.py", read(c.path("kitchen_right.py")) + f"\n\nSEEN, GONE = 0, {c.path('gone')!r}\n")
+                if name.startswith("rider"):
+                    c.write("delivery.world", "world w\norder o1:\norder o2:\n")
                 res = self.judge(c, walks="0")
+                if want is None:
+                    self.assertEqual(res["exit"], 1, messages(res))
+                    self.assertEqual([x[0] for x in res["mismatch"]["trace"]], ["Accept", "Finish", "Pickup", "Pickup"])
+                    continue
                 self.assertEqual(res["exit"], 0, messages(res))
                 self.assertEqual((self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), want)
         c = self.kitchen().edit("kitchen_right.py", self.LATER, self.LATER + always)
@@ -306,8 +317,8 @@ class HandedAlertTest(unittest.TestCase):
         impl.Runner.alone = lambda run, steps: runs.append(steps) or real(run, steps)
         impl.start_impl = lambda *a, **k: starts.append(a) or start(*a, **k)
         res = self.judge(c, walks="0")
-        # 다른 주문만 다른 상태에서는 다시 넣지 않는다. 띄우는 것은 처음 한 번과 시나리오마다 한 번이다
-        self.assertEqual((res["exit"], len(runs), len(starts)), (0, 3, 4), messages(res))
+        # 다른 주문만 다른 상태에서는 다시 넣지 않는다. 앞 시나리오에서 끝났을 때만 새로 띄운다(처음 한 번을 더해 셋)
+        self.assertEqual((res["exit"], len(runs), len(starts)), (0, 3, 3), messages(res))
         self.assertEqual(self.handled(res)["alerts_blocked"], 3)
 
     def two(self, received):
@@ -355,12 +366,22 @@ class HandedAlertTest(unittest.TestCase):
                 res = self.judge(c, c.path("kitchen_adapter"), walks="0")
                 self.assertEqual(res["exit"], 0, messages(res))
                 self.assertEqual((self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), want)
+        # 마지막 답을 마친 뒤 끝나는 어댑터는 새로 띄워 다음 시나리오를 넣는다. 그 끝남은 어느 시나리오의 것도 아니다
+        os.environ["C64_BUG"] = "after"
+        res = self.judge(c, c.path("kitchen_adapter"), walks="0")
+        self.assertEqual((res["exit"], self.handled(res)["alerts_compared"], self.handled(res)["alerts_blocked"]), (0, 3, 0),
+                         messages(res))
         # 경보를 내야 하는 걸음에서 멈추면, 다시 넣을 때마다 다르게 멈춰도 불일치다(C-64 의 세 번째 독립 검토)
         c.write("delivery.world", "world w\norder o1:\n")
         os.environ["C64_BUG"] = "late"
         res = self.judge(c, c.path("kitchen_adapter"), walks="0")
         self.assertEqual(res["exit"], 1, messages(res))
         self.assertEqual([x[0] for x in res["mismatch"]["trace"]], ["Accept", "Finish", "Pickup", "Pickup"])
+        # 앞의 넘긴 걸음에 답한 뒤 끝나면 답이 없는 것은 경보를 내야 하는 걸음이다. reset 에서 끝났다고 적지 않는다
+        os.environ["C64_BUG"] = "leave"
+        res = self.judge(c, c.path("kitchen_adapter"), walks="0")
+        self.assertEqual((res["exit"], len(res["mismatch"]["trace"])), (1, 4), messages(res))
+        self.assertNotIn("reset", res["mismatch"]["params"]["actual"])
 
     def test_every_value_and_every_field_of_the_subject(self):
         """값이나 대상 자신의 필드에 따라서만 경보를 빠뜨리거나 멈추는 구현도 잡는다(C-64 의 두 번째 독립 검토). reactions 표의 행은 그

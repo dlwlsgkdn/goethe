@@ -15,7 +15,7 @@
   - `section-text`: 절의 머리 줄에서 절 이름 뒤의 글(`within the hour`). `lifecycle`의 대상과 `resting:`, `reactions`의 엔티티는 그대로 받습니다.
   - `given-twice`: 같은 불변식의 둘째 `given` 줄. 예전에는 앞의 것을 버렸습니다. 한 줄에 쉼표로 이어 적습니다.
   - `broken-action`(있던 코드): `opaque` 가정의 `if broken`에서 `emit <사건>`으로 읽히지 않는 글(`shout loudly`). `drop`은 예전처럼 받습니다.
-- **넘긴 칸의 경보(결정 338).** `handled by` 칸에 닿은 사건이 `drop` 없는 가정이나 타이머를 깨면 `test`가 `if broken`의 경보가 있는지 견줍니다. 빠뜨린 구현은 실패(1)입니다. 예전에는 `monitor`만 보았습니다. `drop`이 있는 가정의 경보는 예전처럼 `monitor`만 봅니다. 그 칸의 다른 동작과 상태는 견주지 않고, `tested N cases`의 건수도 그대로입니다. 어댑터에도 그 칸의 사건이 갑니다. 경보가 걸리기 전에 끝나거나 프로토콜을 어기면 판정하지 않고 수만 적습니다(`docs/adapter-protocol.md` 2절과 7절).
+- **넘긴 칸의 경보(결정 338).** `handled by` 칸에 닿은 사건이 `drop` 없는 가정이나 타이머를 깨면 `test`가 `if broken`의 경보가 있는지 견줍니다. 빠뜨린 구현은 실패(1)입니다. 예전에는 `monitor`만 보았습니다. 서로 다른 상태의 넘긴 칸에 나눠 닿아 깨지는 것과, `drop`이 있는 가정이 그 칸의 사건 수로 깨지는 것은 여전히 `monitor`만 봅니다. 그 칸의 다른 동작과 상태는 견주지 않고, `tested N cases`의 건수도 그대로입니다. 어댑터에도 그 칸의 사건이 갑니다. 경보가 걸리기 전에 끝나거나 프로토콜을 어기면 판정하지 않고 수만 적습니다(`docs/adapter-protocol.md` 2절과 7절).
 
 소유자가 정한 열한 꼴 가운데 없는 기능을 가리키는 `given`(`given Nowhere.I9`)은 고치지 않았습니다. 무엇이 없는 기능인지 지금 규칙으로 정해지지 않습니다.
 
