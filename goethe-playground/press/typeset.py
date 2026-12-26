@@ -1588,10 +1588,12 @@ def prior_sheets(prior, fig, bases=None, legend=None):
 
 
 def hints_html(items, fig, shown):
-    """힌트의 자리(설계 6.3절: 위에서부터 처음 맞는 것 하나만 보인다). items 는 [(힌트 id, HTML)] 이고 shown 은 인쇄 상태에
-    보일 힌트의 id(합격이면 "pass", 없으면 None)다. 인쇄 상태에는 그 문단 하나만 찍고, 모든 문단(힌트마다 하나와 합격의 문단)은
-    <template> 에 둔다. 찍힌 쪽에 감춘 글이 없고(PG-06d), static/book.js 가 판정에 따라 template 의 문단 하나를 보인다."""
-    para = {hid: f'<p class="hint" data-hint="{esc(hid)}"><span class="lab">힌트</span> {body}</p>' for hid, body in items}
+    """힌트의 자리(설계 6.3절: 위에서부터 처음 맞는 것 하나만 보인다). items 는 [(힌트 id, 문항의 번호나 None, HTML)] 이고 shown 은
+    인쇄 상태에 보일 힌트의 id(합격이면 "pass", 없으면 None)다. 번호가 있으면 이름표가 그 문항을 말한다("힌트 · 4번 문항").
+    인쇄 상태에는 그 문단 하나만 찍고, 모든 문단(힌트마다 하나와 합격의 문단)은 <template> 에 둔다. 찍힌 쪽에 감춘 글이 없고(PG-06d),
+    static/book.js 가 판정에 따라 template 의 문단 하나를 보인다."""
+    para = {hid: f'<p class="hint" data-hint="{esc(hid)}"><span class="lab">힌트{f" · {no}번 문항" if no else ""}</span> {body}</p>'
+            for hid, no, body in items}
     para["pass"] = '<p class="hint pass" data-hint="pass"><span class="lab">합격</span></p>'
     return (f'<div class="hints" id="{esc(fig)}-hints" aria-live="polite">{para.get(shown, "") if shown else ""}'
             f'<template>{"".join(para.values())}</template></div>')

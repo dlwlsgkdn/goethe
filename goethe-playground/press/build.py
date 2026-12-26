@@ -3534,10 +3534,28 @@ def lesson_plate(les, files, fid, plate_id, where, legend=None, grading=None):
     return html_, plate, specs, runs
 
 
+def hint_question(les, hint):
+    """힌트의 조건이 고르는 꼴(choose)의 문항 하나만 보면 그 문항의 차례(1 부터), 아니면 None 이다. 문항이 둘 이상인 연습에서만
+    번호가 뜻이 있다. 두 값으로 가르는 꼴(mark. 연습 5)은 번호가 곧 답이라 붙이지 않는다(결정 346)."""
+    quiz = les.get("quiz")
+    if quiz is None or quiz["form"] != "choose" or len(quiz["items"]) < 2:
+        return None
+
+    def leaves(cond):
+        for op in ("all", "any"):
+            if op in cond:
+                return [x for c in cond[op] for x in leaves(c)]
+        return leaves(cond["not"]) if "not" in cond else [cond.get("quiz")]
+
+    seen = set(leaves(hint["when"]))
+    ids = [it["id"] for it in quiz["items"]]
+    return ids.index(seen.pop()) + 1 if len(seen) == 1 and seen <= set(ids) else None
+
+
 def hints_html(les, fid, shown):
     """힌트의 자리. 힌트마다 한 문단이고 shown(인쇄 상태의 판정: 힌트 id, "pass", None)의 것만 보인다. 책(static/book.js)은
     워커나 판정표가 준 판정의 문단을 보이고 나머지를 감출 뿐이다. say 가 null 인 힌트는 문단이 없다(검사기의 글만 보인다)."""
-    items = [(h["id"], inline_html(h["say"])) for h in les["hints"] if h["say"] is not None]
+    items = [(h["id"], hint_question(les, h), inline_html(h["say"])) for h in les["hints"] if h["say"] is not None]
     return typeset.hints_html(items, fid, shown)
 
 
@@ -3666,8 +3684,10 @@ def versions_leaf(les, files, fid, show, where):
 
 # 조판자 주(설계 6.5절 끝. 5단계 PG-07b, 결정 72의 6): 원고의 CLI 전용 문장에 붙이는 새 글이다. 조판 지시서의 notes 가 적는다:
 # {"id": "주-1", "text": 글(소유자가 승인한 글), "at": [{"page": 쪽 파일, "after": 붙일 자리, "sentence": 그 문단에 있어야 하는 원고의 글}]}.
-# 한 글을 여러 자리에 붙일 수 있다(주-1 은 두 자리). 차례(index.html)는 원고의 쪽 머리와 앞붙이의 문단이 자리다.
-NOTE_KEYS = ("id", "text", "at")
+# 한 글을 여러 자리에 붙일 수 있다(주-1 은 두 자리). 차례(index.html)는 원고의 쪽 머리와 앞붙이의 문단이 자리다. noscript 는 스크립트가
+# 꺼진 브라우저에서만 끝에 이어 보일 글이다(PG-23).
+NOTE_REQUIRED = ("id", "text", "at")
+NOTE_KEYS = NOTE_REQUIRED + ("noscript",)
 NOTE_AT_KEYS = ("page", "after", "sentence")
 
 
@@ -3680,10 +3700,11 @@ def typesetter_notes(imp, parsed, where):
     seen = set()
     for n, note in enumerate(imp.get("notes", []), 1):
         nw = f"{where} 의 notes {n}"
-        need_keys(note, NOTE_KEYS, NOTE_KEYS, nw)
-        if not isinstance(note["text"], str) or not note["text"].strip() or not note["at"] or note["id"] in seen:
+        need_keys(note, NOTE_KEYS, NOTE_REQUIRED, nw)
+        if any(not isinstance(note[k], str) or not note[k].strip() for k in ("text", "noscript") if k in note) or not note["at"] or note["id"] in seen:
             raise BuildError(f"{nw}: 조판자 주는 id(겹치지 않게), 글, 자리 하나 이상을 적습니다.")
         seen.add(note["id"])
+        off = f'<noscript> {markdown.inline(note["noscript"], 0)}</noscript>' if "noscript" in note else ""
         for m, at in enumerate(note["at"], 1):
             aw = f"{nw} 의 자리 {m}"
             need_keys(at, NOTE_AT_KEYS, NOTE_AT_KEYS, aw)
@@ -3698,7 +3719,7 @@ def typesetter_notes(imp, parsed, where):
             nid = f"note-{n}-{m}"
             out.setdefault(at["page"], []).append(
                 (k, f'<p class="tnote" id="{nid}" data-note="{html_escape(note["id"])}"><span class="lab">조판자 주</span> '
-                    f'{markdown.inline(note["text"], 0)}</p>'))
+                    f'{markdown.inline(note["text"], 0)}{off}</p>'))
     return out
 
 
@@ -3962,13 +3983,13 @@ def name_tables(body):
 
 
 def document_page(title, comment, article_class, article_id, source_rel, first, last, body_html, colophon, data_src=None,
-                  root="", book=None, contents="./", pager=""):
+                  root="", book=None, contents=("./", "차례"), pager=""):
     """문서 한 벌의 쪽(치트북, AI용 작성법, 어휘 정리, 언어 안내서). 책과 같은 판면(book.css)이고 book.js 를 싣지 않는다.
     스크립트는 면주의 읽기 설정(static/reading.js) 하나다(PG-22).
 
     comment 는 머리의 주석 줄들이다. data_src 를 주지 않으면 원고 한 벌의 자리(<원고>:<첫 줄>-<끝 줄>)를 적는다.
     root 는 site/ 아래 폴더의 쪽이 양식과 글꼴을 찾는 머리("../")다. book 을 주면 면주와 제목에 문서의 이름을 쪽 이름 앞에
-    적는다(책의 면주와 같은 꼴). contents 는 면주의 "차례" 가 가리키는 곳이고, pager 는 판 앞에 두는 앞뒤 쪽의 고리다."""
+    적는다(책의 면주와 같은 꼴). contents 는 면주의 첫 고리(가리키는 곳, 이름)이고, pager 는 판 앞에 두는 앞뒤 쪽의 고리다."""
     data_src = f"{source_rel}:{first}-{last}" if data_src is None else data_src
     body_html = name_tables(body_html)
     head = f"{html_escape(title)} · {html_escape(book)}" if book else html_escape(title)
@@ -3994,7 +4015,7 @@ def document_page(title, comment, article_class, article_id, source_rel, first, 
 <header class="runhead">
   <div class="wrap full">
     <p class="l">{run}</p>
-    <div class="r" data-reading="theme justify"><a href="{contents}">차례</a> · <span class="ws"><a href="{root}workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
+    <div class="r" data-reading="theme justify"><a href="{contents[0]}">{contents[1]}</a> · <span class="ws"><a href="{root}workshop.html">작업실</a> · </span><a href="#colophon">판</a></div>
   </div>
 </header>
 <main>
@@ -4282,6 +4303,7 @@ LANGUAGE_DIR = "language"            # site/language/
 LANGUAGE_INDEX = "README.md"         # 폴더의 첫 쪽(index.html)이 되는 원고
 LANGUAGE_FILE = re.compile(r"[0-9a-z][0-9a-z-]*\.md")
 LANGUAGE_FILE_HEAD = "파일"          # 차례 표에서 원고 파일을 적은 칸의 머리
+LANGUAGE_CONTENTS = "안내서 차례"    # 장의 쪽이 안내서의 첫 쪽을 부르는 이름. 책의 쪽에서는 "차례"가 책의 차례다(PG-23)
 
 
 def language_blocks(source, text):
@@ -4362,7 +4384,7 @@ def build_language(texts=None):
     titles = {fn: b[0]["title"] for fn, b in blocks.items() if fn != LANGUAGE_INDEX}
     contents, table = language_contents(src[LANGUAGE_INDEX], blocks[LANGUAGE_INDEX], titles)
     book = blocks[LANGUAGE_INDEX][0]["title"]
-    order = [("index.html", "차례")] + [(language_html(fn), markdown._text(blocks[fn][0]["html"])) for fn, _l in contents]
+    order = [("index.html", LANGUAGE_CONTENTS)] + [(language_html(fn), markdown._text(blocks[fn][0]["html"])) for fn, _l in contents]
     pages = [LANGUAGE_INDEX] + [fn for fn, _l in contents]
     out = {}
     for k, fn in enumerate(pages):
@@ -4371,10 +4393,10 @@ def build_language(texts=None):
         last = len(lines) - (1 if lines and lines[-1] == "" else 0)
         if fn == LANGUAGE_INDEX:
             body = language_body(b, (table, [language_html(f) for f, _l in contents]))
-            title, up = book, "../"
+            title, up = book, ("../", "차례")   # 안내서의 첫 쪽에서는 책의 차례다
         else:
             body = language_body(b)
-            title, up = markdown._text(b[0]["html"]), "./"
+            title, up = markdown._text(b[0]["html"]), ("./", LANGUAGE_CONTENTS)
         colophon = colophon_lines([("원고", src[fn], f" 1–{last}행", sha256(text.encode("utf-8")))])
         comment = (f"  press/build.py 가 {src[fn]} 의 1–{last}행에서 찍었다. 원고는 고치지 않는다.\n"
                    "  손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.\n"

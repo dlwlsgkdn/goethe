@@ -940,7 +940,7 @@ NOSCRIPT_JS = """() => {
 
 def run_book_noscript(browser, base):
     """4단계 조건 6: 스크립트를 끈 브라우저에서 책 전체가 읽힌다. 쪽마다 글이 그려지고, 스크립트가 붙이는 것이 없고, 쪽 사이와
-    쪽 안의 고리가 모두 과녁을 가리키는지 390, 1024px 에서 본다."""
+    쪽 안의 고리가 모두 과녁을 가리키는지 390, 1024px 에서 본다. 도판을 고치라고 말하는 두 쪽은 지금은 고칠 수 없다고 적는다(PG-23)."""
     import urllib.request
     out, pages = [], book_pages()
     for w, h in ((390, 844), (1024, 768)):
@@ -964,6 +964,11 @@ def run_book_noscript(browser, base):
                 v = page.evaluate("() => { const e = document.querySelector('#fig-5-1 p.verdict'); return e && e.getClientRects().length ? e.textContent : ''; }")
                 if not v.startswith("결과:"):
                     bad.append(f"ch05.html: 도판 5-1 의 인쇄 상태 판정 줄이 보이지 않음 ({v!r})")
+            for pname in ("index.html", "ch11.html"):
+                page.goto(base + pname)
+                v = page.evaluate("() => [...document.querySelectorAll('p.tnote[data-note]')].map((e) => e.innerText)")
+                if len(v) != 1 or not v[0].endswith("돌아옵니다. 지금은 스크립트가 꺼져 있어 고칠 수 없습니다."):
+                    bad.append(f"{pname}: 고칠 수 없다는 말이 보이지 않음 ({v!r})")
             # 쪽 사이의 고리: 그 쪽이 있고, #과녁이 있으면 그 쪽에 그 id 가 있다
             missing, bodies = [], {}
             for href in sorted(links):

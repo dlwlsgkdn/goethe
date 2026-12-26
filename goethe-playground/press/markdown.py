@@ -545,6 +545,8 @@ def _gate(lines):
 TEXT_COLUMNS = 87
 # 표의 첫 칸(행의 이름)이 이보다 길면 이름이 아니라 문장이다. 언어 안내서의 양식은 짧은 이름만 한 줄로 둔다(static/book.css 의 .language)
 ROW_HEAD_COLUMNS = 60
+# 장의 표의 첫 칸에서 이 칸 수까지의 코드(`more than 3`)는 휴대 전화 폭에서도 가르지 않는다. 더 긴 것은 빈칸에서 접는다
+SHORT_NAME_COLUMNS = 11
 
 
 def _columns(line):
@@ -558,12 +560,19 @@ def _whole_tokens(cell):
                   lambda m: m.group(1) + re.sub(r"&lt;[^&<>]{1,40}&gt;|--[A-Za-z][\w-]*", r'<span class="nb">\g<0></span>', m.group(2)) + m.group(3), cell)
 
 
+def _whole_name(cell):
+    """행의 이름인 짧은 코드(SHORT_NAME_COLUMNS 칸 안쪽)를 빈칸에서도 갈라지지 않게 싼다. 글은 그대로다."""
+    return re.sub(r"(<code[^>]*>)([^<]* [^<]*)(</code>)",
+                  lambda m: f'{m.group(1)}<span class="nb">{m.group(2)}</span>{m.group(3)}'
+                  if _columns(html.unescape(m.group(2))) <= SHORT_NAME_COLUMNS else m.group(0), cell)
+
+
 def render(block, labels=False):
     """블록 하나를 HTML 로 찍는다. 장 머리는 h1 이다(장마다 파일 하나: 설계 3.1절).
 
     문서 한 벌의 쪽 머리는 h1, 절 머리는 id 가 s<번호> 인 h2 다. labels 가 참이면 표의 몸 칸마다 머리줄의 글을
-    data-label 로 붙인다(좁은 화면에서 행을 쌓을 때 쓴다). 장(ch05)은 labels 없이 찍는다. 목록은 ul 이나 ol 이고 항목에 딸린
-    블록을 그 li 안에 찍는다. 표지 주석은 빈 글이다."""
+    data-label 로 붙인다(좁은 화면에서 행을 쌓을 때 쓴다). 장은 labels 없이 찍는다: 좁은 화면에서도 표 그대로이고 칸의 코드를
+    접으므로, 접지 않을 것을 싼다. 목록은 ul 이나 ol 이고 항목에 딸린 블록을 그 li 안에 찍는다. 표지 주석은 빈 글이다."""
     k = block["kind"]
     if k in ("title", "back"):
         return f"<h1>{block['html']}</h1>"
@@ -591,8 +600,9 @@ def render(block, labels=False):
     if k == "table":
         head = "".join(f'<th scope="col">{c}</th>' for c in block["head"])
         rows = []
-        for r in block["rows"]:
-            rows.append("<tr>" + f'<th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
+        # 칸이 좁아지는 장의 표에서는 점으로 이은 자리(<이름>.<이름>)를 한 이름으로 싼다
+        for r in ([_whole_tokens(c).replace('</span>.<span class="nb">', ".") for c in r] for r in block["rows"]):
+            rows.append("<tr>" + f'<th scope="row">{_whole_name(r[0])}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
         if labels:
             # 좁은 화면에서 행을 칸마다 한 줄로 쌓을 때 칸 앞에 붙일 머리(static/book.css 의 .sheet). 글자는 머리줄의 글이다
             rows = []
