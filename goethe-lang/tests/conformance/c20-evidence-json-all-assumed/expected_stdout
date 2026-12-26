@@ -1202,6 +1202,21 @@
         "how": "explored"
       }
     ],
+    "unwritten": {
+      "changes": [
+        "Stock.reserved"
+      ],
+      "zero": [
+        {
+          "field": "Stock.reserved",
+          "instances": [
+            "A",
+            "B"
+          ],
+          "every": true
+        }
+      ]
+    },
     "walk_edges": null,
     "log_edges": [],
     "impossible": [

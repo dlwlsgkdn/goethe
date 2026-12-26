@@ -243,6 +243,12 @@
         "how": "type"
       }
     ],
+    "unwritten": {
+      "changes": [
+        "Patient.last"
+      ],
+      "zero": []
+    },
     "walk_edges": null,
     "log_edges": [],
     "calls": [

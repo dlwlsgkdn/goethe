@@ -356,11 +356,13 @@ def is_adapter(path):
 
 class HostDied(Exception):
     """구현의 프로세스가 답하지 않고 끝났다. code 는 그 종료 코드(알 수 없으면 None)다. at_reset 은 어댑터가 시나리오의
-    첫 사건을 넣기 전의 reset 에서 끝났는지다(Python 클래스의 프로세스는 늘 거짓)."""
+    첫 사건을 넣기 전의 reset 에서 끝났는지다(Python 클래스의 프로세스는 늘 거짓). done 은 끝난 시나리오에서 이미 받은 걸음마다의
+    답이고, 그 시나리오를 시작하지 못했거나(reset, Service 를 만드는 중) 답을 걸음마다 받지 않았으면 None 이다. out 은 그동안 찍은 글이다
+    (impl.Runner.alone, C-64)."""
 
-    def __init__(self, code, at_reset=False):
+    def __init__(self, code, at_reset=False, done=None, out=""):
         super().__init__(code)
-        self.code, self.at_reset = code, at_reset
+        self.code, self.at_reset, self.done, self.out = code, at_reset, done, out
 
 
 class Broken(Exception):
@@ -878,10 +880,13 @@ class AdapterProcess:
                         continue
                     try:
                         self._reset()
-                        for step, x in enumerate(walk):
-                            self._go()
-                            got, obs, _, _ = s.handle(x)
-                            out.append([got, obs, 0])
+                        try:
+                            for step, x in enumerate(walk):
+                                self._go()
+                                got, obs, _, _ = s.handle(x)
+                                out.append([got, obs, 0])
+                        except HostDied as e:
+                            raise HostDied(e.code, done=out)
                         results.append(out)
                     except Broken as e:
                         results.append(out)

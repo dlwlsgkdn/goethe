@@ -36,7 +36,7 @@ from .ir import sentence_texts
 from .ledger import (NO_LEDGER, TESTED_RUN, approval_hash, approval_load, approval_world, dry_run, hashes, impl_trouble,
                      ledger_load, ledger_path)
 from .lint import load
-from .model import Model
+from .model import Model, unwritten, unwritten_lines
 from .monitor import beyond_line, run_monitor
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
@@ -358,6 +358,9 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     out = {"explored": rep is not None,
            "bounds": [{"field": f"{k}.{f}", "n": n} for (k, f), n in world.bounds.items()],
            "scope_edges": [], "inputs": [], "states": [], "branches": [], "limits": {}, "since": []}
+    law = unwritten(vocab, world)       # 적지 않아도 정해지는 것 둘. (changes) 필드가 있을 때만 키를 둔다(결정 337, C-64)
+    if law:
+        out["unwritten"] = law
     if rep is not None:
         out["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                               for (k, f), (c, _, _) in sorted(rep["scope_edges"].items())]
@@ -632,7 +635,7 @@ def spread(values):
 
 
 LABELS = {"가정": "가정      ", "위임": "위임      ", "관할 밖": "관할 밖   ", "넘긴 칸": "넘긴 칸   ",
-          "닿지 않은 칸": "닿지 않은 칸 ",
+          "닿지 않은 칸": "닿지 않은 칸 ", "적지 않음": "적지 않음 ",
           "밖의 문장": "밖의 문장  ", "축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
           "타입 한계": "타입 한계  ", "since": "since     ", "impossible": "impossible  ", "경계": "경계      ", "부른 단위": "부른 단위  "}
 
@@ -664,6 +667,8 @@ def print_reliance(rel, tr):
                                 + " (탐색이 닿지 않아 확인하지 않음)" for u in rel["unreached_cells"]])
     print_block("밖의 문장", [", ".join(f"{g['statement']} given {g['given']}" for g in tr["given"]) + " (확인하지 않음)"]
                 if tr["given"] else [])
+    if rel.get("unwritten"):        # (changes) 필드가 있을 때만 적는다(결정 337, C-64)
+        print_block("적지 않음", unwritten_lines(rel["unwritten"]))
     print_block("축소", [f"bound {b['field']}: up to {b['n']}" for b in rel["bounds"]])
     walked = [f"{e['field']}: bound {e['n']} 을(를) 넘은 걸음에서 test 의 무작위 실행 {e['count']}회를 끊음"
               for e in rel.get("walk_edges") or []]

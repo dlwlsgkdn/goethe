@@ -54,7 +54,7 @@ def closure(feat, vocab, core=None, world=None):
         if s == "policy" and getattr(feat, "grammar", 1) == 2:   # 새 꼴에는 policy 절이 없다(적으면 오류. 2단계의 바, 결정 273)
             continue
         if s not in feat.present:
-            problems.append(diag("missing-section", at(section=s), section=s))
+            problems.append(diag("missing-section", at(section=s), section=s, **({"form": "observes"} if s == "observes" else {})))
     ids = ({a["id"] for a in feat.assumptions} | {t["id"] for t in feat.timers}
            | {i["id"] for i in feat.invariants} | {w["id"] for w in feat.within})
     told_empty = set()
