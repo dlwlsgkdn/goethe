@@ -625,7 +625,8 @@ async function main() {
     const said = v.textContent;
     const cut = api.print();
     api.state().engine.stop();
-    const left = (await cut).error === "cut" && v.textContent === said && !v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 결과는");
+    const left = (await cut).error === "cut" && v.textContent === said && !v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 결과는")
+      && at("notes").textContent.includes("그만두었습니다") && !at("notes").textContent.includes("찍은 판의 것");
     put(other + "\n");
     const moved = v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 뒤에");
     put(first);
@@ -642,8 +643,12 @@ async function main() {
     put(other);
     await api.print();
     const c = await api.compare();
-    row("읽지 못한 판은 직전 판으로 삼지 않는다", Boolean(e.run) && e.run.exit === 2 && same && Boolean(c.run) && c.run.exit < 2 && v.textContent.includes("판정:"),
-      `오타의 종료 ${e.run ? e.run.exit : "없음"} · 오타를 고쳐 되돌아온 판에서 단추가 꺼짐 ${same} · 다른 판과 견준 판정 "${v.textContent}"`);
+    const judged = v.textContent, cut2 = api.print();
+    api.state().engine.stop();
+    const kept = (await cut2).error === "cut" && judged.includes("판정:") && v.textContent === judged && at("notes").textContent.includes("찍은 판의 것");
+    row("찍은 판을 견준 뒤에 찍다가 그만두어도 견준 판정이 판정 줄에 남는다", kept, `그만둔 뒤 "${v.textContent}"`);
+    row("읽지 못한 판은 직전 판으로 삼지 않는다", Boolean(e.run) && e.run.exit === 2 && same && Boolean(c.run) && c.run.exit < 2 && judged.includes("판정:"),
+      `오타의 종료 ${e.run ? e.run.exit : "없음"} · 오타를 고쳐 되돌아온 판에서 단추가 꺼짐 ${same} · 다른 판과 견준 판정 "${judged}"`);
   }
 
   // 판정 줄의 낱말은 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다(설계 3.4절의 1, 3.5절. PG-22). [달라진 줄만]이 감춘 줄이면
@@ -795,13 +800,13 @@ async function main() {
       return redo && there !== mine && press(id, "historyUndo") && at("f-feature").value === mine && at("trial-bar").hidden;
     });
     tryIt();
-    const words = !(at("trial-bar").textContent + at("toast").textContent).includes("`");
+    const words = !/`|을\(를\)/.test(at("trial-bar").textContent + at("toast").textContent) && at("trial-bar").textContent.includes("의 입력을 넣어 보고");
     const before = lit();
     const r = await api.print();
     const dim = before && Boolean(r.run) && r.run.exit === 0 && !lit();
     at("btn-back").click();
     row("넣어 보는 동안: 되돌리기는 내 원고로 돌아가고, 다시 하기는 듣지 않고, 찍어서 통과하면 넣은 줄의 띠를 거둔다", back.length === 2 && dim && words,
-      `되돌리기와 다시 하기 ${back.join(", ") || "듣지 않음"} · 띠를 거둠 ${dim} · 역따옴표 없음 ${words}`);
+      `되돌리기와 다시 하기 ${back.join(", ") || "듣지 않음"} · 띠를 거둠 ${dim} · 띠와 알림의 말 ${words}`);
   }
 
   // 탭 둘: 아무것도 고치지 않은 옛 탭은 새 원고를 덮지 않고, 고치면 다른 탭의 원고를 지난 원고에 남긴다. 둘째 탭이 새로 읽고 두 탭이
@@ -850,6 +855,70 @@ async function main() {
       && w.document.getElementById("f-feature").value === newest.files.feature.text;
     row("탭 둘과 가득 찬 기록: 원고를 잃지 않는다", keptB && Boolean(told) && tabOk && turnsOk && fullOk,
       `고치지 않은 탭이 덮지 않음 ${keptB} · 다른 탭의 저장을 알림 ${Boolean(told)} · 다른 탭의 원고를 남김 ${tabOk} · 새로 읽은 뒤 번갈아 고쳐도 앞의 글이 남음 ${turnsOk} · 가득 찬 기록에서 되살려도 12벌 ${fullOk}`);
+  }
+
+  // 저장이 막힌 탭(PG-22): 막혔다가 풀려도, 막힌 채 열어도 저장소에 있던 원고를 지우지 않는다. 다른 자리의 것은 그대로 두고, 같은 자리를 다른
+  // 탭이 고쳤으면 지난 원고에 쌓아 막힌 동안에도 되살린다. 막는 것은 그 틀의 저장소뿐이고, 다른 탭의 저장은 이 쪽에서 바로 쓴다
+  {
+    const KEY = "goethe-workshop:v1:selftest", here = "order/place-order", there = "machine/approval";
+    const full = () => { throw new DOMException("가득 찼습니다", "QuotaExceededError"); };
+    const line = (s) => `\n-- 자체 검사의 표시 ${s}\n`;
+    const has = (d, s) => Boolean(d) && d.files.feature.text.includes(line(s));
+    const text = (win) => win.document.getElementById("f-feature").value;
+    const typeIn = (win, s) => { const f = win.document.getElementById("f-feature"); f.value += line(s); f.dispatchEvent(new win.Event("input")); win.workshop.saveDraft(); };
+    const book = () => JSON.parse(localStorage.getItem(KEY));
+    const other = (key, s) => { const b = book(), d = structuredClone(b.drafts[here]); d.files.feature.text += line(s); d.at = new Date().toISOString(); d.line = "자체 검사"; b.drafts[key] = d; localStorage.setItem(KEY, JSON.stringify(b)); };
+    const steps = {};
+
+    api.switchFrame("order", "place-order");
+    typeIn(w, "막히기 전");
+    const was = book().drafts[there], proto = w.Storage.prototype, put = proto.setItem;
+    proto.setItem = full;
+    try {
+      api.switchFrame("seats", "seats");   // 이때까지 저장하지 못한 글은 없다
+      other(there, "다른 자리");
+      steps.막힘 = !api.storageOK() && has(api.storeGet().drafts[there], "다른 자리");
+      api.switchFrame("order", "place-order");
+      typeIn(w, "막힌 동안");
+      other(here, "같은 자리");
+      typeIn(w, "막힌 동안 둘째");
+      const li = [...w.document.querySelectorAll("#history-list li")].find((x) => x.textContent.includes("다른 탭에서 저장한 원고"));
+      if (li) li.querySelector("button").click();
+      steps.막힌_동안_되살림 = text(w).includes(line("같은 자리")) && (api.storeGet().history[here] || []).some((e) => has(e, "막힌 동안 둘째"));
+    } finally { proto.setItem = put; }
+    typeIn(w, "풀린 뒤");
+    const b = book();
+    steps.풀림 = api.storageOK() && has(b.drafts[here], "풀린 뒤") && (b.history[here] || []).some((e) => has(e, "막힌 동안 둘째")) && has(b.drafts[there], "다른 자리");
+
+    // 모듈은 문서를 다 읽은 뒤에 돈다. 그 앞에 막으려고 새 창이 설 때까지 쉬지 않고 본다
+    const f = document.createElement("iframe");
+    f.title = "작업실 (저장이 막힌 채 연 탭)";
+    f.src = "workshop.html?selftest=1";
+    document.getElementById("frame-box").append(f);
+    const loaded = new Promise((res) => f.addEventListener("load", res, { once: true }));
+    const beat = new MessageChannel();
+    let free = null;
+    beat.port1.onmessage = () => {
+      const P = f.contentWindow.Storage.prototype;
+      if (P.setItem !== full) { const o = P.setItem; P.setItem = full; free = () => { P.setItem = o; }; }
+      if (!f.contentWindow.workshop) beat.port2.postMessage(0);
+    };
+    beat.port2.postMessage(0);
+    await loaded;
+    const v = f.contentWindow;
+    await v.workshop.started;
+    steps.막힌_채_엶 = !v.workshop.storageOK() && text(v).includes(line("풀린 뒤"));
+    typeIn(v, "막힌 채 연 탭");
+    steps.저장소는_그대로 = !has(book().drafts[here], "막힌 채 연 탭") && has(v.workshop.storeGet().drafts[here], "막힌 채 연 탭");
+    free();
+    typeIn(v, "다시 풀린 뒤");
+    const c = book();
+    steps.다시_풀림 = has(c.drafts[here], "막힌 채 연 탭") && has(c.drafts[here], "다시 풀린 뒤") && has(c.drafts[there], "다른 자리") && (c.history[here] || []).some((e) => has(e, "막힌 동안 둘째"));
+    f.remove();
+    if (was) c.drafts[there] = was; else delete c.drafts[there];   // 뒤의 줄이 보는 자리를 되돌려 둔다
+    localStorage.setItem(KEY, JSON.stringify(c));
+    row("저장이 막힌 탭: 막혔다가 풀려도, 막힌 채 열어도 저장소의 원고를 지우지 않는다", Object.values(steps).every(Boolean),
+      Object.entries(steps).map(([k, v2]) => `${k.replaceAll("_", " ")} ${v2}`).join(" · "));
   }
 
   // [직전 판과 견주기]: 데모의 6번(늦은 승인을 무시하도록 바꾼 변경본)과 같은 diff 가 나온다.
@@ -1449,11 +1518,22 @@ async function bookChecks(fidelity) {
     await api.press("5-1", "row11");
     row("책: 두 자리를 되살리면 인쇄 상태로 돌아간다", fig.querySelector("table.lc").outerHTML === before.table && fig.querySelector("pre.out").outerHTML === before.proof,
       `도판 ${api.state("5-1").state}`);
-    // 고치지 않은 도판의 단추를 창의 아래 끝에서 누르면, 그때부터 창 아래에 붙는 판정 줄이 그 단추를 덮지 않게 쪽을 조금 굴린다(PG-22)
-    toEdge(w, btn("row7"));
+    // 고치지 않은 도판의 단추를 창의 아래 끝에서 누르면, 그때부터 창 아래에 붙는 판정 줄이 그 단추를 덮지 않게 쪽을 조금 굴린다. 넓은 창의 행
+    // 번호는 판정 줄의 가장자리와 조금 겹칠 뿐이므로 굴리지 않는다: 같은 자리를 다시 누르면 행이 되살아난다(PG-22)
+    const size = async (width) => { bookFrame.style.width = width ? width + "px" : ""; await until(() => !width || w.innerWidth === width, 2000); };
+    const pressLow = async () => { toEdge(w, btn("row7")); const y = w.scrollY; await api.press("5-1", "row7"); return Math.round(w.scrollY - y); };
+    await size(1000);
+    const b0 = (toEdge(w, btn("row7")), btn("row7").getBoundingClientRect());
+    const still = await pressLow();
+    const same = w.document.elementFromPoint((b0.left + b0.right) / 2, (b0.top + b0.bottom) / 2);
+    const again = Boolean(same) && same.closest("button.slot") === btn("row7");
     await api.press("5-1", "row7");
+    await size(390);
+    const pushed = await pressLow();
     const clear = uncovered(w, fig, btn("row7"));
-    row("책: 창 아래에 붙은 판정 줄이 방금 누른 단추를 덮지 않는다", clear.ok, clear.note);
+    row("책: 창 아래에 붙은 판정 줄이 방금 누른 단추를 덮지 않고, 비켜 선 행 번호에서는 창을 밀지 않아 같은 자리를 다시 누를 수 있다",
+      clear.ok && pushed > 0 && still === 0 && again, `창 390px: ${clear.note}, 창 ${pushed}px · 창 1000px: 창 ${still}px, 그 자리의 단추 ${again}`);
+    await size(0);
     // [달라진 줄만]이 감춘 줄로 가는 고리(방주의 "참고" 따위)를 누르면 전문을 편다(PG-22)
     const views = [...fig.querySelectorAll(".proof .view button")];
     views[0].click();
@@ -2122,6 +2202,7 @@ async function writingChecks(fidelity, proofsData) {
     const orig = ta.value;
     ta.scrollIntoView({ block: "center" });
     ta.focus();
+    ta.click();   // 초점이 없는 창에서는 focusin 이 오지 않는다
     ta.value = ref.slots[m.id].text;
     const y = ta.getBoundingClientRect().top, sy = w.scrollY;
     const e = key(ta, m.multiline ? { ctrlKey: true } : {});
@@ -2228,6 +2309,15 @@ async function writingChecks(fidelity, proofsData) {
     row("책: 오류의 글이 창의 절반을 넘어도 판정은 창의 40%까지만 붙고, 고칠 칸과 [찍기]가 그 위에 보인다", fig.classList.contains("unread")
       && v[1] - v[0] > w.innerHeight / 2 && t[0] >= box(w.document.querySelector(".runhead"))[1] && t[1] <= v[0] && b[1] <= v[0] && Math.abs(share - 0.4) < 0.01,
       `판정 ${v[1] - v[0]}px, 창 ${w.innerHeight}px · 찍은 뒤 칸 y ${t.join("–")}, [찍기] y ${b.join("–")}, 판정의 머리 y ${v[0]} · 붙었을 때 창의 ${Math.round(share * 100)}%`);
+    // 다시 찍고 나서 위로 굴려 가면 단추는 창 밖이고, 긴 판정은 창 아래로 이어져 그 단추와 겹친다. 덮인 것으로 보고 창을 끌고 가면 안 된다(PG-22)
+    ta.value = ta.value.replace("at most two", "at most too");
+    btn.click();
+    w.scrollBy({ top: btn.getBoundingClientRect().top - w.innerHeight - 90, behavior: "instant" });
+    const read = w.document.elementFromPoint(100, w.innerHeight * 0.3), y = read.getBoundingClientRect().top, off = box(btn)[0];
+    await api.settled(id);
+    const pulled = Math.round(read.getBoundingClientRect().top - y);
+    row("책: 찍고 나서 딴 곳으로 굴려 갔으면 결과가 와도 읽던 자리를 빼앗지 않는다", off >= w.innerHeight && read.isConnected && Math.abs(pulled) <= 1
+      && said.textContent.includes("too"), `단추 y ${off}, 창 ${w.innerHeight}px · 읽던 자리(${read.tagName.toLowerCase()})가 움직인 거리 ${pulled}px`);
   }
   bookFrame.remove();
   bookFrame = null;

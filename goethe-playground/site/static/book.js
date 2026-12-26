@@ -125,8 +125,11 @@ function uncover(fig, c) {
   const v = fig.querySelector(":scope > p.verdict");
   const sticks = (e) => e && !e.hidden && getComputedStyle(e).position === "sticky";
   const a = c.getBoundingClientRect();
+  if (a.top >= innerHeight) return;   // 창 밖의 것은 덮인 것이 아니다. 긴 판정은 창 아래로 이어지므로 겹치는지만 보면 읽던 자리에서 창을 빼앗는다
   const over = [v, fig.querySelector(":scope > .engnote")].filter(sticks).map((e) => e.getBoundingClientRect());
-  if (!over.some((b) => a.top < b.bottom && a.bottom > b.top && a.left < b.right && a.right > b.left)) return;
+  // 가로로는 조작의 가운데가 덮였는지 본다. 판면 왼쪽의 행 번호는 영수증의 가장자리와 조금 겹칠 뿐이라, 밀면 같은 자리를 다시 눌러 되돌리지 못한다
+  const x = (a.left + a.right) / 2;
+  if (!over.some((b) => a.top < b.bottom && a.bottom > b.top && x > b.left && x < b.right)) return;
   const line = innerHeight - (sticks(v) ? v.offsetHeight + parseFloat(getComputedStyle(v).bottom) : 0) - NOTE_ROOM;   // 긴 판정은 창의 40%까지만 붙는다
   const by = Math.min(a.bottom - line + 4, a.top - headBottom() - 8);
   if (by > 0) window.scrollBy({ top: by, behavior: "instant" });
@@ -815,8 +818,9 @@ class Plate {
   settle(mine, r) {
     if (mine !== this.seq || r.superseded) return r;   // 더 새 조작이 있다. 그 결과를 기다린다
     const held = this.el.contains(document.activeElement);
+    let seen = false;   // 누른 조작이 창에 보이고 있었는가. 그사이 딴 곳으로 굴려 갔으면 창을 밀지 않는다
     if (r.result) {
-      this.steady(() => this.apply(r.result));
+      seen = this.steady(() => this.apply(r.result));
       this.state = "proofed";
       this.last = { clickToProofMs: performance.now() - this.clickedAt, workerMs: r.result.ms, grade: r.result.grade };
     } else {
@@ -837,7 +841,7 @@ class Plate {
       this.last = { error: r };
     }
     this.paint();
-    if (r.result) { uncover(this.el, this.pressed && this.el.querySelector(this.pressed)); feed(this.el.querySelectorAll(RECEIPT)); }
+    if (r.result) { if (seen) uncover(this.el, this.el.querySelector(this.pressed)); feed(this.el.querySelectorAll(RECEIPT)); }
     else if (held) this.refocus();
     if (this.quiz) this.quiz.echo();
     return r;
@@ -850,13 +854,14 @@ class Plate {
   }
 
   // 결과를 갈아 끼우면 위의 진술에 붙은 문장이 생기거나 사라져 그 아래가 밀린다. 방금 누른 조작이 창에
-  // 보이고 있었으면 그 자리에 붙들어 둔다. 고쳐 쓰고 다시 누를 것이 손가락 밑에서 달아나지 않는다(PG-22)
+  // 보이고 있었으면 그 자리에 붙들어 둔다. 고쳐 쓰고 다시 누를 것이 손가락 밑에서 달아나지 않는다(PG-22). 보이고 있었는지를 돌려준다
   steady(change) {
     const at = () => { const c = this.pressed && this.el.querySelector(this.pressed); return c && c.getClientRects().length ? c.getBoundingClientRect() : null; };
-    const was = at();
+    const was = at(), seen = Boolean(was) && was.bottom > headBottom() && was.top < innerHeight;
     change();
     const now = at();
-    if (was && now && was.bottom > headBottom() && was.top < innerHeight && now.top !== was.top) window.scrollBy({ top: now.top - was.top, behavior: "instant" });
+    if (seen && now && now.top !== was.top) window.scrollBy({ top: now.top - was.top, behavior: "instant" });
+    return seen;
   }
 
   // 되돌리거나 닫은 뒤에 초점이 갈 곳을 잃었으면 누르던 조작으로, 그것도 닫혔으면 알림으로 옮긴다

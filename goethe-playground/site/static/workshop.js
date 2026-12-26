@@ -279,6 +279,7 @@ const S = {
   printed: null, previous: null,
   marks: null,     // 마지막 결과가 오류나 충돌을 둔 줄들 {files, at: {역할: 줄들}}. 줄 번호에 표시한다
   judged: null,    // 판정 줄이 말하는 원고. [찍기]와 [질문 뽑기]에서는 찍은 판이고, [직전 판과 견주기]에서는 견준 원고다
+  said: null,      // 마지막 결과의 판정 줄. 뒤에 맡긴 작업이 끊기거나 실패하면 이것으로 되돌린다
   pace: {},        // 자리마다 마지막으로 뽑은 질문이 실제로 걸린 시간 {ms: 변이 하나에 걸린 시간, check: 그 판의 검사 시간}. 예상 시간에 쓴다
   shown: [],
   maxStates: 20000,
@@ -455,11 +456,25 @@ function normBook(v) {
     history: isObj(b.history) ? b.history : {},
   };
 }
-function readBook() { return normBook(storageOK ? store.get() : mem.book); }
-// 쓸 때마다 저장소에 써 본다. 막혔다가 풀리면 메모리에 쌓인 것까지 함께 쓴다.
-function writeBook(b) {
+// 저장하지 못한 자리(자리 → 그때 저장소에 있던 원고). 저장이 막힌 동안에도 책은 저장소에서 읽고 이 자리들만 메모리의 것으로 덮는다. 메모리의
+// 책만 읽으면, 가득 찬 채로 열었을 때와 막혔다가 풀렸을 때 저장소의 다른 원고를 지운다. 그사이 다른 탭이 그 자리를 고쳤으면 지난 원고에 쌓는다(PG-22)
+const unsaved = new Map();
+function readBook() {
+  const b = normBook(store.get()), m = normBook(mem.book);
+  for (const [key, was] of unsaved) {
+    const other = b.drafts[key], mine = historyOf(m, key);
+    b.drafts[key] = m.drafts[key];
+    b.history[key] = [...mine, ...historyOf(b, key).filter((e) => !mine.some((x) => sameDraft(x, e)))].slice(0, HISTORY_MAX);
+    if (validDraft(other) && !sameDraft(other, was) && !sameDraft(other, b.drafts[key])) pushHistory(b, key, other, TAB_WHY, `tab-${other.at}`);   // 읽을 때마다 쌓으므로 늘 같은 id 다
+  }
+  return b;
+}
+// 쓸 때마다 저장소에 써 본다. 막혔다가 풀리면 메모리에 쌓인 것까지 함께 쓴다. key 는 이번에 고친 자리다
+function writeBook(b, key) {
   mem.book = b;
   const ok = store.set(b);
+  if (ok) unsaved.clear();
+  else if (key && !unsaved.has(key)) unsaved.set(key, normBook(store.get()).drafts[key]);
   if (ok !== storageOK) {
     storageOK = ok;
     renderStorageNote();
@@ -476,13 +491,13 @@ const TAB_WHY = "다른 탭에서 저장한 원고";
 let idSeq = 0;
 const newId = () => `${Date.now().toString(36)}-${(idSeq++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-function pushHistory(b, key, draft, why) {
+function pushHistory(b, key, draft, why, id = newId()) {
   if (!validDraft(draft)) return;
   let list = historyOf(b, key).filter((e) => !sameDraft(e, draft));
   // 다른 탭의 원고를 잇달아 덮을 때는 같은 줄기(그 탭에서 이어 고친 글)의 옛 판만 뺀다. 그래야 기록이 그 탭의 판으로 차지 않고,
   // 다른 글이 그것에 밀려나지도 않는다(맨 위의 것을 바꾸면, 두 탭을 오가다 새로 읽은 탭이 앞서 쓴 글을 잃는다. PG-22)
   if (why === TAB_WHY) list = list.filter((e) => !(e.why === TAB_WHY && e.line && e.line === draft.line));
-  list.unshift({ id: newId(), files: draft.files, request: draft.request || "", at: draft.at || null, line: draft.line || null, why });
+  list.unshift({ id, files: draft.files, request: draft.request || "", at: draft.at || null, line: draft.line || null, why });
   b.history[key] = list.slice(0, HISTORY_MAX);
 }
 
@@ -519,7 +534,7 @@ function saveDraft(why) {
   b.drafts[key] = cur;
   b.frame = S.frame.id;
   b.sample = S.sample.id;
-  writeBook(b);
+  writeBook(b, key);
   S.seen[key] = cur;
   S.replaceWhy = null;
   renderHistory();
@@ -612,7 +627,7 @@ function restoreHistory(ref) {
   b.history[key] = list.filter((e) => e !== entry);
   if (validDraft(b.drafts[key])) pushHistory(b, key, b.drafts[key], "되살리기 전의 원고");
   b.drafts[key] = { files: entry.files, request: entry.request || "", at: new Date().toISOString() };
-  writeBook(b);
+  writeBook(b, key);
   const held = $("history-list").contains(document.activeElement);   // 목록을 새로 그리므로 초점은 표지에 둔다
   S.trial = null;
   selectFrame(S.frame.id, S.sample.id, { noSave: true });
@@ -1128,6 +1143,7 @@ function renderRun(run, kind, prevRun, skeleton, f) {
 function clearProof() {
   S.shown = [];
   S.judged = null;
+  S.said = null;
   S.marks = null;
   S.spot = null;
   renderSpot();
@@ -1373,7 +1389,7 @@ function backToPrinted(p) {
   S.marks = marksOf(p.check, p.files);
   showRuns(S.shown.filter((e) => e.kind !== "diff"));
   showSpot(p.check, p.files);
-  setVerdict(printedParts(p));
+  judge(printedParts(p));
 }
 
 function updateButtons() {
@@ -1446,15 +1462,19 @@ function printedParts(p) {
   return est !== null && est > AUTO_QUESTIONS_MS ? [...parts, { t: " · 질문 뽑기 전" }] : parts;
 }
 
-// 판정 줄을 작업을 맡기기 전의 것으로 되돌린다: 찍은 판의 것이고, 찍지 않고 견준 뒤였으면 그 견준 결과다. 끊기거나 실패한 작업의 말은 조판자
-// 주에만 싣는다. 견준 결과가 남으면 누구의 것인지는 단추 줄의 알림(STALE)이 말한다
-const comparedRun = () => S.printed && S.judged && !sameFiles(S.judged, S.printed.files) && S.shown.find((e) => e.kind === "diff" && sameFiles(e.files, S.judged));
+// 결과의 판정을 적는다. 뒤에 맡긴 작업이 끊기거나 실패하면 이것으로 되돌린다(restoreVerdict)
+function judge(parts) {
+  S.said = parts;
+  setVerdict(parts);
+}
+
+// 판정 줄을 작업을 맡기기 전의 것(마지막 결과의 판정)으로 되돌린다. 끊기거나 실패한 작업의 말은 조판자 주에만 싣는다. 찍지 않고 견준 결과가
+// 남으면 누구의 것인지는 단추 줄의 알림(STALE)이 말하므로, 찍은 판의 것이라고 적지 않는다
 function restoreVerdict(fallback) {
-  const d = comparedRun();
-  setVerdict(d ? verdictParts(d.run, "diff") : S.printed ? printedParts(S.printed) : S.engine.quit ? NOT_YET : [{ t: fallback, spot: true }]);
+  setVerdict(S.said || (S.engine.quit ? NOT_YET : [{ t: fallback, spot: true }]));
   if (S.printed) updateButtons();
 }
-const keptText = () => (S.printed && !comparedRun() ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "");
+const keptText = () => (S.printed && sameFiles(S.judged, S.printed.files) ? " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다." : "");
 
 // 엔진을 받지 못한 까닭. 작업실의 말이면 그대로 앞에 두고, 브라우저의 말(영어 오류와 주소)이면 우리말 뒤에 둔다.
 // [찍기]를 누르면 엔진을 다시 받는다(EngineClient.submit)
@@ -1529,7 +1549,7 @@ async function print() {
   dimLines();   // 넣어 본 줄의 띠를 거둔다. 찍은 뒤의 띠는 틀린 줄만 가리킨다(pickSpot)
   showSpot(run, f);
   const est = estimateMs(S.printed);
-  setVerdict(printedParts(S.printed));
+  judge(printedParts(S.printed));
   updateButtons();
   revealVerdict();
   pickSpot(f);
@@ -1565,7 +1585,7 @@ async function questions(opts = {}) {
   const head = S.shown[0] && S.shown[0].kind === "check" && S.shown[0].run === cur.check ? S.shown[0].prev : null;
   const diffs = S.shown.filter((e) => e.kind === "diff");
   showRuns([{ run: cur.check, kind: "check", prev: head }, { run, kind: "questions", prev: prevQ }, ...diffs]);
-  setVerdict([...verdictParts(cur.check, "check"), { t: " · " }, ...verdictParts(run, "questions")]);
+  judge([...verdictParts(cur.check, "check"), { t: " · " }, ...verdictParts(run, "questions")]);
   revealVerdict({ quiet: Boolean(opts.auto) });
   return { run };
 }
@@ -1600,7 +1620,7 @@ async function compare() {
   if (run.exit !== 0) showSpot(run, f, { keepOld: true });
   // 찍은 판을 견줬으면 검사의 판정도 함께 남긴다
   const p = S.printed;
-  setVerdict(p && sameFiles(p.files, f) ? [...checkVerdict(p.check), { t: " · " }, ...verdictParts(run, "diff")] : verdictParts(run, "diff"));
+  judge(p && sameFiles(p.files, f) ? [...checkVerdict(p.check), { t: " · " }, ...verdictParts(run, "diff")] : verdictParts(run, "diff"));
   S.judged = f;
   if (run.exit !== 0) S.marks = marksOf(run, f);
   updateButtons();
