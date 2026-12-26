@@ -13,6 +13,12 @@
   "warnings": [],
   "feature": "Vend",
   "table": "lifecycle",
+  "unwritten": {
+    "changes": [
+      "Machine.credit"
+    ],
+    "zero": []
+  },
   "entries": [
     {
       "id": "1",

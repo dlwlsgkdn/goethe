@@ -1,0 +1,47 @@
+feature RideLines                             uses Ticket  grammar: 2
+unapproved
+
+assumes
+  A1  Ride: only after Bought, at most 4 in total
+      if broken: drop, emit Alarm
+      requires monitored
+      given Office.I2
+  A2  opaque: the gate reads one pass at a time
+      if broken: emit Alarm
+      requires assumed
+
+observes
+  received : Buy, Ride
+  emitted  : Bought, Rode, Alarm
+  state    : Pass.used
+
+reactions Pass
+  | # | on   | when                  | does                                 | emits    |
+  | 1 | Buy  | any                   | nothing                              | Bought() |
+  | 2 | Ride | any                   | pass.used increases by 1 since A1    | Rode()   |
+  requires checked
+
+always
+  I1  for every pass in passs: pass.used at most 4
+      given Office.I1
+      given Office.I3
+      since A1
+      requires checked
+
+within
+  L1  within 1 minutes of Bought(pass): pass.used at most 4
+      given Office.I4
+      requires checked
+
+delegated
+  D1  how passes are stored: free
+      requires tested
+
+outside
+  O1  latency: load tests
+      requires monitored
+
+examples
+  E1  trace: Buy(p1), Ride(p1)
+      expect: p1.used equals 1
+      requires checked

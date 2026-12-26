@@ -1,0 +1,2 @@
+# C-64(결정 336): c64-check-observes-line 의 JSON 꼴
+check w/ride_sent.goethe --world w/ride.world --json

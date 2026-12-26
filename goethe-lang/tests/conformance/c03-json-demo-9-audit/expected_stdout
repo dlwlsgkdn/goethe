@@ -601,6 +601,21 @@
         "how": "explored"
       }
     ],
+    "unwritten": {
+      "changes": [
+        "Stock.reserved"
+      ],
+      "zero": [
+        {
+          "field": "Stock.reserved",
+          "instances": [
+            "A",
+            "B"
+          ],
+          "every": true
+        }
+      ]
+    },
     "walk_edges": [],
     "log_edges": [],
     "impossible": [

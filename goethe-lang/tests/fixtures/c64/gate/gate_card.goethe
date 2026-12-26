@@ -1,0 +1,35 @@
+feature GateCard       uses Gate  grammar: 2
+unapproved
+
+assumes
+  A1  Enter: only after Opened, at most 1 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : Ride, Fix, Open, Enter
+  emitted  : Rode, Opened, Entered, Alarm
+  state    : Pass.used, Pass.seen
+
+reactions Pass
+  | # | on    | when                                                     | does                                                                                               | emits     |
+  | 1 | Ride  | pass.used less than 5                                    | pass.used increases by 1 since guard; pass.seen becomes ((count of Ride(pass)) since guard) | Rode()    |
+  | 2 | Ride  | not (pass.used less than 5)                              | nothing                                                                                            | nothing   |
+  | 3 | Fix   | any                                                      | pass.seen becomes 4                                                                                | nothing   |
+  | 4 | Open  | (pass.used equals 5) and (pass.seen at most 3)           | nothing                                                                                            | Opened()  |
+  | 5 | Open  | not ((pass.used equals 5) and (pass.seen at most 3))     | nothing                                                                                            | nothing   |
+  | 6 | Enter | any                                                      | nothing                                                                                            | Entered() |
+  requires checked
+
+always
+  I1  for every pass in passs: (count of Entered(pass)) at most (count of Opened(pass))
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

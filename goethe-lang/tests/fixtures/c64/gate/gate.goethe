@@ -1,0 +1,16 @@
+vocabulary Gate       owner: human  grammar: 2
+
+type Few is integer, between 0 and 9 inclusive
+
+entity Pass
+  used : Few (changes)
+  seen : Few (changes)
+
+event Ride(pass)
+event Fix(pass)
+event Open(pass)
+event Enter(pass)
+event Rode(pass)
+event Opened(pass)
+event Entered(pass)
+event Alarm(pass)

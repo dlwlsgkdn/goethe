@@ -84,11 +84,13 @@ class ReadingCrashTest(unittest.TestCase):
                 self.assertEqual(codes(res), ["broken-action"])
                 self.assertEqual(res["diagnostics"][0]["location"]["statement"], "A2")
 
-    def test_opaque_if_broken_is_otherwise_not_read(self):
-        """발견 2의 고침은 emit 의 이름만 본다. opaque 가정의 다른 낱말은 지금처럼 해석하지 않는다(치트북)."""
+    def test_opaque_if_broken_reads_only_drop_and_emit(self):
+        """발견 2의 고침은 emit 의 이름만 보았고 opaque 가정의 다른 낱말은 말없이 버렸다. C-64 부터 그 글도 같은 오류다(결정 336)."""
         c = self.order().edit("place_order.goethe", "      if broken: emit AssumptionAlert\n      requires assumed",
                               "      if broken: emit AssumptionAlert, page the operator\n      requires assumed")
-        self.assertEqual(c.check("place_order.goethe")["exit"], 0)
+        res = c.check("place_order.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["broken-action"]))
+        self.assertEqual(res["diagnostics"][0]["params"]["text"], "page the operator")
 
     def test_since_without_a_basis(self):
         """발견 3과 그 이웃: 근거를 적지 않은 since(since:, 붙여 쓴 since 도)는 오류 한 줄이다. 1단계의 사부터 예시는 새 꼴이고
