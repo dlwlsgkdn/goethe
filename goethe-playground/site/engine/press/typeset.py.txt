@@ -11,7 +11,8 @@
   lifecycle_table   lifecycle 절을 상태별로 묶은 괘선 표. in 칸을 묶음 머리로 올리고, # 을 왼쪽 여백에
                     내어 걸고, on 과 emits 는 쉼표 뒤에서 줄을 바꾼다. 행 아래에 그 행에 걸린 결과를 편다.
                     빈칸(empty-cell)은 그 상태 묶음 끝의 점선 빈 행이다. 새 꼴(grammar: 2)의 7칸 표는 next 와
-                    emits 사이에 does 칸을 두고, does 는 세미콜론 뒤에서 줄을 바꾼다(C-37 사)
+                    emits 사이에 does 칸을 두고, does 는 세미콜론 뒤에서 줄을 바꾼다(C-37 사). 칸의 합이 판면을 넘으면
+                    칸 안에서 줄을 접어 판면에 맞춘다(fold_columns, fold_html. PG-21)
   verdict_line      판정 줄: 결과와 라벨별 개수("결과: 실패 · 오류 3 · 충돌 1"). 개수는 교정지의 그 줄로 잇는다
   outside_line      "이 도판 밖": 도판이 보이지 않는 절에 걸린 결과의 절 이름과 문장 번호
   proof_sheet       교정지. 줄마다 블록으로 싸고 textContent 는 text 와 같다. base 를 주면 줄 단위로 견줘
@@ -19,7 +20,7 @@
 
 더한 것 (4단계 PG-06b, 여덟 종류 결과의 자리. 설계 3.4절의 표):
   margin_html       방주의 라벨(a.mn). 행과 문장마다 하나이고, 표시가 둘 이상이면 첫 표시와 +n 이다. lifecycle_table 은
-                    행의 마지막 칸 끝에, 짝 행의 문제(겹침, 조건 확인)는 서로의 번호를 단다
+                    행의 마지막 칸 끝에, 짝 행의 문제(겹침)는 서로의 번호를 단다
   statements_html   표 밖의 절의 문장(원문의 줄 그대로. 조판은 PG-06c)과 그 아래의 결과, 방주의 라벨과 감사의 증거 표시
   places_html       진술을 싣지 않는 쪽(부록 나)의 자리별 결과: 자리의 이름, 방주의 라벨, 그 아래의 결과
   result_blocks     명령마다의 결과: 용례 목록과 예시(check), 판별 질문(questions), 의미 diff(diff), 감사 표와 신뢰 목록(audit).
@@ -107,35 +108,145 @@ def cell_words(cells):
 
 
 def has_does(rows, feat=None):
-    """표에 does 칸을 두는가. 새 꼴(grammar: 2)의 표이거나 7칸 행이 하나라도 있으면 둔다. 한 표에 6칸 행과 7칸 행은
-    섞이지 않는다(검사기가 막는다). 네 칸짜리 행만 있는 새 꼴의 표는 feat 의 grammar 로 안다."""
+    """표에 does 칸을 두는가. 새 꼴(grammar: 2)의 표이거나 7칸 행이 하나라도 있으면 둔다. 6칸 행은 검사기가 받지
+    않는다(결정 168). 네 칸짜리 행만 있는 새 꼴의 표는 feat 의 grammar 로 안다."""
     return getattr(feat, "grammar", None) == 2 or any(r.get("form") == 2 for r in rows)
+
+
+TEXT_PX = 612        # 판면 34em (설계 3.1절). 칸의 합이 이보다 넓은 표는 칸 안에서 줄을 접는다(3.3절)
+HANG = 2             # 접은 줄을 내어쓰는 칸 수. 표 밖의 문장(static/book.css 의 pre.stx .l)과 같다
+
+
+def cell_pieces(row, does):
+    """행 하나의 칸마다의 조각(줄을 바꾸는 단위). 네 칸짜리 행은 on 칸만이다(끝말은 나머지 칸을 합친 자리에 놓인다)."""
+    c = row_cells(row)
+    if "end" in c:
+        return {"on": c["on"]}
+    out = {"on": c["on"], "when": [c["when"]], "next": [str(c["next"])]}
+    if does:
+        out["does"] = c.get("does", [])
+    out["emits"] = c["emits"]
+    return out
+
+
+def fold_words(text):
+    """칸의 글 한 조각을 접을 수 있는 자리에서 나눈다. [(글, 뒤의 사이)] 이고 이어 붙이면 원문 그대로다.
+
+    접는 자리는 빈칸과 부름의 여는 괄호 뒤다. 부름 안의 '이름: 값'은 이름과 값 사이에서 접지 않는다. 그래서
+    StockReserved(line: line) 은 'StockReserved(' 와 'line: line)' 으로만 나뉜다."""
+    out, cur, calls = [], "", []
+    for k, ch in enumerate(text):
+        cur += ch
+        if ch == "(":
+            calls.append(bool(re.search(r"\w\($", cur)))
+            if calls[-1] and text[k + 1:k + 2] not in (")", ""):
+                out.append((cur, ""))
+                cur = ""
+        elif ch == ")" and calls:
+            calls.pop()
+        elif ch == " " and not (calls and calls[-1] and re.fullmatch(r"\w+: ", cur)):
+            out.append((cur[:-1], " "))
+            cur = ""
+    return out + ([(cur, "")] if cur else [])
+
+
+def fold_lines(words, room):
+    """fold_words 의 낱말들을 room 칸에 앞에서부터 채울 때의 줄 수. 이어진 줄은 HANG 칸 들인다(브라우저가 접는 것과 같은 셈)."""
+    n, at, gap = 1, 0, 0
+    for word, after in words:
+        w = width(word)
+        if at and at + gap + w > room:
+            n, at, gap = n + 1, HANG, 0
+        at += gap + w
+        gap = len(after)
+    return n
+
+
+def fold_least(words):
+    """낱말을 자르지 않고 접을 수 있는 가장 좁은 칸 수."""
+    return max(width(w) + (HANG if k else 0) for k, (w, _after) in enumerate(words)) if words else 1
+
+
+def fold_columns(rows, natural, budget):
+    """칸의 폭(글자 수)의 합을 budget 안으로 줄인다. natural 은 접지 않는 폭이다.
+
+    낱말을 자르지 않는 폭까지만 줄이고, 표의 줄 수가 가장 적게 느는 칸부터 줄인다. 그러고 남은 자리는 줄 수를 다시 줄일 수
+    있는 칸에 돌려준다. 가장 좁게 접어도 budget 을 넘으면 그 가장 좁은 폭들이다."""
+    names = list(natural)
+    does = "does" in natural
+    table = [{k: [fold_words(t) for t in ts] for k, ts in cell_pieces(r, does).items()} for r in rows]
+    least = {k: max([len(k)] + [fold_least(ws) for row in table for ws in row.get(k, [])]) for k in names}
+    # 칸 k 를 w 칸으로 두었을 때 행마다의 줄 수
+    seen = {}
+
+    def tall(k, w):
+        if (k, w) not in seen:
+            seen[k, w] = [sum(fold_lines(ws, w) for ws in row.get(k, [])) for row in table]
+        return seen[k, w]
+
+    def total(cols):
+        return sum(map(max, zip(*(tall(k, cols[k]) for k in names)))) if table else 0
+
+    cols = dict(natural)
+    budget = max(budget, sum(least.values()))
+    while sum(cols.values()) > budget:
+        now, over = total(cols), sum(cols.values()) - budget
+        best = None
+        for k in names:
+            for w in range(cols[k] - 1, max(least[k], cols[k] - over) - 1, -1):
+                cost = (total(dict(cols, **{k: w})) - now) / (cols[k] - w)
+                if best is None or (cost, w - cols[k]) < best[0]:
+                    best = ((cost, w - cols[k]), k, w)
+        cols[best[1]] = best[2]
+    while True:
+        now, room = total(cols), budget - sum(cols.values())
+        gains = [(total(dict(cols, **{k: w})) - now, w - cols[k], names.index(k), w)
+                 for k in names for w in range(cols[k] + 1, min(natural[k], cols[k] + room) + 1)]
+        gains = [g for g in gains if g[0] < 0]
+        if not gains:
+            return cols
+        _d, _w, at, w = min(gains)
+        cols[names[at]] = w
 
 
 def column_px(rows, does=None):
     """on, when, next, [does,] emits 의 열 폭(px). 빌드가 센 글자 수로 고정한다(설계 3.3절, table-layout: fixed).
 
     does 는 does 칸을 두는지다(주지 않으면 has_does 로 정한다). 네 칸짜리 행의 끝말은 when~emits 칸을 합친 자리에
-    들어야 한다. 모자라면 emits 를 넓힌다."""
+    들어야 한다. 모자라면 emits 를 판면(TEXT_PX)까지 넓힌다. 칸의 합이 판면을 넘으면 칸 안에서 줄을 접어 판면에 맞춘다
+    (fold_columns). 접은 표의 emits 는 판면의 끝까지다."""
     does = has_does(rows) if does is None else does
-    cols = {"on": 1, "when": 1, "next": 1, "does": 1, "emits": 1} if does else {"on": 1, "when": 1, "next": 1, "emits": 1}
+    names = ["on", "when", "next"] + (["does"] if does else []) + ["emits"]
+    cols = {k: len(k) for k in names}      # 머리글(on, when, …)은 접지 않는다
     ends = [1]
     for r in rows:
         c = row_cells(r)
-        cols["on"] = max([cols["on"]] + [width(t) for t in c["on"]])
         if "end" in c:
             ends.append(width(c["end"]))
-            continue
-        cols["when"] = max(cols["when"], width(c["when"]))
-        cols["next"] = max(cols["next"], width(str(c["next"])))
-        if does:
-            cols["does"] = max([cols["does"]] + [width(t) for t in c.get("does", [])])
-        cols["emits"] = max([cols["emits"]] + [width(t) for t in c["emits"]])
+        for k, ts in cell_pieces(r, does).items():
+            cols[k] = max([cols[k]] + [width(t) for t in ts])
+    gaps = CELL_GAP_PX * (len(names) - 1)
+    folded = sum(cols.values()) * MONO_PX + gaps > TEXT_PX
+    if folded:
+        cols = fold_columns(rows, cols, (TEXT_PX - gaps) // MONO_PX)
     px = {k: v * MONO_PX + (CELL_GAP_PX if k != "emits" else 0) for k, v in cols.items()}
     need = max(ends) * MONO_PX - sum(v for k, v in px.items() if k != "on")
-    if need > 0:
-        px["emits"] += need
+    spare = TEXT_PX - sum(px.values())
+    px["emits"] += max(0, spare if folded else min(need, spare))      # 끝말도 판면까지만 넓히고, 남는 글은 접는다
     return px
+
+
+def fold_html(text, room, link=esc):
+    """칸의 글 한 조각의 HTML. room 칸에 들면 link(글) 그대로이고, 넘치면 접는 자리를 단 조각(span.f)이다.
+
+    빈칸은 원문의 것이고, 부름의 괄호 뒤에는 글이 없는 <wbr> 만 둔다. 접지 않을 '이름: 값'은 span.nb 로 묶는다. 그래서
+    textContent 는 원문과 같다. link 는 낱말 하나를 HTML 로 옮기는 함수다(이름 풀이의 고리)."""
+    if width(text) <= room:
+        return link(text)
+    words = fold_words(text)
+    return '<span class="f">' + "".join(
+        (f'<span class="nb">{link(w)}</span>' if " " in w else link(w)) + (after or ("<wbr>" if k < len(words) - 1 else ""))
+        for k, (w, after) in enumerate(words)) + "</span>"
 
 
 def groups(rows):
@@ -155,7 +266,7 @@ def groups(rows):
 # 붙는다(3.2절 "방주"). 자리는 구조화된 결과의 ref(진단의 location. 구현 대조의 불일치는 params.row)가 정한다.
 
 RANK = {"error": 0, "warning": 1, "note": 2}        # 방주에 먼저 적는 차례: 오류, 주의, 참고
-PAIRED = ("overlap", "guard-pair")                  # 한 칸에 걸린 행 여럿의 문제. 짝 행의 방주에 서로의 번호를 적는다
+PAIRED = ("overlap",)                               # 한 칸에 걸린 행 여럿의 문제. 짝 행의 방주에 서로의 번호를 적는다
 SECTION_OF = (("assumes", "assumptions"), ("observes", "timers"), ("always", "invariants"), ("within", "within"),
               ("delegated", "delegated"), ("outside", "outside"), ("examples", "examples"))
 STATEMENT_SECTIONS = tuple(s for s, _a in SECTION_OF)
@@ -392,7 +503,7 @@ def diag_marks(ds, order=None):
 
 
 def row_marks(by_row, order=None):
-    """행마다의 방주 표시. 짝 행의 문제(겹침, 조건 확인)는 그 진단이 놓인 행에 '<라벨> #<짝>'을, 짝 행에는
+    """행마다의 방주 표시. 짝 행의 문제(겹침)는 그 진단이 놓인 행에 '<라벨> #<짝>'을, 짝 행에는
     '<라벨> #<놓인 행>'을 적는다(설계 3.4절 표의 2: "겹침은 두 행의 방주에 서로의 번호")."""
     marks, order = {}, order or {}
     for row, ds in by_row.items():
@@ -529,9 +640,6 @@ def glosses_html(names, glossary, fig, place, row=False, span=4):
 
 # ───────────────────────── 표 ─────────────────────────
 
-TEXT_PX = 612        # 판면 34em (설계 3.1절). 이보다 넓은 표는 방주 자리까지 넓히고 라벨을 행 아래로 내린다(3.3절)
-
-
 def lifecycle_table(feat, result, text, fig, glossary=None):
     """lifecycle 절의 조판(설계 3.3절). feat 의 행을 상태별로 묶은 괘선 표와, 행 아래의 결과, 행의 방주 라벨이다.
 
@@ -540,6 +648,8 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
 
     glossary 를 주면 when 칸의 정의 이름이 그 행 아래의 이름 풀이(tr.gloss)로 가는 고리가 된다(PG-06c). 살아 있는 도판은
     워커가 표를 다시 지으므로 주지 않는다(워커에는 어휘의 원문 풀이가 없다).
+
+    상태가 없는 기능의 reactions 표는 조판하지 않는다. 책은 그 표를 코드 토막으로 싣는다(원고의 5장).
     """
     rows = feat.rows
     where = proof_map(result, proof_lines(text))
@@ -555,7 +665,12 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
     resting = ", ".join(getattr(feat, "resting", None) or [])
     # 캡션은 절의 머리줄이다. 낱말 사이에 글을 더하지 않고 resting 을 떼어 놓는 것은 CSS 다(조판 원칙 1)
     cap = esc(f"lifecycle {subject}".rstrip()) + (f' <span class="rest">resting: {esc(resting)}</span>' if resting else "")
-    wide = ' wide' if total - hang > TEXT_PX else ""
+    wide = ' wide' if total - hang > TEXT_PX else ""      # 낱말을 자르지 않고는 판면에 접을 수 없는 표
+    room = {k: (v - (CELL_GAP_PX if k != "emits" else 0)) // MONO_PX for k, v in px.items()}
+    room["end"] = (sum(px.values()) - px["on"]) // MONO_PX
+
+    def cell(k, pieces, link=esc):
+        return "<br>".join(fold_html(t, room[k], link) for t in pieces)
     # 방주의 라벨(a.mn)은 행의 마지막 칸에서 방주 단으로 내어 놓는다. 그 칸의 오른쪽 끝(표의 오른쪽 끝)에서 방주 단까지의
     # 거리를 CSS 가 셈하도록, 왼쪽 여백에 내어 건 # 칸을 뺀 표의 폭(--tw)을 적는다(static/book.css)
     out = [f'<table class="lc{wide}" lang="en" translate="no" style="width:{total}px;--tw:{total - hang}px">',
@@ -570,7 +685,7 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
                    f'<th scope="rowgroup" colspan="{span}">{esc(state)}</th></tr>')
         for r in rs:
             c = row_cells(r)
-            on = "<br>".join(esc(t) for t in c["on"])
+            on = cell("on", c["on"])
             rid = f"{fig}-r{r['id']}"
             attrs = f'id="{esc(rid)}" data-row="{esc(r["id"])}"'
             if r.get("line") is not None:
@@ -579,11 +694,13 @@ def lifecycle_table(feat, result, text, fig, glossary=None):
             lead, mn = (mn, "") if wide else ("", mn)   # 넓은 표는 라벨을 행 아래로 내린다(설계 3.3절)
             names = glossed(r.get("guard"), glossary) if "end" not in c else []
             if "end" in c:
-                cells = f'<td>{on}</td><td colspan="{span - 1}" class="end">{esc(c["end"])}{mn}</td>'
+                cells = f'<td>{on}</td><td colspan="{span - 1}" class="end">{cell("end", [c["end"]])}{mn}</td>'
             else:
-                cells = (f'<td>{on}</td><td>{link_names(c["when"], names, fig, "r" + str(r["id"]))}</td><td>{esc(c["next"])}</td>'
-                         + (f'<td>{"<br>".join(esc(t) for t in c.get("does", []))}</td>' if does else "")
-                         + f'<td>{"<br>".join(esc(t) for t in c["emits"])}{mn}</td>')
+                place = "r" + str(r["id"])
+                when = cell("when", [c["when"]], lambda t: link_names(t, names, fig, place))
+                cells = (f'<td>{on}</td><td>{when}</td><td>{cell("next", [str(c["next"])])}</td>'
+                         + (f'<td>{cell("does", c.get("does", []))}</td>' if does else "")
+                         + f'<td>{cell("emits", c["emits"])}{mn}</td>')
             out.append(f'<tr {attrs}><th scope="row" class="no">{esc(r["id"])}</th>{cells}</tr>')
             out.append(notes_row(by_row.get(str(r["id"]), []), fig, where, lead, span))
             out.append(glosses_html(names, glossary, fig, "r" + str(r["id"]), row=True, span=span))

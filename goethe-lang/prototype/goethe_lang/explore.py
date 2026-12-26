@@ -96,16 +96,21 @@ def explore(model, max_states=MAX_STATES):
             cur = model.ostate(st, o)
             if cur in model.f.resting or ("timer-exit", cur) in rep["errors"]:
                 continue
-            ok = False
+            ok, sends = False, []       # sends: 걸린 타이머가 이 인스턴스를 보내는, 머무는 상태가 아닌 곳(C-63)
             for t in model.f.timers:
                 for tev in t["events"]:
                     if model.allowed(st, tev, o):   # 그 사건을 제약하는 다른 가정과 타이머도 함께 본다
                         for args in model.inputs(tev):
                             r = safe_step(model, st, tev, o, args)
-                            if r.kind == "transition" and model.ostate(r.st, o) in model.f.resting:
+                            if r.kind != "transition":
+                                continue
+                            if model.ostate(r.st, o) in model.f.resting:
                                 ok = True
+                            else:
+                                sends.append(part("timer-exit", "send", timer=t["id"], to=model.ostate(r.st, o)))
             if not ok:
-                rep["errors"][("timer-exit", cur)] = ({"state": cur, "order": o}, trace(st))
+                more = {"form": "not-resting", "sends": ", ".join(dict.fromkeys(sends))} if sends else {}
+                rep["errors"][("timer-exit", cur)] = (dict({"state": cur, "order": o}, **more), trace(st))
         # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
         # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
         for w in model.f.within:
@@ -133,7 +138,7 @@ def explore(model, max_states=MAX_STATES):
                 def tr():   # 시나리오는 처음 기록할 때만 만든다(변이마다 탐색하는 questions 가 빨라진다)
                     return trace(st) + [step_of(evn, o, args)]
                 for sat in model.last_saturated:
-                    if sat not in rep["saturated"]:
+                    if sat not in rep["saturated"] and sat not in model.unread:
                         rep["saturated"][sat] = (o, tr())
                 # 이 걸음의 행이 근거로 든 다른 단위의 명제가 넘긴 인자에서 거짓인가(결정 313 의 2, 314. C-60). 값이 정해지지
                 # 않은 걸음(wd)도 그 앞에 셈한 부름은 본다. 근거가 거짓인 것이 탓일 수 있기 때문이다
@@ -818,5 +823,6 @@ def saturation_notes(model, rep):
     """
     at = {"file": rel(model.f.path), "role": "feature", "section": "lifecycle",
           "line": model.f.section_lines.get("lifecycle")}
-    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP)
+    return [diag("saturated", at, who="탐색", trace=tr, event=e, order=o, cap=model.CAP,
+                 **({"form": "raised", "most": model.raised[e]} if e in model.raised else {}))
             for e, (o, tr) in sorted(rep["saturated"].items())]

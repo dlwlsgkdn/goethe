@@ -1088,7 +1088,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c61-questions-spec-broken`, `c61-json-questions-spec-broken` | 오류 1. `charge.goethe`의 I2를 `equals 90`으로 바꾼 진술의 `questions`. `spec-not-checked`와 `check`의 오류. 1 | 변이 42개를 모두 기각으로 세어 질문 0개(0) |
 | `c61-within-other-state` | 오류 2. `within`의 조건 `visit.locker.state is one of Free, Broken`. 0 | `within-unknown-state`(1) |
 | `c61-divisor-without-zero` | 오류 3. `one of -1, 1`인 `Turn`으로 나누는 `Flip`. 0 | "0 일 수 있다"와 "N의 한계를 넘을 수 있다"의 두 오류(1) |
-| `c61-test-impl-gone`, `c61-test-function-impl-gone` | 오류 4. 스스로를 지우는 구현의 `test`. 기능과 함수. 0 | 통과한 뒤 `FileNotFoundError`의 Traceback |
+| `c61-test-impl-gone`, `c61-test-function-impl-gone` | 오류 4. 스스로를 지우는 구현의 `test`. 기능과 함수. 0 | 통과한 뒤 `FileNotFoundError`의 Traceback. 다만 이 두 자료는 예전 검사기에서 `check`부터 통과하지 못해(오류 2와 3) 그 전에 1로 끝났고, 예전에도 통과하는 진술로 바꾸면 Traceback이 난다 |
 | `c61-check-ledger-surrogate`, `c61-audit-ledger-surrogate` | 오류 4. 짝 없는 대리 문자가 든 장부(`ledger-syntax`). 2 | `UnicodeEncodeError`의 Traceback |
 | `c61-diff-row-since`, `c61-json-diff-row-since` | 오류 6. 표의 `does`와 `emits`의 `since guard`를 `since guard, I1`로 바꾼 `diff`(`clause-changed`). 0 | "동치"(0) |
 | `c61-audit-called-unit`, `c61-json-audit-called-unit` | 오류 7. 부른 함수의 승인 줄과, 그 함수의 열거가 닿지 않는 경계. 승인 전이라 1 | 파일 이름만(1) |
@@ -1128,6 +1128,52 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 `test_c62_check_tools.py`가 단위 시험입니다. 탐색이 모은 참거짓이 상태마다 바로 셈한 것과 같은지와 모으지 않아야 하는 사본(`SharedTruthTest`), 상태를 읽지 않는 불변식을 한 번만 셈하는지(`ExploreCostTest`. 시간이 아니라 셈의 횟수를 봄), 두 진술의 구별이 줄이지 않고 적은 것과 같은 결과를 내는지(`DistinguishTest`), 최상위 `README.md`의 주문 접수 표가 `prototype/place_order.goethe`의 행 그대로이고 검사기가 읽는지(`RootReadmeTest`)를 봅니다.
 
 기존 시험에서 바꾼 것은 둘입니다. `test_c47_review_fixes.py`는 최상위 `README.md`에 `policy` 결정표를 적은 글이 없는 것을 보고, `test_c57_review_fixes.py`는 `pg-site`의 제한을 60분으로 봅니다(결정 324).
+
+### 평가 반복 17바퀴의 반영 (C-63)
+
+`cmd`의 주석이 `C-63`으로 시작하는 사례 34개입니다. 소유자가 2026-12-06에 정한 평가 반복의 열일곱째 바퀴(`main`의 `7abd122`)의 발견 가운데 검사기의 것과 결정 332~334, 새 예제 넷(결정 335)을 고정합니다. 발견과 처리는 `docs/reviews/2026-12-25-review-loop-17.md`에 있습니다. 고정 자료는 `fixtures/c63/`이고, `gauge/`, `charge/`, `digits/`, `billing/`, `kitchen/`의 진술은 저장소의 다른 진술에서 한 자리만 바꾼 사본입니다. `ring/`, `lend/`, `ride/`는 지시가 적은 재현을 옮긴 새 어휘입니다. `counter/`, `parking/`, `climate/`, `power/`, `billing/`의 나머지 파일은 예시 폴더의 것을, 어휘 `Dial`과 `Delivery`와 그 범위는 `fixtures/c59/`와 `fixtures/c52/delivery/`의 것을 씁니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c63-monitor-log-surrogate`, `c63-json-monitor-log-surrogate` | 오류 1. 사건 이름이 짝 없는 대리 문자인 로그. `log-syntax`이고 그 글자는 `\ud800`으로 적는다. 2 | `UnicodeEncodeError`의 Traceback |
+| `c63-check-digits`, `c63-json-check-digits` | 오류 1. 어휘의 4301자리 정수. `number-digits`. 2 | `ValueError`의 Traceback(`--json`은 `internal-error`, 3) |
+| `c63-diff-one-sided-field` | 오류 2. 새 진술만 바꾸는 필드. 차이는 `Set(g1, n: 9)`의 `level 0 → 4` 하나. 0 | `KeyError`의 Traceback |
+| `c63-diff-one-sided-event` | 오류 2. 위와 같고 새 어휘에 사건 하나가 더 있다. 0 | 동작이 같은 `n: 0`과 `n: 5`를 차이로 적고 `n: 9`를 빠뜨림(0) |
+| `c63-diff-cells-impossible` | 오류 2와 같은 것. PR #215가 넘긴 짝. 이전 진술이 `check`를 통과하지 못해 1 | `KeyError`의 Traceback |
+| `c63-check-state-filter` | 오류 3. 요금제의 이름 `Yearly`로 고른 모음. `unknown-state`. 2 | 늘 빈 모음이라 통과(0) |
+| `c63-check-state-filters-used` | 오류 3. 상태로 고른 모음을 `when`, `does`, `emits`, `always`, `within`, `expect`에 쓴 바른 진술. 0 | 같은 출력 |
+| `c63-questions-parking`, `c63-questions-climate` | 오류 4. 질문의 두 선택지가 정말 갈리는 시나리오로 묻는다. 0 | 아무 일도 하지 않는 전이와 무시를 가르는 시나리오(0) |
+| `c63-diff-ignored-nothing` | 오류 4. `ignored` 행을 `any \| nothing \| nothing`으로 바꾼 `diff`는 동치다. 0 | 동작의 차이(0) |
+| `c63-test-broken-impossible` | 오류 5. `drop` 없는 가정을 깬 `Pickup(o1)`에서만 틀린 구현을 잡는다. 1 | 통과(0) |
+| `c63-test-skipped-steps`, `c63-json-test-skipped-steps` | 오류 5. 바른 구현은 통과하고, 견주지 않은 걸음의 까닭과 수를 적는다(`skipped`). 넘긴 칸에 닿은 사건에 `if broken`의 경보가 걸려 있으면 그 경보는 `monitor`가 본다고 적는다(`alerts`). 0 | 그 걸음을 말없이 건너뜀(0) |
+| `c63-monitor-broken-impossible` | 오류 5. 같은 걸음을 보는 `monitor`. 1 | 같은 출력 |
+| `c63-check-timer-not-resting` | 오류 8. 걸린 타이머가 보내는 상태가 머무는 상태가 아니라고 적는다. 1 | 타이머가 걸려 있지 않다는 글(1) |
+| `c63-check-world-list-named`, `c63-check-world-list-comma` | 오류 9. 목록 항목을 잘못 적은 인스턴스 줄에 받는 꼴을 붙인다. 2 | 꼴이 없는 글(2) |
+| `c63-diff-when-since` | 결정 332. `when` 칸의 `since I1`을 `since I2`로 바꾼 `diff`(`clause-changed`). 0 | "동치"(0) |
+| `c63-check-alert-count` | 오류 6(결정 333). `drop` 없는 가정을 깬 `Ping(u1)`의 행은 그 걸음의 경보를 세지 않은 횟수로 고른다. 예시 E1이 통과한다. 0 | E1의 충돌(1) |
+| `c63-test-alert-count` | 오류 6. 경보를 먼저 세고 행을 고르는 틀린 구현. `Ping(u1)` 하나의 반례. 1 | 통과(0) |
+| `c63-monitor-alert-count` | 오류 6. 바른 로그. 가정이 깨졌다는 발견 하나만 적는다. 1 | "진술에 없는 출력"과 "요구한 출력이 없습니다"가 더 붙음(1) |
+| `c63-check-timer-four` | 오류 7(결정 334). 타이머를 네 번 다 쓴 뒤의 `Start`가 갇힌다. `timer-exit`와 L1. 1 | 통과(0) |
+| `c63-check-assumption-four` | 오류 7. `at most 4`의 가정이 막는 `impossible` 행에 닿지 않는다. 0 | 닿는다는 실패(1) |
+| `c63-diff-timer-number` | 오류 7. 타이머의 수를 4에서 5로 바꾼 `diff`는 동작의 차이를 보인다. 두 진술이 모두 `check`를 통과하지 못해 1 | 동작의 차이 "없음"(0) |
+| `c63-check-assumption-over-cap`, `c63-json-check-assumption-over-cap` | 결정 334의 3. `at most 101 in total`은 `assumption-over-cap`. 1 | 통과(0) |
+| `c63-example-share-strip`, `c63-example-sell-lot`, `c63-example-take-pill`, `c63-example-face-of`, `c63-example-half-of`, `c63-example-hour-of` | 결정 335. 예제 96, 97, 99, 100. 원고가 적은 상태와 전이와 입력의 수. 0 | 같은 출력 |
+
+고치기 전(`7abd122`의 검사기)에는 `c63-check-state-filters-used`와 `c63-monitor-broken-impossible`과 예제 여섯을 뺀 26개가 실패합니다.
+
+기대 출력이 바뀐 기존 사례는 14개이고, 글만 바뀌었습니다(종료 코드는 그대로). 까닭은 다음과 같습니다.
+
+- 여섯(`c01-demo-3-test`, `c03-json-demo-3-test`, `c06-booking-test`, `c49-walks-zero`, `c50-test-saturated`, `c51-test-walk-undefined`)은 `test`가 견주지 않은 걸음의 수를 적습니다(오류 5). `prototype/demo_output.txt`도 같은 한 줄이 늘었습니다.
+- 둘(`c03-json-diff-guarantees`, `c20-compare-diff-no-drop`)은 `drop` 없는 가정을 깬 사건이 `impossible` 행에 닿은 걸음을 "일어날 수 없다고 진술한 칸" 대신 그대로인 상태와 경보로 적습니다(오류 5).
+- 셋(`c03-json-negative-reached`, `c03-json-no-timer`, `c20-f13-json-diff-resting`)은 `timer-exit`의 할 일에 한 문장이 늘었습니다(오류 8).
+- 둘(`c03-json-truncated`, `c03-json-questions-truncated`)은 상한의 할 일이 바뀌었습니다. `--max-states`를 늘리라는 것에 "상태 상한에 걸렸다는 글이면"이 붙고, `at most`의 수가 크다는 글이면 스스로 줄이지 않고 사람에게 물으라는 문장이 늘었습니다(결정 334).
+- `c61-example-pay`는 `Pay`의 근거에 `Delivery.I1`이 늘었습니다(결정 331). 입력의 수와 판정은 그대로입니다.
+
+`test_c63_review_fixes.py`가 단위 시험입니다. 읽지 못하는 로그와 그 뒤의 `audit`(`StoppedLogTest`), 정수를 적는 자리마다의 자릿수의 상한(`DigitsTest`), 구현이 찍거나 던지거나 돌려준 이상한 값(`OddImplementationTest`), 옮기지 못하는 글자의 출력과 장부에 적지 못하는 이름(`OutputTest`), 한쪽 진술만 바꾸는 필드의 `diff`(`OneSidedFieldTest`), 상태로 고른 모음의 자리 아홉과 명령마다의 판정, 상태가 없는 대상(`StateFilterTest`), 아무 일도 하지 않는 전이와 `ignored`(`NothingAndIgnoredTest`), `drop` 없는 가정을 깬 `impossible` 행의 `test`와 `monitor`(`BrokenOnImpossibleTest`), 타이머의 글(`TimerTextTest`), 범위의 목록 항목(`WorldItemTest`), `when` 칸의 `since`(`WhenSinceTest`), 고친 문서의 문장(`DocsTest`)을 봅니다. 여는 대괄호 10만 개짜리 로그는 파일이 커서 사례로 두지 않고 여기서 만듭니다.
+
+`test_c63_answers.py`는 소유자의 세 답의 시험입니다. 경보를 세는 때와 그대로인 것(`AlertIsCountedAfterTheRowTest`), 가정과 타이머의 수 3, 4, 9와 상한 100, 겹쳐 적은 이름, 예전대로 3에서 멈춰 읽는 식의 횟수(늘 같은 두 횟수의 비교, 닿을 수 없는 행, `drop` 없는 가정의 `diff`), 그 횟수를 읽는 진술에서 놓치는 위반 넷(결정 334의 대가. 바뀌면 알 수 있게 고정함), `diff`와 `monitor`(`CountedToTheWrittenNumberTest`), 예제 넷의 수(`NewExamplesTest`), 기록과 안내서의 글(`DocsTest`)을 봅니다.
+
+기존 시험에서 바꾼 것은 셋입니다. `test_c51_review_answers.py`의 예시를 훑는 시험은 새 예제의 기능 셋을 더해 쉰을 봅니다. `test_c21_contract.py`는 사본에서 돌린 결과를 ASCII로 이스케이프한 JSON으로 받습니다(결과에 짝 없는 대리 문자가 있으면 UTF-8로 받을 수 없음. 견주는 것은 그대로). `test_c62_check_tools.py`의 `test_different_places`는 관찰하는 자리가 다른 두 모형을 다르다고 하던 옛 동작을 지키던 시험이라, 한쪽에 없는 필드를 범위에 적힌 값으로 채워 견주는 새 동작을 보게 했습니다(오류 2).
 
 ## 문서 출력 검사
 

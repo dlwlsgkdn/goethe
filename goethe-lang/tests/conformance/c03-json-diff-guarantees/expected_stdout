@@ -366,7 +366,7 @@
         ]
       ],
       "before": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
-      "after": "일어날 수 없다고 진술한 칸  (lifecycle #4)",
+      "after": "o1: 상태와 필드는 그대로, emits AssumptionAlert(o1)  (lifecycle #4, 일어날 수 없다고 진술한 칸, 가정 A1 위반이지만 사건을 버리지 않음)",
       "diagnostic": {
         "code": "behaviour-changed",
         "severity": "note",
@@ -531,7 +531,7 @@
         ]
       ],
       "before": "가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)",
-      "after": "일어날 수 없다고 진술한 칸  (lifecycle #10)",
+      "after": "o1: 상태와 필드는 그대로, emits AssumptionAlert(o1)  (lifecycle #10, 일어날 수 없다고 진술한 칸, 가정 A1 위반이지만 사건을 버리지 않음)",
       "diagnostic": {
         "code": "behaviour-changed",
         "severity": "note",

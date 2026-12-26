@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 5): drop 없는 가정을 깬 사건이 impossible 행에 닿은 걸음에서 경보 없이 상태를 바꾸는 구현을 잡는다(예전에는 통과)
+test w/kitchen_alert.goethe --world w/delivery.world --impl w/kitchen_wrong.py --walks 50

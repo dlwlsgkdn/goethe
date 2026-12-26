@@ -1,0 +1,2 @@
+# C-63(예제 100): 함수 HourOf 가 두 함수를 부르는 명제 둘과 함께 열거한 입력 24가지로 통과한다
+check w/hour_of.goethe --world w/clock.world

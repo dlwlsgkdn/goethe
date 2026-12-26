@@ -137,7 +137,7 @@ always
 | 꼴 | 뜻 | 예 |
 | --- | --- | --- |
 | `<엔티티의 소문자 이름>s` | 그 엔티티의 모든 인스턴스 | `shelfs`, `baskets` |
-| `<…>s in <상태>, <상태>` | 그 상태에 있는 대상의 인스턴스. 생애 주기 대상에만 씁니다 | `baskets in Ready, Collected` |
+| `<…>s in <상태>, <상태>` | 그 상태에 있는 대상의 인스턴스. 생애 주기 대상에만 쓰고, `in` 뒤에는 그 대상의 상태만 적습니다(아니면 읽지 못합니다) | `baskets in Ready, Collected` |
 | `<목록 필드> of <모음>` | 모음의 인스턴스마다 그 목록을 이어 붙인 것 | `lines of baskets in Ready` |
 | `<변수>.<목록 필드>` | 한 인스턴스의 목록 | `basket.lines` |
 
@@ -178,7 +178,7 @@ always
 
 ## 9. 쓸 수 있는 자리
 
-`whenever`, `exactly when`, `between … inclusive`는 쓸 수 있는 자리가 정해져 있습니다(결정 62). `always`의 문장, `within`의 조건(8장), 예시의 `expect`(11장)입니다. 생애 주기 표의 `when` 칸에는 `whenever`와 `exactly when`을 쓰지 않습니다. 그 칸은 명제를 적는 자리가 아니기 때문입니다(결정 120). `between … inclusive`는 그 칸과 함수의 `when` 갈래에도 씁니다(결정 300). 어휘의 정의와 효과에도 쓸 수 없습니다(2장 4절, 7절). 쓸 수 없는 자리에 쓰면 오류입니다.
+`whenever`, `exactly when`, `between … inclusive`는 쓸 수 있는 자리가 정해져 있습니다(결정 62). `always`의 문장, `within`의 조건(8장), 예시의 `expect`(11장), 함수의 `requires`입니다. 생애 주기 표의 `when` 칸에는 `whenever`와 `exactly when`을 쓰지 않습니다. 그 칸은 명제를 적는 자리가 아니기 때문입니다(결정 120). `between … inclusive`는 그 칸과 함수의 `when` 갈래에도 씁니다(결정 300). 어휘의 정의와 효과에도 쓸 수 없습니다(2장 4절, 7절). 쓸 수 없는 자리에 쓰면 오류입니다.
 
 | 자리 | 쓸 수 있는 것 | 이름이 가리키는 것 |
 | --- | --- | --- |
@@ -302,7 +302,7 @@ always
 | 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다 |
 | 항 | 정수, `( <식> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
 
-둘 가운데 하나는 `either <묶음> or <묶음>`입니다. 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래에도 씁니다.
+둘 가운데 하나는 `either <묶음> or <묶음>`입니다. 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`와 함수의 `requires`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래에도 씁니다.
 
 ## 15. 이 장의 요약
 

@@ -1,0 +1,7 @@
+vocabulary Clock                              owner: human  grammar: 2
+
+-- 12시간제 시계의 어휘(평가 반복 17바퀴의 반영 C-63, 예제 100). 24시간제의 시를 시계판의 수와 오전·오후로 바꾸는 함수
+-- 둘과, 거꾸로 되돌리는 함수 하나가 쓴다.
+type Hour is integer hours, between 0 and 23 inclusive
+type Face is integer hours, between 1 and 12 inclusive
+type Half is one of Am, Pm

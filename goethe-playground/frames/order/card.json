@@ -29,8 +29,8 @@
   "cannot": [
     {
       "id": "order-total",
-      "title": "주문 금액을 곱셈으로 셈하기",
-      "why": "식에는 곱셈과 나눗셈이 없습니다(guide-ai.md 5절). 금액은 범위 파일에 주문의 필드(`total`)로 적어 쓰십시오.",
+      "title": "곱셈을 기호 *로 쓰기",
+      "why": "곱셈은 `times`, 나눗셈은 `divided by … rounded … to …`로 씁니다. 기호 `*`와 `/`는 읽지 않습니다(guide-ai.md 5절). 줄마다의 금액이라면 결과 타입을 `Money`로 두고 `(line.quantity times 1000) as KRW`라고 적습니다.",
       "sample": "place-order",
       "edits": [
         {"file": "vocab", "old": "define all_lines_fit(order) : yes or no\n", "new": "define amount(line) : Count\n  is line.quantity * 1000\n\ndefine all_lines_fit(order) : yes or no\n"}

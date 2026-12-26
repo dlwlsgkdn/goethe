@@ -1,0 +1,2 @@
+# C-63(결정 332): 표의 when 칸의 since 가 바뀐 것도 변경으로 적는다. 종료 코드는 0 그대로
+diff w/charge_when_i1.goethe w/charge_when_i2.goethe --world w/power.world

@@ -8,10 +8,11 @@
     제약은 남지 않는다) 그 필드의 줄에서 첫 ':' 뒤의 글을 그대로 가져온다.
   - 낱말의 정의: 파서가 읽은 식을 다시 찍지 않고 원문 그대로 보인다(결정 66의 바). 정의의 머리줄(파서가 적은 줄 번호)부터
     그 선언 묶음의 끝까지의 줄이다.
-  - 사건: 이름, 인자, 효과의 글(effect: 뒤)은 모두 파서가 읽은 글이다.
+  - 사건: 이름, 인자, 효과의 글(effect: 뒤)은 모두 파서가 읽은 글이다. 인자는 사건이 가리키는 엔티티(booking)와 이름 붙은
+    값(n: Count)이고, 머리줄에 적은 차례다.
 
 선언 묶음의 경계(줄의 맨 앞에서 시작하는 줄이 선언의 머리이고 들여쓴 줄이 그 내용이다)는 파서의 것과 같다. 찾은 글이
-파서가 읽은 것과 다르면 멈춘다. 필드의 이름과 차례가 다를 때, 파서가 버린 글(머리줄의 ')' 뒤에서 ':' 로 시작하지 않는
+파서가 읽은 것과 다르면 멈춘다. 필드의 이름과 차례가 다를 때, 사건의 머리줄이 파서가 읽은 인자로 지은 글과 다를 때, 파서가 버린 글(머리줄의 ')' 뒤에서 ':' 로 시작하지 않는
 글, 'is' 앞의 줄, since 뒤에 이어 쓴 줄 따위)이 정의의 묶음에 있을 때, 같은 이름의 엔티티, 정의, 사건 선언이 둘일 때(파서는 뒤의 것으로
 앞의 것을 덮는다)다.
 그래서 원문을 읽는 규칙은 파서에만 있고, 이 모듈은 파서와 어긋나는 글을 쪽에 싣지 않는다(설계 8.3절).
@@ -73,6 +74,24 @@ def _params(d, head):
     return out
 
 
+def _event_params(name, d, head):
+    """사건의 인자를 머리줄에 적은 차례로 돌려준다. 파서는 사건이 가리키는 엔티티(params)와 이름 붙은 값(values. 새 꼴의
+    'n: Count'. C-37 다)을 따로 남긴다. 머리줄의 인자마다 둘 가운데 다음 것을 짝지어 파서의 글로 적고, 그렇게 지은 머리줄이
+    원문과 다르면(짝이 없거나, 남았거나, 괄호 뒤에 읽지 않은 글이 있으면) 멈춘다."""
+    ents, vals = list(d["params"]), [f"{v['name']}: {v['type']}" for v in d.get("values") or []]
+    flat = "".join(head.split())
+    inside = flat.partition("(")[2].partition(")")[0]
+    out = []
+    for piece in inside.split(",") if inside else []:
+        rest = vals if ":" in piece else ents
+        out.append(rest.pop(0) if rest else "")
+    want = f"event{name}" + (f"({','.join(out)})" if "(" in flat else "")
+    if ents or vals or flat != "".join(want.split()):
+        raise LexiconError(f"사건 {name} 의 머리줄이 검사기가 읽은 인자"
+                           f"({', '.join(list(d['params']) + [v['name'] for v in d.get('values') or []]) or '없음'})와 다릅니다", d["line"])
+    return out
+
+
 def _same_count(kind, word, heads, read):
     """머리줄이 word 로 시작하는 선언의 수와 파서가 읽은 수가 같은지 본다. 이름이 겹치면 파서는 뒤의 것으로 앞의 것을 덮는다."""
     if heads != read:
@@ -85,7 +104,7 @@ def extract(path):
 
     {"name": 어휘 이름,
      "entities": [{"name", "line", "fields": [{"name", "type"}]}],
-     "events": [{"name", "params": [...], "effect": 효과의 글 또는 None}],
+     "events": [{"name", "params": ["booking", "n: Count", ...], "effect": 효과의 글 또는 None}],
      "defines": [{"name", "line", "lines": [원문의 줄, ...]}]}
     차례는 모두 파서가 읽은 차례(어휘 파일의 차례)다.
     """
@@ -132,7 +151,7 @@ def extract(path):
         defines.append({"name": name, "line": d["line"], "lines": [str(ln) for ln in block]})
     _same_count("정의", "define", sum(1 for b in blocks.values() if b[0].startswith("define")), len(vocab.defines))
     _same_count("사건", "event", sum(1 for b in blocks.values() if b[0].startswith("event")), len(vocab.events))
-    events = [{"name": name, "params": list(d["params"]),
+    events = [{"name": name, "params": _event_params(name, d, blocks[d["line"]][0] if d["line"] in blocks else ""),
                "effect": str(d["effect"]["text"]) if d["effect"] else None}
               for name, d in vocab.events.items()]
     return {"name": vocab.name, "entities": entities, "events": events, "defines": defines}

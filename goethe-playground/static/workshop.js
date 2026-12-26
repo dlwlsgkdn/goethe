@@ -754,13 +754,13 @@ function renderCard() {
   const pits = [...(f.pitfalls || []).map((p) => ({ ...p, frame: f.id, sample: p.case && p.case.sample })),
     ...c.pitfalls.map((p) => ({ ...p, frame: p.case && p.case.frame, sample: p.case && p.case.sample }))];
   body.append(el("table", {},
-    el("caption", { text: "알려진 함정 (검사기가 아직 경고하지 않는 것)" }),
+    el("caption", { text: "알려진 함정" }),
     el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "함정" }), el("th", { scope: "col", text: "설명" }), el("th", { scope: "col", text: "실제로 나오는 글" }))),
     el("tbody", {}, pits.map((p) => el("tr", {},
       el("th", { scope: "row" }, inline(p.title), p.case ? [el("br"), tryButton(p.title, p.frame, p.sample, p.case.edits)] : null),
       el("td", {}, inline(p.text)),
       outcomeCell(p.outcome))))));
-  body.append(el("p", { class: "why" }, "검사기가 2단계에서 이런 입력에 경고를 붙이기 전까지는 작업실이 따로 경고하지 않습니다(설계 7.3절). 통과했다고 나와도 위의 함정에 걸리지 않았는지 보십시오."));
+  body.append(el("p", { class: "why" }, "작업실은 이런 입력을 따로 경고하지 않습니다(설계 7.3절). 통과했다고 나와도 위의 함정에 걸리지 않았는지 보십시오."));
   $("frame-card-body").replaceChildren(body);
 }
 
@@ -927,7 +927,7 @@ function notesFor(run, kind) {
   if (isVocabFrame() && kind === "check" && !run.crash) {
     const rd = vocabReading(run);
     out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다.`
-      + (rd.own ? " 기능 쪽의 오류(머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)는 뼈대의 것이고 어휘의 잘못이 아닙니다." : ""));
+      + (rd.own ? " 기능 쪽의 오류(없는 lifecycle 절, 머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)는 뼈대의 것이고 어휘의 잘못이 아닙니다." : ""));
     if (rd.kind === "odd") {
       out.push("뼈대가 예상과 다르게 돌았습니다. 어휘와 범위가 읽혔는지 이 결과로는 말할 수 없습니다. 교정지의 글을 직접 읽어 주십시오.");
     }
@@ -935,7 +935,7 @@ function notesFor(run, kind) {
       out.push("뼈대에는 표가 없어서 검사기가 어휘에서 처음 나오는 one of 필드를 생애 주기의 상태로 봅니다. 기능이 다룰 엔티티를 어휘의 맨 앞에 두고 다시 찍어 보십시오.");
     }
     if (hasCode(run, "sub-no-since") || hasCode(run, "sub-unknown-basis") || hasCode(run, "no-basis")) {
-      out.push("뺄셈이 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 이 오류를 없앨 수 없습니다(틀 카드의 \"알려진 한계\").");
+      out.push("결과가 타입의 한계를 넘을 수 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 이 오류를 없앨 수 없습니다(틀 카드의 \"알려진 한계\").");
     }
   }
   if (S.frame.id !== "order" && /주문/.test(run.stdout)) {

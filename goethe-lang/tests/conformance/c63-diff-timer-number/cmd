@@ -1,0 +1,2 @@
+# C-63(결정 334): 타이머의 수가 4 에서 5 로 바뀐 것을 동작의 차이로 보인다. 예전에는 '차이 없음'이었다
+diff w/old/use_unit.goethe w/new/use_unit.goethe --world w/old/lend.world

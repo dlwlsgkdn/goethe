@@ -582,15 +582,40 @@ def both_inputs(m1, m2, evn):
     return [c + e for c in xs for e in extra]
 
 
+def same_seen(m1, m2):
+    """두 모델의 상태 (a, b) 에서 관찰이 같은지 보는 함수. 관찰하는 자리(인스턴스와 바뀌는 필드)가 같으면 상태의 앞 두 칸을 바로
+    견준다(Model.observe 의 같음과 같다. 걸음마다 관찰의 사전을 짓지 않는다, C-62). 한쪽 진술만 바꾸는 필드는 다른 쪽에서
+    바뀌지 않으므로, 자리가 없는 쪽의 값은 처음 값(범위에 적힌 값)이다(평가 반복 17바퀴의 오류 2, C-63. 예전에는 관찰의 열쇠가
+    달라 모든 걸음이 차이였다)."""
+    if m1.order_ids == m2.order_ids and m1.dyn == m2.dyn:
+        return lambda a, b: a[:2] == b[:2]
+    s1, s2 = m1.initial()[1], m2.initial()[1]
+    places = [(m1.didx.get(d), m2.didx.get(d)) for d in dict.fromkeys(m1.dyn + m2.dyn)]
+    pairs = [(j, k) for j, k in places if j is not None and k is not None]
+    only1, only2 = [j for j, k in places if k is None], [k for j, k in places if j is None]
+
+    def same(a, b):
+        return ({o: m1.ostate(a, o) for o in m1.order_ids} == {o: m2.ostate(b, o) for o in m2.order_ids}
+                and all(a[1][j] == b[1][k] for j, k in pairs)
+                and all(a[1][j] == s1[j] for j in only1) and all(b[1][k] == s2[k] for k in only2))
+    return same
+
+
+# 표가 처리한 걸음의 끝. ignored 는 갱신과 내보냄이 비고 상태가 그대로인 전이다(제안 문서 8절의 "처리하지 않는 끝")
+HANDLED_HERE = ("transition", "ignored")
+
+
 def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
     """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다. cuts 를 주면 범위의 끝에서 끊은 걸음의 수를
-    cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11)."""
+    cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11).
+
+    동작은 다음 상태, 바뀌는 필드의 값, 내보낸 사건이다. 아무 일도 하지 않는 전이와 ignored 는 같은 동작이다(평가 반복 17바퀴의
+    오류 4, C-63. 예전에는 행의 끝의 종류까지 견주어 동작이 같은 시나리오로 물었다). 버린 걸음(broken)과 impossible 행에 닿은
+    걸음처럼 그 밖의 끝은 여전히 가른다."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
     cases = {}
-    # 두 모델이 관찰하는 자리(인스턴스와 바뀌는 필드)가 같으면 관찰의 같음은 상태의 앞 두 칸의 같음이다(Model.observe). 걸음마다
-    # 관찰의 사전을 짓지 않는다(C-62)
-    alike = (m1.order_ids, m1.dyn, m1.vocab.dynamic) == (m2.order_ids, m2.dyn, m2.vocab.dynamic)
+    seen_alike = same_seen(m1, m2)
 
     def inputs(evn):
         """받은 사건 evn 의 값의 조합마다 (조합, m1 의 표가 읽는 값, m2 의 표가 읽는 값). 상태와 무관해 한 번만 셈한다(C-62)."""
@@ -617,8 +642,8 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
                 r1, r2 = safe_step(m1, a, evn, o, own1), safe_step(m2, b, evn, o, own2)
                 if r1.kind == "handled" and r2.kind == "handled":
                     continue
-                same = (r1.kind == r2.kind and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em))
-                        and (r1.st[:2] == r2.st[:2] if alike else m1.observe(r1.st) == m2.observe(r2.st)))
+                same = ((r1.kind == r2.kind or r1.kind in HANDLED_HERE and r2.kind in HANDLED_HERE)
+                        and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em)) and seen_alike(r1.st, r2.st))
                 if not same:
                     hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:

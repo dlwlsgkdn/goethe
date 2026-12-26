@@ -1,0 +1,2 @@
+# C-63(결정 334): at most 4 in total 의 가정이 막는 impossible 행에 닿지 않는다. 예전에는 닿는다는 거짓 실패였다
+check w/ride_four.goethe --world w/ride.world

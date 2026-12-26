@@ -1,0 +1,6 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Ping", "args": {"unit": "u1"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "Alarm", "args": {"unit": "u1"}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "First", "args": {"unit": "u1"}}
+{"v": 2, "seq": 3, "t": 5, "dir": "in", "event": "Open", "args": {"unit": "u1"}}
+{"v": 2, "seq": 4, "t": 9, "dir": "in", "event": "Ping", "args": {"unit": "u1"}}
+{"v": 2, "seq": 5, "t": 9, "dir": "out", "event": "Again", "args": {"unit": "u1"}}

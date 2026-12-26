@@ -1,0 +1,35 @@
+feature TakeDose                              uses Doses  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ring, Swallow, HourPassed
+  emitted  : Reminded, Recorded, Warned
+  state    : Dose.state
+  timer T1 : HourPassed: only after Reminded, at most 1 in total; if broken: drop
+
+lifecycle Dose.state                          resting: Planned, Taken, Missed
+  | # | in                           | on         | when | next  | does    | emits      |
+  | 1 | Planned                      | Ring       | any  | Due   | nothing | Reminded() |
+  | 2 | Due, Late                    | Swallow    | any  | Taken | nothing | Recorded() |
+  | 3 | Due                          | HourPassed | any  | Late  | nothing | Warned()   |
+  | 4 | Due, Late, Taken, Missed     | Ring       | ignored |
+  | 5 | Planned, Taken, Missed       | Swallow    | ignored |
+  | 6 | Planned, Late, Taken, Missed | HourPassed | ignored |
+  requires checked
+
+always
+  I1  for every dose in doses in Taken: (count of Recorded(dose)) equals 1
+      requires checked
+
+within
+  L1  within 1 hours of Reminded(dose): dose.state is one of Taken, Missed
+      requires checked
+
+delegated
+  none
+
+outside
+  none

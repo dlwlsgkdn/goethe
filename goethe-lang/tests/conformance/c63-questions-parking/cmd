@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 4): 아무 일도 하지 않는 전이와 ignored 를 갈리는 것으로 보지 않는다. 질문 9 는 Leave(p1) 에서 정말 갈리는 시나리오다
+questions w/count_spaces.goethe --world w/parking.world

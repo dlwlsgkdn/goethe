@@ -132,7 +132,7 @@
       "fires": "pass"
     },
     {
-      "name": "다른 합격 답: trace 를 화살표로 이음",
+      "name": "trace 를 화살표로 이음",
       "slots": {
         "e3": {
           "text": "  E3  trace: Submit(o1) → PaymentDeclined(o1)\n      expect: o1.state equals Cancelled"

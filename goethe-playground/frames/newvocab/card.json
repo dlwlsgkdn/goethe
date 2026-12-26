@@ -21,22 +21,22 @@
     "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
   },
   "can": [
-    "타입(`type Count is integer, at least 0`)",
+    "타입(`type Count is integer, between 0 and 9 inclusive`)",
     "엔티티와 필드, 다른 엔티티를 가리키는 필드(`locker : Locker`)",
     "상태 필드(`state : one of …`). 검사기는 어휘의 첫 `one of` 필드를 생애 주기로 삼으므로 하나는 있어야 합니다",
-    "뺄셈이 없는 정의(`define`)",
+    "결과가 타입의 한계를 넘지 않는 정의(`define`)",
     "사건과 그 효과(`event …`, `effect:`)",
     "범위의 인스턴스와 필드 값"
   ],
   "keep": [
     "뼈대는 고칠 수 없습니다. 뼈대의 `uses`는 어휘 칸 첫 줄의 이름을 따릅니다. 첫 줄은 `vocabulary <이름>`으로 시작해야 합니다",
-    "교정지에 남는 기능 쪽의 오류 둘(머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)은 뼈대의 것입니다. 어휘의 잘못이 아닙니다"
+    "교정지에 남는 기능 쪽의 오류 셋(없는 `lifecycle` 절, 머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)은 뼈대의 것입니다. 어휘의 잘못이 아닙니다"
   ],
   "catches": [
     {
       "id": "no-state-field",
       "title": "`one of` 필드가 없는 어휘",
-      "why": "지금의 기능은 모두 생애 주기 하나를 가집니다. 상태를 적은 `one of` 필드가 어휘에 하나는 있어야 합니다.",
+      "why": "뼈대에는 표가 없어서 검사기가 어휘의 첫 `one of` 필드를 생애 주기로 삼습니다. 상태를 적은 `one of` 필드가 어휘에 하나는 있어야 합니다.",
       "mark": null,
       "edits": [
         {"file": "vocab", "old": "  state  : one of Stored, PickedUp, Returned\n", "new": ""}
@@ -108,7 +108,7 @@
     {
       "id": "unknown-block",
       "title": "알 수 없는 낱말로 시작하는 줄 묶음",
-      "why": "검사기는 어휘에서 `type`, `entity`, `define`, `event`로 시작하는 묶음만 읽고 나머지는 말없이 지나칩니다.",
+      "why": "어휘의 줄 묶음은 `vocabulary`, `type`, `entity`, `define`, `event` 가운데 하나로 시작해야 합니다.",
       "mark": null,
       "edits": [
         {"file": "vocab", "old": "event ParcelStored(parcel)\n", "new": "rule Capacity\n  parcels per locker at most slots\n\nevent ParcelStored(parcel)\n"}
@@ -117,7 +117,7 @@
     {
       "id": "undeclared-type",
       "title": "선언되지 않은 타입 이름",
-      "why": "필드의 타입 이름이 어휘에 선언되어 있는지 보지 않습니다. 철자가 틀린 타입이 그대로 읽힙니다.",
+      "why": "선언되지 않은 타입의 필드는 수가 아니라 이름을 담는 필드로 읽힙니다. 그 필드를 수로 쓰는 식이나 효과에서 오류가 나고, 수로 쓰는 곳이 없으면 철자가 틀려도 그대로 읽힙니다.",
       "mark": null,
       "edits": [
         {"file": "vocab", "old": "  slots : Count\n", "new": "  slots : Cuont\n"}
@@ -126,7 +126,7 @@
     {
       "id": "duplicate-instance",
       "title": "범위에 같은 인스턴스 이름 둘",
-      "why": "같은 이름을 두 번 적으면 하나로 합쳐지고 뒤에 적은 줄이 남습니다.",
+      "why": "인스턴스마다 한 줄만 적습니다.",
       "mark": null,
       "edits": [
         {"file": "world", "old": "  parcel p2: locker L1\n", "new": "  parcel p2: locker L1\n  parcel p2: locker L1\n"}
@@ -162,8 +162,8 @@
   "limits": [
     {
       "id": "subtraction-since",
-      "title": "뺄셈이 있는 정의",
-      "why": "뺄셈이 있는 정의는 결과가 음수가 아니라는 근거를 `since <기능>.<문장>`으로 적어야 하고, 그 문장은 기능 파일에 있어야 합니다. 뼈대에는 문장이 없으므로 이 오류는 이 틀에서 없앨 수 없습니다. 이런 정의는 기능을 쓰는 틀에서 확인하십시오.",
+      "title": "결과가 타입의 한계를 넘을 수 있는 정의",
+      "why": "결과 타입의 한계를 넘을 수 있는 정의(뺄셈이 대표입니다)는 넘지 않는다는 근거를 `since <기능>.<문장>`으로 적어야 하고, 그 문장은 기능 파일에 있어야 합니다. 뼈대에는 문장이 없으므로 이 오류는 이 틀에서 없앨 수 없습니다. 이런 정의는 기능을 쓰는 틀에서 확인하십시오.",
       "mark": {"file": "vocab", "text": "define free(locker) : Count"},
       "edits": [
         {"file": "vocab", "old": "event ParcelStored(parcel)\n", "new": "define free(locker) : Count\n  is locker.slots - locker.used\n\nevent ParcelStored(parcel)\n"}

@@ -1,0 +1,2 @@
+# C-63(결정 333): monitor 도 첫 Ping 에서 First 를 기대한다. 관측된 것은 가정 A1 이 깨진 것 하나다
+monitor w/ring_once.goethe w/ring.jsonl --world w/bell.world

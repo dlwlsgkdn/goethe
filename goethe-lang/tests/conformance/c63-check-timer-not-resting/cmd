@@ -1,0 +1,2 @@
+# C-63(평가 반복 17바퀴의 오류 8): 타이머가 걸려 있으면 그 타이머가 보내는 상태가 머무는 상태가 아니라고 적는다
+check w/take_dose.goethe --world w/doses.world

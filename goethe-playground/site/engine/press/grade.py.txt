@@ -232,8 +232,8 @@ def source_view(feat):
       sections              진술에 있는 절의 이름(원문의 차례)
       lifecycle.resting     resting 의 상태들
       lifecycle.rows.<id>   행마다 {kind, in, on, when, next, emits, since, handler}. kind 는 transition, ignored,
-                            impossible, handled 가운데 하나이고 emits 는 원문의 emits 칸의 항목이다. 새 꼴(grammar: 2)은
-                            "for every line in order.lines: StockReserved(line: line)" 꼴이고 옛 꼴은 "StockReserved per line" 꼴이다
+                            impossible, handled 가운데 하나이고 emits 는 원문의 emits 칸의 항목이다. 줄마다
+                            내보내는 것은 "for every line in order.lines: StockReserved(line: line)" 꼴이다
       lifecycle.requires    lifecycle 의 요구 증거(낱말의 정렬된 목록)
       statements.<id>       표 밖의 문장마다 {section, requires}. requires 는 낱말의 정렬된 목록이다
     """

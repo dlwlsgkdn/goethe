@@ -1,0 +1,7 @@
+world small
+  strip s1: limit 2000
+  strip s2: limit 1000
+  plug heater: watts 1500, strip s1
+  plug kettle: watts 1000, strip s1
+  plug lamp: watts 100, strip s1
+  plug fan: watts 1000, strip s2

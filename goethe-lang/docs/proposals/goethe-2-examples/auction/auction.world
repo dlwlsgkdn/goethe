@@ -1,0 +1,3 @@
+world small
+  values Won: 0, 400, 500, 600, 1000, 2000
+  lot l1: start 500

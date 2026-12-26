@@ -1,0 +1,13 @@
+vocabulary Bell                               owner: human  grammar: 2
+
+type N is integer times, between 0 and 2 inclusive
+
+entity Unit
+  a : N (changes)
+
+event Ping(unit)
+event Open(unit)
+event Smoke(unit)
+event Alarm(unit)
+event First(unit)
+event Again(unit)

@@ -1,0 +1,11 @@
+function FaceOf(hour: Hour) : Face            uses Clock  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when (remainder of hour by 12) equals 0: 12
+  when (remainder of hour by 12) is not 0: remainder of hour by 12 since guard
+always
+  I1  whenever hour between 1 and 12 inclusive: result equals hour
+      requires checked

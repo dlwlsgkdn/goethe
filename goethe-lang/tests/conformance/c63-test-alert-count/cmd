@@ -1,0 +1,2 @@
+# C-63(결정 333): 경보를 먼저 세고 행을 고르는 구현은 불일치다
+test w/ring_once.goethe --world w/bell.world --impl w/ring_wrong.py --walks 50
