@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -225,6 +226,45 @@ class SnapshotTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             check.make_snapshot([f for f in files if f.startswith("goethe-lang/prototype/")], d)
             self.assertTrue(os.path.exists(os.path.join(d, "goethe-lang", "prototype", "goethe.py")))
+
+    def test_linked_worktree_inside_is_left_out(self):
+        """저장소 안에 연결된 작업 트리(.claude/worktrees/ 따위)가 있어도 사본을 끝까지 뜨고, 그 폴더는 넣지 않는다.
+        예전에는 git ls-files 가 폴더 하나로 내는 그것을 파일로 복사하다가 IsADirectoryError 로 멈춰, 검사를 하나도
+        돌리지 못했다. 새 파일을 넣고, 지운 파일을 건너뛰고, 심볼릭 링크를 링크로 두는 것도 같은 사본에서 본다."""
+        with tempfile.TemporaryDirectory() as d:
+            repo, dest = os.path.join(d, "repo"), os.path.join(d, "dest")
+
+            def git(*args):
+                subprocess.run(["git", "-C", repo] + list(args), check=True)
+
+            def put(rel):
+                path = os.path.join(repo, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as f:
+                    f.write(rel + "\n")
+
+            # 이 저장소와 사용자의 git 설정에 기대지 않는다. GIT_DIR 이 남아 있으면 아래의 git 이 이 저장소를 고친다.
+            env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+            env.update(HOME=d, XDG_CONFIG_HOME=d, GIT_CONFIG_NOSYSTEM="1",
+                       GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
+                       GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@example.com")
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(check, "ROOT", repo):
+                for rel in ("kept.txt", "gone.txt", "sub/deep.txt"):
+                    put(rel)
+                os.symlink("sub", os.path.join(repo, "link"))
+                git("init", "-q")
+                git("add", "-A")
+                git("commit", "-q", "-m", "처음")
+                git("worktree", "add", "-q", "-b", "inner", ".claude/worktrees/inner")
+                put("new.txt")
+                os.remove(os.path.join(repo, "gone.txt"))
+                # git 이 정말 폴더 하나로 내는지 먼저 본다. 그렇지 않으면 이 시험은 아무것도 지키지 않는다.
+                self.assertIn(".claude/worktrees/inner/", check.git("ls-files", "--others").splitlines())
+                check.make_snapshot(check.snapshot_files(), dest)
+            got = sorted(os.path.relpath(os.path.join(top, name), dest)
+                         for top, dirs, files in os.walk(dest) for name in dirs + files)
+            self.assertEqual(got, ["kept.txt", "link", "new.txt", "sub", "sub/deep.txt"])
+            self.assertEqual(os.readlink(os.path.join(dest, "link")), "sub")
 
 
 if __name__ == "__main__":

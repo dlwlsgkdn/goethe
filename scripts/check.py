@@ -14,9 +14,10 @@
 브라우저 selftest, 그리고 CI 의 Python 판 행렬(goethe-lang 3.9·3.13·3.14, press 3.9·3.14, 변경 조각 3.9)을
 찾을 수 있는 만큼 돌린다. 찾지 못한 판과 Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
 
-검사마다 작업 트리(커밋하지 않은 변경과 추적하지 않는 새 파일을 포함하고, .gitignore 가 빼는 것은 뺀다)의
-사본을 따로 만들어 그 안에서 돌린다. 검사기가 진술 옆에 .goethe-evidence.json 을 쓰므로, 같은 폴더에서
-동시에 돌리면 서로의 결과를 바꾼다. 변경 조각의 검사(repo)는 git 이력을 읽으므로 저장소 자리에서 돈다.
+검사마다 작업 트리(커밋하지 않은 변경과 추적하지 않는 새 파일을 포함하고, .gitignore 가 빼는 것과 저장소 안에
+놓인 다른 작업 트리는 뺀다)의 사본을 따로 만들어 그 안에서 돌린다. 검사기가 진술 옆에 .goethe-evidence.json 을
+쓰므로, 같은 폴더에서 동시에 돌리면 서로의 결과를 바꾼다. 변경 조각의 검사(repo)는 git 이력을 읽으므로 저장소
+자리에서 돈다.
 
 실패가 하나라도 있으면 1, 명령줄이나 환경의 문제는 2, 모두 통과하면(건너뜀이 있어도) 0 으로 끝난다.
 --strict 를 주면 건너뜀, 커밋하지 않은 변경, 기준(origin/main)을 포함하지 않는 HEAD 도 실패로 센다.
@@ -391,7 +392,10 @@ def snapshot_files():
     out = git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
     if out is None:
         die("git ls-files 가 실패했습니다. 저장소 안에서 돌리십시오")
-    return [p for p in out.split("\0") if p]
+    # 끝에 '/' 가 붙은 항목은 저장소 안에 놓인 다른 작업 트리나 저장소다(.claude/worktrees/<이름>/ 따위). git 이 그 안으로
+    # 들어가지 않고 폴더 하나로 낸 것이고, 이 작업 트리의 파일이 아니므로 뺀다. make_snapshot 이 폴더를 건너뛰게 하면
+    # '/' 없이 나오는 서브모듈까지 말없이 빠지므로 여기서 거른다.
+    return [p for p in out.split("\0") if p and not p.endswith("/")]
 
 
 def make_snapshot(files, dest):
