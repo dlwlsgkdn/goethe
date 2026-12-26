@@ -32,7 +32,7 @@
 
 - 결정 334의 2와 3에서 초안 표시를 뗐습니다. 아직 묶이지 않은 C-63의 항목이 초안이라고 적은 것(상한 100, 넘으면 오류, 식의 `count of`는 3에서 멈춤)을 소유자가 그대로 정했습니다.
 - 결정 336~343을 더했습니다. 언어의 대원칙과 부딪칠 때의 차례(339), 법칙의 표를 둘 곳(340), 내보내는 사건의 차례에는 뜻이 없다는 것(341), 새 문서 `docs/principles.md`(342), 치트북의 산술 관용구 표(343)입니다. 그 글과 표는 다음 작업이 씁니다. 결정 230의 임시 단언(937px)이 판면 612px의 단언으로 대체된 것도 적었습니다.
-- 말없이 넘긴다고 적은 글을 지금 동작대로 고쳤습니다(`docs/guide-ai.md`, `docs/guide-human.md`, `docs/cheatsheet.md`, `docs/adapter-protocol.md`, 언어 안내서 1장, 4장, 6장, 7장, 9장, 12장, 13장, 14장, 부록 가, 다, 라).
+- 말없이 넘긴다고 적은 글을 지금 동작대로 고쳤습니다(`docs/guide-ai.md`, `docs/guide-human.md`, `docs/cheatsheet.md`, `docs/adapter-protocol.md`, 언어 안내서 머리말, 1장, 4장, 6장, 7장, 9장, 12장, 13장, 14장, 부록 가, 다, 라).
 - 새 규칙에 걸린 시험 자료 `tests/fixtures/c54/switch/take.goethe`의 `if broken: escalate to human`을 `emit Waved`로 고쳤습니다.
 
 새 시험은 `tests/test_c64_silent_lines.py`이고, 주문 접수의 기능, 어휘, 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는지 보는 '지워 보기'가 듭니다. 새 적합성 사례는 `c64-*` 14개이고 고정 자료는 `tests/fixtures/c64/`입니다. 기대 출력이 바뀐 기존 사례는 50개이고 종료 코드는 모두 그대로입니다. 까닭은 `tests/README.md`에 있습니다.
