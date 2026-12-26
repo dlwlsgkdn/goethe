@@ -2712,24 +2712,26 @@ async function writingChecks(fidelity, proofsData) {
       await api.settled(id);
     }
   }
-  // 끊겼을 때 원문 칸의 글을 남긴다(PG-18): 도판 11-7 에 오래 도는 범위를 써서 찍고, 감시 장치의 한도를 잠깐 줄여 끊는다
+  // 끊겼을 때 원문 칸의 글을 남긴다(PG-18): 도판 11-7 에 오래 도는 범위를 써서 찍고, 감시 장치의 한도를 잠깐 줄여 끊는다. 창의 아래 끝에서
+  // 누른 [찍기]를 끊었다는 알림이 덮지 않는다(PG-23, 결정 353)
   {
     const id = "11-7";
     const fig = w.document.getElementById("fig-" + id);
     const m = api.marks(id)[0];
-    const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
+    const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`), btn = ta.nextElementSibling;
     const orig = ta.value;
     const draft = orig.replace("  stock A: on_hand 3", "  stock A: on_hand 4");
     api.limit(1);
     ta.value = draft;
-    key(ta, { ctrlKey: true });
+    toEdge(w, btn);
+    btn.click();
     const r = await api.settled(id);
     api.limit(null);
-    const note = fig.querySelector(".engnote span").textContent;
-    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며 알림이 뜬다",
+    const note = fig.querySelector(".engnote span").textContent, clear = unnoted(w, fig, btn);
+    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며, 알림이 뜨고 방금 누른 [찍기]를 덮지 않는다",
       Boolean(r && r.cut === "timeout") && api.state(id).state === "print" && ta.value === draft && note === api.cutNote(true)
-        && fig.querySelector("pre.out").textContent === groups[id].samples.find((s) => s.id === "시작 상태").expected.stdout,
-      `끊김 ${r && r.cut} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}"`);
+        && fig.querySelector("pre.out").textContent === groups[id].samples.find((s) => s.id === "시작 상태").expected.stdout && clear.ok,
+      `끊김 ${r && r.cut} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}" · ${clear.note}`);
     ta.value = orig;
     await api.settled(id);
   }

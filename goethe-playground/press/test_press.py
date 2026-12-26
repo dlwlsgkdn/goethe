@@ -1696,8 +1696,9 @@ class PageStyleTest(unittest.TestCase):
         self.assertRegex(book[at[0]:], re.escape(lamp) + r" \{ content: \"\"; position: absolute; inset: 3px; [^}]*background: var\(--key-low\); box-shadow: 0 0 0 1px var\(--edge\); \}")
         for k, media in ((1, "@media (forced-colors: active)"), (2, "@media print")):
             self.assertTrue(book[at[k]:].startswith(lamp + " { content: none; }"), media)
-            self.assertLess(book.rindex("@media", 0, at[k]), at[k])
-            self.assertTrue(book[book.rindex("\n@media", 0, at[k]) + 1:].startswith(media), book[book.rindex("\n@media", 0, at[k]):][:60])
+            head = book[book.rindex("\n@media", 0, at[k]):at[k]]
+            self.assertEqual(head.count("{") - head.count("}"), 1, media)   # 그 덩이 안이다
+            self.assertTrue(head[1:].startswith(media), head[:60])
         self.assertIn('.quiz label.opt input[type="checkbox"]:not(:checked)::before { border-radius: 2px; }', book)   # 등의 꼴이 고른 때와 같다: 단추는 동그라미, 칸은 네모
         # 옆으로 이어진다는 그늘(결정 349): 오른쪽 그늘을 덮개와 같은 자리에 두면, 상자의 끝이 화소의 가운데에 걸리는 창에서 덮이지 않은
         # 마지막 화소가 세로줄로 남는다. 덮개는 끝에, 그늘은 1px 안쪽에 둔다
@@ -2400,7 +2401,7 @@ class ExtendedMarkdownTest(unittest.TestCase):
         self.assertEqual(re.findall(r'<td>(.*?)</td>', h)[:2],
                          ['<code lang="en" translate="no">more than 3</code>', '<code lang="en" translate="no"><span class="nb">--walks</span> 0</code>'])
         self.assertEqual(re.findall(r'<span class="nb">(.*?)</span>', re.findall(r'<td>(.*?)</td>', h)[2]), ["&lt;이름&gt;.&lt;칸&gt;", "&lt;수&gt;"])   # 점으로 이은 자리는 한 이름이다
-        self.assertEqual(text_of(h), text_of(re.sub(r"</?span[^>]*>", "", h)))   # 글은 그대로다
+        self.assertEqual(text_of(h), "단어뜻more than 3more than 3at most 1 now--walks 0x < yfor every <이름>.<칸> <수>")   # 글은 그대로다
         for part in ("more than 3</span>", "&lt;이름&gt;.&lt;칸&gt;"):
             self.assertNotIn(part, markdown.render(b, labels=True))   # 문서 한 벌은 그대로다: 좁은 화면에서 행을 쌓는다
         chapter = build.read_text(os.path.join(build.SITE, "ch04.html"))
