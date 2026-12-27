@@ -1698,6 +1698,15 @@
         }
       },
       {
+        "starts": "  basket b3: people 4",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  basket b3: people 1, left 0, rice x 2, beans x 1",
+          "with_previous": true
+        }
+      },
+      {
         "starts": "$ python3 $GOETHE questions allowance",
         "session": {
           "base": "ch15",
