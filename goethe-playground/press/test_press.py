@@ -2572,9 +2572,9 @@ class GuideTest(unittest.TestCase):
             ("- **숨기지 않는다.**", "* **숨기지 않는다.**", 14, "목록"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
-            ("<!-- /generated -->\n\n검사를", "\n검사를", 373, "다시 엽니다"),
-            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 387, "절이 바뀝니다"),
-            ("```python", "```py thon", 283, "언어 표시"),
+            ("<!-- /generated -->\n\n검사를", "\n검사를", 374, "다시 엽니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 388, "절이 바뀝니다"),
+            ("```python", "```py thon", 284, "언어 표시"),
         ]
         for old, new, line, what in cases:
             with self.subTest(new=new[:30]), self.assertRaises(build.BuildError) as cm:
@@ -2698,8 +2698,8 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 240)
-        self.assertEqual(total["cell"], 1205)
+        self.assertEqual(total["fence"], 241)
+        self.assertEqual(total["cell"], 1211)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2729,7 +2729,7 @@ class LanguageTest(unittest.TestCase):
             got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
             self.assertEqual(got, want, fn)
             n += len(got)
-        self.assertEqual(n, 185)
+        self.assertEqual(n, 186)
         self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
 
     def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):
@@ -5042,9 +5042,9 @@ class FontTest(unittest.TestCase):
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷,
-        # 원문 입력의 연습(PG-07e)의 견본 서른아홉(11-7 열셋, 11-8 열다섯, 11-9 열하나. 자리와 문항의 답이 같은 견본은 하나만 싣고,
+        # 원문 입력의 연습(PG-07e)의 견본 마흔넷(11-7 열셋, 11-8 열다섯, 11-9 열여섯. 자리와 문항의 답이 같은 견본은 하나만 싣고,
         # 작업 전체에 30초를 걸던 때 끊기던 견본 하나는 cut 에 따로 싣는다. PG-18)
-        self.assertEqual(len(frags), 4 + 15 + 4 + 39)
+        self.assertEqual(len(frags), 4 + 15 + 4 + 44)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
@@ -5558,9 +5558,10 @@ class LessonTest(unittest.TestCase):
 # 2026-11-29 에 "초안대로 승인"한 글이다(새 글 (다). 결정 78의 1). 연습 8 본문의 질문 블록의 `현재 진술:` 한 줄은 C-37 사의 PR
 # (PR #180)이 questions 출력에 맞춘 대로 소유자가 2026-12-14 에 다시 승인했다(goethe-lang 결정 243. 08ba7addbeab → 9e90f6290bfa).
 # 힌트 7-1, 8-1, 8-2, 8-3, 9-1 과 연습 7 의 풀이는 지금의 표와 검사기에 맞춘 글을 소유자가 2026-12-27 에 다시 승인했다(결정 345).
-# 새 힌트 9-8 과 문항 9-Q2 의 풀이의 ③ 은 같은 날 소유자가 정한 글이다(결정 381. aa2378d28345 → 77d8ed670a14). 아래
+# 새 힌트 9-8 과 문항 9-Q2 의 풀이의 ③ 은 같은 날 소유자가 정한 글이다(결정 381. aa2378d28345 → 77d8ed670a14). 힌트 9-9 의 글도
+# 소유자가 정했다(결정 394. 77d8ed670a14 → af6bff73ad19). 아래
 # writing_texts 의 차례로 모은 글의 해시다. 글을 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
-APPROVED_WRITING_SHA = "77d8ed670a14"
+APPROVED_WRITING_SHA = "af6bff73ad19"
 
 
 def writing_bodies(text=None):
@@ -5582,7 +5583,7 @@ def writing_texts():
     """승인된 글을 정해진 차례로 모은다: 본문 셋, 연습마다 힌트, 문항마다 물음과 보기 넷과 풀이, 모범 답안 셋."""
     out = writing_bodies()
     for n in WRITING_NAMES:
-        out += [h["say"] for h in lesson_of(n)["hints"] if h["say"] is not None]      # 9-9 는 글이 없다(goethe-lang C-70)
+        out += [h["say"] for h in lesson_of(n)["hints"]]
     for n in WRITING_NAMES:
         for it in (lesson_of(n).get("quiz") or {}).get("items", []):
             out += [it["ask"]] + [o["text"] for o in it["options"]] + [it["explain"]]
@@ -5603,7 +5604,7 @@ class WritingLessonTest(unittest.TestCase):
 
     def test_the_approved_text_is_unchanged(self):
         texts = writing_texts()
-        self.assertEqual(len(texts), 3 + 19 + 3 * 6 + 3)
+        self.assertEqual(len(texts), 3 + 20 + 3 * 6 + 3)
         self.assertEqual(build.sha256(json.dumps(texts, ensure_ascii=False).encode("utf-8"))[:12], APPROVED_WRITING_SHA)
 
     def test_approved_text_is_printed_word_for_word(self):

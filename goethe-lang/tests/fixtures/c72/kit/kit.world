@@ -1,0 +1,6 @@
+world kit
+  values Small: all
+  shelf s1: used 0
+  box b1: n 2, k 1, level High, best 0, shelf s1
+  box b2: n 0, k 2, level High, best 0, shelf s1
+  box b3: n 1, k 0, level High, best 0, shelf s1

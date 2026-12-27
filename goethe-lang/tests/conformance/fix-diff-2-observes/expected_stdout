@@ -4,7 +4,7 @@
   없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.
 
 보증의 변화
-  변경  observes: state 이(가) 바뀌었습니다: Order.state, Stock.reserved → Order.state
+  변경  observes: state 이(가) 바뀌었습니다: Order.state, Stock.reserved → Order.state, Stock.on_hand, Stock.reserved
 
 두 진술의 자체 검사 (각자의 어휘와 범위로)
   통과

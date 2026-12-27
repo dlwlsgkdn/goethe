@@ -461,14 +461,17 @@ def run_monitor(args):
     seen = [i for i in ids if i in exercised]
     unseen = [i for i in ids if i not in exercised]
     res["exercised"] = seen
+    waiting = {d["w"]["id"] for d in deadlines}     # 기점 사건은 있었으나 기한이 끝나기 전에 로그가 끝난 문장(C-72)
     if not seen:
-        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}))
+        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"},
+                                           **({"form": "undecided"} if waiting else {})))
         return finish(res, 0)
     for i in unseen:
         sec = "within" if i in {w["id"] for w in feat.within} else "assumes"
         res["unexercised"].append(add(res, diag("statement-unexercised", {"file": fpath, "role": "feature",
                                                                           "section": sec, "statement": i,
-                                                                          "line": stmt_line.get(i)}, id=i)))
+                                                                          "line": stmt_line.get(i)}, id=i,
+                                                **({"form": "undecided"} if i in waiting else {}))))
     res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
                        "statements": seen}
     try:
@@ -514,7 +517,9 @@ def print_monitor(res):
         print(f"  {res['no_evidence']['message']}")
         print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
         return
-    print("  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.")
+    # 시험하지 못한 문장이나 판정하지 못한 기한이 있으면 지켜졌다는 말을 시험한 것에만 붙인다(C-72, 평가 반복 19바퀴의 오류 5)
+    partly = "이 로그가 시험한 " if res["unexercised"] or res["undecided"] else ""
+    print(f"  위반 없음. 동작이 진술과 일치하고, {partly}가정과 기한이 지켜졌습니다.")
     for d in res["unexercised"]:
         print(f"  {d['label']}  {d['message']}")
     if res["errors"]:

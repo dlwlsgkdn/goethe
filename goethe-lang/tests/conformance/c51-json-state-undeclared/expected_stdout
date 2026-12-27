@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다",
+      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 이 기능이 바꾸는 것을 'Turnstile.<필드>' 로 씁니다",
       "who": null,
       "location": {
         "file": "pass_turnstile.goethe",
@@ -36,12 +36,12 @@
       "repairs": {
         "allowed": [
           "어휘와 범위에 있는 이름으로 고친다.",
-          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(docs/guide-ai.md 2절)."
         ],
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -72,12 +72,12 @@
       "repairs": {
         "allowed": [
           "어휘와 범위에 있는 이름으로 고친다.",
-          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(docs/guide-ai.md 2절)."
         ],
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -90,7 +90,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다",
+      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 이 기능이 바꾸는 것을 'Turnstile.<필드>' 로 씁니다",
       "who": null,
       "location": {
         "file": "pass_turnstile.goethe",
@@ -112,12 +112,12 @@
       "repairs": {
         "allowed": [
           "어휘와 범위에 있는 이름으로 고친다.",
-          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(docs/guide-ai.md 2절)."
         ],
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -148,12 +148,12 @@
       "repairs": {
         "allowed": [
           "어휘와 범위에 있는 이름으로 고친다.",
-          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(2절)."
+          "필요한 정의가 어휘에 없으면 그 정의의 초안을 보고서에 적어 확정을 받는다(docs/guide-ai.md 2절)."
         ],
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },

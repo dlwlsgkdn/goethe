@@ -95,12 +95,13 @@ class YesNoBesideAnswerTest(unittest.TestCase):
         self.refused(c.check("ring.goethe", "--world", "bell.world"), 4)
 
     def test_since_on_yes_reads_the_same(self):
-        """근거를 붙인 yes(yes since I1)도 근거 없는 yes 와 판정이 같다(u 와 bare_enum 처럼 since 를 벗겨 봄). C-43 에서는
-        Answer 가 있을 때도 보았으나 C-44(결정 196)부터 그 사본은 선언의 오류로 멈춘다."""
+        """근거를 붙인 yes(yes since I1)도 갈래를 볼 때는 근거 없는 yes 와 같다(u 와 bare_enum 처럼 since 를 벗겨 봄): 갈래의
+        오류가 없다. C-72 부터 그 근거는 읽는 것이 없다는 오류만 난다(결정 397). C-43 에서는 Answer 가 있을 때도 보았으나
+        C-44(결정 196)부터 그 사본은 선언의 오류로 멈춘다."""
         old = "  I7  for every machine in machines: machine.lit equals yes\n"
         new = "  I7  for every machine in machines: machine.lit equals (yes since I1)\n"
         res = Copy(self, VEND, FIX42).edit("vend.goethe", old, new).check("vend.goethe")
-        self.assertEqual((res["exit"], codes(res)), (0, []), res["diagnostics"])
+        self.assertEqual((res["exit"], codes(res)), (2, ["since-unread"]), res["diagnostics"])
 
     def test_a_bound_variable_named_yes_stays_a_variable(self):
         """묶인 변수 yes 는 변수다. 개체에 묶였으므로 machine.lit equals yes 는 예·아니오 값과 개체를 견주는 expr-kind 다.

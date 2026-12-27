@@ -468,13 +468,13 @@ class Review(unittest.TestCase):
         self.assertEqual(codes(errs), ["expr-syntax"])
 
     def test_since_inside_call_arguments(self):
-        """호출의 인자에도 since 가 붙는다(부록의 call 과 expr). ', <이름>:' 은 다음 인자다."""
+        """호출의 인자에도 since 가 붙는다(부록의 call 과 expr). ', <이름>:' 은 다음 인자다. 엔티티에 붙인 근거는 읽는 것이
+        없어 C-72 부터 오류이고(결정 397), 그 글이 인자 하나만 짚는다."""
         f = Files().add("wallet.goethe", "\ndefine gap(left: Machine, right: Machine) : Won\n  is larger of (left.credit - right.price) and 0\n")
-        _, feat, _ = f.always("  I9  for every machine in machines: "
-                              "gap(left: machine since I1, right: machine) at most 3000").load()
-        call = feat.invariants[-1]["expr"][3][2]
-        self.assertEqual((call[0], call[3]), ("call", ["left", "right"]))
-        self.assertEqual(call[2][0][0], "since")
+        errs = f.always("  I9  for every machine in machines: "
+                        "gap(left: machine since I1, right: machine) at most 3000").errors()
+        self.assertEqual(codes(errs), ["since-unread"])
+        self.assertEqual((errs[0][1].params["text"], errs[0][1].params["refs"]), ("machine", "I1"))
 
     def kind_error(self, src):
         errs = Files().always(f"  I9  for every machine in machines: {src}").errors()
@@ -754,6 +754,7 @@ class Review(unittest.TestCase):
                           "hopper h1: load 0\n  machine m1: price 1500, weight 200, hopper h1")
                     .add("small.world", "  box line: quantity 100\n")
                     .edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Loaded")
+                    .edit("vend.goethe", "\n  state    : ", "\n  state    : Hopper.load, ")
                     .edit("vend.goethe", row2, "| nothing | for every line in machine.lines: Loaded(line: line) |"))
         # 효과의 line 은 사건의 인자(Line, g)다. 범위의 인스턴스 line(Box, KRW)으로 읽었다면 단위가 맞지 않는다
         line("hopper of machine.hopper load increases by line.quantity").load()
@@ -818,6 +819,7 @@ class Review(unittest.TestCase):
               "\nevent Back(machine)\n  effect: tray of machine.tray load decreases by 3000\n")
         f.edit("small.world", "machine m1: price 1500, weight 200", "tray t1: load 0\n  machine m1: price 1500, weight 200, tray t1")
         f.edit("vend.goethe", "emitted  : CreditAdded, CreditCleared", "emitted  : CreditAdded, CreditCleared, Big, Back")
+        f.edit("vend.goethe", "\n  state    : ", "\n  state    : Tray.load, ")
         for emits in ("CreditAdded(), Big(), Back()", "Back(), CreditAdded(), Big()"):
             g = Files()
             g.texts = dict(f.texts)

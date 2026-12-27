@@ -208,7 +208,7 @@ class HumanFileGuideTest(unittest.TestCase):
                 d = self.one(c.write(name, text.replace(old, new, 1)), code)
                 self.assertEqual((d["location"]["role"], d["ask_human"]), (role, "always"), d)
                 self.assertIn("edit-human-files", [f["id"] for f in d["repairs"]["forbidden"]])
-                self.assertEqual(d["repairs"]["allowed"], registry.lookup("world-field").guide.allowed)
+                self.assertEqual(d["repairs"]["allowed"], [registry.with_guide(x) for x in registry.lookup("world-field").guide.allowed])
 
     def test_the_feature_is_as_before(self):
         c = Copy(self, ORDER).edit(ORDER[0], "(count of PaymentRequested(order)) at most 1", "(count of PaymentRequested(order)) at most 1 or or")

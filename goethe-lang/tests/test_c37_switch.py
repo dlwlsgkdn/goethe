@@ -635,6 +635,7 @@ class ReviewFixes(unittest.TestCase):
         f.edit("vocab", "event Incremented(counter)\n",
                "event Incremented(counter)\n  effect: member of counter.member count increases by 1\n")
         f.edit("world", "  counter c1: value 0\n", "  member m1: state In, count 0\n  counter c1: value 0, member m1\n")
+        f.edit("feature", "\n  state    : ", "\n  state    : Member.count, ")
         f.load()
         f.edit("feature", "lifecycle Counter.state ", "lifecycle               ")
         self.assertEqual(codes(f.errors()), ["row-form"])

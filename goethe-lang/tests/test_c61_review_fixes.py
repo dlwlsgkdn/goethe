@@ -491,6 +491,7 @@ class WordsTest(unittest.TestCase):
                 if place == "emits":
                     c.edit("ward.goethe", "event Cleared(patient)", "event Cleared(patient, hot: yes or no)")
                 c.edit("ward.world", "last 365", "last 365, hot no").edit("watch.goethe", old, new)
+                c.edit("watch.goethe", "\n  state    : ", "\n  state    : Patient.hot, ")
                 res = c.run("check", "watch.goethe", "--world", "ward.world")
                 self.assertTrue([m for m in messages(res) if why in m], messages(res))
 

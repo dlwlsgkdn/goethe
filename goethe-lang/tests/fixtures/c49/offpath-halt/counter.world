@@ -1,0 +1,4 @@
+world counter
+  counter c1: box b1
+  box b1: bin n1
+  bin n1: full yes

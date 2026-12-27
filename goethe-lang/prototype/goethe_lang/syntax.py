@@ -99,8 +99,8 @@ def at_line(s, **at):
 WORLD_WORDS = ("world", "values", "bound", "texts", "records", "lists", "slots", "time", "scale")
 
 
-def parse_world(path, vocab):
-    """범위 파일을 읽는다. 줄마다 '<엔티티> <이름>: <항목>, <항목>' 이다.
+def parse_world(path, vocab, unit=False):
+    """범위 파일을 읽는다. 줄마다 '<엔티티> <이름>: <항목>, <항목>' 이다. unit 은 함수나 결정표가 읽는가다(check_world).
 
     항목은 '<필드> <값>'(정적 필드) 이거나 '<이름> x <수>'(그 엔티티의 목록 필드의 항목)다.
     항목이 없으면 콜론 뒤를 비우거나 '-' 로 적는다.
@@ -173,7 +173,7 @@ def parse_world(path, vocab):
     if vocab.grammar == 2 and not headed:       # 머리가 없는 범위(결정 361의 9, C-66). 예전에는 'checked up to None' 으로 적었다
         errs.errors.insert(0, GoetheError("world-head", {"line": 1}))
     errs.check()
-    check_world(w, vocab)
+    check_world(w, vocab, unit)
     if w.bounds:
         check_bounds(w, vocab)
     w.orders = {i: r["items"] for i, r in w.ents.get(vocab.subject, {}).items()}
@@ -189,8 +189,12 @@ def item_list(vocab, ent):
     return lst if kinds in (["name", "num"], ["num", "ref"]) else None
 
 
-def check_world(w, vocab):
-    """범위 파일의 값이 어휘의 필드와 맞는지 본다. 적지 않아도 되는 필드는 model.Model.field 가 값을 정한다."""
+def check_world(w, vocab, unit=False):
+    """범위 파일의 값이 어휘의 필드와 맞는지 본다. 적지 않아도 되는 필드는 model.Model.field 가 값을 정한다.
+
+    unit: 함수나 결정표가 읽는 범위다. 어느 열거 필드가 상태 필드인지는 기능의 표의 머리줄이 정하므로 함수와 결정표는 알지
+    못하고, 인스턴스의 필드를 읽지도 않는다. 그래서 열거 필드는 적었든 적지 않았든 받고, 적은 값은 그 타입의 값인지 본다. 예전에는
+    어휘의 첫 one of 필드를 상태로 여겨 기능과 함께 쓰는 범위를 읽지 못했다(평가 반복 19바퀴의 오류 2, C-72)"""
     dynamic, errs = set(vocab.dynamic), Collect()
 
     def yesno(ename, f):
@@ -208,7 +212,7 @@ def check_world(w, vocab):
                                        reason=part("world-field", why, **kw))
                 for f, val in list(rec["fields"].items()):
                     sp = ent.spec(f)
-                    if ename == vocab.subject and f == vocab.state_field:
+                    if not unit and ename == vocab.subject and f == vocab.state_field:
                         raise bad("state", entity=ename, field=f)
                     if sp is not None and sp[0] == "list":      # 목록의 이름을 적은 항목(C-63. 예전에는 '없는 필드')
                         if item_list(vocab, ent) is None:       # 이 목록의 항목은 '<이름> x <수>' 로 적지 못한다
@@ -261,7 +265,7 @@ def check_world(w, vocab):
                     named = named_enum(vocab, ename, f) is not None
                     if f in rec["fields"] or (sp[0] in ("list", "name") and not yesno(ename, f) and not named):
                         continue
-                    if ename == vocab.subject and f == vocab.state_field:
+                    if (sp[0] == "enum" or named) if unit else (ename == vocab.subject and f == vocab.state_field):
                         continue
                     if sp[0] == "num" and (ename, f) in dynamic:
                         # 글은 검사기가 둔 값이라고 말한다(평가 반복 9바퀴의 오류 6, C-50. 예전에는 limit, member 그대로)
@@ -721,8 +725,12 @@ def parse_vocab(path, errs=None):
             if v.grammar == 2 and ty in UNBOUNDED and ty not in declared:
                 builtin_type(ty, d["head"])
             result = " ".join((d["result"] or "").split())
-            if v.grammar == 2 and result.startswith("one of"):    # 결정 167. 값을 가르는 것은 열거 타입의 줄과 같다(빈 칸은 값이 아님)
-                vals = [x.strip() for x in result[len("one of"):].split(",") if x.strip()]
+            if v.grammar == 2 and result.startswith("one of"):    # 결정 167. 값을 가르는 것은 열거 타입의 줄과 같다
+                items = [x.strip() for x in result[len("one of"):].split(",")]
+                vals = [x for x in items if x]
+                if len(vals) < len(items):      # 빈 항목(결정 393, C-72. 예전에는 말없이 버렸다). type 줄의 one of 와 같은 규칙이다
+                    errs.errors.append(GoetheError("vocab-head", at_line(d["head"]), text=d["head"],
+                                                   reason=part("vocab-head", "one-of-blank")))
                 for x in dict.fromkeys(vals):      # 쉼표를 빠뜨린 값(결정 387의 7, C-70). type 줄의 one of 와 같은 규칙이다
                     if not re.match(r"^[\w.-]+$", x):
                         errs.errors.append(GoetheError("vocab-head", at_line(d["head"]), text=d["head"],
@@ -2241,8 +2249,8 @@ def load(feature_path, world_path=None, legacy_within=False):
             from .function import refusing_calls    # 거절할 수 있는 함수의 부름(C-54 가, 발견 20 의 가장 좁은 꼴)
             errors += refusing_calls(vocab, feat, world) or check_new_form(vocab, feat, world)
         if vocab.grammar == 2 and not errors:
-            from .unused import broken_defines    # 쓰이지 않는 정의가 읽는, 어휘에 없는 것(결정 386, C-70)
-            errors += broken_defines(vocab, feat, world)
+            from .unused import broken_reads    # 식이 읽는, 어휘에 없는 필드와 정의(결정 386, 392)
+            errors += broken_reads(vocab, feat, world)
     if errors:
         raise GoetheError.collect(errors)
     return vocab, feat, world
@@ -2359,7 +2367,7 @@ def check_observed_state(vocab, feat):
         # 섞이거나 none 을 두 번 적은 줄은 줄마다 한 번 오류다. 예전에는 섞인 none 을 말없이 버렸다
         out.append(GoetheError("state-undeclared", at, name="none", vocab=vocab.name, form="none"))
     for name in dict.fromkeys(feat.observed_state):
-        if name == "none":      # 읽는 필드가 없다는 낱말로 받던 것은 예전처럼 둔다(가장 좁은 꼴, C-51 의 PR 의 남은 질문)
+        if name == "none":      # 바꾸는 필드가 없다는 낱말이다. 정말 없는지는 아래(state-missing)가 본다
             continue
         ename, dot, field = name.partition(".")
         ent = vocab.entities.get(ename)
@@ -2371,6 +2379,36 @@ def check_observed_state(vocab, feat):
         elif ent.spec(field) is None:
             out.append(GoetheError("state-undeclared", at, name=name, entity=ename, field=field, vocab=vocab.name,
                                    fields=", ".join(nm for nm, _ in ent.fields), form="field"))
+    # 바꾸는 필드를 빠뜨린 줄(결정 398, C-72. 예전에는 말없이 받았다). 줄에 다른 잘못(빈 항목은 check_observes_blank 가 알림)이
+    # 있으면 그것만 알린다: 오타 하나에 오류 둘을 내지 않는다. 바꾸지 않는 필드를 더 적은 것은 받는다. state 줄이 아예 없는
+    # 기능은 정한 말에 들지 않아 보지 않는다(C-72 의 PR 의 남은 질문)
+    blank = any(key == "state" and empties for key, empties, _, _ in getattr(feat, "observes_blank", ()))
+    if not out and not blank and feat.observed_state:
+        gone = {k: v for k, v in changed_fields(vocab, feat).items() if k not in feat.observed_state}
+        if gone:
+            out.append(GoetheError("state-missing", at, names=list(gone),
+                                   fields=", ".join(f"{k}({v})" for k, v in gone.items())))
+    return out
+
+
+def changed_fields(vocab, feat):
+    """이 기능이 바꾸는 필드 {'<엔티티>.<필드>': 바꾸는 곳의 글}(결정 398). 표의 대상의 상태 필드(in 과 다른 next 를 적은 행이
+    있을 때), 행의 does 가 바꾸는 필드, 행이 내보내는 사건의 효과가 바꾸는 필드다. if broken 의 emit 은 효과를 주지
+    않으므로(model.Model._step) 보지 않는다. 틀린 갱신과 효과는 그 자리의 오류가 따로 알린다."""
+    table, out = feat.table, {}
+    for r in feat.rows:
+        if r.get("form") != 2 or r["kind"] != "transition":
+            continue
+        who = f"{table} #{r['id']}"
+        if vocab.state_field and any(s != r["next"] for s in r["in"]):
+            out.setdefault(f"{vocab.subject}.{vocab.state_field}", f"{who} 의 next")
+        for u in r["does"]:
+            if (vocab.subject, u["field"]) in vocab.changes:
+                out.setdefault(f"{vocab.subject}.{u['field']}", f"{who} 의 does")
+        for s in r["sends"]:
+            eff = (vocab.events.get(s["event"]) or {}).get("effect")
+            if eff and eff.get("kind"):
+                out.setdefault(f"{eff['kind']}.{eff['field']}", f"{who} 가 내보내는 {s['event']} 의 효과")
     return out
 
 

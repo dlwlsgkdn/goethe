@@ -1,0 +1,2 @@
+# C-72(결정 397): 열거 값, 식의 안쪽, 불변식의 뺄셈에 붙인 since 는 검사기가 보지 않는다. 예전에는 통과했다
+check w/since_unread.goethe --world w/kit.world

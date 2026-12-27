@@ -643,10 +643,9 @@ class TableCountTest(unittest.TestCase):
         """포화의 글을 고를 때 상한 없이 다시 걸으면 탐색이 걷지 않은 길로 갈 수 있고, 그 길에서 평가가 멈추면 글을 붙이지
         않을 뿐 판정은 그대로다(explore.saturated_reads). C-48 의 fixtures/c48/offpath/ 는 그 멈춤을 추적하지 않던 횟수로
         냈는데 오류 1을 고쳐 멈추지 않게 되었다(독립 검토가 찾음). fixtures/c49/offpath-halt/ 는 Frozen 의 행의 조건에
-        평가할 때만 나는 오류(counter.value.zzz, unknown-field)를 두어 그 갈래를 다시 지킨다."""
-        off = os.path.join(FIXTURES, "c48", "offpath")
-        c = Copy(self, ("counter.goethe", "counter.world"), off)
-        shutil.copy(os.path.join(C49, "offpath-halt", "freeze_counter.goethe"), c.path("freeze_counter.goethe"))
+        평가할 때만 나는 오류를 두어 그 갈래를 다시 지킨다. 처음에는 counter.value.zzz 였는데 읽을 때의 오류가 되어(결정 392,
+        C-72) 정의에 넘겨야만 읽는 counter.box.bin.full 로 바꿨다."""
+        c = Copy(self, ("freeze_counter.goethe", "counter.goethe", "counter.world"), os.path.join(C49, "offpath-halt"))
         res = c.check("freeze_counter.goethe", "--world", "counter.world")
         self.assertEqual((res["exit"], codes(res)), (1, ["invariant-broken"] + ["vacuous"] * 4), res["diagnostics"])
         d = errors(res)[0]

@@ -6,7 +6,7 @@
     "result": "fail",
     "errors": 1,
     "warnings": 0,
-    "notes": 4
+    "notes": 5
   },
   "diagnostics": [
     {
@@ -37,7 +37,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -72,7 +72,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -107,7 +107,42 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: state 이(가) 바뀌었습니다: Cup.n → Cup.n, Cup.state",
+      "who": null,
+      "location": {
+        "file": "new/use.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "state",
+        "before": "Cup.n",
+        "after": "Cup.n, Cup.state"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -141,7 +176,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -176,7 +211,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -220,7 +255,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -255,7 +290,42 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: state 이(가) 바뀌었습니다: Cup.n → Cup.n, Cup.state",
+      "who": null,
+      "location": {
+        "file": "new/use.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "state",
+        "before": "Cup.n",
+        "after": "Cup.n, Cup.state"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -289,7 +359,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },
@@ -326,7 +396,7 @@
         "forbidden": [
           {
             "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
           }
         ]
       },

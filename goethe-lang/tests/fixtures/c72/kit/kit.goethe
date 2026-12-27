@@ -1,0 +1,20 @@
+vocabulary Kit                          owner: human  grammar: 2
+
+type Small is integer, between 0 and 4 inclusive
+type Level is one of Low, High
+
+entity Shelf
+  used : Small (changes)
+
+entity Box
+  state : one of Open, Shut
+  n     : Small
+  k     : Small
+  level : Level (changes)
+  best  : Small (changes)
+  shelf : Shelf
+
+event Go(box)
+event Told(box, level: Level, n: Small)
+event Stored(box)
+  effect: shelf of box.shelf used increases by 1

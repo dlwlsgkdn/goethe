@@ -1,0 +1,2 @@
+# C-72(오류 3): 인자에 바로 적은 틀린 근거. 탐색이 닿은 값에서 깨진다
+check w/arg_since_wrong.goethe --world w/box.world

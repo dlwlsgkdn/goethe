@@ -48,10 +48,10 @@ class ValueSets(unittest.TestCase):
         self.assertEqual(returned("coin"), [])
 
     def test_counted_operations(self):
-        """리터럴, one of 타입의 이름, as, since, 더하기·빼기, times, larger of, smaller of 를 센다. 맨 since 는 근거가 있어
-        세지 않으므로 식 안의 since 를 본다. smaller of coin and 2000 과 larger of coin and 0 은 larger 와 smaller 를
+        """리터럴, one of 타입의 이름, as, 더하기·빼기, times, larger of, smaller of 를 센다. 맨 바깥의 since 는 근거가 있어
+        세지 않고, 식 안쪽의 since 는 이제 읽을 때의 오류다(결정 397). smaller of coin and 2000 과 larger of coin and 0 은 larger 와 smaller 를
         바꿔 세면 그 타입의 값이 아니게 된다."""
-        for expr in ("coin as KRW", "(coin since guard) + 0", "(coin + 500) - 500", "(coin times 1) + 0",
+        for expr in ("coin as KRW", "(coin + 500) - 500", "(coin times 1) + 0",
                      "smaller of coin and 1000", "larger of 100 and coin", "smaller of coin and 2000",
                      "larger of coin and 0"):
             with self.subTest(expr):
@@ -250,6 +250,7 @@ class EmittedEffectAs(unittest.TestCase):
         f = grid_tray(Files("grid"), "bonus : Won (changes)", "tray of machine.tray bonus increases by 100 as KRW", "bonus 0")
         if emitted:
             f = (f.edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
+                 .edit("feature", "\n  state    : ", "\n  state    : Tray.bonus, ")
                  .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
                        "| machine.credit becomes 0                     | Bonus()             |"))
         return f
@@ -326,6 +327,7 @@ class StepAsMutants(unittest.TestCase):
                                                   if ty == "Pts" else line),
                                f"bonus : {ty} (changes)", "tray of machine.tray bonus increases by 0 as KRW", f"bonus {start}")
                      .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
+                     .edit("feature", "\n  state    : ", "\n  state    : Tray.bonus, ")
                      .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
                            "| machine.credit becomes 0                     | Bonus()             |"))
                 f.load()

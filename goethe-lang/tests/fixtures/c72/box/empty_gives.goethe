@@ -1,0 +1,8 @@
+function EmptyGives(n: N) : N           uses Box  grammar: 2
+unapproved
+
+requires
+  none
+gives
+always
+  none

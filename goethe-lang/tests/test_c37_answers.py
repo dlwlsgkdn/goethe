@@ -298,6 +298,7 @@ class StoreMembers(unittest.TestCase):
             f = (grid_tray(Files("grid"), "coins : Coin (changes)", f"tray of machine.tray coins increases by {amount}",
                            "coins 100")
                  .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
+                 .edit("feature", "\n  state    : ", "\n  state    : Tray.coins, ")
                  .edit("feature", "| machine.credit becomes 0                     | Returned(coin: 200) |",
                        "| machine.credit becomes 0                     | Bonus()             |"))
             return [m for c, m in messages(f) if c == "no-basis" and "Bonus" in m]
@@ -312,6 +313,7 @@ class StoreMembers(unittest.TestCase):
         엔티티(쟁반 t1)의 필드에 준다. 예전에 함께 보던 6칸 행의 효과는 6칸 행이 오류가 되어 거두었다."""
         f = (grid_tray(Files("grid"), "load : Won (changes)", "tray of machine.tray load increases by 50", "load 0")
              .edit("feature", "emitted  : Returned, Paid", "emitted  : Returned, Paid, Bonus")
+             .edit("feature", "\n  state    : ", "\n  state    : Tray.load, ")
              .edit("feature", "| machine.credit becomes 150                   | Paid(amount: 150) |",
                    "| nothing                                      | Bonus()           |"))
         reached = [m for c, m in messages(f) if c == "negative-reached"]
@@ -326,6 +328,7 @@ class StoreMembers(unittest.TestCase):
         f = (Files("grid").edit("vocab", "type Coin is integer KRW, one of 100, 500, 1000",
                                 "type Coin is integer KRW, one of 100, 500, 1000\ntype Lvl is integer, one of -100, 100")
              .edit("vocab", "  credit : Won (changes)", "  credit : Won (changes)\n  lvl    : Lvl (changes)")
+             .edit("feature", "\n  state    : ", "\n  state    : Machine.lvl, ")
              .edit("feature", "| machine.credit becomes 0                     |",
                    "| machine.credit becomes 0; machine.lvl becomes 100 |"))
         errs = f.errors()
@@ -611,6 +614,7 @@ class WordBecomes(unittest.TestCase):
         f = (Files("word").edit("vocab", "  mode   : one of Slow, Fast (changes)",
                                 "  mode   : one of Slow, Fast (changes)\n  peer   : Machine (changes)")
              .edit("world", "mode Slow", "mode Slow, peer m1")
+             .edit("feature", "\n  state    : ", "\n  state    : Machine.peer, ")
              .edit("feature", "machine.lit becomes yes  ", "machine.peer becomes machine"))
         errs = f.errors()
         self.assertEqual(codes(errs), ["row-update"])
@@ -631,6 +635,7 @@ class WordBecomes(unittest.TestCase):
     def test_reactions_rows_take_becomes_too(self):
         f = (Files("tally").edit("vocab", "  total : Count (changes)", "  total : Count (changes)\n  full  : yes or no (changes)")
              .edit("world", "tally t1: total 0", "tally t1: total 0, full no")
+             .edit("feature", "\n  state    : ", "\n  state    : Tally.full, ")
              .edit("feature", "| nothing                                     | Full()", "| tally.full becomes yes                      | Full()"))
         self.assertEqual(f.problems(), [])
 

@@ -11,7 +11,7 @@ assumes
 observes
   received : Hold, Pay, Extend, Release
   emitted  : Tallied
-  state    : Booking.state, Booking.paid, Booking.nights
+  state    : Booking.state, Booking.paid, Booking.nights, Wing.tally
 
 lifecycle Booking.state                       resting: Open, Held
   | # | in   | on      | when                                     | next | does                                      | emits   |

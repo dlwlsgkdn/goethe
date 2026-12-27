@@ -12,7 +12,7 @@ assumes
 observes
   received : Insert, Refund
   emitted  : CreditAdded
-  state    : Machine.state, Machine.credit
+  state    : Machine.state, Machine.credit, Drawer.total
 
 lifecycle Machine.state                       resting: Idle, Collecting
   | # | in               | on     | when                                                                                                                  | next       | does                                        | emits         |

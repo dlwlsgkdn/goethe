@@ -10,16 +10,16 @@ observes
   state    : Battery.state, Battery.level
 
 lifecycle Battery.state                       resting: Idle, Charging, Full
-  | #  | in             | on           | when                                        | next     | does                                      | emits                                            |
-  | 1  | Idle           | Plug         | battery.level less than 100                 | Charging | nothing                                   | nothing                                          |
-  | 2  | Idle           | Plug         | battery.level equals 100                    | Full     | nothing                                   | Topped()                                         |
-  | 3  | Charging       | Tick         | battery.level less than 90                  | Charging | battery.level increases by 10 since guard | Charged(level: (battery.level + 10) since guard) |
-  | 4  | Charging       | Tick         | battery.level equals 90                     | Full     | battery.level becomes 100                 | Topped()                                         |
+  | # | in             | on     | when                                                                                     | next     | does                                      | emits                                            |
+  | 1 | Idle           | Plug   | battery.level less than 100                                                              | Charging | nothing                                   | nothing                                          |
+  | 2 | Idle           | Plug   | battery.level equals 100                                                                 | Full     | nothing                                   | Topped()                                         |
+  | 3 | Charging       | Tick   | battery.level less than 90                                                               | Charging | battery.level increases by 10 since guard | Charged(level: (battery.level + 10) since guard) |
+  | 4 | Charging       | Tick   | battery.level equals 90                                                                  | Full     | battery.level becomes 100                 | Topped()                                         |
   | 5  | Charging       | Tick         | impossible since I1 |
-  | 6  | Charging, Full | Unplug       | any                                         | Idle     | nothing                                   | nothing                                          |
-  | 7  | Idle           | Drain        | ((battery.level - 10) since I2) more than 0 | Idle     | battery.level decreases by 10 since guard | nothing                                          |
-  | 8  | Idle           | Drain        | battery.level equals 10                     | Idle     | battery.level becomes 0                   | Flat()                                           |
-  | 9  | Idle           | Drain        | battery.level equals 0                      | Idle     | nothing                                   | Flat()                                           |
+  | 6 | Charging, Full | Unplug | any                                                                                      | Idle     | nothing                                   | nothing                                          |
+  | 7 | Idle           | Drain  | ((battery.level divided by (larger of 10 and 1) rounded down to 1) since I2) more than 1 | Idle     | battery.level decreases by 10 since guard | nothing                                          |
+  | 8 | Idle           | Drain  | battery.level equals 10                                                                  | Idle     | battery.level becomes 0                   | Flat()                                           |
+  | 9 | Idle           | Drain  | battery.level equals 0                                                                   | Idle     | nothing                                   | Flat()                                           |
   | 10 | Idle           | Tick, Unplug | ignored |
   | 11 | Charging, Full | Plug, Drain  | ignored |
   | 12 | Full           | Tick         | ignored |

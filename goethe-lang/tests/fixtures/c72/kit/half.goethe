@@ -1,0 +1,9 @@
+function Half(n: Small) : Small         uses Kit  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n divided by 2 rounded down to 1
+always
+  none

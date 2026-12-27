@@ -1,0 +1,2 @@
+# C-72(오류 5): 조건이 이미 성립했어도 기한이 끝나기 전에 로그가 끝나면 판정하지 않는다
+monitor w/share_basket.goethe w/done_early.jsonl --world w/small.world

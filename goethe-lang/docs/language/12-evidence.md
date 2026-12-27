@@ -97,7 +97,7 @@ class Service:
         return getattr(self, "_on_" + event)(basket_id, self.baskets[basket_id])
 ```
 
-`Service(world)`는 범위 파일의 값을 받아 처음 상태를 만듭니다. `handle(event, basket_id)`는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. 줄을 싣는 사건은 `("ItemHeld", "b1", "rice", 2)`처럼 줄의 값을 붙입니다. `observe()`는 관찰할 수 있는 상태를 `"<엔티티>.<필드>"` 열쇠로 돌려줍니다. 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 `goethe-lang/docs/guide-ai.md` 7절에 있습니다.
+`Service(world)`는 범위 파일의 값을 받아 처음 상태를 만듭니다. `handle(event, basket_id)`는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. 줄을 싣는 사건은 `("ItemHeld", "b1", "rice", 2)`처럼 줄의 값을 붙입니다. 대상 말고 다른 엔티티 인자를 싣는 사건은 `("Withdrawn", "t1", "a")`처럼 그 인스턴스의 이름을 선언한 차례대로 붙입니다. `observe()`는 관찰할 수 있는 상태를 `"<엔티티>.<필드>"` 열쇠로 돌려줍니다. 대조하는 것은 대상의 상태 필드와, 어휘의 사건의 효과와 이 표의 `does`가 바꾸는 필드입니다. 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 `goethe-lang/docs/guide-ai.md` 7절에 있습니다.
 
 구현은 가정이 깨진 사건도 받아야 합니다. 검사기는 그런 사건도 넣어 봅니다. 위 구현은 알림 없이 온 `Collect`를 `if broken: drop, emit Alarm`대로 버리고 경보를 냅니다.
 
@@ -157,9 +157,11 @@ $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 
 ```
 $ python3 $GOETHE monitor share_basket.goethe log_late.jsonl
-  발견  기한 L1 위반: b2 가 0s 의 PickupNotice 이후 2일 안에 조건을 만족하지 못했습니다 (t=172800s 시점 상태 Ready)
+  발견  기한 L1 위반: b2 의 PickupNotice(t=0s)에서 2일 뒤인 t=172800s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Ready)
 결과: 위반이 관측되었습니다.
 ```
+
+기한은 그것이 끝나는 때의 상태로만 판정합니다(8장 4절). `log_ok.jsonl`의 `b3`은 기한이 끝나는 바로 그 시각에 취소되었고, `monitor`는 그 시각의 사건까지 센 뒤에 보므로 지킨 것입니다. 기록이 기한보다 먼저 끝나면 그 기한은 판정하지 않습니다. 꾸러미를 이미 받아 갔어도 같습니다. 그런 기한은 `참고`가 알리고, 판정한 기한이 하나도 없는 문장에는 `monitored` 증거도 남지 않습니다.
 
 위반이 관측된 기록은 지우거나 고치지 않습니다. 그것도 금지된 수리입니다(`goethe-lang/docs/guide-ai.md` 8절). 기록과 진술과 구현 가운데 무엇이 틀렸는지는 사람이 정합니다.
 

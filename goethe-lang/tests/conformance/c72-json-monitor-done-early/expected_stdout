@@ -1,0 +1,149 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "deadline-undecided",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "로그가 끝나서 판정하지 못한 기한 1건",
+      "who": null,
+      "location": {
+        "file": "w/done_early.jsonl",
+        "role": "log",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "L1: 기한이 끝나기 전에 로그가 끝나 이 문장을 시험하지 못했으므로 증거를 기록하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/share_basket.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "form": "undecided"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "ShareBasket",
+  "log": "done_early.jsonl",
+  "received": 2,
+  "sent": 4,
+  "findings": [],
+  "undecided": {
+    "code": "deadline-undecided",
+    "severity": "note",
+    "label": "참고",
+    "kind": null,
+    "message": "로그가 끝나서 판정하지 못한 기한 1건",
+    "who": null,
+    "location": {
+      "file": "w/done_early.jsonl",
+      "role": "log",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "n": 1
+    },
+    "repairs": {
+      "allowed": [
+        "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+        "그런 로그가 없으면 증거가 없다고 보고한다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  },
+  "no_evidence": null,
+  "unexercised": [
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "L1: 기한이 끝나기 전에 로그가 끝나 이 문장을 시험하지 못했으므로 증거를 기록하지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/share_basket.goethe",
+        "role": "feature",
+        "line": 49,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "form": "undecided"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "evidence": {
+    "kind": "monitored",
+    "detail": "monitored, done_early.jsonl",
+    "statements": [
+      "A1"
+    ]
+  },
+  "beyond_bound": 0,
+  "unopened_values": 0,
+  "exercised": [
+    "A1"
+  ]
+}

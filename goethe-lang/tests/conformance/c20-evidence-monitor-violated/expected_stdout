@@ -1,6 +1,6 @@
 감사 보고: PlaceOrder   진술 해시 d01e80704bac   approved: human, 3 questions
   위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
-        기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
+        기한 L1 위반: o1 의 PaymentRequested(t=0s)에서 35초 뒤인 t=35s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 AwaitingPayment)
         t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다
 
   문장      요구                상태  달성한 증거

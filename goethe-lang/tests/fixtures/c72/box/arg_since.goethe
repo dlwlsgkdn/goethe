@@ -1,0 +1,30 @@
+feature ArgSince                        uses Box  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Take
+  emitted  : Done
+  state    : Box.state, Box.m
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on   | when | next | does | emits  |
+  | 1 | Open | Take | box.n at least 1 | Shut | box.m becomes Half(n: (box.n - 1) since guard) | Done() |
+  | 2 | Open | Take | not (box.n at least 1) | Shut | nothing | Done() |
+  | 3 | Shut | Take | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

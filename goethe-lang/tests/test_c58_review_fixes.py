@@ -404,7 +404,7 @@ class LanguageGuideTest(unittest.TestCase):
         self.assertIn("`+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 "
                       "묶습니다", self.ch6)
         self.assertIn("| `해석되지 않은 부분이 남음` | `or`, 기호, `if`, 곱셈의 `*` |", self.ch14)
-        self.assertIn("| 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 하나는 `either … or`(6장 5절), "
+        self.assertIn("| 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 적어도 하나(둘 다여도 참)는 `either … or`(6장 5절), "
                       "곱셈은 `times`", self.limits)
 
     def test_what_the_text_says_is_what_the_checker_does(self):

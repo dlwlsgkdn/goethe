@@ -30,7 +30,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -62,7 +62,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -95,7 +95,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -127,7 +127,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -161,7 +161,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -194,7 +194,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -229,7 +229,7 @@
       },
       "repairs": {
         "allowed": [
-          "5절의 문법으로 고쳐 쓴다."
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
         ],
         "forbidden": [
           {
@@ -261,7 +261,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -292,7 +292,7 @@
       "repairs": {
         "allowed": [
           "`policy` 절을 지운다. `none`만 적은 절도 지운다.",
-          "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(4절)."
+          "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(docs/guide-ai.md 4절)."
         ],
         "forbidden": []
       },
@@ -319,7 +319,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -351,7 +351,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -385,7 +385,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -417,7 +417,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -450,7 +450,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -482,7 +482,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -516,7 +516,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -549,7 +549,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -584,7 +584,7 @@
       },
       "repairs": {
         "allowed": [
-          "5절의 문법으로 고쳐 쓴다."
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
         ],
         "forbidden": [
           {
@@ -616,7 +616,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -647,7 +647,7 @@
       "repairs": {
         "allowed": [
           "`policy` 절을 지운다. `none`만 적은 절도 지운다.",
-          "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(4절)."
+          "입력에서 결과를 정하는 표가 필요하면 결정표 파일(`decision`)로 적는다(docs/guide-ai.md 4절)."
         ],
         "forbidden": []
       },
@@ -674,7 +674,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {
@@ -706,7 +706,7 @@
       },
       "repairs": {
         "allowed": [
-          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
         ],
         "forbidden": [
           {

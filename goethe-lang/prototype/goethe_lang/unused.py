@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """기능과 범위가 쓰지 않는 어휘의 줄(결정 367, C-67). check 가 참고로만 알린다(unused_notes). 다만 쓰이지 않는 정의가 어휘에 없는 것을
-읽으면 읽을 때의 오류다(broken_defines, 결정 386, C-70).
+읽으면 읽을 때의 오류다(결정 386, C-70). 쓰이는 식이 읽는, 어휘에 없는 필드와 정의도 여기서 함께 본다(broken_reads, 결정 392, C-72).
 
 어휘는 여러 기능이 함께 쓰므로 한 기능이 쓰지 않는 줄이 있는 것은 잘못이 아니다. 다만 그 줄은 지워도 이 기능과 범위의 check 의 답이
 그대로라, 무엇을 정한 것으로 읽히는데 아무것도 정하지 않는다(원칙 1). 보는 줄은 type, entity, define, event 와, 쓰는 엔티티의 필드다.
@@ -12,7 +12,7 @@
 import re
 
 from .errors import GoetheError
-from .numeric import Units, param_kinds
+from .numeric import Units, callee, effect_env, instance_env, loop_env, param_kinds, places, value_env
 from .registry import diag, part
 from .syntax import emitted_used, read_lines, rel
 
@@ -170,10 +170,11 @@ class Used:
                     and not any(("event", nm) in self.seen for nm in names) for nm in names])
 
 
-def unread(vocab, name):
-    """쓰이지 않는 정의 name 의 본문이 읽는, 어휘에 없는 필드와 정의의 글(적힌 차례, 겹침 없이). 부르는 기능에서는 평가할 때
-    unknown-field 와 unknown-define 이다. 주인의 엔티티를 모르는 필드는 보지 않는다."""
-    d, units, out = vocab.defines[name], Units(vocab, None), []
+def missing(vocab, e, env, units_too=False):
+    """식 e 가 읽는, 어휘에 없는 것의 목록(적힌 차례, 겹침 없이): 필드 ("field", 엔티티, 필드), 엔티티가 아닌 값에 붙인 필드
+    ("value", 엔티티.필드, 필드), 정의 ("define", 이름). env 는 {변수: 엔티티}다(numeric.places). 주인이 무엇인지 모르는 필드는 보지
+    않는다. units_too 는 같은 폴더의 함수와 결정표도 부를 수 있는 자리인가다. 어휘의 정의와 효과는 부르지 못한다(C-54 가)."""
+    units, out = Units(vocab, None), []
 
     def visit(x, env):
         if isinstance(x, list):
@@ -192,26 +193,69 @@ def unread(vocab, name):
         for y in x[1:]:
             visit(y, env)
         if x[0] == "field":
-            owner = units.entity(x[1], env)
+            owner, base = units.entity(x[1], env), x[1]
             if owner and x[2] != "id" and vocab.entities[owner].spec(x[2]) is None:
-                out.append(part("unused-define", "field", entity=owner, name=x[2]))
+                out.append(("field", owner, x[2]))
+            elif not owner and base[0] == "field":      # 수나 열거 값에 붙인 필드(box.n.total). 엔티티가 아니라서 필드가 없다
+                above = units.entity(base[1], env)
+                spec = vocab.entities[above].spec(base[2]) if above else None
+                if spec is not None and spec[0] not in ("ref", "list"):
+                    out.append(("value", f"{above}.{base[2]}", x[2]))
         elif x[0] == "listof":
             owner = units.coll_entity(x[2], env)
             if owner and vocab.entities[owner].spec(x[1]) is None:
-                out.append(part("unused-define", "field", entity=owner, name=x[1]))
-        elif x[0] == "call" and x[1] not in vocab.defines:
-            out.append(part("unused-define", "define", name=x[1]))
-    visit(d["expr"], param_kinds(d, vocab))
+                out.append(("field", owner, x[1]))
+        elif x[0] == "call" and x[1] not in vocab.defines and not (units_too and callee(vocab, x[1])):
+            out.append(("define", x[1]))
+    visit(e, env)
     return list(dict.fromkeys(out))
 
 
-def broken_defines(vocab, feat, world):
-    """쓰이지 않으면서 본문이 어휘에 없는 필드나 정의를 읽는 정의마다 오류 하나(unused-define. 결정 386, C-70). load 가 모아 낸다. 쓰는
-    정의는 예전처럼 평가할 때 unknown-field 나 unknown-define 이다. C-67 에서는 check 의 참고였다."""
-    lost = [(nm, what) for nm in vocab.defines for what in [unread(vocab, nm)] if what]
+def read_places(vocab, feat, world):
+    """식마다 (식, 환경, 자리). numeric.places 의 자리(정의의 본문은 빼고)와, 거기 없는 for every 의 모음과 효과의 대상이다."""
+    out = [(holder[key], env, at) for (holder, key), env, at, who in places(vocab, feat, world)
+           if key != "expr" or at["role"] == "feature"]
+    inst = instance_env(vocab, feat, world)
+    for d in vocab.events.values():
+        eff = d["effect"]
+        if eff:
+            out.append((eff["target"], effect_env(vocab, d, inst, getattr(feat, "new_table", False)),
+                        {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}))
+    table = getattr(feat, "table", "lifecycle")
+    for r in feat.rows:
+        loops = [x["foreach"][1] for x in r.get("does", []) + r.get("sends", []) if x.get("foreach")]
+        if loops and r.get("form") == 2 and r["kind"] == "transition":
+            out += [(c, value_env(vocab, r), {"file": rel(feat.path), "role": "feature", "section": table, "row": r["id"],
+                                              "line": r.get("line")}) for c in loops]
+    return out
+
+
+def broken_reads(vocab, feat, world):
+    """어휘에 없는 필드나 정의를 읽는 식의 오류들. load 가 모아 낸다. 기능의 식과 사건의 효과와 쓰이는 정의의 본문은 탐색이 계산하든 아니든
+    unknown-field 와 unknown-define 이다(결정 392, C-72. 예전에는 탐색이 계산할 때만 났고, 앞의 조건이 늘 거짓인 whenever 의 뒤처럼
+    한 번도 계산하지 않은 식은 통과했다). 쓰이지 않는 정의는 정의마다 unused-define 하나다(결정 386, C-70)."""
+    out, told = [], set()
+
+    def add(e, env, at):
+        for kind, *names in missing(vocab, e, env, at["role"] == "feature"):
+            name = names[-1]
+            key = (kind == "define", name, at["file"], at["line"])
+            if key not in told:     # 한 줄의 같은 이름은 한 번만 알린다(행의 여러 칸)
+                told.add(key)
+                out.append(GoetheError("unknown-define", at, name=name) if kind == "define" else GoetheError("unknown-field", at, name=name))
+    lost = {nm: got for nm, d in vocab.defines.items() for got in [missing(vocab, d["expr"], param_kinds(d, vocab))] if got}
     seen = Used(vocab, feat, world).seen if lost else ()
-    return [GoetheError("unused-define", {"file": rel(vocab.path), "role": "vocabulary", "line": vocab.defines[nm]["line"]},
-                        name=nm, what=", ".join(what)) for nm, what in lost if ("define", nm) not in seen]
+    for nm, got in lost.items():
+        d = vocab.defines[nm]
+        at = {"file": rel(vocab.path), "role": "vocabulary", "line": d["line"]}
+        if ("define", nm) in seen:
+            add(d["expr"], param_kinds(d, vocab), at)
+        else:
+            what = [part("unused-define", x[0], name=x[-1], **({} if x[0] == "define" else {"entity": x[1]})) for x in got]
+            out.append(GoetheError("unused-define", at, name=nm, what=", ".join(what)))
+    for e, env, at in read_places(vocab, feat, world):
+        add(e, env, at)
+    return out
 
 
 def unused_notes(vocab, feat, world, told=()):

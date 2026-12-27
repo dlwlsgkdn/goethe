@@ -344,7 +344,7 @@ class ObservedStateTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (2, ["state-undeclared"] * 2), res["diagnostics"])
         self.assertEqual([(d["params"].get("form"), d["message"]) for d in errors(res)], [
             ("field", "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 "
-                      "Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다"),
+                      "Turnstile 의 필드(state, held) 가운데 이 기능이 바꾸는 것을 'Turnstile.<필드>' 로 씁니다"),
             (None, "observes 의 state 에 적은 Nope.x 의 Nope 은(는) 어휘 Gate 에 없는 엔티티입니다. state 에는 어휘의 "
                    "엔티티(Turnstile)의 필드를 '<엔티티>.<필드>' 로 씁니다")])
         for d in errors(res):
@@ -363,14 +363,16 @@ class ObservedStateTest(unittest.TestCase):
         res = check(c, "pass_turnstile.goethe", "gate.world")
         self.assertEqual(codes(res), ["state-undeclared"])
 
-    def test_none_is_as_before(self):
-        """state : none 은 읽는 필드가 없다는 낱말로 받던 것이라 예전처럼 둔다(가장 좁은 꼴, PR 의 남은 질문)."""
+    def test_none_means_nothing_changes(self):
+        """state : none 은 바꾸는 필드가 없다는 말이다. 바꾸는 필드가 있는 기능에 적은 것을 C-51 은 예전처럼 받았고, C-72 부터
+        빠뜨린 필드의 오류다(결정 398). 바꾸는 필드가 없는 기능의 것은 적합성 사례 c52-observes-state-none 이 본다."""
         c = folder(self, "dispenser", ("dispenser.goethe", "dispenser.world", "issue_ticket.goethe"))
         text = read(c.path("issue_ticket.goethe"))
         start = text.index("  state    : ")
         end = text.index("\n", start)
         c.write("issue_ticket.goethe", text[:start] + "  state    : none" + text[end:])
-        self.assertEqual(check(c, "issue_ticket.goethe", "dispenser.world")["exit"], 0)
+        res = check(c, "issue_ticket.goethe", "dispenser.world")
+        self.assertEqual((res["exit"], codes(res)), (2, ["state-missing"]), res["diagnostics"])
 
     def test_the_examples_name_known_fields(self):
         """저장소의 새 꼴의 예시(예제 스물여섯. C-52가 넷을 더해 서른, C-55가 넷을 더해 서른넷, C-56이 셋을 더해 서른일곱, C-57이

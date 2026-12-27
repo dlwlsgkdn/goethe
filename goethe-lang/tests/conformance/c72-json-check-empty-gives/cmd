@@ -1,0 +1,2 @@
+# C-72(오류 6): 머리만 둔 함수의 gives. 예전에는 none 을 적으라고 했고, 적으면 알 수 없는 이름이었다
+check w/empty_gives.goethe --world w/box.world --json

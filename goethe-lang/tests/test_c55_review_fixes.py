@@ -373,8 +373,8 @@ class AssumptionEventTest(unittest.TestCase):
 
 # ───────────────────────────── 11-3의 답 (가): state 줄의 none ─────────────────────────────
 
-NONE = ("observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 읽는 필드가 없으면 줄 전체를 'state : none' "
-        "으로 쓰고, 읽는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다")
+NONE = ("observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 바꾸는 필드가 없으면 줄 전체를 'state : none' "
+        "으로 쓰고, 바꾸는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다")
 
 
 class StateNoneTest(unittest.TestCase):
@@ -456,8 +456,9 @@ class GuideTest(unittest.TestCase):
         # C-55는 줄을 더하지 않고 그 자리의 줄에 이어 적었다(386줄). C-56이 5절에 count of 의 셈과 단위의 항목 둘(25줄)을
         # 더해 411줄이었다(평가 반복 12바퀴의 오류 1, 3). C-58이 4절에 함수 파일과 결정표 파일의 꼴과 규칙(36줄)을 더하고
         # 10절의 그 설명을 4절을 가리키는 짧은 글로 줄여 447줄이었다(평가 반복 14바퀴의 오류 3). C-54 바가 3절의 본보기에서 policy 절
-        # 세 줄을 지워 444줄이었고, C-67이 8절에 쓰지 않는 어휘의 참고 한 줄을 더해 445줄이다
-        self.assertEqual(len(ai.splitlines()), 445)
+        # 세 줄을 지워 444줄이었고, C-67이 8절에 쓰지 않는 어휘의 참고 한 줄을 더해 445줄이었다. C-72가
+        # 검사기가 since 를 읽는 자리의 한 줄을 더해 446줄이다(결정 397)
+        self.assertEqual(len(ai.splitlines()), 446)
 
     def test_the_language_guide(self):
         ch9 = read(os.path.join(DOCS, "language", "09-assumptions.md"))

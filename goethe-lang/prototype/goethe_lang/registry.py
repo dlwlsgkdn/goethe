@@ -11,6 +11,7 @@ docs/guide-ai.md §8 표의 행(GUIDE)에 묶여 그 행의 뜻, 할 일(허용�
 
 아래는 모듈마다 구역을 나눈다. 진단을 더하는 작업은 자기 모듈의 구역에만 더한다(작업 문서 §5.3).
 """
+import re
 
 
 # ───────────────────────── 틀 ─────────────────────────
@@ -143,10 +144,16 @@ class Diagnostic:
             "message": self.message, "who": self.who, "location": dict(self.at),
             "trace": None if self.trace is None else trace_json(self.trace),
             "params": jsonable(self.params),
-            "repairs": {"allowed": list(g.allowed),
-                        "forbidden": [{"id": f, "text": FORBIDDEN[f]} for f in g.forbidden]},
+            "repairs": {"allowed": [with_guide(x) for x in g.allowed],
+                        "forbidden": [{"id": f, "text": with_guide(FORBIDDEN[f])} for f in g.forbidden]},
             "ask_human": g.ask,
         }
+
+
+def with_guide(text):
+    """할 일과 금지의 글 text 의 맨 절 번호에 문서 이름을 붙인 글. 이 글들은 guide-ai.md 의 표와 같은 글이라 그 문서의 절을 번호로만
+    가리킨다. --json 은 문서 밖에서 읽히므로 이름을 붙인다(C-72, 평가 반복 19바퀴의 오류 12)."""
+    return re.sub(r"(?<![\d.])(\d+절)", r"docs/guide-ai.md \1", text)
 
 
 def diag(code, at=None, who=None, trace=None, **params):
@@ -422,7 +429,7 @@ entry("section-text", "error", "오류",
 entry("observes-line", "error", "오류",
       "observes 의 줄 {text!r} 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 "
       "줄만 적습니다", "form", "syntax",
-      forms={"none": "observes 의 줄 {text!r} 은(는) 읽지 않습니다. 읽는 필드가 없으면 'state : none' 으로 적고, 받거나 내보내는 "
+      forms={"none": "observes 의 줄 {text!r} 은(는) 읽지 않습니다. 바꾸는 필드가 없으면 'state : none' 으로 적고, 받거나 내보내는 "
                      "사건이 없으면 그 줄을 뺍니다"})
 # 나머지 짝은 18-1 과 221-4 의 답(결정 361, C-66)이 더했다
 entry("clause-unread", "error", "오류",
@@ -800,8 +807,8 @@ entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syn
              "since": "효과에는 근거(since)를 적지 않습니다. 효과의 근거는 그 사건을 내보내는 행의 when 이고, 조건 없는 "
                       "행(any)이 내보내면 타입으로 확인되어야 합니다(결정 169)",
              # 1단계의 사: PR #172의 남은 질문 (2)11, (3)5, (5)5의 권고
-             "form": "새 꼴의 효과의 대상은 '<개체>.<필드>' 나 '<엔티티> of <경로> <필드>' 로 적습니다(부록의 target)",
-             "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. 효과는 (changes) 가 붙은 필드만 바꿉니다(8절)",
+             "form": "새 꼴의 효과의 대상은 '<개체>.<필드>' 나 '<엔티티> of <경로> <필드>' 로 적습니다(언어 안내서 2장)",
+             "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. 효과는 (changes) 가 붙은 필드만 바꿉니다(언어 안내서 2장)",
              "own": "사건 {event} 의 효과가 이 기능의 대상 {entity} 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 "
                     "바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"})
 # C-21(G5): 기능 파일의 첫 줄. 예전에는 Traceback 이었다(PR #16 의 남은 질문 1).
@@ -950,6 +957,17 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
 # C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303): 결과가 yes or no 인 함수의 값과 결정표의 result 칸의 yes, no 를 값으로
 # 받아, 그것을 알리던 조각 fn-yesno(C-57, 결정 279)와 dc-yesno(C-58, 결정 299 의 3)를 지웠다
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
+# 결정 397(C-72): 검사기가 근거로 읽지 않는 자리의 since(numeric.unread_sinces). 예전에는 말없이 받았다. 함수와 결정표의 파일은
+# function-form 의 since-place 와 since-inner 가 이미 막는다
+entry("since-unread", "error", "오류",
+      "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 담는 값의 근거이면 식 전체를 괄호로 묶고 그 뒤에 "
+      "적습니다. 식 안쪽의 since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
+      "함수·결정표의 부름에만 붙입니다", "expr", "syntax",
+      forms={"condition": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 조건과 문장은 값을 담지 않으므로 "
+                          "since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
+                          "함수·결정표의 부름에만 붙입니다. 그런 근거가 아니면 since 를 지웁니다",
+             "word": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 열거 값과 예·아니오 값과 엔티티에는 넘을 "
+                     "한계가 없습니다. since 를 지웁니다"})
 
 
 # C-37 다(goethe 2 1단계): 어휘와 범위의 새 꼴. 머리는 낱말로 가르고, 사건의 값, 정의의 매개변수와 읽는 것(결정 103),
@@ -1065,13 +1083,18 @@ entry("state-undeclared", "error", "오류",
       "observes 의 state 에 적은 {name} 의 {entity} 은(는) 어휘 {vocab} 에 없는 엔티티입니다. state 에는 어휘의 "
       "엔티티({entities})의 필드를 '<엔티티>.<필드>' 로 씁니다", "names", "syntax",
       forms={"field": "observes 의 state 에 적은 {name} 의 {field} 은(는) {entity} 에 없는 필드입니다. state 에는 "
-                      "{entity} 의 필드({fields}) 가운데 읽는 것을 '{entity}.<필드>' 로 씁니다",
+                      "{entity} 의 필드({fields}) 가운데 이 기능이 바꾸는 것을 '{entity}.<필드>' 로 씁니다",
              "path": "observes 의 state 에 적은 {name!r} 은(는) '<엔티티>.<필드>' 꼴이 아닙니다. state 에는 어휘 {vocab} 의 "
                      "필드를 '<엔티티>.<필드>' 로 씁니다",
              # 평가 반복 11바퀴의 설계 변경 11-3의 답 (가)(결정 266, C-55): none 은 줄 전체가 none 일 때만 받는다. 예전에는
              # 다른 이름과 섞인 none 을 말없이 버렸다
-             "none": "observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 읽는 필드가 없으면 줄 전체를 "
-                     "'state : none' 으로 쓰고, 읽는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다"})
+             "none": "observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 바꾸는 필드가 없으면 줄 전체를 "
+                     "'state : none' 으로 쓰고, 바꾸는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다"})
+# 결정 398(C-72): 이 기능이 바꾸는 필드가 state 줄에 빠졌다(syntax.changed_fields). 예전에는 말없이 받았다. fields 는 빠진 필드마다
+# 바꾸는 곳을 붙인 글이다. 이름의 잘못(state-undeclared)이 아니라 줄을 덜 적은 것이라 '4절의 형식'의 행에 둔다
+entry("state-missing", "error", "오류",
+      "observes 의 state 에 이 기능이 바꾸는 {fields} 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다",
+      "form", "syntax")
 # 평가 반복 11바퀴의 설계 변경 11-1의 답 (가)(결정 264, C-55): 가정과 타이머가 제약하는 사건(콜론 앞)은 observes 의 received
 # 에, only after 뒤의 사건은 received 나 emitted 에 있어야 한다. 콜론 앞의 빈 항목도 같은 코드다. 예전에는 말없이 받았다(모르는
 # 사건의 횟수는 늘 0 이라 그 가정은 늘 지켜지거나 늘 깨졌다). 글은 옆 자리의 state-undeclared(결정 251)와 observes-empty
@@ -1098,7 +1121,7 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
                        "문장의 낱말입니다(결정 168)",
              "per": "{text!r}: per line 은 없앴습니다. 내보냄을 줄마다 펼치려면 'for every <이름> in <모음>: <사건>(…)' 으로 "
                     "적습니다(결정 114)",
-             "emit": "내보냄 {text!r} 은(는) '<사건>(<이름>: <식>, …)' 꼴이 아닙니다. 값이 없어도 괄호를 적습니다(5절)",
+             "emit": "내보냄 {text!r} 은(는) '<사건>(<이름>: <식>, …)' 꼴이 아닙니다. 값이 없어도 괄호를 적습니다(언어 안내서 5장)",
              "does": "갱신 {text!r} 은(는) '<대상>.<필드> becomes <식>', '… increases by <식>', '… decreases by <식>' 꼴이 "
                      "아닙니다. 갱신이 없으면 nothing 을 적고, 여럿이면 ; 로 가릅니다",
              "every-becomes": "갱신 {text!r}: for every 안에서는 becomes 를 쓰지 않습니다. 같은 필드에 여러 번 닿는 갱신은 "
@@ -1130,14 +1153,15 @@ entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "fo
       parts={"target": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 다른 엔티티에 주는 효과는 어휘의 effect: 에 "
                        "적습니다(결정 112, 135)",
              "state": "상태 필드 {field} 은(는) next 칸이 바꿉니다",
-             "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. (changes) 가 붙은 필드만 바뀝니다(8절)",
+             "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. (changes) 가 붙은 필드만 바뀝니다(언어 안내서 2장)",
              "number": "{entity}.{field} 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 "
                        "받습니다",
              # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신
              "becomes": "{entity}.{field} 은(는) 수 필드가 아닙니다. 열거 필드와 예·아니오 필드는 becomes 로만 갱신합니다",
+             # 결정 395(C-72): 거절할 수 있거나 requires 가 있는 단위를 바로 불러 열거 필드를 바꾸는 갱신은 이 오류가 아니다
              "word-since": "{entity}.{field} 은(는) 수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다. since 는 담는 "
                            "수의 근거입니다(결정 109, 169)",
-             "twice": "필드 {field} 을(를) 한 행에서 두 번 갱신합니다. 같은 필드는 한 행에서 한 번만 갱신합니다(8절)",
+             "twice": "필드 {field} 을(를) 한 행에서 두 번 갱신합니다. 같은 필드는 한 행에서 한 번만 갱신합니다(언어 안내서 5장)",
              "effect": "필드 {field} 을(를) 내보내는 사건 {event} 의 효과도 바꿉니다. 한 전이에서 같은 필드를 does 와 어휘의 "
                        "효과가 함께 바꿀 수 없습니다(결정 135)"})
 entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {reason}", "form", "syntax",
@@ -1146,7 +1170,10 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              "unknown": "{name} 은(는) 이 사건의 인자가 아닙니다. 인자는 {allowed} 입니다",
              "entity": "엔티티 인자 {name} 은(는) 행의 대상 {subject} 이(가) 아니라 {entity} 을(를) 가리키므로 이름으로 "
                        "적습니다(결정 113)",
-             "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(5절)",
+             # 결정 396(C-72). 예전에는 말없이 받았다
+             "subject": "{name} 은(는) 행의 대상 {subject} 입니다. 행의 대상은 emits 에 적지 않습니다(결정 113). {name} 을(를) "
+                        "지웁니다",
+             "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(언어 안내서 5장)",
              # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes.
              # what 은 vocab-head 의 clash-enum 이나 clash-yesno(예·아니오 값 yes, no. 남은 질문 69, 결정 234)다
              "enum-name": "이름이 어휘 {vocab} 의 {what} 와(과) 같습니다. 사건의 이름과 상태·열거 값의 이름은 출력과 글에서 "
@@ -1290,7 +1317,7 @@ entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록
 zone("closure")
 entry("missing-section", "error", "오류", "절 '{section}' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.", "section",
       # observes 의 맨 none 은 읽지 않는다(observes-line, 결정 336, C-64)
-      forms={"observes": "절 'observes' 이(가) 없습니다. 읽는 필드가 없으면 'state : none' 이라고 적어야 합니다."})
+      forms={"observes": "절 'observes' 이(가) 없습니다. 바꾸는 필드가 없으면 'state : none' 이라고 적어야 합니다."})
 # 1단계의 사(PR #180 남은 질문 31, 결정 224): 새 꼴은 in 칸의 모르는 상태를 읽을 때 이 코드로 알린다(table.check_rows, 종료
 # 코드 2, 갈래 syntax). 결정 214 의 next-unknown-state 와 맞춰 글이 상태의 목록을 알린다. 닫힘 검사의 이 검사(closure.py)는
 # 옛 자리에 그대로 두었다(새 꼴의 입력으로는 닿지 않음)
@@ -1343,7 +1370,7 @@ entry("observes-empty", "error", "오류",
                         "쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "state": "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 "
                       "쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
-             "state-blank": "observes 의 state 가 비었습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 씁니다(읽는 필드가 "
+             "state-blank": "observes 의 state 가 비었습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 씁니다(바꾸는 필드가 "
                             "없으면 none)"})
 entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word} 은(는) 사건 이름이 아닙니다. 내보내는 사건이 "
       "없으면 emitted 줄을 뺍니다", "form")
@@ -1397,6 +1424,9 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
                                 "범위 {range}{grid}). 결정표의 근거는 result 칸 끝의 since 로 적습니다(since guard, 그 칸이 부르는 단위의 since <단위>.<명제>)",
              "decision-hint": ". 결정표의 근거는 result 칸 끝의 since 로 적습니다(since guard, 그 칸이 부르는 단위의 since <단위>.<명제>)",
              "divisor": "나누는 수 {text} 이(가) 0 일 수 있는데 since 근거가 없습니다",
+             # C-72(평가 반복 19바퀴의 오류 3의 곁의 글): since 를 나눗셈이 아니라 나누는 수에 바로 적은 자리. 판정은 그대로다
+             "divisor-since": "나누는 수 {text} 이(가) 0 일 수 있는데 나눗셈에 since 근거가 없습니다. 나누는 수에 바로 적은 since 는 "
+                              "나눗셈의 근거가 아닙니다. 나눗셈 전체를 괄호로 묶고 그 뒤에 'since {refs}' 를 적습니다",
              # 평가 반복 14바퀴의 오류 4: since 를 적지 못하는 자리(함수의 requires, when 갈래의 조건, always 의 명제, 갈래 없는
              # gives 의 값과 결정표의 머리 행의 식, 칸, always 의 명제, 칸이 모두 any 인 행의 result 칸)의 나눗셈. 판정은
              # 그대로이고 글만 since 를 적으라고 하지 않는다(196-10 (나)대로 requires 는 근거가 되지 않는다). cue 는 나누는 수를
@@ -1524,7 +1554,8 @@ entry("vocabulary-unused", "note", "참고",
 entry("unused-define", "error", "오류",
       "쓰이지 않는 정의 {name} 의 본문이 어휘에 없는 것을 읽습니다: {what}. 이름을 고치거나 그 정의를 지웁니다",
       "human-file", "syntax",
-      parts={"field": "엔티티 {entity} 의 필드 {name}", "define": "정의 {name}"})
+      parts={"field": "엔티티 {entity} 의 필드 {name}", "define": "정의 {name}",
+             "value": "{entity} 의 필드 {name}({entity} 의 값은 엔티티가 아니라서 필드가 없음)"})
 # C-20 모델 단위: 기점 사건이 일어나지 않는 기한(발견 8)과 탐색 중의 카운터 포화(발견 13)
 entry("within-vacuous", "error", "오류", "공허함: 기점 사건 {event} 이(가) 탐색에서 한 번도 일어나지 않아 이 기한을 시험하지 못했습니다",
       "within-vacuous")
@@ -1737,13 +1768,17 @@ entry("missing-output", "error", "발견", "t={t}s {event}: 진술이 요구한 
 entry("unexpected-output", "error", "발견", "t={t}s: 진술에 없는 출력 {event}", "observed")
 entry("assumption-broken", "error", "발견", "t={t}s {event}: 가정 {id} 이(가) 깨진 것이 관측되었습니다", "observed")
 entry("deadline-missed", "error", "발견",
-      "기한 {id} 위반: {order} 가 {start}s 의 {event} 이후 {deadline} 안에 조건을 만족하지 못했습니다 "
-      "(t={due}s 시점 상태 {state})", "observed")
+      # C-72(평가 반복 19바퀴의 오류 5): 기한은 그동안 한 번 성립했는가가 아니라 끝나는 때에 성립하는가다(결정 62)
+      "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 성립하지 "
+      "않습니다 (그때의 상태 {state})", "observed")
 entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 못한 기한 {n}건", "unexercised")
+# C-72(평가 반복 19바퀴의 오류 5): 기점 사건은 있었는데 기한이 끝나기 전에 로그가 끝난 때의 글(form undecided)
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
-      "unexercised")
+      "unexercised",
+      forms={"undecided": "위반 없음. 다만 기한이 끝나기 전에 로그가 끝나, 이 로그가 시험한 감시 대상 문장이 하나도 없습니다."})
 entry("statement-unexercised", "note", "참고", "{id}: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않습니다",
-      "unexercised")
+      "unexercised",
+      forms={"undecided": "{id}: 기한이 끝나기 전에 로그가 끝나 이 문장을 시험하지 못했으므로 증거를 기록하지 않습니다"})
 
 
 # ───────────────────────── 구역: evidence (증거 장부와 감사, 명령 audit) ─────────────────────────
@@ -1844,6 +1879,9 @@ INTERVAL_PARTS = {"interval-limit": "식의 범위 {range} 가 {type} 의 한계
 NOT_NARROWED = ("조건이 단순한 비교(입력과 정수 리터럴을 at least, at most, more than, less than, equals 로 견준 것, 결정표의 "
                 "칸과 함수의 when 갈래의 between <정수> and <정수> inclusive, 열거나 예·아니오 입력과 값 하나의 equals, 열거 입력의 is one of, 그것들을 "
                 "and 로 이은 것)가 아니거나 값에 부름이 있어 입력의 구간을 좁혀 확인하지도 못했습니다")
+# 함수와 결정표의 절에서 none 을 받지 않는 둘(C-72, 평가 반복 19바퀴의 오류 6). 함수는 늘 값을 내고, examples 는 적지 않아도 되는 절이다
+GIVES_NEEDS = "값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적습니다. gives 에는 none 을 적지 못합니다"
+EXAMPLES_BLANK = "{name} 절에 머리만 있습니다. 예시가 없으면 절의 머리도 지웁니다"
 entry("function-form", "error", "오류", "함수 파일을 해석하지 못했습니다: {reason}", "form", "syntax",
       parts={"header": "머리줄은 'function <이름>(<입력>: <타입>, …) : <결과 타입>[, refuses <사유>]     uses <어휘>  "
                        "grammar: 2' 꼴이어야 합니다({text!r})",
@@ -1860,6 +1898,10 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "section-order": "절 {name} 의 자리가 맞지 않습니다. 함수의 절은 requires, gives, always, examples 의 차례로 "
                               "하나씩 적습니다",
              "section-missing": "절 {name} 이(가) 없습니다. 내용이 없으면 none 이라고 적습니다",
+             "section-missing-gives": "절 {name} 이(가) 없습니다. " + GIVES_NEEDS,
+             "section-blank": "{name} 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다",
+             "section-blank-gives": "{name} 절에 머리만 있습니다. " + GIVES_NEEDS,
+             "section-blank-examples": EXAMPLES_BLANK,
              "outside": "절 밖의 줄입니다({text!r})",
              "not-yet": "{what} 은(는) 아직 받지 않습니다({later})",
              "gives-mixed": "gives 에 when 갈래와 갈래 없는 식을 섞어 적었습니다. 갈래로 나누면 모든 줄을 when 갈래로 적습니다",
@@ -1886,11 +1928,11 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "clause": "명제 {id} 에는 {clause} 절을 쓸 수 없습니다",
              "twice": "함수 {name} 이(가) 같은 폴더에 둘 있습니다({files})",
              # C-57(13-1 의 답 (가), 결정 278): 부록의 function 은 입력을 하나 이상 받는다
-             "no-param": "함수 {name} 에 입력이 없습니다. 함수는 입력을 하나 이상 받습니다(부록의 function). 입력 없는 값은 "
+             "no-param": "함수 {name} 에 입력이 없습니다. 함수는 입력을 하나 이상 받습니다(언어 안내서 15장). 입력 없는 값은 "
                          "어휘에 매개변수 없는 define 으로 적습니다",
              "clash": "함수 {name} 의 이름이 어휘 {vocab} 의 {what} 과(와) 같습니다",
              "clash-feature": "함수 {name} 의 이름이 같은 폴더의 기능 {name} 과(와) 같습니다. 부름이 어느 쪽인지 갈리지 않습니다",
-             "cycle": "함수 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수에는 재귀가 없습니다(6절)"},
+             "cycle": "함수 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수에는 재귀가 없습니다(언어 안내서 15장)"},
       forms={"command": "{name} 은(는) 함수 파일입니다. 이 명령은 기능만 받습니다(함수에는 상태와 사건열이 없음)"})
 # C-57(199-2 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 284): 함수 쪽의 선택 규칙(결정 118, 134). when 갈래의 조건이 살피는
 # 식(비교, is one of, between 의 왼쪽 식과 그대로 조건으로 쓴 예·아니오 값. 같은 나무는 하나)이 둘 이상이거나 갈래가 다섯을
@@ -1905,7 +1947,7 @@ entry("function-choice", "error", "오류", CHOICE, "form", "syntax",
                                  "<사유> 를 적습니다"})
 entry("function-refuses", "error", "오류", "함수 {name}: {reason}", "references",
       parts={"undeclared": "갈래 {branch} 이(가) refused {word} 을(를) 내는데 머리줄의 refuses 에 그 사유가 없습니다. 거절은 "
-                           "머리줄에 드러나야 합니다(6절)",
+                           "머리줄에 드러나야 합니다(언어 안내서 15장)",
              "unused": "머리줄이 refuses {word} 을(를) 적었는데 그 사유로 거절하는 갈래가 없습니다"})
 entry("function-overlap", "error", "오류",
       "겹침: 함수 {name} 의 입력 {input} 에 맞는 갈래가 {n}개입니다(갈래 {branches}). 열거한 입력 가운데 갈래가 겹치는 입력은 "
@@ -1916,15 +1958,15 @@ entry("function-gap", "error", "오류",
 entry("function-vacuous", "error", "오류", "공허함: 함수 {name} 의 갈래 {branch} 에 맞는 입력이 열거한 입력 가운데 없습니다",
       "vacuous")
 entry("function-reads", "error", "오류", "함수 {name}: {reason}", "names", "syntax",
-      parts={"field": "{text} 은(는) 상태를 읽습니다. 함수는 입력만 읽습니다(6절)",
-             "count": "count of 는 사건의 횟수(상태)를 읽습니다. 함수는 입력만 읽습니다(6절)",
-             "collection": "모음 {text} 은(는) 범위의 개체(상태)를 읽습니다. 함수는 입력만 읽습니다(6절)",
-             "lookup": "{text} 은(는) 범위의 개체(상태)를 찾습니다. 함수는 입력만 읽습니다(6절)",
+      parts={"field": "{text} 은(는) 상태를 읽습니다. 함수는 입력만 읽습니다(언어 안내서 15장)",
+             "count": "count of 는 사건의 횟수(상태)를 읽습니다. 함수는 입력만 읽습니다(언어 안내서 15장)",
+             "collection": "모음 {text} 은(는) 범위의 개체(상태)를 읽습니다. 함수는 입력만 읽습니다(언어 안내서 15장)",
+             "lookup": "{text} 은(는) 범위의 개체(상태)를 찾습니다. 함수는 입력만 읽습니다(언어 안내서 15장)",
              "name": "알 수 없는 이름 {text}. 함수의 식은 입력, 열거 값, yes, no 만 이름으로 씁니다",
-             "now": "now 는 함수에서 쓸 수 없습니다. 함수는 같은 입력에 늘 같은 결과를 냅니다(6절)",
+             "now": "now 는 함수에서 쓸 수 없습니다. 함수는 같은 입력에 늘 같은 결과를 냅니다(언어 안내서 15장)",
              "result": "result 는 always 의 명제에서만 씁니다",
              "define": "어휘의 정의 {text} 을(를) 부릅니다. 함수는 다른 함수만 부릅니다",
-             "feature": "기능 {text} 을(를) 부릅니다. 함수는 기능을 부르지 못합니다(기능이 함수를 부름. 17.3)",
+             "feature": "기능 {text} 을(를) 부릅니다. 함수는 기능을 부르지 못합니다(기능이 함수를 부름. 언어 안내서 15장)",
              "unknown": "알 수 없는 함수 {text} 을(를) 부릅니다. 같은 폴더에 같은 어휘를 쓰는 함수 파일이 있어야 합니다",
              "vocabulary": "함수 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수만 부릅니다",
              # C-54 나(독립 검토 INT-3): 부른 이름의 파일이 결정표일 때. 함수일 때는 위의 글 그대로다
@@ -1936,7 +1978,7 @@ entry("function-values", "error", "오류", "함수 {name} 의 입력 {param}: {
       # 예·아니오와 이름 붙은 열거 타입의 입력은 values 줄이 없으면 선언된 전체로 연다(196-3 의 답, 사용자가 2026-12-19 에
       # 정함. 발견 22, 받는 사건의 값의 결정 150 과 같은 길). 그래서 이 조각은 수 타입의 입력에만 나온다
       parts={"missing": "타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 함수의 입력은 범위가 values 로 열어야 합니다"
-                        "(결정 108, 12절의 열거한 값)"},
+                        "(결정 108, 언어 안내서 15장)"},
       forms={"too-many": "함수 {name}: 열거한 입력이 {n}가지로 상한 {cap} 을(를) 넘어 갈래를 확인하지 않았습니다. 범위의 values "
                          "줄을 줄입니다"})
 entry("function-always", "error", "오류",
@@ -1955,32 +1997,32 @@ entry("function-negative", "error", "오류", "함수 {name} 의 {where}: 입력
 # C-57(199-10 의 답 (가), 결정 285): 기능에서 requires 가 있는 함수의 근거는 부름을 바로 감싼 since guard 하나뿐이다. 예전 글은
 # 'since <근거>' 였다. 자리마다의 꼴(feature-nowhere, feature-any)은 거절할 수 있는 함수의 부름(function-call)과 같다
 REQUIRES = "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 "
-entry("requires-since", "error", "오류", REQUIRES + "합니다(6절). 부름 바로 뒤에 since guard 를 적습니다", "sub-basis",
+entry("requires-since", "error", "오류", REQUIRES + "합니다(언어 안내서 15장). 부름 바로 뒤에 since guard 를 적습니다", "sub-basis",
       # 함수 파일 안: 이 부름의 근거는 when 갈래의 값의 맨 바깥의 since guard(명제를 섞은 목록도 됨)뿐이다(function.sinces)
-      forms={"guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). 이 "
+      forms={"guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(언어 안내서 15장). 이 "
                       "갈래의 값 끝에 since guard 를 적습니다",
              # C-54 나: 결정표 안. 이 부름의 근거는 result 칸의 맨 바깥의 since guard 뿐이다(함수의 when 갈래의 값과 같은 가장 좁은 꼴)
-             "decision-guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). "
+             "decision-guard": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(언어 안내서 15장). "
                                "이 행의 result 칸 끝에 since guard 를 적습니다",
-             "decision-nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), "
+             "decision-nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(언어 안내서 15장), "
                                  "결정표의 {place} 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 result 칸 끝에만 적습니다",
-             "decision-inner": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), "
+             "decision-inner": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(언어 안내서 15장), "
                                "결정표의 since guard 는 result 칸 끝에 하나만 적으므로 그 부름이 result 칸 전체일 때만 근거가 "
                                "됩니다. 칸의 안쪽에서는 아직 부르지 못합니다",
-             "decision-any": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 칸이 "
+             "decision-any": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(언어 안내서 15장), 칸이 "
                              "모두 any 인 행에는 since guard 의 근거가 될 조건이 없어 아직 부르지 못합니다",
-             "bare": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(6절). gives 를 "
+             "bare": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 합니다(언어 안내서 15장). gives 를 "
                      "when 갈래로 나누고 그 값 끝에 since guard 를 적습니다",
-             "nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 "
+             "nowhere": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(언어 안내서 15장), 함수의 "
                         "{place} 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 적습니다",
              # 갈래의 값 끝에 since guard 가 이미 있는데 부름이 값의 안쪽에 있음(since 는 값의 맨 바깥에 하나만)
-             "inner": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 "
+             "inner": "{where}: 함수 {name} 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(언어 안내서 15장), 함수의 "
                       "since guard 는 갈래의 값 끝에 하나만 적으므로 그 부름이 갈래의 값 전체일 때만 근거가 됩니다. 값의 안쪽에서는 "
                       "아직 부르지 못합니다",
              # C-57(199-10): 기능에서 since guard 를 적지 못하는 자리, 조건 없는 행, guard 가 든 근거 목록
-             "feature-nowhere": REQUIRES + "하는데(6절), 이 자리에는 since guard 를 적지 못해 아직 부르지 못합니다. since guard "
+             "feature-nowhere": REQUIRES + "하는데(언어 안내서 15장), 이 자리에는 since guard 를 적지 못해 아직 부르지 못합니다. since guard "
                                            "는 새 꼴의 표에서 when 이 있는 행의 does 와 emits 에만 씁니다(결정 169)",
-             "feature-any": REQUIRES + "하는데(6절), 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 "
+             "feature-any": REQUIRES + "하는데(언어 안내서 15장), 조건 없는 행(any)에는 since guard 의 근거가 될 when 이 없어 아직 부르지 "
                                        "못합니다. 행을 when 의 조건으로 나누고 그 행의 does 나 emits 에서 부름 바로 뒤에 since "
                                        "guard 를 적습니다(결정 169)"})
 # 200-2 의 답 (가)(사용자가 2026-12-21 에 정함): requires 가 있는 함수의 부름도 since guard, I1 처럼 guard 가 든 근거 목록을
@@ -2066,38 +2108,40 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "section-order": "절 {name} 의 자리가 맞지 않습니다. 결정표의 절은 table, always, examples 의 차례로 하나씩 "
                               "적습니다",
              "section-missing": "절 {name} 이(가) 없습니다. table 에는 머리 행과 행을, always 에는 명제나 none 을 적습니다",
+             "section-blank": "{name} 절에 머리만 있습니다. table 에는 머리 행과 행을, always 에는 명제나 none 을 적습니다",
+             "section-blank-examples": EXAMPLES_BLANK,
              "table-line": "table 의 줄은 '|' 로 시작하고 끝나는 표의 행이어야 합니다({text!r})",
              "head": "table 의 머리 행은 '| # | <살펴볼 식> | … | result |' 꼴이어야 합니다({text!r})",
              "no-rows": "table 에 행이 없습니다. 머리 행 아래에 행을 하나 이상 적습니다",
              "cells": "행 {row} 의 칸이 {n}개입니다. 머리 행처럼 {want}개(번호, 살펴볼 식 {exprs}개, result)를 적습니다",
              "row-id": "행의 번호 {text!r} 은(는) 1 이상의 정수가 아닙니다",
              "row-twice": "행 번호 {row} 이(가) 두 번 있습니다",
-             "blank": "행 {row} 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(7절)",
+             "blank": "행 {row} 의 칸이 비었습니다. 보지 않는 열은 any 로 적습니다(언어 안내서 15장)",
              "condition-cell": "행 {row} 의 칸 {text!r}: 머리 {head} 은(는) 조건이라 칸에 yes, no, any 만 적습니다",
              "value-cell": "행 {row} 의 칸 {text!r}: 값만 쓴 칸은 열거 값, 정수 리터럴, yes, no 입니다. 다른 식과 견주려면 "
                            "'equals <식>' 으로 적습니다",
              "cell": "행 {row} 의 칸 {text!r}: 칸은 '<비교> <항>', 'is one of <값>, …', 'between <항> and <항> inclusive', "
-                     "값 하나, any 가운데 하나입니다(7절). 조건을 and 나 or 로 잇지 않습니다",
+                     "값 하나, any 가운데 하나입니다(언어 안내서 15장). 조건을 and 나 or 로 잇지 않습니다",
              # 독립 검토의 재확인 SEM-1: 해석하지 못한 칸은 칸에 적은 글과 해석기가 댄 까닭을 함께 싣는다
              "cell-syntax": "행 {row} 의 칸 {text!r} 을(를) 해석하지 못했습니다({why}). 칸은 '<비교> <항>', "
-                            "'is one of <값>, …', 'between <항> and <항> inclusive', 값 하나, any 가운데 하나입니다(7절). "
+                            "'is one of <값>, …', 'between <항> and <항> inclusive', 값 하나, any 가운데 하나입니다(언어 안내서 15장). "
                             "조건을 and 나 or 로 잇지 않습니다",
              # C-59(199-5 의 답 (A)): 부름을 머리에 둔 열의 칸 yes, no 를 equals yes, equals no 로 받아 조각 call-cell 을 지웠다.
              # 14-1 의 답 (가)(결정 292의 1 을 바꿈): 결정표도 거절한다. 머리줄의 refuses 를 막던 조각 refuses 를 지웠고,
              # result 칸의 refused 는 'refused <사유>' 꼴이 아닐 때만 이 글이다(예전에는 refused 이면 늘 오류였다)
              "refused": "행 {row} 의 result {text!r}: 거절은 'refused <사유>' 로 적고, 그 사유를 머리줄의 refuses 에 "
-                        "적습니다(6절)",
+                        "적습니다(언어 안내서 15장)",
              "since-any": "행 {row} 의 칸이 모두 any 라 since guard 의 근거가 될 조건이 없습니다(결정 111, 169)",
              "since-place": "since 는 result 칸에만 적습니다({where})",
              "since-inner": "since {refs} 는 result 칸 전체의 근거라 칸의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
                             "않습니다",
              "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 결정표의 명제는 아직 check 로만 확인합니다",
              "twice": "함수나 결정표 {name} 이(가) 같은 폴더에 둘 있습니다({files})",
-             "no-param": "결정표 {name} 에 입력이 없습니다. 결정표는 입력을 하나 이상 받습니다(부록의 decision). 입력 없는 값은 "
+             "no-param": "결정표 {name} 에 입력이 없습니다. 결정표는 입력을 하나 이상 받습니다(언어 안내서 15장). 입력 없는 값은 "
                          "어휘에 매개변수 없는 define 으로 적습니다",
              "clash": "결정표 {name} 의 이름이 어휘 {vocab} 의 {what} 과(와) 같습니다",
              "clash-feature": "결정표 {name} 의 이름이 같은 폴더의 기능 {name} 과(와) 같습니다. 부름이 어느 쪽인지 갈리지 않습니다",
-             "cycle": "결정표 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수와 결정표에는 재귀가 없습니다(6절)"},
+             "cycle": "결정표 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 함수와 결정표에는 재귀가 없습니다(언어 안내서 15장)"},
       forms={"command": "{name} 은(는) 결정표 파일입니다. 이 명령은 기능만 받습니다(결정표에는 상태와 사건열이 없음)"})
 # 선택 규칙(결정 118, 134): 식 하나만 살피고 행이 다섯 이하인 결정표는 오류다. 살피는 식은 any 가 아닌 칸이 있는 머리의 식이다
 # (모든 칸이 any 인 열은 보지 않으므로 세지 않음. 가장 좁은 꼴)
@@ -2105,7 +2149,7 @@ entry("decision-choice", "error", "오류",
       "결정표 {name} 이(가) 살피는 식은 {exprs}이고 행은 {rows}개입니다. 식 하나만 살피고 행이 다섯 이하인 규칙은 결정표가 "
       "아니라 함수의 when 갈래로 씁니다(결정 118, 134)", "form", "syntax")
 entry("decision-reads", "error", "오류", "결정표 {name}: {reason}", "names", "syntax",
-      parts={"field": "{text} 은(는) 상태를 읽습니다. 결정표는 입력만 읽습니다(6절, 8절)",
+      parts={"field": "{text} 은(는) 상태를 읽습니다. 결정표는 입력만 읽습니다(언어 안내서 15장)",
              "count": "count of 는 사건의 횟수(상태)를 읽습니다. 결정표는 입력만 읽습니다",
              "collection": "모음 {text} 은(는) 범위의 개체(상태)를 읽습니다. 결정표는 입력만 읽습니다",
              "lookup": "{text} 은(는) 범위의 개체(상태)를 찾습니다. 결정표는 입력만 읽습니다",
@@ -2113,13 +2157,13 @@ entry("decision-reads", "error", "오류", "결정표 {name}: {reason}", "names"
              "now": "now 는 결정표에서 쓸 수 없습니다. 결정표는 같은 입력에 늘 같은 결과를 냅니다",
              "result": "result 는 always 의 명제에서만 씁니다",
              "define": "어휘의 정의 {text} 을(를) 부릅니다. 결정표는 함수와 결정표만 부릅니다",
-             "feature": "기능 {text} 을(를) 부릅니다. 결정표는 기능을 부르지 못합니다(기능이 결정표를 부름. 17.3)",
+             "feature": "기능 {text} 을(를) 부릅니다. 결정표는 기능을 부르지 못합니다(기능이 결정표를 부름. 언어 안내서 15장)",
              "unknown": "알 수 없는 함수나 결정표 {text} 을(를) 부릅니다. 같은 폴더에 같은 어휘를 쓰는 함수나 결정표 파일이 "
                         "있어야 합니다",
              "vocabulary": "{text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수와 결정표만 부릅니다"})
 entry("decision-values", "error", "오류", "결정표 {name} 의 입력 {param}: {reason}", "human-file", "syntax",
       parts={"missing": "타입 {type} 에 범위 {world} 의 values 줄이 없습니다. 결정표의 수 입력은 범위가 values 로 열어야 "
-                        "합니다(결정 108, 12절의 열거한 값)"},
+                        "합니다(결정 108, 언어 안내서 15장)"},
       forms={"too-many": "결정표 {name}: 열거한 입력이 {n}가지로 상한 {cap} 을(를) 넘어 행을 확인하지 않았습니다. 범위의 values "
                          "줄을 줄입니다"})
 entry("decision-overlap", "error", "오류",
@@ -2133,7 +2177,7 @@ entry("decision-vacuous", "error", "오류", "공허함: 결정표 {name} 의 �
 # C-59(14-1 의 답 (가), 사용자가 2026-12-22 에 정함): 결정표도 거절한다. 함수의 function-refuses 와 짝이고 글은 행으로 적는다
 entry("decision-refuses", "error", "오류", "결정표 {name}: {reason}", "references",
       parts={"undeclared": "행 {branch} 이(가) refused {word} 을(를) 내는데 머리줄의 refuses 에 그 사유가 없습니다. 거절은 "
-                           "머리줄에 드러나야 합니다(6절)",
+                           "머리줄에 드러나야 합니다(언어 안내서 15장)",
              "unused": "머리줄이 refuses {word} 을(를) 적었는데 그 사유로 거절하는 행이 없습니다"})
 entry("decision-always", "error", "오류",
       "결정표 {name} 의 명제 {id} 이(가) 입력 {input} 에서 거짓입니다(결과 {result}). 확인한 것은 열거한 입력입니다",

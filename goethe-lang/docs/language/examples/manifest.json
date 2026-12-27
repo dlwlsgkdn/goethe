@@ -767,6 +767,14 @@
         "snippet": {
           "base": "ch07",
           "file": "share_basket.goethe",
+          "before": "within\n"
+        }
+      },
+      {
+        "starts": "  I6  for every shelf",
+        "snippet": {
+          "base": "ch07",
+          "file": "share_basket.goethe",
           "replace": "  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand\n      given Restock.I1\n      requires checked"
         }
       },

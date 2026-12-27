@@ -338,12 +338,12 @@ class NoInputTest(unittest.TestCase):
         res = check(meter(self, "forms", "seven.goethe"), "seven.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["function-form"]))
         self.assertEqual(messages(res), ["함수 파일을 해석하지 못했습니다: 함수 Seven 에 입력이 없습니다. 함수는 입력을 하나 "
-                                         "이상 받습니다(부록의 function). 입력 없는 값은 어휘에 매개변수 없는 define 으로 적습니다"])
+                                         "이상 받습니다(언어 안내서 15장). 입력 없는 값은 어휘에 매개변수 없는 define 으로 적습니다"])
 
     def test_a_decision(self):
         res = check(meter(self, "forms", "seven_table.goethe"), "seven_table.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["decision-form"]))
-        self.assertIn("결정표 SevenTable 에 입력이 없습니다. 결정표는 입력을 하나 이상 받습니다(부록의 decision)",
+        self.assertIn("결정표 SevenTable 에 입력이 없습니다. 결정표는 입력을 하나 이상 받습니다(언어 안내서 15장)",
                       messages(res)[0])
 
 

@@ -9,7 +9,7 @@ assumes
 observes
   received : Submit, Pay, Cancel
   emitted  : Reserved, Released, PayRequested, Charged, Rejected
-  state    : Order.state, Stock.reserved
+  state    : Order.state, Stock.reserved, Order.total
 
 lifecycle Order.state                     resting: Draft, Waiting, Paid, Cancelled
   | #  | in        | on                  | when                             | next      | does                                    | emits                                                               |

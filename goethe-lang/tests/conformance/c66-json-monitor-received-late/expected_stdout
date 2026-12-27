@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "발견",
       "kind": null,
-      "message": "기한 L1 위반: a1 가 0s 의 Remind 이후 30분 안에 조건을 만족하지 못했습니다 (t=1800s 시점 상태 Due)",
+      "message": "기한 L1 위반: a1 의 Remind(t=0s)에서 30분 뒤인 t=1800s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Due)",
       "who": null,
       "location": {
         "file": "w/late.jsonl",
@@ -65,7 +65,7 @@
       "severity": "error",
       "label": "발견",
       "kind": null,
-      "message": "기한 L1 위반: a1 가 0s 의 Remind 이후 30분 안에 조건을 만족하지 못했습니다 (t=1800s 시점 상태 Due)",
+      "message": "기한 L1 위반: a1 의 Remind(t=0s)에서 30분 뒤인 t=1800s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Due)",
       "who": null,
       "location": {
         "file": "w/late.jsonl",

@@ -1,0 +1,10 @@
+function Pick(n: Small) : Level, refuses Empty uses Kit  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at least 1: Low
+  when n less than 1: refused Empty
+always
+  none

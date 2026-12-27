@@ -12,7 +12,7 @@ assumes
 observes
   received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout
   emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert
-  state    : Order.state
+  state    : Order.state, Stock.reserved, Stock.on_hand
   timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert
 
 lifecycle Order.state                     resting: Draft, Paid, Cancelled

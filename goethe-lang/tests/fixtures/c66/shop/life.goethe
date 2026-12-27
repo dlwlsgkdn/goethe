@@ -6,7 +6,7 @@ assumes
 
 observes
   received : Fill
-  state    : none
+  state    : Cup.state, Cup.n
 
 lifecycle Cup.state                           resting: Empty, Full
   | # | in    | on   | when             | next | does                         | emits   |

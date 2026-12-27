@@ -1,6 +1,7 @@
 기능 Vend  (lifecycle 표를 펼친 꼴)
   적지 않음  행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
              범위에 적지 않아 0 에서 시작하는 필드: 없음
+  읽는 법    내보냄의 번호는 차례가 아닙니다. 한 행이 내보내는 사건들의 차례에는 뜻이 없습니다
 
 전이 Vend#1
   조건       (machine.state is one of Idle, Collecting)

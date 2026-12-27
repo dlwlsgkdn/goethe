@@ -1,0 +1,11 @@
+function Rank(level: Level) : Small     uses Kit  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when level equals Low: 0
+  when level equals High: 1
+always
+  I1  result at most 1
+      requires checked

@@ -274,6 +274,7 @@ class EntityTest(Domain):
                   "  reserved     : Count (changes)\n  held         : Count (changes)\n")
         self.edit("commerce.goethe", "event PaymentRequested(order)\n",
                   "event PaymentRequested(order)\n  effect: stock of A held increases by 1\n")
+        self.edit("place_order.goethe", "\n  state    : ", "\n  state    : Stock.held, ")
         self.edit("place_order.goethe", "      requires checked\n\nwithin",
                   "      requires checked\n  I11 for every stock in stocks: stock.held at most 3\n"
                   "      requires checked\n\nwithin")
@@ -353,6 +354,7 @@ class BookingEffectTest(Domain):
                   "entity Room\n  capacity : Count\n  held     : Count (changes)\n")
         self.write("booking.goethe", open(os.path.join(self.dir, "booking.goethe"), encoding="utf-8").read()
                    + "\nevent HoldPlaced(reservation)\n  effect: room of reservation.room held increases by 1\n")
+        self.edit("reserve_room.goethe", "\n  state    : ", "\n  state    : Room.held, ")
         self.edit("reserve_room.goethe", "      requires checked\n\nwithin",
                   "      requires checked\n  I5  for every room in rooms: room.held at most 2\n"
                   "      requires checked\n\nwithin")

@@ -696,7 +696,7 @@ class ObservesBlankTest(unittest.TestCase):
         "state_comma.goethe": (10, "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 "
                                    "'<엔티티>.<필드>' 로 쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)"),
         "state_blank.goethe": (10, "observes 의 state 가 비었습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 씁니다"
-                                   "(읽는 필드가 없으면 none)"),
+                                   "(바꾸는 필드가 없으면 none)"),
     }
 
     def run_variant(self, name):

@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>8장. 기한과 타이머 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/08-deadlines.md 의 1–206행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/08-deadlines.md 의 1–213행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/08-deadlines.md:1-206">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/08-deadlines.md:1-213">
 <h1>8장. 기한과 타이머</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 기한 없는 언젠가는 없다</a></li><li><a href="#s2">2. 타이머</a></li><li><a href="#s3">3. 표에 타이머의 사건을 더하기</a></li><li><a href="#s4">4. within</a></li><li><a href="#s5">5. 검사기가 기한에서 보는 것</a></li><li><a href="#s6">6. 머물 수 없는 상태의 규칙</a></li><li><a href="#s7">7. 이 장의 진술</a></li><li><a href="#s8">8. 정확한 규칙</a></li><li><a href="#s9">9. 이 장의 요약</a></li><li><a href="#s10">10. 해 볼 것</a></li></ol></nav>
 <p>지금까지의 진술에서 준비된 꾸러미는 <code lang="en" translate="no">Ready</code>에 언제까지고 머물 수 있었습니다. 이웃이 끝내 받으러 오지 않으면 떼어 둔 쌀과 콩은 선반에 묶인 채 다른 이웃에게 가지 못합니다. 이 장에서는 "받으러 오라고 알린 뒤 이틀 안에는 꾸러미가 받아 가졌거나 취소되어 있다"는 기한을 적습니다.</p>
@@ -83,10 +83,17 @@
       requires checked
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p>"꾸러미에 <code lang="en" translate="no">PickupNotice</code>가 일어나고 이틀 뒤에는, 그 꾸러미가 받아 가졌거나 취소되어 있다"는 뜻입니다. 기점 사건의 괄호 안 변수 <code lang="en" translate="no">basket</code>이 그 꾸러미이고, 조건에서 그 이름으로 가리킵니다. 조건은 기한 시점에 평가합니다(결정 62). 조건에는 6장의 모든 낱말을 쓸 수 있습니다. 같은 기한은 한 가지로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형)만 받고, 같은 이틀을 다른 단위로 쓰면 읽지 못합니다(결정 88). 단수(<code lang="en" translate="no">1 day</code>)도 읽지 못합니다.</p>
+<p>"꾸러미에 <code lang="en" translate="no">PickupNotice</code>가 일어나고 이틀 뒤에는, 그 꾸러미가 받아 가졌거나 취소되어 있다"는 뜻입니다. 기점 사건의 괄호 안 변수 <code lang="en" translate="no">basket</code>이 그 꾸러미이고, 조건에서 그 이름으로 가리킵니다. 조건은 기한이 끝나는 때에 평가합니다(결정 62). 조건에는 6장의 모든 낱말을 쓸 수 있습니다. 같은 기한은 한 가지로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형)만 받고, 같은 이틀을 다른 단위로 쓰면 읽지 못합니다(결정 88). 단수(<code lang="en" translate="no">1 day</code>)도 읽지 못합니다.</p>
 <div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  L1  within 48 hours of PickupNotice(basket): basket.state is one of Collected, Cancelled
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">L1: within 48 hours 은(는) 표준형이 아닙니다. 표준형은 within 2 days 입니다(기한의 초를 나머지 없이 나누는 가장 큰 단위)</code></p>
+<p>기한이 끝나는 때에 무엇을 보는지는 넷으로 정해져 있습니다.</p>
+<ul>
+<li>그 시각에 온 사건까지 센 뒤에 조건을 봅니다. 이틀이 되는 바로 그 시각에 온 <code lang="en" translate="no">PickupExpired</code>가 꾸러미를 취소하면 L1을 지킨 것입니다.</li>
+<li>그 전에 한 번 성립한 것으로는 모자랍니다. 기한이 끝나는 때에 성립해야 합니다. 거꾸로 그 사이 내내 성립할 필요는 없습니다.</li>
+<li>기점 사건이 일어날 때마다 기한이 따로 시작합니다. 꾸러미가 둘이면 기한도 둘이고, 한 꾸러미에 기점 사건이 두 번 일어나도 둘입니다.</li>
+<li>운영 기록이 기한보다 먼저 끝나면 판정하지 않습니다. 조건이 이미 성립했어도 같습니다(12장 5절).</li>
+</ul>
 <h2 id="s5"><span class="no">5.</span> 검사기가 기한에서 보는 것</h2>
 <p>검사기의 탐색에는 시계가 없습니다. 그래서 <code lang="en" translate="no">check</code>는 기한의 길이를 보지 않습니다. 이틀이 맞는지는 운영 중의 사건 기록을 대조하는 <code lang="en" translate="no">monitor</code>가 봅니다(12장). <code lang="en" translate="no">check</code>가 보는 것은 이렇습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 10절).</p>
 <ul>
@@ -138,12 +145,12 @@
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <h2 id="s8"><span class="no">8.</span> 정확한 규칙</h2>
-<div class="scroll"><table class="tb" aria-labelledby="s8"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">머물러도 되는 상태</th><td data-label="꼴"><code translate="no">lifecycle … resting: <span class="nb">&lt;상태&gt;</span>, …</code></td><td data-label="규칙">여기 없는 상태에는 타이머와 <code lang="en" translate="no">within</code> 문장이 있어야 하고, 그 상태에서 타이머의 사건을 받으면 머물러도 되는 상태로 가야 합니다</td></tr><tr><th scope="row" data-label="자리">타이머</th><td data-label="꼴"><code translate="no">timer <span class="nb">&lt;번호&gt;</span> : <span class="nb">&lt;사건&gt;</span>: only after <span class="nb">&lt;사건&gt;</span>, at most <span class="nb">&lt;n&gt;</span> in total; if broken: <span class="nb">&lt;동작&gt;</span></code></td><td data-label="규칙">한 줄에 씁니다. <code lang="en" translate="no">if broken</code>이 있어야 하고, <code lang="en" translate="no">opaque</code> 꼴은 받지 않습니다. 타이머의 사건은 <code lang="en" translate="no">received</code>에도 적습니다. n은 100까지입니다</td></tr><tr><th scope="row" data-label="자리">기한</th><td data-label="꼴"><code translate="no">L<span class="nb">&lt;n&gt;</span>  within <span class="nb">&lt;n&gt;</span> <span class="nb">&lt;단위&gt;</span> of <span class="nb">&lt;사건&gt;</span>(<span class="nb">&lt;변수&gt;</span>): <span class="nb">&lt;조건&gt;</span></code></td><td data-label="규칙">단위는 <code lang="en" translate="no">seconds</code>, <code lang="en" translate="no">minutes</code>, <code lang="en" translate="no">hours</code>, <code lang="en" translate="no">days</code>, <code lang="en" translate="no">weeks</code>이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 씁니다(표준형. 0초는 <code lang="en" translate="no">within 0 seconds</code>). 기점 사건은 <code lang="en" translate="no">observes</code>에 있어야 하고, 조건이 가리키는 상태는 어휘에 있어야 합니다</td></tr><tr><th scope="row" data-label="자리">기한의 평가</th><td data-label="꼴">기한 시점</td><td data-label="규칙"><code lang="en" translate="no">check</code>는 기한의 길이를 보지 않고, 조건을 성립시킬 타이머가 걸려 있는지 봅니다. 길이는 <code lang="en" translate="no">monitor</code>가 봅니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb" aria-labelledby="s8"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">머물러도 되는 상태</th><td data-label="꼴"><code translate="no">lifecycle … resting: <span class="nb">&lt;상태&gt;</span>, …</code></td><td data-label="규칙">여기 없는 상태에는 타이머와 <code lang="en" translate="no">within</code> 문장이 있어야 하고, 그 상태에서 타이머의 사건을 받으면 머물러도 되는 상태로 가야 합니다</td></tr><tr><th scope="row" data-label="자리">타이머</th><td data-label="꼴"><code translate="no">timer <span class="nb">&lt;번호&gt;</span> : <span class="nb">&lt;사건&gt;</span>: only after <span class="nb">&lt;사건&gt;</span>, at most <span class="nb">&lt;n&gt;</span> in total; if broken: <span class="nb">&lt;동작&gt;</span></code></td><td data-label="규칙">한 줄에 씁니다. <code lang="en" translate="no">if broken</code>이 있어야 하고, <code lang="en" translate="no">opaque</code> 꼴은 받지 않습니다. 타이머의 사건은 <code lang="en" translate="no">received</code>에도 적습니다. n은 100까지입니다</td></tr><tr><th scope="row" data-label="자리">기한</th><td data-label="꼴"><code translate="no">L<span class="nb">&lt;n&gt;</span>  within <span class="nb">&lt;n&gt;</span> <span class="nb">&lt;단위&gt;</span> of <span class="nb">&lt;사건&gt;</span>(<span class="nb">&lt;변수&gt;</span>): <span class="nb">&lt;조건&gt;</span></code></td><td data-label="규칙">단위는 <code lang="en" translate="no">seconds</code>, <code lang="en" translate="no">minutes</code>, <code lang="en" translate="no">hours</code>, <code lang="en" translate="no">days</code>, <code lang="en" translate="no">weeks</code>이고 수가 1이어도 복수입니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 씁니다(표준형. 0초는 <code lang="en" translate="no">within 0 seconds</code>). 기점 사건은 <code lang="en" translate="no">observes</code>에 있어야 하고, 조건이 가리키는 상태는 어휘에 있어야 합니다</td></tr><tr><th scope="row" data-label="자리">기한의 평가</th><td data-label="꼴">기한이 끝나는 때</td><td data-label="규칙">그 시각에 온 사건까지 센 뒤의 상태에서 조건을 한 번 봅니다. 그 전에 성립했다가 풀렸으면 어긴 것이고, 내내 성립할 필요는 없습니다. 기점 사건마다 따로 재고, 기록이 그 전에 끝나면 판정하지 않습니다. <code lang="en" translate="no">check</code>는 기한의 길이를 보지 않고, 조건을 성립시킬 타이머가 걸려 있는지 봅니다. 길이는 <code lang="en" translate="no">monitor</code>가 봅니다</td></tr></tbody></table></div>
 <h2 id="s9"><span class="no">9.</span> 이 장의 요약</h2>
 <ul>
 <li>기한 없는 "언젠가"는 쓸 수 없습니다. 머물 수 없는 상태에는 타이머와 <code lang="en" translate="no">within</code> 문장을 둡니다.</li>
 <li>타이머는 시계가 아니라 바깥이 넣어 주는 사건이고, 가정과 같은 꼴로 언제 오는지와 깨졌을 때의 동작을 적습니다.</li>
-<li><code lang="en" translate="no">within</code>은 기점 사건 뒤 그 기한 시점에 조건이 참이라는 문장입니다. 기한은 표준형 하나로만 씁니다. <code lang="en" translate="no">check</code>는 기한의 길이가 아니라 탈출 경로를 봅니다.</li>
+<li><code lang="en" translate="no">within</code>은 기점 사건 뒤 기한이 끝나는 때에 조건이 참이라는 문장입니다. 한 번 성립했던 것으로는 모자랍니다. 기한은 표준형 하나로만 씁니다. <code lang="en" translate="no">check</code>는 기한의 길이가 아니라 탈출 경로를 봅니다.</li>
 <li>타이머의 약속 덕에 이를 수 없는 칸은 <code lang="en" translate="no">impossible since T1</code>으로 적습니다.</li>
 <li>이 장의 파일은 <code lang="en" translate="no">examples/ch08/</code>에 있습니다.</li>
 </ul>
@@ -153,7 +160,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="07-invariants.html"><span class="dir">앞 쪽</span> 7장. 불변식</a><a class="next" rel="next" href="09-assumptions.html"><span class="dir">다음 쪽</span> 9장. 가정</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/08-deadlines.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">b7c06058507f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/08-deadlines.md</code> 1–213행 (파일의 sha256 <code lang="en" translate="no">f92f99eb2524</code>)</p>
 </footer>
 </article>
 </main>

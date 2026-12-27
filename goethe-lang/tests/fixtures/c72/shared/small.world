@@ -1,0 +1,13 @@
+-- 주문 접수의 범위에 함수가 읽을 것(재고의 reserved, values)을 더한 것. 주문의 상태는 적지 않는다. 기능과 함수가 함께 쓴다
+world small
+  stock A: on_hand 3, max_per_line 2, reserved 0
+  stock B: on_hand 1, max_per_line 1, reserved 0
+  cart c1: state Frozen, A x 2, B x 1
+  cart c2: state Frozen, A x 2
+  checkout k1: state Open, cart c1, A x 2, B x 1
+  checkout k2: state Open, cart c1, A x 1
+  checkout k3: state Open, cart c2, A x 2
+  order o1: checkout k1, A x 2, B x 1
+  order o2: checkout k2, A x 1
+  order o3: checkout k3, A x 2
+  values Count: all

@@ -199,7 +199,7 @@ always
 
 검사: 통과합니다(종료 코드 0).
 
-첫째, 함수가 다른 함수를 부릅니다. 부를 때는 `Allowance(people: people)`처럼 인자마다 입력의 이름을 붙입니다. 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를 부를 수 있고, 서로 돌아가며 부르는 고리는 만들지 못합니다. `Left`는 입력이 둘이지만 두 갈래가 모두 `asked`를 비교의 왼쪽에 두므로 살펴볼 식은 하나입니다.
+첫째, 함수가 다른 함수를 부릅니다. 부를 때는 `Allowance(people: people)`처럼 인자마다 입력의 이름을 붙입니다. 같은 폴더에서 같은 어휘를 쓰는 함수와 결정표를 부를 수 있습니다. 자기 자신은 부르지 못합니다. 자기 `always`에서도 같고, 서로 돌아가며 부르는 고리도 만들지 못합니다. `Left`는 입력이 둘이지만 두 갈래가 모두 `asked`를 비교의 왼쪽에 두므로 살펴볼 식은 하나입니다.
 
 둘째, 거절합니다. 머리줄에 `refuses <사유>`를 적고 갈래의 값 자리에 `refused <사유>`를 적습니다. 사유는 이 파일에서 짓는 이름입니다. 거절은 이런 입력이 올 수 있고, 오면 값을 주지 않는다는 답입니다. 기능의 표가 내보내는 사건 `Refused`와는 다릅니다. 함수는 사건을 내보내지 않습니다. 명제 I1은 값을 내는 입력에서만 봅니다.
 
@@ -342,7 +342,7 @@ entity Basket
 
 검사: 통과합니다(종료 코드 0).
 
-12장의 표에서 `Draft`가 `Submit`을 받는 두 행을 세 행으로 고칩니다. 물건을 떼어 둘 수 있고 몫 안이면 받습니다. 떼어 둘 수 없거나 몫을 넘으면 거절합니다. 신청한 수는 꾸러미의 줄마다 적힌 수를 모두 더한 것이라 `(sum of line.quantity for line in basket.lines)`로 적습니다(6장 11절). 받을 때는 `does` 칸에서 `left`를 바꿉니다. 지금까지 `nothing`만 적은 칸입니다. `basket.left becomes <식>`은 그 필드를 식의 값으로 바꾼다는 뜻입니다. 그 뒤 행의 번호는 하나씩 밀립니다.
+12장의 표에서 `Draft`가 `Submit`을 받는 두 행을 세 행으로 고칩니다. 물건을 떼어 둘 수 있고 몫 안이면 받습니다. 떼어 둘 수 없거나 몫을 넘으면 거절합니다. 신청한 수는 꾸러미의 줄마다 적힌 수를 모두 더한 것이라 `(sum of line.quantity for line in basket.lines)`로 적습니다(6장 11절). 받을 때는 `does` 칸에서 `left`를 바꿉니다. 지금까지 `nothing`만 적은 칸입니다. `basket.left becomes <식>`은 그 필드를 식의 값으로 바꾼다는 뜻입니다. 이 기능이 바꾸는 필드가 하나 늘었으므로 `observes`의 `state` 줄에 `Basket.left`를 더합니다(5장 4절). 그 뒤 행의 번호는 하나씩 밀립니다.
 
 ```
   | 1  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) at most Allowance(people: basket.people)) | Ready     | basket.left becomes Left(people: basket.people, asked: (sum of line.quantity for line in basket.lines)) since guard | for every line in basket.lines: ItemHeld(line: line), PickupNotice() |
@@ -354,9 +354,9 @@ entity Basket
 
 기능에서도 인자마다 입력의 이름을 붙여 부릅니다. `Allowance(people: basket.people)`은 이 꾸러미의 식구 수를 넘겨 몫을 얻습니다.
 
-`Left`는 거절할 수 있는 함수라서, 부르는 쪽이 `refused TooMany` 갈래에 닿지 않는다는 근거를 부름 바로 뒤에 적습니다. 여기의 `since guard`는 이 행의 `when`이 그 근거라는 뜻입니다. `requires`가 있는 함수를 부를 때도 그 조건을 지킨다는 근거를 이렇게 적습니다.
+`Left`는 거절할 수 있는 함수라서, 부르는 쪽이 `refused TooMany` 갈래에 닿지 않는다는 근거를 부름 바로 뒤에 적습니다. 여기의 `since guard`는 이 행의 `when`이 그 근거라는 뜻입니다. `requires`가 있는 함수를 부를 때도 그 조건을 지킨다는 근거를 이렇게 적습니다. 결과가 수가 아니라 열거 값이어도 같습니다.
 
-`observes`의 `state` 줄에 `Basket.left`를 더하고, 남은 몫이 맞는지를 불변식으로 적습니다.
+남은 몫이 맞는지를 불변식으로 적습니다.
 
 ```
   I6  for every basket in baskets in Ready, Collected:
@@ -523,7 +523,7 @@ $ python3 $GOETHE audit left.goethe
 | 함수의 갈래의 값, 결정표의 `result` 칸 | 부릅니다 | 부름이 값의 전부인 `when` 갈래나 `result` 칸에서, 뒤에 `since guard`를 적고 부릅니다 |
 | 어휘의 정의와 효과 | 부르지 못합니다 | 부르지 못합니다 |
 
-어느 단위를 부르든, 넘기는 값이 입력의 타입에 담긴다고 타입만으로 알 수 없으면 `since` 근거가 있어야 합니다. 결과가 예·아니오인 단위의 부름은 정의의 부름처럼 `equals yes`나 `equals no`로 견줍니다(6장 12절).
+어느 단위도 자기 자신은 부르지 못합니다. 자기 `always`에서도, 다른 단위를 돌아서도 같습니다. 어느 단위를 부르든, 넘기는 값이 입력의 타입에 담긴다고 타입만으로 알 수 없으면 `since` 근거가 있어야 합니다. 결과가 예·아니오인 단위의 부름은 정의의 부름처럼 `equals yes`나 `equals no`로 견줍니다(6장 12절).
 
 ## 10. 이 장의 요약
 

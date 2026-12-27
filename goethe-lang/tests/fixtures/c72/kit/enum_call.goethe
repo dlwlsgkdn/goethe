@@ -1,0 +1,30 @@
+feature EnumCall                        uses Kit  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                                         | emits                  |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.level becomes Pick(n: box.n) since guard | Told(level: Low, n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                                      | nothing                |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -1,0 +1,2 @@
+# C-72(결정 393): 정의의 결과 타입 one of 의 빈 항목. 예전에는 말없이 버렸다
+check w/plain.goethe --world w/box.world --json

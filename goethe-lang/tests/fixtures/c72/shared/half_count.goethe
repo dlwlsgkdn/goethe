@@ -1,0 +1,9 @@
+function HalfCount(n: Count) : Count             uses Commerce  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n divided by 2 rounded down to 1
+always
+  none

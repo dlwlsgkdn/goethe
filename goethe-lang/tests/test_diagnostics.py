@@ -111,7 +111,7 @@ class JsonCasesTest(unittest.TestCase):
                     g = e.guide_at(d["location"]["role"])     # 자리가 어휘나 범위이면 할 일이 다르다(C-66)
                     self.assertEqual((d["severity"], d["label"], d["kind"]), (e.severity, e.label, e.kind))
                     self.assertEqual(d["ask_human"], g.ask)
-                    self.assertEqual(d["repairs"]["allowed"], g.allowed)
+                    self.assertEqual(d["repairs"]["allowed"], [registry.with_guide(x) for x in g.allowed])    # 절 번호에 문서 이름(C-72)
                     self.assertEqual([f["id"] for f in d["repairs"]["forbidden"]], g.forbidden)
                     if d["trace"] is not None:   # [사건, 인스턴스], 받은 사건의 값이 있으면 셋째에 {이름: 값}(C-37 라, 마)
                         self.assertTrue(all(len(step) == 2 or (len(step) == 3 and isinstance(step[2], dict))

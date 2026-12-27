@@ -254,7 +254,7 @@ class SaturatedVerdictTest(unittest.TestCase):
         self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 "
                       "9절의 보고에 적는다.", allowed)
         d = broken(self, check_gate(gate(self, SUM_I1)))
-        self.assertEqual(d["repairs"]["allowed"], allowed)
+        self.assertEqual(d["repairs"]["allowed"], [registry.with_guide(x) for x in allowed])
 
 
 class TermsWarningTest(unittest.TestCase):

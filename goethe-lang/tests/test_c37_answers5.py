@@ -202,12 +202,11 @@ class ListItemIds(unittest.TestCase):
 
     def test_unresolved_collections_are_skipped(self):
         """모음의 엔티티를 정하지 못하면(목록이 아닌 이름의 목록 lines of lines of orders) 그 변수는 보지 않는다(결정
-        232 와 같음)."""
-        for expect in ("for some x in lines of lines of orders: x.id equals A",
-                       "for every x in lines of lines of orders: x.zzz equals 1",
-                       "(sum of x.zzz for x in lines of lines of orders) equals 1"):
+        232 와 같음). 오류는 어휘에 없는 목록 필드 Line.lines 하나다(결정 392, C-72. 예전에는 탐색이 예시의 충돌로 알렸다)."""
+        for expect in ("for some x in %s: x.id equals A", "for every x in %s: x.zzz equals 1", "(sum of x.zzz for x in %s) equals 1"):
             with self.subTest(expect=expect):
-                picking(self, expect).load()
+                res = picking(self, expect % "lines of lines of orders").run("check", "{feature}", "--world", "{world}", "--json")
+                self.assertEqual((res["exit"], [(d["code"], d["params"]["name"]) for d in res["errors"]]), (2, [("unknown-field", "lines")]))
 
     def test_a_declared_id_field_is_a_field(self):
         """결정 241(남은 질문 81, 소유자가 2026-12-13 에 권고대로 정함): 항목의 엔티티가 id 라는 필드를 선언했으면 .id 는
