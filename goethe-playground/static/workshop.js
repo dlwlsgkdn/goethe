@@ -25,6 +25,7 @@ const params = new URLSearchParams(location.search);
 const SELFTEST = params.has("selftest");
 // 자체 검사는 사람의 원고와 섞이지 않게 다른 열쇠를 쓴다(selftest.js 가 시작할 때 지운다).
 const STORE_KEY = SELFTEST ? "goethe-workshop:v1:selftest" : "goethe-workshop:v1";
+const IMPRESSION_KEY = STORE_KEY + ":impressions";   // 쇄는 원고와 다른 열쇠에 둔다("쇄" 절. PG-24)
 const LOADING_MARK = "goethe-workshop:engine-loading";
 const ENGINE_MARK = "goethe-workshop:engine";
 const LABELS = ["오류", "충돌", "발견", "약화", "미달"];
@@ -32,11 +33,11 @@ const LABEL_LINE = /^( *)(오류|충돌|발견|약화|미달)(  )/;
 const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 const store = {
-  get() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)); } catch { return null; }
+  get(key = STORE_KEY) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
   },
-  set(v) {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(v)); return true; } catch { return false; }
+  set(v, key = STORE_KEY) {
+    try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; }
   },
   probe() {
     try { localStorage.setItem(STORE_KEY + ":probe", "1"); localStorage.removeItem(STORE_KEY + ":probe"); return true; } catch { return false; }
@@ -236,13 +237,14 @@ class Engine {
     this.settle(cur, false, { cut: reason, detail, visibleMs: cur.visibleMs, job: cur.job, cutAt: performance.now(), progress: cur.progress || null });
   }
 
-  // [그만두기]: 받는 중이면 받기를 그만두고, 검사 중이면 그 작업을 끊는다.
+  // [그만두기]: 받는 중이면 받기를 그만두고, 검사 중이면 지금 도는 작업을 끊는다. 기다리던 작업은 새 워커에서 돈다: 그 뒤에 맡긴 다른 일이다(PG-24).
+  // 이미 찍은 원고를 한 번 더 찍으려던 것(job.again)만 뺀다. 남기면 방금 그만둔 교정 내역이 처음부터 다시 돈다
   stop() {
     if (this.state === "loading") { this.fail(QUIT); return; }
-    if (this.pending) {
-      const p = this.pending;
+    const p = this.pending;
+    if (p && p.job.again) {
       this.pending = null;
-      this.settle(p, false, { cut: "stopped", visibleMs: 0 });
+      this.settle(p, false, { superseded: true });
     }
     if (this.current) this.cut("stopped");
     this.changed();
@@ -459,11 +461,12 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 function normBook(v) {
   const b = isObj(v) ? v : {};
   return {
+    ...b,   // 모르는 칸은 그대로 둔다. 버리면 뒤에 칸을 더한 판의 것을 이 판의 스크립트로 열어 둔 탭이 지운다(쇄가 그렇게 지워졌다. PG-24)
     frame: typeof b.frame === "string" ? b.frame : null,
     sample: typeof b.sample === "string" ? b.sample : null,
     drafts: isObj(b.drafts) ? b.drafts : {},
     history: isObj(b.history) ? b.history : {},
-    impressions: isObj(b.impressions) ? b.impressions : {},
+    impressions: isObj(b.impressions) ? b.impressions : {},   // 옛 자리의 쇄. 새로 남긴 것은 제 열쇠에 둔다("쇄" 절)
   };
 }
 // 저장하지 못한 자리(자리 → 그때 저장소에 있던 원고). 저장이 막힌 동안에도 책은 저장소에서 읽고 이 자리들만 메모리의 것으로 덮는다. 메모리의
@@ -474,8 +477,7 @@ function readBook() {
   for (const [key, was] of unsaved) {
     const other = b.drafts[key], own = m.drafts[key], mine = historyOf(m, key);
     b.history[key] = [...mine, ...historyOf(b, key).filter((e) => !mine.some((x) => sameDraft(x, e)))].slice(0, HISTORY_MAX);
-    b.impressions[key] = joinImpressions(impressionsOf(b, key), impressionsOf(m, key));
-    if (!validDraft(own) || sameDraft(own, was)) continue;   // 이 탭은 쇄만 남겼다
+    if (!validDraft(own) || sameDraft(own, was)) continue;
     b.drafts[key] = own;
     if (validDraft(other) && !sameDraft(other, was) && !sameDraft(other, b.drafts[key])) pushHistory(b, key, other, TAB_WHY, `tab-${other.at}`);   // 읽을 때마다 쌓으므로 늘 같은 id 다
   }
@@ -483,8 +485,13 @@ function readBook() {
 }
 // 쓸 때마다 저장소에 써 본다. 막혔다가 풀리면 메모리에 쌓인 것까지 함께 쓴다. key 는 이번에 고친 자리다
 function writeBook(b, key) {
+  let ok = store.set(b);
+  if (!ok) {   // 자리가 모자라면 제 열쇠에 베껴 둔 옛 쇄만 빼고 다시 써 본다. 지난 원고는 하나뿐인 글일 수 있어 덜지 않는다(PG-24)
+    const less = { ...b, impressions: { ...b.impressions } };
+    ok = shedCopies(less) && store.set(less);
+    if (ok) b = less;
+  }
   mem.book = b;
-  const ok = store.set(b);
   if (ok) unsaved.clear();
   else if (key && !unsaved.has(key)) unsaved.set(key, normBook(store.get()).drafts[key]);
   if (ok !== storageOK) {
@@ -492,6 +499,7 @@ function writeBook(b, key) {
     renderStorageNote();
     if (!ok) toast("원고를 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다). 이 탭을 닫기 전에 [원고 내려받기]로 남겨 두십시오.");
   }
+  if (ok) saveHeld();   // 원고가 먼저다. 남는 자리에 쇄를 쓴다
 }
 
 function draftKey() { return S.frame.id + "/" + S.sample.id; }
@@ -567,12 +575,14 @@ function markEdited() {
   }
 }
 
+const placeName = (frame, sample) => frame.title + (frame.samples.length > 1 ? ` (${sample.title})` : "");
+
 function renderTrialBar() {
   const bar = $("trial-bar");
   if (!S.trial) { bar.hidden = true; bar.replaceChildren(); return; }
   bar.hidden = false;
   const o = S.trial.origin;
-  const here = S.frame.title + (S.frame.samples.length > 1 ? ` (${S.sample.title})` : "");
+  const here = placeName(S.frame, S.sample);
   const elsewhere = o.frame !== S.frame.id || o.sample !== S.sample.id;
   bar.replaceChildren(`원고 칸에 ${withTried(S.trial.label)} 넣어 보고 있습니다. 고치기 전에는 저장되지 않습니다. 고치기 시작하면(의뢰 칸 포함) 이 글이 '${here}' 자리의 원고가 되고, 그 자리의 전 원고는 "지난 원고"에 남습니다.`
     + (elsewhere ? " 넣기 전에 보던 틀의 원고는 그 틀에 그대로 있습니다. " : " "),
@@ -649,22 +659,81 @@ function restoreHistory(ref) {
 
 // ───────────────────────── 쇄 ─────────────────────────
 //
-// 쇄는 틀과 견본마다 쌓인다(impressions[key], 최근 IMPRESSION_MAX 벌). 번호(n쇄)는 지워진 쇄가 있어도 이어서 붙인다.
+// 쇄는 틀과 견본마다 쌓인다(최근 IMPRESSION_MAX 벌). 번호(n쇄)는 지워진 쇄가 있어도 이어서 붙인다.
 // 쇄가 남는 때는 둘이다: [쇄 남기기]를 누름, 같은 이름의 파일이나 같은 기능의 파일을 다시 들임(그 전의 원고와 들인 원고가 함께 남는다).
 // 지금 원고가 마지막 쇄와 같으면 새로 남기지 않는다. 쇄는 화면이 손대지 않은 원문 그대로이고 [내려받기]로 zip 이 된다.
+//
+// 쇄는 제 열쇠(IMPRESSION_KEY)에 {자리: 쇄들}로 둔다. 원고와 한 열쇠에 두면, 쇄 하나가 들어갈 자리가 없을 때 그 뒤에 고친 원고도 쓰지 못하고,
+// 쇄를 모르는 판의 스크립트로 열어 둔 탭이 원고를 저장하며 쇄를 지운다(PG-24). 그 전의 판(PR #158~#222)은 원고의 책(b.impressions)에 두었다.
+// 거기 있는 것은 제 열쇠에 베끼고 지우지 않는다: 그 판의 스크립트로 열어 둔 탭은 그 자리만 읽고 쓴다. 자리가 모자랄 때만 베낀 것을 뺀다(shedCopies).
+// 다른 탭이 저장했다는 사건에 답해서는 쓰지 않는다. 두 탭이 한꺼번에 읽고 쓰면 뒤의 것이 앞의 것을 지운다
 
 const IMPRESSION_MAX = 24;
-const impressionsOf = (b, key) => (Array.isArray(b.impressions[key]) ? b.impressions[key].filter((e) => validDraft(e) && Number.isInteger(e.n)) : []);
+const held = new Map();   // 저장하지 못해 이 탭만 들고 있는 쇄(자리 → 쇄들). 이 탭이 원고를 저장할 때와 떠날 때 다시 써 본다
+const listAt = (o, key) => joinImpressions([], isObj(o) && Array.isArray(o[key]) ? o[key].filter((e) => validDraft(e) && Number.isInteger(e.n)) : []);   // 차례를 적지 않던 판의 쇄는 놓인 순서가 차례다
 
-// 저장이 막힌 동안 이 탭이 남긴 쇄를 저장소의 쇄와 합친다. 남긴 때의 차례로 놓고, 두 탭이 같은 번호를 붙였으면 뒤의 것을 하나 올린다
+// 다른 데 있는 쇄를 합친다. 번호가 이어지면 뒤에 붙인다. 두 탭이 서로 모르고 같은 번호를 붙였으면 남긴 차례로 놓고 뒤의 것을 하나 올린다. 차례(turn)는
+// 남긴 때이되 앞의 쇄보다 이르지 않게 적어 둔다. 남긴 때만 보면, 기기의 시계가 뒤로 갔을 때 새로 남긴 쇄가 옛 자리에 남은 쇄의 앞에 끼어 24벌에서 밀려난다
+const turn = (e) => Math.max(e.turn || 0, Date.parse(e.at) || 0);
 function joinImpressions(kept, own) {
-  const list = [...kept, ...own.filter((e) => !kept.some((x) => x.id === e.id))].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.n - b.n)).slice(-IMPRESSION_MAX);
-  let n = 0;
-  return list.map((e) => (n = Math.max(n + 1, e.n)) === e.n ? e : { ...e, n });
+  const more = own.filter((e) => !kept.some((x) => x.id === e.id)), list = [...kept, ...more];
+  if (more.some((e) => kept.some((x) => x.n >= e.n))) list.sort((a, b) => turn(a) - turn(b) || a.n - b.n);
+  let n = 0, t = 0;
+  return list.slice(-IMPRESSION_MAX).map((e) => ({ ...e, n: (n = Math.max(n + 1, e.n)), turn: (t = Math.max(t, turn(e))) }));
 }
+const adds = (kept, own) => joinImpressions(kept, own).some((e) => !kept.some((x) => x.id === e.id));   // 24벌에서 밀려난 쇄는 더할 것이 아니다
 
-function currentImpressions() {
-  return S.frame && S.sample ? impressionsOf(readBook(), draftKey()) : [];
+const impressionsAt = (key) => joinImpressions(joinImpressions(listAt(store.get(IMPRESSION_KEY), key), listAt(normBook(store.get()).impressions, key)), held.get(key) || []);
+const currentImpressions = () => (S.frame && S.sample ? impressionsAt(draftKey()) : []);
+
+// 쇄의 열쇠를 쓴다. 늘어난 것의 두 배가 더 들어갈 때만 쓴다: 쇄가 마지막 자리까지 차지하면 그 뒤에 고치거나 들인 원고가 들어가지 못한다.
+// 재 보는 글은 쇄처럼 한글이다. Safari 는 라틴 글자만 든 값을 한 글자에 1바이트로, 한글이 든 값을 2바이트로 센다
+function storeShelf(all) {
+  const spare = STORE_KEY + ":spare", text = JSON.stringify(all);
+  let ok = false;
+  try {
+    localStorage.setItem(spare, "가".repeat(2 * Math.max(0, text.length - (localStorage.getItem(IMPRESSION_KEY) || "").length)));
+    localStorage.setItem(IMPRESSION_KEY, text);
+    ok = true;
+  } catch { /* 자리가 모자라거나 막혀 있다 */ }
+  try { localStorage.removeItem(spare); } catch { /* 막혀 있으면 쓴 것도 없다 */ }
+  return ok;
+}
+// 쇄를 제 열쇠에 더하고 들어가지 않은 것을 돌려준다. 한꺼번에 들어가지 않으면 가까운 것부터 한 벌씩 쓴다: 큰 쇄가 작은 쇄를 막지 않는다
+function shelve(key, list) {
+  const add = (more) => {
+    const all = store.get(IMPRESSION_KEY), kept = listAt(all, key);
+    return !adds(kept, more) || storeShelf({ ...(isObj(all) ? all : {}), [key]: joinImpressions(kept, more) });
+  };
+  return add(list) ? [] : [...list].reverse().filter((e) => !add([e])).reverse();
+}
+function saveHeld() {
+  if (!held.size) return;
+  for (const [key, list] of held) {
+    const left = shelve(key, list);
+    if (left.length) held.set(key, left);
+    else held.delete(key);
+  }
+  renderImpressions();
+}
+// 밀린 것을 쓴다. 저장하지 못한 원고가 있으면 그것이 먼저다
+const catchUp = () => { if (storageOK) saveHeld(); else writeBook(readBook()); };
+// 옛 자리의 쇄를 제 열쇠에 베낀다. 이 쪽을 열 때와 다시 볼 때 한다
+function copyOld() {
+  const old = normBook(store.get()).impressions;
+  for (const key of Object.keys(old)) shelve(key, listAt(old, key));
+}
+// 제 열쇠에 베껴 둔 쇄를 책에서 뺀다. 빼면 책이 줄어 들어갈 자리가 난다
+function shedCopies(b) {
+  const kept = store.get(IMPRESSION_KEY);
+  let shed = false;
+  for (const key of Object.keys(b.impressions)) {
+    const list = listAt(b.impressions, key), left = list.filter((e) => adds(listAt(kept, key), [e]));
+    if (left.length === list.length) continue;
+    b.impressions[key] = left;
+    shed = true;
+  }
+  return shed;
 }
 
 // 지금 원고(또는 준 원고)를 쇄로 남긴다. 남긴 쇄(또는 이미 같은 쇄가 있으면 그 쇄)를 돌려준다. 이름이 받을 수 없는 원고는 남기지 않는다.
@@ -672,16 +741,16 @@ function addImpression(why, f = currentFiles()) {
   const bad = checkFilesValid(f);
   if (bad) return { refused: bad };
   const key = draftKey();
-  const b = readBook();
-  const list = impressionsOf(b, key);
-  const last = list[list.length - 1];
-  if (last && sameFiles(last.files, f)) return { same: last };
-  const entry = { id: newId(), n: last ? last.n + 1 : 1, at: new Date().toISOString(), why, files: f };
-  b.impressions[key] = [...list, entry].slice(-IMPRESSION_MAX);
-  writeBook(b, key);
+  const last = currentImpressions().pop();
+  const same = Boolean(last) && sameFiles(last.files, f);
+  const entry = same ? last : { id: newId(), n: last ? last.n + 1 : 1, at: new Date().toISOString(), turn: last ? last.turn : 0, why, files: f };
+  if (!same) held.set(key, [...(held.get(key) || []), entry].slice(-IMPRESSION_MAX));
+  catchUp();
+  if (held.size) { const b = readBook(); if (shedCopies(b)) writeBook(b); }   // 책이 줄면 쇄를 다시 써 본다(writeBook)
   renderImpressions();
-  return { added: entry };
+  return { [same ? "same" : "added"]: entry, held: isHeld(entry) };
 }
+const isHeld = (e) => [...held.values()].some((list) => list.some((x) => x.id === e.id));
 
 // [쇄 남기기]. 넣어 보는 입력(견본, 카드의 입력)은 아직 이 자리의 원고가 아니므로 남기지 않는다.
 function impress() {
@@ -692,8 +761,8 @@ function impress() {
   }
   const r = addImpression("쇄 남기기");
   if (r.refused) toast(`쇄로 남기지 않았습니다. ${r.refused}`);
+  else if (r.held) toast(`지금 원고를 ${(r.added || r.same).n}쇄로 남겼지만 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다). 이 탭을 닫기 전에 그 쇄를 내려받으십시오.`);
   else if (r.same) toast(`지금 원고는 이미 ${r.same.n}쇄로 남아 있습니다.`);
-  else if (!storageOK) toast(`지금 원고를 ${r.added.n}쇄로 남겼지만 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다). 이 탭을 닫기 전에 그 쇄를 내려받으십시오.`);
   else toast(`지금 원고를 ${r.added.n}쇄로 남겼습니다.${isVocabFrame() ? "" : " 원고를 고쳐 [찍기]를 누르면 이 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다."}`);
   updateButtons();
   return r;
@@ -711,10 +780,10 @@ function revisionBase(f) {
   return { base: list[i] || null, over: i < 0 ? list : list.slice(0, i), alien: own.length ? null : all[all.length - 1] || null };   // alien: 이 자리의 쇄가 모두 다른 기능의 것
 }
 
-function downloadImpression(entry) {
-  const roles = downloadRoles();
+function downloadImpression(entry, frame = S.frame) {
+  const roles = downloadRoles(frame);
   const enc = new TextEncoder();
-  const stem = (entry.files[isVocabFrame() ? "vocab" : "feature"].name || "goethe").replace(/\.goethe$/, "");
+  const stem = (entry.files[isVocabFrame(frame) ? "vocab" : "feature"].name || "goethe").replace(/\.goethe$/, "");
   const a = el("a", { href: URL.createObjectURL(zipStore(roles.map((r) => ({ name: entry.files[r].name, bytes: enc.encode(entry.files[r].text) })))),
     download: `${stem}.${entry.n}쇄.zip` });
   document.body.append(a);
@@ -723,8 +792,23 @@ function downloadImpression(entry) {
   toast(`${entry.n}쇄를 ${stem}.${entry.n}쇄.zip 으로 내려받았습니다.`);
 }
 
+// 저장하지 못한 쇄를 하나씩 적고 곁에 [내려받기]를 둔다. 다른 틀로 옮겨 가 있어도, 쇄의 목록이 접혀 있어도 어느 쇄를 어디서 받는지 보인다.
+// 달라졌을 때만 다시 적는다. 소리로 알리는 자리이고, 단추에 초점이 있을 수 있다(PG-24)
+function renderUnkept() {
+  const p = $("impression-note"), list = [...held.keys()].flatMap((key) => impressionsAt(key).filter(isHeld).map((e) => ({ key, e })));
+  const now = list.map(({ e }) => `${e.id} ${e.n}`).join();
+  if (p.dataset.now === now) return;
+  p.dataset.now = now;
+  p.hidden = !now;
+  p.replaceChildren(...(now ? ["이 브라우저에 저장하지 못한 쇄가 있습니다(저장소가 막혀 있거나 가득 찼습니다). 이 쪽을 떠나거나 새로 고치면 사라지니 내려받아 두십시오: "] : []), ...list.flatMap(({ key, e }, i) => {
+    const [f, s] = key.split("/"), frame = frameById(f), name = `${placeName(frame, sampleOf(frame, s))} ${e.n}쇄`;
+    return [i ? ", " : "", el("span", { class: "one" }, `${name} `, el("button", { type: "button", class: "try", "aria-label": `${name} 내려받기`, onclick: () => downloadImpression(e, frame) }, "내려받기"))];
+  }));
+}
+
 function renderImpressions() {
   const box = $("impressions");
+  renderUnkept();
   if (!S.frame) { box.hidden = true; return; }
   const list = currentImpressions();
   box.hidden = list.length === 0;
@@ -1171,7 +1255,8 @@ function refreshBusy() {
     stop = e.loadSlow;
   } else if (e && e.current) {
     text = KIND_TEXT[e.current.job.kind] || "검사 중입니다…";
-    if (e.current.slowShown) { text = "아직 탐색하고 있습니다."; stop = true; }
+    stop = e.current.slowShown;
+    if (stop && e.current.job.kind !== "revision") text = "아직 탐색하고 있습니다.";   // 교정 내역은 저절로 돈다. 맡긴 일이 도는 줄 알고 그만두지 않게 제 글을 그대로 둔다(PG-24)
   } else if (e && e.pending) {
     text = "앞 작업이 끝나기를 기다리는 중입니다…";
   } else if (e && e.state === "failed") {
@@ -1757,7 +1842,7 @@ async function print() {
   let res;
   try {
     res = await S.engine.submit({ kind: "check", files: jobFiles(f), argvs: [argvFor("check", f)],
-      count: { feature: f.feature.name, world: f.world.name }, limitMs: 30000, gen });
+      count: { feature: f.feature.name, world: f.world.name }, limitMs: 30000, gen, again: Boolean(S.printed && sameFiles(S.printed.files, f)) });
   } catch (e) {
     if (staleSince(gen)) return { stale: true, detail: e };
     return { error: handleJobError(e, "검사"), detail: e };
@@ -2053,8 +2138,8 @@ async function importFiles(fileList) {
   const again = took.length > 0 && (got[lead] ? kin(got[lead], was[lead]) : took.some((r) => got[r].name === was[r].name));
   // 다른 기능으로 보았으면 그렇게 말한다. AI 가 파일 이름과 기능 이름을 함께 바꿔 돌려준 것이면 약화가 가려진다. 쇄도 고친 원고도 없는 자리에 어휘까지 새로 들인 것은 새 원고를 여는 일이라 말하지 않는다
   const apart = took.includes("feature") && !again && (mine || S.dirty || currentImpressions().length > 0 || !got.vocab || got.vocab.name === was.vocab.name);
-  let impression = null;
-  if (again && (mine || !S.trial)) addImpression("파일을 다시 들이기 전의 원고", was);
+  const before = again && (mine || !S.trial);
+  let taken = null;
   if (took.length) {
     saveDraft();  // 아직 저장하지 않은 입력을 먼저 저장한다
     const why = S.trial ? `${withTried(S.trial.label)} 넣고 파일을 들이기 전의 원고` : "파일을 들이기 전의 원고";
@@ -2066,17 +2151,16 @@ async function importFiles(fileList) {
     manuscriptReplaced();
     S.dirty = true;
     saveDraft(why);
-    if (again) {
-      const r = addImpression("다시 들인 파일");
-      impression = r.added || r.same || null;
-    }
+    if (before) addImpression("파일을 다시 들이기 전의 원고", was);   // 쇄는 원고를 저장한 뒤에 쓴다. 자리가 모자라면 원고의 것이다(PG-24)
+    if (again) taken = addImpression("다시 들인 파일");
     invalidate();
   }
+  const impression = taken && (taken.added || taken.same);
   const parts = [];
   if (took.length) parts.push(`들였습니다: ${took.map((r) => `${ROLE_NAME[r]} ${got[r].name}`).join(", ")}.`);
   const base = isVocabFrame() ? null : revisionBase(currentFiles()).base;
   if (apart) parts.push(`파일 이름도 첫 줄의 이름도 달라서 다른 기능으로 보았습니다. ${base ? `[찍기]를 누르면 이 기능의 ${base.n}쇄와 견줍니다.` : "앞의 원고나 쇄와 견주지 않습니다."}`);
-  if (impression) parts.push(`다시 들인 파일을 ${impression.n}쇄로 받았습니다.${base ? " [찍기]를 누르면 직전 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다." : ""}`);
+  if (impression) parts.push(`다시 들인 파일을 ${impression.n}쇄로 ${taken.held ? "받았지만 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다). 이 탭을 닫기 전에 그 쇄를 내려받으십시오." : "받았습니다."}${base ? " [찍기]를 누르면 직전 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다." : ""}`);
   if (refused.length) parts.push(`아무것도 들이지 않았습니다. 받지 못한 파일이 있습니다: ${refused.join(", ")}.`);
   if (!took.length && !refused.length) parts.push("들인 파일이 없습니다. .goethe 와 .world 파일만 받습니다.");
   if (ignored.length) parts.push(`원고 파일이 아니라 건너뛴 것: ${ignored.join(", ")}.`);
@@ -2088,7 +2172,7 @@ async function importFiles(fileList) {
 }
 
 // 새 어휘 틀에서는 어휘와 범위 둘만 내려받는다. 뼈대는 사람이 쓴 글이 아니다.
-const downloadRoles = () => (isVocabFrame() ? ["vocab", "world"] : ROLES);
+const downloadRoles = (frame) => (isVocabFrame(frame) ? ["vocab", "world"] : ROLES);
 
 function downloadEntries() {
   return downloadRoles().map((r) => {
@@ -2302,6 +2386,7 @@ async function main() {
   storageOK = store.probe();
   renderStorageNote();
   const start = readBook();
+  copyOld();
   selectFrame(params.get("frame") || start.frame || "order", params.get("sample") || start.sample, { noSave: true });
 
   for (const r of ROLES) ta(r).addEventListener("scroll", () => rollNums(r), { passive: true });
@@ -2316,10 +2401,14 @@ async function main() {
       if (e.inputType === "historyUndo") backToOrigin();
     });
   }
-  // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)을 저장한다.
-  window.addEventListener("pagehide", () => saveDraft());
-  window.addEventListener("storage", (e) => { if (e.key === STORE_KEY) { renderHistory(); renderImpressions(); noticeOtherTab(); } });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveDraft(); else { renderHistory(); renderImpressions(); noticeOtherTab(); } });
+  // 탭을 닫거나 가릴 때 아직 저장하지 않은 입력(400ms 안의 것)과 쇄를 저장한다.
+  const leave = () => { saveDraft(); catchUp(); };
+  window.addEventListener("pagehide", leave);
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORE_KEY) { renderHistory(); noticeOtherTab(); }
+    if (e.key === STORE_KEY || e.key === IMPRESSION_KEY) renderImpressions();
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") leave(); else { renderHistory(); copyOld(); renderImpressions(); noticeOtherTab(); } });
   $("btn-print").addEventListener("click", () => print());
   $("btn-questions").addEventListener("click", () => questions());
   $("btn-diff").addEventListener("click", () => compare());

@@ -842,7 +842,7 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
   background: conic-gradient(from -45deg at 50% 100%, var(--paper) 90deg, transparent 0) 0 0 / calc(2 * var(--zig)) 100% repeat-x; }
 .verdict.is-stale { color: var(--ink-soft); }
 .verdict.is-stale .lab { color: var(--ink-soft); }
-.verdict .tail .one { white-space: nowrap; }   /* 교정 내역에서 볼 것의 라벨과 수 */
+.verdict .tail .one, .storage-note .one { white-space: nowrap; }   /* 교정 내역에서 볼 것의 라벨과 수, 저장하지 못한 쇄의 이름과 [내려받기] */
 .verdict + .spot-line { position: relative; margin: calc(-1 * (var(--zig) + 12px)) 0 calc(var(--zig) + 12px); padding: 0 var(--pad) 10px;
   background: var(--paper); filter: drop-shadow(0 2px 0 var(--receipt-shadow)); }
 .verdict + .spot-line::after { content: ""; position: absolute; pointer-events: none; left: 0; right: 0; bottom: calc(-1 * var(--zig)); height: var(--zig);
@@ -876,12 +876,13 @@ button.primary:disabled kbd { border-left-color: var(--edge); }
 .aloud { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* 소리로만 알리는 자리 */
 .stale { margin: 0 0 6px; }
 /* 짧은 알림은 면주 아래에 뜬다(책의 적재 표시 .loadnote 와 같은 자리). 단추가 쪽의 어디에 있든 화면 안이고, 아래의 글을 밀지 않는다 */
-.runhead .toast { position: absolute; top: calc(100% + 6px); right: var(--side); max-width: min(46em, 100% - 32px); pointer-events: none; }
+.runhead .toast { position: absolute; top: calc(100% + 6px); right: var(--side); max-width: min(46em, 100% - 32px - 6em); pointer-events: none; }   /* 6em: 전화기의 폭에서 쪽의 맨 위에 있는 교정 내역의 제목을 가리지 않게 왼쪽을 비운다(PG-24) */
 .trial-bar { margin: 12px 0 0; padding: 5px 12px 4px; }
 .trial-bar button { margin-left: 4px; }
 .trial-bar button:focus-visible { outline-color: var(--lcd-ink); }
 /* 원고를 저장하지 못한다는 알림은 검사기의 결과도 주 동작도 아니므로 주황을 쓰지 않는다(결정 258, 270). 먹색 테로 둔다 */
 .storage-note { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--ink); border-radius: var(--r-key); color: var(--ink); font-size: 14px; }
+.storage-note .try { margin: 3px 0; }
 .history { margin-top: 12px; font-size: 14px; }
 .history :is(ol, ul) { margin: 0; padding-left: 1.4em; }
 .history ul { padding-left: 0; list-style: none; }   /* 쇄에는 제 번호가 있다 */

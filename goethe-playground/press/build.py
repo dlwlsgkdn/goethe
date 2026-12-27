@@ -3223,8 +3223,8 @@ def proof_of(les, plate, specs, static_runs, where):
             table[k] = got
     if plate is not None and quiz is not None:
         # 자리가 있는 연습의 문항(도판 아래의 문항 도판)은 문항만으로 판정하지 않는다. 합격은 자리의 결과와 문항의 답을 함께 보아야
-        # 하는데, 쪽의 문항 도판(static/book.js 의 Quiz)은 판정표만 읽고 도판의 자리를 보지 않기 때문이다. 판정표의 값을 모두 null
-        # 로 두면 [답 내기]가 풀이만 펴고 힌트와 합격을 보이지 않는다(진행 표시도 남기지 않는다)
+        # 하는데, 쪽의 문항 도판(static/book.js 의 Quiz)은 도판의 자리를 보지 않기 때문이다. 그래서 판정표의 값을 모두 null 로 둔다.
+        # 그 도판의 [답 내기]는 이 표를 받지 않고 풀이만 편다(진행 표시도 남기지 않는다). 힌트와 합격은 위의 도판이 보인다(PG-24)
         table = {quiz_key(quiz, st["quiz"]): None for st in all_states([], quiz)}
     samples = []
 
