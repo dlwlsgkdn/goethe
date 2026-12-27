@@ -238,11 +238,11 @@ def broken_reads(vocab, feat, world):
 
     def add(e, env, at):
         for kind, *names in missing(vocab, e, env, at["role"] == "feature"):
-            code = "unknown-define" if kind == "define" else "unknown-field"
-            key = (code, names[-1], at["file"], at["line"])
+            name = names[-1]
+            key = (kind == "define", name, at["file"], at["line"])
             if key not in told:     # 한 줄의 같은 이름은 한 번만 알린다(행의 여러 칸)
                 told.add(key)
-                out.append(GoetheError(code, at, name=names[-1]))
+                out.append(GoetheError("unknown-define", at, name=name) if kind == "define" else GoetheError("unknown-field", at, name=name))
     lost = {nm: got for nm, d in vocab.defines.items() for got in [missing(vocab, d["expr"], param_kinds(d, vocab))] if got}
     seen = Used(vocab, feat, world).seen if lost else ()
     for nm, got in lost.items():
