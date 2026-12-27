@@ -17,7 +17,7 @@ Claude Code 세션이 일을 시작할 때마다 읽는 작업 문서 `docs/work
 
 ## 모듈: goethe-playground (끝자리)
 
-- `frames/README.md`가 가리키던 C-06의 절을 새 자리(`goethe-lang/docs/work/claude-code-done.md`)로 고쳤습니다.
+- `frames/README.md`가 가리키던 C-06의 절과 `docs/design.md`의 네 곳이 가리키던 PG-12~PG-16의 절을 새 자리(`goethe-lang/docs/work/claude-code-done.md`)로 고쳤습니다.
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
