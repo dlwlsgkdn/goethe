@@ -752,8 +752,9 @@ def summary_markdown(s):
         out += ["", "## 상태 표", ""]
         out += ["- `%s`: %s `%s`" % st for st in s["states"]]
     out += ["", "## 확인", "",
-            "묶음 PR을 연 쪽이 이 브랜치에서 `sh scripts/check.sh --full`을 돌려 요약을 여기에 붙입니다"
-            "(`CONVENTIONS.md`의 \"검사\").", "", "```", "(요약)", "```"]
+            "묶음 PR을 연 쪽이 이 브랜치에서 `sh scripts/check.sh --changed`를 돌려 요약을 여기에 붙입니다"
+            "(`CONVENTIONS.md`의 \"검사\"). 단위 시험, playground 빌드의 시험, 브라우저 selftest는 여기에 들지 않습니다.",
+            "", "```", "(요약)", "```"]
     out += ["", "## 병합 뒤", "",
             "병합은 소유자의 승인 뒤에만 합니다. 병합된 커밋에 모듈마다 태그 `<모듈>/v<버전>`을 답니다."]
     return "\n".join(out) + "\n"

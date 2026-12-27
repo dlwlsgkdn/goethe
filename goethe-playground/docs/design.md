@@ -817,6 +817,8 @@ goethe/
 
 > **덧붙임 (2026-12-27, C-68).** 아래에서 Python 3.9와 3.14, 두 판이라고 적은 것은 이제 3.14 하나다(머리의 2026-12-27 덧붙임). `check.sh --full`도, Actions의 워크플로도 3.14로만 돈다. 같은 날 소유자가 브라우저 selftest를 Actions에서 뺐다(결정 374). 위의 2026-11-25 덧붙임과 아래의 3, 11절이 주 1회 `schedule`과 `goethe-playground-selftest`라고 적은 것은 이제 없다. selftest는 로컬의 `check.sh --full`에서 Chromium으로만 돌고, CDN이 달라진 것과 Firefox와 WebKit을 저절로 보는 실행은 없다. 아래의 3이 커밋 없이도 바뀌는 것으로 브라우저를 함께 든 것은 사실과 달랐다. 그 작업은 Playwright를 1.59.0으로 고정했고 브라우저의 판은 Playwright의 판이 정하므로, 커밋 없이 바뀌는 것은 CDN뿐이었다.
 
+> **덧붙임 (2026-12-27, C-71).** 같은 날 소유자가 PR마다 전체 검사를 돌리지 않기로 했다(goethe-lang 결정 390). 위의 두 덧붙임이 작업자가 PR을 올리기 전에 `check.sh --full`을 돌린다고 적은 것은 이제 `check.sh --changed`와 고친 곳을 보는 시험이다. `press`의 시험은 고친 곳을 보는 클래스만, selftest는 화면 코드를 바꿨을 때만 돌린다. 시험 전부는 클라우드의 전체 회귀 검증이 `main`이 바뀐 날의 새벽에 돌리고, selftest는 거기에 없다.
+
 GitHub Actions 워크플로 하나다. 비공개 저장소의 무료 한도는 월 $12이고 Linux 2코어로 2,000분이다(host 4.4절). 이 저장소는 이제 공개라(9절) 이 한도의 대상이 아니다.
 
 저장소에는 이미 `.github/workflows/ci.yml`이 있다. job `goethe-lang`(Python 3.13)이 아래 `core`의 일을 하고, 모듈마다 `VERSION`과 `CHANGELOG.md`의 일치를 본다. 0단계에서 이 job에 3.9와 3.14를 더하는 것으로 `core`를 대신한다. 0단계에서 `release` job은 두지 않기로 정했다(2026-11-22, Claude 제안). CI가 `main`을 다른 브랜치로 자동으로 옮기면 `CONVENTIONS.md`의 "병합은 사람이 한다"와 부딪힌다. 대신 작업자가 PR을 올리기 전에 검사를 돌려 요약을 붙이고 사람이 그것을 보고 병합하므로, 사람이 병합한 `main`이 곧 배포되는 판이다(9절). 처음에는 PR마다 CI가 돌았다.

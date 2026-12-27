@@ -69,6 +69,22 @@ class PlanTest(unittest.TestCase):
         units = [l for l in out.splitlines() if l.startswith("lang-unit")]
         self.assertEqual(len(units), len(unit_shards.SHARDS) + 1)
 
+    def test_changed_alone_leaves_out_the_full_tier(self):
+        """--changed 만 주면 무엇을 고쳤든 단위 시험, playground 빌드의 시험, 브라우저 selftest 가 돌지 않는다. CONVENTIONS.md 와
+        PR 양식이 이 셋을 따로 돌리라고 적는다(goethe-lang 의 결정 390). scripts/ 와 tools/ 의 시험은 언제나 돈다."""
+        full = {c.cid for c in check.checks() if c.tier == "full"}
+        self.assertEqual(full, {"lang-unit", "pg-press", "pg-selftest"})
+        for path in ("goethe-lang/prototype/goethe_lang/check.py", "goethe-lang/tests/test_c21_contract.py",
+                     "goethe-playground/press/build.py", "goethe-playground/static/workshop.js",
+                     "scripts/check.py", "tools/changes.py", "CONVENTIONS.md"):
+            with mock.patch.object(check, "changed_files", lambda base: [path]):
+                ids = {line.split()[0] for line in listing("--changed", "--python", sys.executable)[1].splitlines()}
+                both = {line.split()[0] for line in listing("--full", "--changed", "--python", sys.executable)[1].splitlines()}
+            self.assertEqual(ids & full, set(), path)
+            self.assertTrue({"repo-tools", "repo-scripts", "repo-pr"} <= ids, path)
+            self.assertEqual(both & full, {c.cid for c in check.checks() if c.tier == "full"
+                                           and c.module in check.modules_for(path)}, path)
+
     def test_long_checks_wait_longer(self):
         """기본 설정으로 --full 이 통과하게(199-0 의 답 (가), C-57) playground 빌드의 테스트는 90분, 단위 시험의 조각은 40분이
         시간 제한의 아래 끝이다(예전에는 빌드의 테스트만 40분, PG-07e). --timeout 이 더 길면 그것을 쓴다. site/ 의 일치는

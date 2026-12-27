@@ -3,8 +3,9 @@
 """저장소의 검사를 로컬에서 한 번에 돌린다. GitHub Actions 의 검사(ci.yml, changes.yml)를 대신한다.
 
   sh scripts/check.sh                 빠른 검사(기본). git 훅 pre-push 가 이것을 돌린다
-  sh scripts/check.sh --full          전체 검사. PR을 올리기 전에 돌리고 요약을 PR 본문의 "확인" 칸에 붙인다
-  sh scripts/check.sh --changed       바뀐 모듈의 검사만(기준: origin/main 과의 병합 기준 + 작업 트리)
+  sh scripts/check.sh --changed       바뀐 모듈의 빠른 검사만(기준: origin/main 과의 병합 기준 + 작업 트리). PR을 올리기 전에
+                                      돌리고 요약을 PR 본문의 "확인" 칸에 붙인다
+  sh scripts/check.sh --full          전체 검사. PR마다 돌리지는 않는다(goethe-lang 의 결정 390)
   sh scripts/check.sh --module goethe-lang --module repo
   sh scripts/check.sh --list          무엇을 돌릴지만 보인다
 
@@ -12,6 +13,8 @@
 일치, 두 모듈의 VERSION 과 CHANGELOG 의 일치, 커밋된 site/ 와 원본의 일치, 변경 조각의 스크립트 시험과 꼴, PR 규칙(pr-check).
 전체 검사: 빠른 검사에 더해 goethe-lang 단위 시험(조각으로 나눠 동시에), playground 빌드의 시험, 브라우저 selftest 를
 돌린다. Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
+이 셋은 --full 에만 있다. --changed 만 주면 무엇을 고쳤든 셋은 돌지 않으므로, PR을 올리기 전에 고친 곳을 보는 시험 파일을
+따로 돌린다(CONVENTIONS.md 의 "검사"). --full --changed 는 바뀐 모듈의 셋까지 돌린다.
 
 모두 Python 3.14 하나로 돈다(goethe-lang 의 결정 373. 예전에는 --full 이 3.9, 3.13, 3.14 에서 되풀이했다). 3.14 는
 check.sh 가 찾고, 찾지 못하면 아무것도 돌리지 않고 2 로 멈춘다. selftest 를 띄우는 Python 만 다른 판이어도 된다(3.14 에
@@ -618,7 +621,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="scripts/check.sh", description=__doc__.split("\n")[0])
     p.add_argument("--full", action="store_true", help="전체 검사(단위 시험, 빌드 시험, selftest 를 더함)")
     p.add_argument("--changed", nargs="?", const="origin/main", default=None, metavar="기준",
-                   help="바뀐 모듈만. 기준(기본 origin/main)과의 병합 기준부터의 커밋과 작업 트리의 변경을 본다")
+                   help="바뀐 모듈만. 기준(기본 origin/main)과의 병합 기준부터의 커밋과 작업 트리의 변경을 본다. "
+                        "--full 없이는 빠른 검사만 돌고 단위 시험, 빌드 시험, selftest 는 돌지 않는다")
     p.add_argument("--module", action="append", choices=MODULES, help="이 모듈만(여러 번 줄 수 있음)")
     p.add_argument("--only", action="append", default=[], metavar="ID", help="이 검사만(--list 의 ID)")
     p.add_argument("--skip", action="append", default=[], metavar="ID", help="이 검사를 뺀다")
