@@ -1295,6 +1295,36 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c67_sweeps.py`의 `PairTest`는 표의 글만 다른 짝에 기능에서도 참고가 있는지 봅니다. `test_c67_decided_lines.py`는 이제 오류인 꼴을 받는다고 보던 시험 둘을 빼고, 빈 항목과 `drop`을 함께 적은 입력 하나를 뺍니다. `test_c21_contract.py`의 멈춤의 본보기는 괄호 3000겹 대신 더하기 1000번입니다(결정 389의 7).
 
+### 평가 반복 19바퀴의 반영 (C-72)
+
+`cmd`의 주석이 `C-72`로 시작하는 사례 18개입니다. 평가 반복 19바퀴의 오류 2, 3, 5, 6과 소유자가 정한 결정 392, 393을 고정합니다. 고정 자료는 `fixtures/c72/`입니다. 고치기 전(`884c40ca`의 검사기)에는 18개가 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c72-check-shared-world` | 오류 2. 주문 접수와 함께 쓰는, 주문의 상태를 적지 않은 범위로 검사한 함수. 0 | 범위를 읽지 못함(2) |
+| `c72-check-stated-world` | 오류 2. 상태 필드를 적은 범위로 검사한 함수. 0 | 범위를 읽지 못함(2) |
+| `c72-check-argument-since` | 오류 3. 부르는 인자의 식에 바로 적은 `since guard`. 0 | 근거가 없다고 실패(1) |
+| `c72-check-argument-since-wrong` | 오류 3. 인자에 바로 적은 틀린 근거. 탐색이 닿은 값에서 깨짐. 1 | 근거가 없다고 실패(1) |
+| `c72-check-silent-field`, `c72-json-check-silent-field`, `c72-questions-silent-field` | 결정 392. 탐색이 계산하지 않는 식이 어휘에 없는 필드를 읽음. 2 | 통과(0) |
+| `c72-check-silent-define`, `c72-json-check-silent-define` | 결정 392. 같은 자리의 어휘에 없는 정의. 2 | 통과(0) |
+| `c72-check-define-blank`, `c72-json-check-define-blank` | 결정 393. 정의의 결과 타입의 `one of Open, , Shut`. 2 | 빈 항목을 버리고 통과(0) |
+| `c72-check-empty-gives`, `c72-json-check-empty-gives`, `c72-check-empty-examples` | 오류 6. 머리만 둔 함수의 `gives`와 `examples`. 그 절에 할 일을 말함. 2 | `none`을 적으라고 함(2) |
+| `c72-monitor-undecided`, `c72-json-monitor-undecided` | 오류 5. 기점 사건 뒤, 기한이 끝나기 전에 끝난 로그. 증거 없음. 0 | 감시 대상 문장을 시험한 것이 없다고만 함(0) |
+| `c72-monitor-done-early`, `c72-json-monitor-done-early` | 오류 5. 조건은 이미 성립했으나 기한 전에 끝난 로그. A1에만 `monitored`. 0 | 가정과 기한이 지켜졌다고 함(0) |
+
+기대 출력이 바뀐 기존 사례는 254개이고 종료 코드는 모두 그대로입니다.
+
+- 198개는 `--json`의 `repairs`에서 `guide-ai.md`의 절 번호 앞에 문서 이름이 붙은 것뿐입니다(오류 12).
+- 29개는 오류의 글의 맨 절 번호가 언어 안내서의 장이나 이름을 붙인 제안 문서로 바뀝니다(오류 12).
+- 11개는 기한을 어긴 글이, 2개는 위반이 없는 글이 바뀝니다(오류 5).
+- 8개는 어휘에 없는 이름을 탐색에서 알리던 것을 읽을 때 알려, 앞에 찍던 검사의 글이 없습니다(결정 392). `c03-json-unknown-define`은 같은 이름을 읽는 두 행을 모두 알립니다.
+- 4개는 `state` 줄의 "읽는 필드"가 "바꾸는 필드"로 바뀝니다(결정 395의 8).
+- 2개는 `expand`의 머리에 "읽는 법"이 붙습니다(오류 10).
+
+`test_c72_review_loop_19.py`가 단위 시험입니다. 범위를 읽는 명령 일곱(`SharedWorldTest`), 인자와 나누는 수의 `since`(`ArgumentSinceTest`), 없는 이름의 자리마다(`NeverComputedTest`), 빈 항목의 자리(`BlankItemTest`), 기한이 끝나는 바로 그 시각과 1초 앞뒤(`MonitorTextTest`), 절의 글(`SectionTextTest`), 등록된 모든 오류의 글에 맨 절 번호가 없는지(`ReferenceTest`), 펼친 꼴을 읽는 법(`ExpandReadingTest`)을 봅니다. `GuideRulesTest`는 한 문서에만 있던 규칙 일곱이 짝이 되는 문서에 모두 있는지 봅니다. 새로 빠진 규칙은 찾지 못합니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c70_open_questions.py`는 그때 말없이 넘기던 둘이 이제 오류인지 보고, 모르는 맨 이름은 아직 넘기는지 봅니다. 그 시험과 `test_c54_function.py`의 없는 정의의 시험은 읽을 때 나는 오류의 목록에 맞췄습니다. `test_c31_within.py`, `test_c52_review_fixes.py`, `test_c55_review_fixes.py`, `test_c58_review_fixes.py`, `test_c66_review_loop_18.py`는 바뀐 글만 고쳤습니다. `goethe-playground/press/test_press.py`는 연습 9의 글의 수와 정한 글의 해시를 고쳤습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

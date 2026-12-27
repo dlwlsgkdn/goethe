@@ -297,10 +297,10 @@ class FeatureCallsTest(unittest.TestCase):
         self.assertEqual((res["exit"], codes(res)), (0, []))
 
     def test_without_the_function_file_nothing_changes(self):
-        """같은 폴더에 함수 파일이 없으면 예전처럼 평가할 때 unknown-define 이다(어휘에 없는 정의를 부른 식의 근거도 예전처럼
-        no-basis 다). 함수의 코드는 나오지 않는다."""
+        """같은 폴더에 함수 파일이 없으면 unknown-define 이다. 함수의 코드는 나오지 않는다. 읽을 때의 오류라 그 식의 근거(no-basis)는
+        아직 보지 않는다(결정 392, C-72. 예전에는 평가할 때의 오류라 no-basis 도 함께 났다)."""
         res = meter(self, "show_scaled.goethe").check("show_scaled.goethe", "--world", "meter.world")
-        self.assertEqual((res["exit"], codes(res)), (2, ["no-basis", "unknown-define"]))
+        self.assertEqual((res["exit"], codes(res)), (2, ["unknown-define"]))
 
     def test_folder_without_functions_attaches_nothing(self):
         from goethe_lang import syntax

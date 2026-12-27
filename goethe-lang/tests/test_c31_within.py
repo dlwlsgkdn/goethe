@@ -215,13 +215,13 @@ class MonitorTest(Within):
                 self.assertEqual(missed, [], deadline)
                 continue
             [d] = missed
-            self.assertIn(f"이후 {shown} 안에 조건을 만족하지 못했습니다", d["message"])
+            self.assertIn(f"에서 {shown} 뒤인 t=", d["message"])
             self.assertEqual(d["params"]["deadline"], shown)
 
-    def test_seconds_message_is_unchanged(self):
+    def test_seconds_message(self):
         code, out = self.run_goethe("monitor place_order.goethe log_late.jsonl")
-        self.assertIn("기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 "
-                      "(t=35s 시점 상태 AwaitingPayment)", out)
+        self.assertIn("기한 L1 위반: o1 의 PaymentRequested(t=0s)에서 35초 뒤인 t=35s, 곧 기한이 끝나는 때에 조건이 성립하지 "
+                      "않습니다 (그때의 상태 AwaitingPayment)", out)
 
     def test_week_deadline(self):
         self.write("late.jsonl", "\n".join([
@@ -234,7 +234,7 @@ class MonitorTest(Within):
             '{"v": 2, "seq": 4, "t": 1300000, "dir": "in", "event": "PaymentTimeout", "args": {"order": "o1"}}'])
                    + "\n")
         code, out = self.run_goethe(f"monitor {self.feature('w.goethe', '2 weeks')} late.jsonl")
-        self.assertIn("이후 2주 안에 조건을 만족하지 못했습니다 (t=1209600s 시점 상태 AwaitingPayment)", out)
+        self.assertIn("에서 2주 뒤인 t=1209600s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 AwaitingPayment)", out)
 
 
 if __name__ == "__main__":

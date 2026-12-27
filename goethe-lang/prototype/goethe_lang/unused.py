@@ -171,10 +171,9 @@ class Used:
 
 
 def missing(vocab, e, env, units_too=False):
-    """식 e 가 읽는, 어휘에 없는 필드 ("field", 엔티티, 필드), 엔티티가 아닌 값에 붙인 필드 ("value", 엔티티.필드, 필드), 정의
-    ("define", 이름)의 목록(적힌 차례, 겹침 없이). env 는 {변수: 엔티티}다
-    (numeric.places). 주인이 무엇인지 모르는 필드는 보지 않는다. units_too 는 같은 폴더의 함수와 결정표도 부를 수 있는 자리인가다. 어휘의
-    정의와 효과는 부르지 못한다(C-54 가)."""
+    """식 e 가 읽는, 어휘에 없는 것의 목록(적힌 차례, 겹침 없이): 필드 ("field", 엔티티, 필드), 엔티티가 아닌 값에 붙인 필드
+    ("value", 엔티티.필드, 필드), 정의 ("define", 이름). env 는 {변수: 엔티티}다(numeric.places). 주인이 무엇인지 모르는 필드는 보지
+    않는다. units_too 는 같은 폴더의 함수와 결정표도 부를 수 있는 자리인가다. 어휘의 정의와 효과는 부르지 못한다(C-54 가)."""
     units, out = Units(vocab, None), []
 
     def visit(x, env):
