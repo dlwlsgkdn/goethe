@@ -643,7 +643,8 @@ class DocsTest(unittest.TestCase):
         for path, piece in ((os.path.join(LANGUAGE, "05-lifecycle.md"), "`between … inclusive`는 그 칸에도 씁니다(결정 300)"),
                             (os.path.join(LANGUAGE, "06-conditions.md"), "| `when` 칸 | 이 장의 모든 것. 다만 `whenever`, "
                                                                          "`exactly when`은 뺍니다 |"),
-                            (os.path.join(DOCS, "cheatsheet.md"), "`between`은 `when` 칸과 함수의 `when` 갈래에도 씁니다"),
+                            (os.path.join(DOCS, "cheatsheet.md"), "`between`은 `when` 칸과 함수의 `when` 갈래, 결정표의 칸에도 "
+                                                                  "씁니다"),
                             (os.path.join(DOCS, "guide-human.md"), "표의 `when` 칸과 함수의 `when` 갈래에도 씁니다(결정 300)"),
                             (PROPOSAL, "기능 표의 `when` 칸과 함수의 `when` 갈래도 15-1의 (가)로 받음(결정 300)")):
             with self.subTest(path=os.path.basename(path)):
