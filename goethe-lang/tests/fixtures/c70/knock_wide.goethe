@@ -1,0 +1,33 @@
+feature Knock                                 uses Door  grammar: 2
+unapproved
+
+-- 창이 셋인 문에서만 다르다. 범위의 문은 창이 둘이다(결정 383)
+
+assumes
+  none
+
+observes
+  received : Knock
+  emitted  : Knocked
+
+reactions Door
+  | # | on    | when                         | does                                | emits     |
+  | 1 | Knock | either (busy(door: door) equals no) or (door.panes equals 3) | door.knocks increases by 1 since I1 | Knocked() |
+  | 2 | Knock | (busy(door: door) equals yes) and (door.panes is not 3) | nothing                             | nothing   |
+  requires checked
+
+always
+  I1  for every door in doors: door.knocks at most 2
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

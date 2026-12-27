@@ -1,0 +1,94 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "rules-changed",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "reactions 표의 글은 달라졌습니다(행 #1, #2). 견준 것은 범위 small 의 사건열뿐이라 범위 밖의 동작은 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/knock_wide.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "form": "table",
+        "table": "reactions",
+        "rows": "행 #1, #2",
+        "world": "small"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "knock.goethe",
+  "new": "knock_wide.goethe",
+  "behaviour": [],
+  "rules_only": {
+    "code": "rules-changed",
+    "severity": "note",
+    "label": "참고",
+    "kind": null,
+    "message": "reactions 표의 글은 달라졌습니다(행 #1, #2). 견준 것은 범위 small 의 사건열뿐이라 범위 밖의 동작은 다를 수 있습니다",
+    "who": null,
+    "location": {
+      "file": "w/knock_wide.goethe",
+      "role": "feature",
+      "line": null,
+      "section": "reactions",
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "form": "table",
+      "table": "reactions",
+      "rows": "행 #1, #2",
+      "world": "small"
+    },
+    "repairs": {
+      "allowed": [
+        "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "scope_edges": 0,
+  "guarantees": [],
+  "self_check": [],
+  "conflicts": [],
+  "changed": false,
+  "weakened": []
+}

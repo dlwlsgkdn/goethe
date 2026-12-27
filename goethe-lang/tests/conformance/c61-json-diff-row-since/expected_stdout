@@ -120,6 +120,7 @@
   "old": "charge.goethe",
   "new": "charge_basis.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

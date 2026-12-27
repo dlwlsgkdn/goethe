@@ -50,6 +50,7 @@
   "old": "place_order.goethe",
   "new": "handled_target.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

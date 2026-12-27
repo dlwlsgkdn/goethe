@@ -93,6 +93,7 @@
   "old": "place_order.goethe",
   "new": "resting_no_paid.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

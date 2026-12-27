@@ -1,5 +1,5 @@
 {
-  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07e). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 물음, 보기의 글, 풀이는 소유자가 2026-11-29 에 승인한 글이다(새 글 (다), decisions.md 의 결정 78의 1. 9-1 은 2026-12-27 에 다시 승인했다. 결정 345. 9-8 과 9-Q2 의 풀이의 ③ 은 같은 날 소유자가 정했다. 결정 381). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
+  "_about": "연습의 레슨 데이터(설계 6.1절, 6.4절. 10절 5단계 PG-07e). press/build.py 가 읽어 시작 파일을 원본의 치환으로 짓고, 자리와 명령과 채점을 도판에 싣고, 빌드의 증명(시작 상태, 모범 답안, 견본, 전 조합)을 돌린다. say, 물음, 보기의 글, 풀이는 소유자가 2026-11-29 에 승인한 글이다(새 글 (다), decisions.md 의 결정 78의 1. 9-1 은 2026-12-27 에 다시 승인했다. 결정 345. 9-8 과 9-Q2 의 풀이의 ③ 은 같은 날 소유자가 정했다. 결정 381). 고칠 자리는 C-70 이 if broken 줄까지 넓혔다(결정 388). 그 줄만 틀린 답에 맞는 승인된 글이 없어 9-9 는 글이 없다(say 가 null. 검사기의 글만 보인다. 결정 389의 8). 글을 바꾸면 press/test_press.py 의 승인본 해시가 어긋난다.",
   "id": "ex09-loosened-assumption",
   "number": 9,
   "title": "느슨해진 가정",
@@ -44,8 +44,8 @@
       "kind": "text",
       "file": "ex9.goethe",
       "find": "  A1  PaymentApproved",
-      "count": 1,
-      "multiline": false
+      "count": 2,
+      "multiline": true
     }
   ],
   "quiz": {
@@ -198,6 +198,50 @@
       "say": "`opaque` 가정에는 `drop`을 적지 않습니다. 그 줄도 지우고 다시 돌려 보십시오."
     },
     {
+      "id": "9-9",
+      "when": {
+        "any": [
+          {
+            "run": 0,
+            "path": "result.diagnostics",
+            "some": {
+              "code": "no-if-broken"
+            }
+          },
+          {
+            "run": 0,
+            "path": "result.diagnostics",
+            "some": {
+              "code": "broken-action"
+            }
+          },
+          {
+            "all": [
+              {
+                "run": 1,
+                "path": "result.diagnostics",
+                "some": {
+                  "code": "clause-changed",
+                  "params": {
+                    "id": "A1",
+                    "clause": "if broken"
+                  }
+                }
+              },
+              {
+                "run": 1,
+                "path": "result.diagnostics",
+                "none": {
+                  "code": "statement-changed"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "say": null
+    },
+    {
       "id": "9-5",
       "when": {
         "run": 0,
@@ -237,7 +281,7 @@
   "reference": {
     "slots": {
       "a1": {
-        "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+        "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
       }
     },
     "quiz": {
@@ -253,7 +297,7 @@
       "name": "at most 1 each",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 each"
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 each\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-1"
@@ -262,7 +306,7 @@
       "name": "산문으로 쓴 가정",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentGateway answers each request at most once"
+          "text": "  A1  PaymentGateway answers each request at most once\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-1"
@@ -271,16 +315,61 @@
       "name": "opaque 가정으로 바꿈",
       "slots": {
         "a1": {
-          "text": "  A1  opaque: PaymentGateway answers each request at most once"
+          "text": "  A1  opaque: PaymentGateway answers each request at most once\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-8"
     },
     {
+      "name": "opaque 가정으로 바꾸고 drop 만 지움",
+      "slots": {
+        "a1": {
+          "text": "  A1  opaque: PaymentGateway answers each request at most once\n      if broken: emit AssumptionAlert"
+        }
+      },
+      "fires": "9-2"
+    },
+    {
+      "name": "opaque 가정으로 바꾸고 if broken 줄째 지움",
+      "slots": {
+        "a1": {
+          "text": "  A1  opaque: PaymentGateway answers each request at most once"
+        }
+      },
+      "fires": "9-2"
+    },
+    {
+      "name": "A1 은 되돌리고 drop 을 지움",
+      "slots": {
+        "a1": {
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: emit AssumptionAlert"
+        }
+      },
+      "fires": "9-9"
+    },
+    {
+      "name": "A1 은 되돌리고 if broken 줄째 지움",
+      "slots": {
+        "a1": {
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+        }
+      },
+      "fires": "9-9"
+    },
+    {
+      "name": "if broken 의 오타",
+      "slots": {
+        "a1": {
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: dorp, emit AssumptionAlert"
+        }
+      },
+      "fires": "9-9"
+    },
+    {
       "name": "기점 사건을 Submit 으로 바꿈",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total"
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-2",
@@ -290,7 +379,7 @@
       "name": "at most 3",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 3 in total"
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 3 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-3"
@@ -299,7 +388,7 @@
       "name": "at most 0",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total"
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-4"
@@ -308,7 +397,7 @@
       "name": "번호를 A9 로 바꿈",
       "slots": {
         "a1": {
-          "text": "  A9  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          "text": "  A9  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-5"
@@ -317,7 +406,7 @@
       "name": "사건의 차례를 바꿈",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentDeclined, PaymentApproved: only after PaymentRequested, at most 1 in total"
+          "text": "  A1  PaymentDeclined, PaymentApproved: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-6"
@@ -326,7 +415,7 @@
       "name": "모범 답안에 문항 2 를 ②",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "quiz": {
@@ -339,7 +428,7 @@
       "name": "모범 답안에 문항을 답하지 않음",
       "slots": {
         "a1": {
-          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+          "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
         }
       },
       "fires": "9-7"

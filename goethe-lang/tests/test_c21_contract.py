@@ -209,8 +209,8 @@ class RunTest(unittest.TestCase):
     def test_internal_error_is_wrapped(self):
         """검사기가 메시지를 달지 못한 예외는 종료 3과 kind internal 의 진단이다(G4). CLI 의 사람용 출력은 그대로다.
 
-        본보기는 괄호를 3000겹 겹친 식을 읽다가 파서가 RecursionError 로 멈추는 것이다(C-48 이 본 멈춤. 고치지 않음).
-        예전 본보기는 승인 기록(place_order.approval)이 폴더일 때 audit 이 IsADirectoryError 로 멈추는 것(C-47 이 남긴 멈춤)
+        본보기는 더하기를 1000번 이은 식을 다루다가 RecursionError 로 멈추는 것이다(이은 항마다 식의 나무가 한 겹 깊어진다).
+        그 앞의 본보기(괄호를 3000겹 겹친 식)는 C-70 이 괄호의 겹에 상한을 두어 expr-syntax 가 되었다(결정 384). 더 예전 본보기는 승인 기록(place_order.approval)이 폴더일 때 audit 이 IsADirectoryError 로 멈추는 것(C-47 이 남긴 멈춤)
         이었는데, 평가 반복 7바퀴의 오류 2를 고친 C-48 부터 approval-syntax 다. 그 전의 본보기(옛 꼴의 매개변수 없는 정의의
         뺄셈이 탐색에서 IndexError)는 C-37 사가 옛 꼴을 오류로 올리며 사라졌다. 예외의 글이 판에 따라 다를 수 있어 적합성
         사례(c21-json-internal-error)로는 두지 못하므로, 그 사례가 보던 JSON 의 꼴을 여기서 본다. 이 멈춤을 고치는 작업은
@@ -223,7 +223,7 @@ class RunTest(unittest.TestCase):
             count = "(count of PaymentRequested(order)) at most 1"
             self.assertEqual(text.count(count), 1)
             with open(path, "w", encoding="utf-8") as fh:
-                fh.write(text.replace(count, "(" * 3000 + "(count of PaymentRequested(order))" + ")" * 3000 + " at most 1"))
+                fh.write(text.replace(count, "((count of PaymentRequested(order))" + " + 0" * 1000 + ") at most 1"))
             argv = ["check", "place_order.goethe"]
             res = self.run_quietly(argv)
             self.assertEqual(res["exit"], 3)

@@ -63,6 +63,11 @@ def tokenize2(s):
     return out
 
 
+# 식 하나의 괄호가 겹치는 상한(결정 384, C-70). 저장소에서 가장 깊은 식은 다섯 겹이고 그 열 배다. 검사기의 재귀는 식을 읽을 때
+# 한 겹에 대여섯 번 깊어져, 가장 빠른 꼴이 160겹쯤에서 파이썬의 재귀 상한(1000)에 닿는다. 그 전에 읽을 때의 오류로 알린다
+DEEPEST = 50
+
+
 class Parser:
     LEX = staticmethod(tokenize)        # 새 꼴(Parser2)은 tokenize2 로 나눈다(결정 149)
 
@@ -74,6 +79,18 @@ class Parser:
                 name = re.match(r"\w+", text[text.index(v):]).group(0)
                 self.fail("ascii-name", name=name)
         self.names = names if names is not None else LEGACY_NAMES
+        self.check_depth()
+
+    def check_depth(self):
+        """괄호가 DEEPEST 보다 깊은 식은 읽지 않는다(결정 384, C-70). 예전에는 RecursionError 로 멈췄다(내부 오류). 묶는 괄호와 부름의
+        괄호를 함께 센다."""
+        depth = 0
+        for self.i, tok in enumerate(self.t):
+            depth += (tok == ("sym", "(")) - (tok == ("sym", ")"))
+            if depth > DEEPEST:     # 수백 겹일 수 있는 식의 글은 앞만 싣는다
+                raise GoetheError("expr-syntax", reason=part("expr-syntax", "too-deep", n=DEEPEST), why="too-deep",
+                                  text=self.text if len(self.text) <= 120 else self.text[:120] + "…", pos=self.i)
+        self.i = 0
 
     def peek(self, k=0):
         j = self.i + k

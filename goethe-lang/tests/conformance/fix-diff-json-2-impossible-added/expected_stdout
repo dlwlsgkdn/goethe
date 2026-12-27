@@ -50,6 +50,7 @@
   "old": "impossible_into_ignored.goethe",
   "new": "place_order.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

@@ -339,6 +339,7 @@
       }
     }
   ],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

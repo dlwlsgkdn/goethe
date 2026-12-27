@@ -18,9 +18,8 @@ define busy(door) : yes or no
 define loud(bell) : yes or no
   is bell.rings more than 1
 
--- 부르는 기능이 없어 말없이 넘어가던 글. 어휘에 없는 필드 하나와 정의 하나를 읽는다
 define tidy(door) : yes or no
-  is (door.handle equals yes) and (quiet(door: door) equals yes)
+  is (door.panes equals 2) and (busy(door: door) equals no)
 
 event Knock(door)
 event Knocked(door)

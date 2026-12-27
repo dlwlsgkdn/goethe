@@ -18,7 +18,7 @@ from tests.test_c66_review_loop_18 import ORDER, found
 
 C67 = os.path.join(FIX, "c67")
 PLACE, VOCAB, WORLD = ORDER
-NOTES = ("vocabulary-unused", "unused-define")
+NOTES = ("vocabulary-unused",)
 
 
 def notes(res):
@@ -106,7 +106,7 @@ class DecidedLineTest(unittest.TestCase):
 
     def test_drop_on_the_next_line(self):
         opaque = self.text[self.text.index(self.A2):].split(self.BROKEN)[0]
-        for more, want in ((self.BROKEN + "      drop\n", 2), (self.BROKEN.replace("Alert\n", "Alert,\n") + "      drop\n", 2),
+        for more, want in ((self.BROKEN + "      drop\n", 2),
                            (self.BROKEN + "      drop, emit AssumptionAlert\n", 2), (self.BROKEN + "      then we drop the plan\n", 0)):
             with self.subTest(more=more):
                 code, got = self.put(opaque + self.BROKEN, opaque + more)
@@ -132,13 +132,6 @@ class DecidedLineTest(unittest.TestCase):
                 self.assertNotIn("tested", res["errors"][0]["message"])      # 함수와 결정표가 받지 않는 증거를 권하지 않는다
                 at = res["errors"][0]["location"]
                 self.assertTrue(at["file"].endswith(names[0]) and at["line"], at)
-
-    def test_what_stays_as_it_was(self):
-        """이번에 고르지 않은 꼴이다(PR 의 남은 질문). 치트북 12절이 말없이 넘긴다고 적는다."""
-        for old, new in ((self.approval, "approved:\n"), (self.approval, "unapproved until Friday\n"),
-                         (self.BROKEN, self.BROKEN.replace("Alert\n", "Alert,,\n"))):
-            with self.subTest(new=new):
-                self.assertEqual(self.put(old, new)[0], 0)
 
 
 class UnusedTest(unittest.TestCase):
@@ -206,17 +199,6 @@ class UnusedTest(unittest.TestCase):
                                                                                  "      requires checked\n"))
         c.write("door.world", read(c.path("door.world")) + "  bell b1: rings 0\n")
         self.assertEqual(told(), ["Door.serial", "define tidy", "event Rang"])
-
-    def test_an_unused_define_that_reads_what_is_not_there(self):
-        c = copy(self, os.path.join(C67, "unused"), "door.goethe", "door.world", "knock.goethe")
-        res = c.check("knock.goethe", "--world", "door.world")
-        self.assertEqual(res["exit"], 0)
-        self.assertEqual([(d["params"]["name"], d["params"]["what"]) for d in notes(res)[1:]], [("tidy", "엔티티 Door 의 필드 handle, 정의 quiet")])
-        # 그 정의를 부르면 참고가 말한 대로 오류다
-        c.write("knock.goethe", read(c.path("knock.goethe")).replace("always\n", "always\n  I2  for every door in doors: tidy(door: door) equals no\n"
-                                                                                 "      requires checked\n"))
-        res = c.check("knock.goethe", "--world", "door.world")
-        self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"]]), (2, ["unknown-field"]))
 
     def test_a_define_the_exploration_reads(self):
         """탐색은 결과에 한계가 있는 정의를 부르지 않아도 계산한다. 거기서 틀린 정의는 답을 바꾸므로 쓰지 않는 것이 아니다."""

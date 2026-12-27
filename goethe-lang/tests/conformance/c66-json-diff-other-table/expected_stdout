@@ -188,6 +188,7 @@
   "old": "use.goethe",
   "new": "use.goethe",
   "behaviour": null,
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

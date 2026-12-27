@@ -5,8 +5,8 @@
 - 한 곳만 바꾼 짝(PairTest): 저장소의 진술에서 한 곳만 바꾼 것과 원본을 diff 로 견준다. 멈추지 않고, 달라진 것을 달라졌다고 한다.
 - 깨진 입력(BrokenInputTest): 명령마다 읽는 파일마다 깨진 것을 준다. 멈추지 않고, 종료 코드 0, 1, 2 안에서 끝난다.
 
-괄호를 수백 겹 겹친 식은 넣지 않는다. 그 멈춤(internal-error, 종료 코드 3)은 C-48 이 보고 고치지 않았고, 플레이그라운드가 멈춤의
-본보기로 쓴다(tests/test_c21_contract.py 의 test_internal_error_is_wrapped)."""
+괄호를 수백 겹 겹친 식은 C-70 이 읽을 때의 오류로 바꿨고(결정 384), tests/test_c70_open_questions.py 가 훑는다. 괄호 없이 수백 번
+이은 식은 넣지 않는다. 그 멈춤(internal-error, 종료 코드 3)은 남아 있다(tests/test_c21_contract.py 의 test_internal_error_is_wrapped)."""
 import json
 import os
 import re
@@ -175,9 +175,9 @@ class PairTest(unittest.TestCase):
             kinds.append("동작이 같음")
         if not res["changed"]:
             # 표 밖의 글을 바꾼 것은 모두 '달라짐'이다. 표의 식은 글이 아니라 동작으로만 견주므로(결정 332의 2), 범위가 드러내지
-            # 않으면 '달라짐'이 아니다. 함수와 결정표는 그때 참고(rules-changed)를 낸다
+            # 않으면 '달라짐'이 아니다. 그때 참고(rules-changed)를 낸다(함수와 결정표는 결정 332의 2, 기능은 결정 383)
             self.assertTrue(row, "표 밖의 글이 바뀌었는데 달라지지 않았다고 합니다")
-            self.assertTrue(feature or "rules-changed" in codes)
+            self.assertIn("rules-changed", codes)
             kinds.append("표의 글만 다름")
         return kinds
 

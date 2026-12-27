@@ -49,6 +49,7 @@
   "old": "place_order.goethe",
   "new": "d1_outside.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

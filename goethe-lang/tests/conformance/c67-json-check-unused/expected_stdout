@@ -6,7 +6,7 @@
     "result": "pass",
     "errors": 0,
     "warnings": 0,
-    "notes": 2
+    "notes": 1
   },
   "diagnostics": [
     {
@@ -36,50 +36,15 @@
           10,
           12,
           18,
-          22,
-          27
+          21,
+          26
         ]
       },
       "repairs": {
         "allowed": [
           "다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
           "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
-          "어느 기능도 쓰지 않거나 정의가 어휘에 없는 것을 읽으면 사람에게 알린다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
-    {
-      "code": "unused-define",
-      "severity": "note",
-      "label": "참고",
-      "kind": null,
-      "message": "쓰이지 않는 정의 tidy 의 본문이 어휘에 없는 것을 읽습니다: 엔티티 Door 의 필드 handle, 정의 quiet. 이 정의를 부르는 기능에서는 오류가 됩니다",
-      "who": null,
-      "location": {
-        "file": "w/door.goethe",
-        "role": "vocabulary",
-        "line": 22,
-        "section": null,
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "name": "tidy",
-        "what": "엔티티 Door 의 필드 handle, 정의 quiet"
-      },
-      "repairs": {
-        "allowed": [
-          "다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
-          "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
-          "어느 기능도 쓰지 않거나 정의가 어휘에 없는 것을 읽으면 사람에게 알린다(2절)."
+          "어느 기능도 쓰지 않으면 사람에게 알린다(2절)."
         ],
         "forbidden": [
           {

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""기능과 범위가 쓰지 않는 어휘의 줄(결정 367, C-67). check 만 부르고 참고로만 알린다.
+"""기능과 범위가 쓰지 않는 어휘의 줄(결정 367, C-67). check 가 참고로만 알린다(unused_notes). 다만 쓰이지 않는 정의가 어휘에 없는 것을
+읽으면 읽을 때의 오류다(broken_defines, 결정 386, C-70).
 
 어휘는 여러 기능이 함께 쓰므로 한 기능이 쓰지 않는 줄이 있는 것은 잘못이 아니다. 다만 그 줄은 지워도 이 기능과 범위의 check 의 답이
 그대로라, 무엇을 정한 것으로 읽히는데 아무것도 정하지 않는다(원칙 1). 보는 줄은 type, entity, define, event 와, 쓰는 엔티티의 필드다.
@@ -10,6 +11,7 @@
 """
 import re
 
+from .errors import GoetheError
 from .numeric import Units, param_kinds
 from .registry import diag, part
 from .syntax import emitted_used, read_lines, rel
@@ -203,8 +205,17 @@ def unread(vocab, name):
     return list(dict.fromkeys(out))
 
 
+def broken_defines(vocab, feat, world):
+    """쓰이지 않으면서 본문이 어휘에 없는 필드나 정의를 읽는 정의마다 오류 하나(unused-define. 결정 386, C-70). load 가 모아 낸다. 쓰는
+    정의는 예전처럼 평가할 때 unknown-field 나 unknown-define 이다. C-67 에서는 check 의 참고였다."""
+    lost = [(nm, what) for nm in vocab.defines for what in [unread(vocab, nm)] if what]
+    seen = Used(vocab, feat, world).seen if lost else ()
+    return [GoetheError("unused-define", {"file": rel(vocab.path), "role": "vocabulary", "line": vocab.defines[nm]["line"]},
+                        name=nm, what=", ".join(what)) for nm, what in lost if ("define", nm) not in seen]
+
+
 def unused_notes(vocab, feat, world, told=()):
-    """told 는 앞의 진단들이다. 쓰지 않는 줄이 있으면 참고 하나(vocabulary-unused)와, 그 가운데 어휘에 없는 것을 읽는 정의마다 참고 하나(unused-define)."""
+    """told 는 앞의 진단들이다. 쓰지 않는 줄이 있으면 참고 하나(vocabulary-unused)."""
     used = Used(vocab, feat, world, [d["location"]["line"] for d in told
                                      if d["location"]["role"] == "vocabulary" and d["location"]["line"]])
     lost = [(k, nm, no) for k, nm, no, _ in used.decls
@@ -213,10 +224,5 @@ def unused_notes(vocab, feat, world, told=()):
         return []
     at = {"file": rel(vocab.path), "role": "vocabulary"}
     names = [f"{nm[0]}.{nm[1]}" if k == "field" else f"{k} {nm}" for k, nm, _ in lost]
-    out = [diag("vocabulary-unused", dict(at, line=lost[0][2]), feature=feat.name, world=world.name, vocab=vocab.name,
-                n=len(lost), names=", ".join(names), lines=[no for _, _, no in lost])]
-    for k, nm, no in lost:
-        what = unread(vocab, nm) if k == "define" and nm in vocab.defines else []
-        if what:
-            out.append(diag("unused-define", dict(at, line=no), name=nm, what=", ".join(what)))
-    return out
+    return [diag("vocabulary-unused", dict(at, line=lost[0][2]), feature=feat.name, world=world.name, vocab=vocab.name,
+                 n=len(lost), names=", ".join(names), lines=[no for _, _, no in lost])]

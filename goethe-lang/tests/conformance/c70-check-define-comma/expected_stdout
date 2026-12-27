@@ -1,0 +1,1 @@
+오류: w/door.goethe:23: 어휘의 머리를 해석하지 못했습니다: one of 의 값 'Red Blue' 을(를) 읽지 못했습니다. 값은 글자, 숫자, 밑줄, 점, 붙임표로 된 한 낱말로 적고, 여럿이면 쉼표로 이어 씁니다(one of Red, Blue): define tone(bell) : one of Red Blue

@@ -94,6 +94,7 @@
   "old": "place_order.goethe",
   "new": "c20_compare_weakened.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

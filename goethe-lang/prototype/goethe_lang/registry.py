@@ -228,7 +228,7 @@ guide("expr", "`식을 해석하지 못했습니다`", "문법 오류.",
 guide("form", "`… 해석하지 못했습니다`, `칸 수가 맞지 않습니다`, `알 수 없는 절` 따위",
       "기능 파일이 4절의 형식을 따르지 않는다.",
       ["오류가 가리키는 줄을 4절의 형식으로 고친다."], ["weaken-invariant"])
-guide("human-file", "`세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다`",
+guide("human-file", "`세계 파일을 해석하지 못했습니다`, `효과를 해석하지 못했습니다`, `어휘 … 을(를) 찾지 못했습니다`, `쓰이지 않는 정의 …`",
       "사람이 확정한 어휘나 범위 파일을 읽지 못한다.",
       ["확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
        "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."],
@@ -281,11 +281,11 @@ guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근�
 guide("handed-off", "`… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고)",
       "다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."])
-guide("unused-vocabulary", "`… 쓰지 않는 선언 …`, `쓰이지 않는 정의 …` (check 의 참고)",
+guide("unused-vocabulary", "`… 쓰지 않는 선언 …` (check 의 참고)",
       "어휘의 그 선언을 이 기능과 범위가 쓰지 않는다. 지워도 이 검사의 답은 그대로다.",
       ["다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
        "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
-       "어느 기능도 쓰지 않거나 정의가 어휘에 없는 것을 읽으면 사람에게 알린다(2절)."],
+       "어느 기능도 쓰지 않으면 사람에게 알린다(2절)."],
       ["edit-human-files"], "conditional")
 guide("spec-not-checked", "`진술 자체가 check 를 통과하지 못합니다` (test, questions)",
       "진술이 check를 통과하지 못해 구현과 대조하지 않았다(test). 변이를 만들지 않았다(questions).",
@@ -476,15 +476,25 @@ entry("section-empty", "error", "오류",
       "{section} 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다", "form", "syntax")
 # 말없이 넘기던 나머지 꼴(결정 371, C-67)
 entry("section-none", "error", "오류",
-      "{section} 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다", "form", "syntax")
+      "{section} 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다", "form", "syntax",
+      forms={"twice": "{section} 절에 none 을 거듭 적었습니다. 내용이 없는 절에는 none 을 한 번만 적습니다"})     # 결정 387(C-70)
 entry("requires-blank", "error", "오류",
       "{id}: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다"
       "(requires checked, tested)", "form", "syntax",
-      forms={"fn": "{id}: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다"})
+      forms={"fn": "{id}: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다",
+             # 결정 387(C-70): 뒤가 통째로 빈 requires
+             "empty": "{id}: requires 뒤에 증거의 이름이 없습니다. 이름을 적거나(requires checked, tested) 그 줄을 뺍니다",
+             "fn-empty": "{id}: requires 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다"})
 entry("approval-line", "error", "오류",
       "승인 줄 {text!r} 의 approved 바로 뒤에 콜론이 없습니다. 이 줄은 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 입니다",
       "form", "syntax",
-      forms={"twice": "승인 줄을 두 번 적었습니다: {before!r}, {text!r}. approved: 와 unapproved 가운데 한 줄만 적습니다"})
+      forms={"twice": "승인 줄을 두 번 적었습니다: {before!r}, {text!r}. approved: 와 unapproved 가운데 한 줄만 적습니다",
+             # 결정 385, 387(C-70)
+             "missing": "기능 {name} 에 승인 줄이 없습니다. 머리줄 아래에 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 를 "
+                        "적습니다",
+             "blank": "승인 줄 {text!r} 에 누가 무엇을 승인했는지 없습니다. 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 입니다",
+             "extra": "승인 줄 {text!r} 의 unapproved 뒤에는 아무것도 적지 않습니다. 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 "
+                      "'unapproved' 입니다"})
 entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
 # 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
@@ -562,6 +572,7 @@ entry("policy-unsupported", "error", "오류",
 entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({reason}): {text!r}, 토큰 {pos}", "expr", "syntax",
       parts={"need-symbol": "'{c}' 가 필요함", "need-word": "'{c}' 가 필요함", "need-name": "이름이 필요함",
              "trailing": "해석되지 않은 부분이 남음", "need-term": "항이 필요함",
+             "too-deep": "괄호가 {n}겹보다 깊게 겹침. 안쪽의 식을 어휘의 정의로 나눔",     # 결정 384(C-70)
              "ascii-name": "식의 이름에는 영문자, 숫자, _ 만 쓸 수 있음: {name}",
              # C-37 나: 새 꼴(grammar: 2)의 식
              "need-paren": "괄호가 필요함. 다른 연산을 섞거나 비교를 산술·and 와 섞을 때는 괄호로 묶음",
@@ -811,7 +822,11 @@ entry("broken-action", "error", "오류",
       forms={"opaque": "{id}: 깨졌을 때의 동작(if broken) {text!r} 을(를) 해석하지 못했습니다. opaque 가정에는 emit <사건> 만 쓸 수 "
                        "있습니다",
              "opaque-drop": "{id}: opaque 가정의 if broken 에는 {text} 을 적지 않습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 "
-                            "사건이 없습니다. emit <사건> 만 적거나, 할 일이 없으면 if broken 줄을 뺍니다"})
+                            "사건이 없습니다. emit <사건> 만 적거나, 할 일이 없으면 if broken 줄을 뺍니다",
+             # 결정 387(C-70)
+             "blank": "{id}: if broken 의 쉼표 앞이나 뒤에 동작이 없습니다. 빈 항목을 지우거나 빠뜨린 emit <사건> 을 적습니다",
+             "opaque-next": "{id}: 따로 적은 줄 {text!r} 은(는) 가정의 글로 읽혀 아무 일도 하지 않습니다. 깨졌을 때의 동작은 if broken 줄 "
+                            "하나에 모두 적습니다(if broken: emit <사건>, emit <사건>)"})
 
 
 # 어휘의 숨은 기본값과 읽히지 않던 글의 수리(평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 3, 12,
@@ -1505,9 +1520,10 @@ entry("handed-off", "note", "참고", "{table} #{rid} 은 {handler} 기능으로
 entry("vocabulary-unused", "note", "참고",
       "어휘 {vocab} 에서 기능 {feature} 과(와) 범위 {world} 이(가) 쓰지 않는 선언 {n}개: {names}. 어휘는 여러 기능이 함께 쓰므로 "
       "잘못은 아닙니다", "unused-vocabulary")
-entry("unused-define", "note", "참고",
-      "쓰이지 않는 정의 {name} 의 본문이 어휘에 없는 것을 읽습니다: {what}. 이 정의를 부르는 기능에서는 오류가 됩니다",
-      "unused-vocabulary",
+# 결정 386(C-70): 예전에는 check 의 참고였다(결정 382의 6)
+entry("unused-define", "error", "오류",
+      "쓰이지 않는 정의 {name} 의 본문이 어휘에 없는 것을 읽습니다: {what}. 이름을 고치거나 그 정의를 지웁니다",
+      "human-file", "syntax",
       parts={"field": "엔티티 {entity} 의 필드 {name}", "define": "정의 {name}"})
 # C-20 모델 단위: 기점 사건이 일어나지 않는 기한(발견 8)과 탐색 중의 카운터 포화(발견 13)
 entry("within-vacuous", "error", "오류", "공허함: 기점 사건 {event} 이(가) 탐색에서 한 번도 일어나지 않아 이 기한을 시험하지 못했습니다",
@@ -1704,7 +1720,11 @@ entry("inputs-removed", "warning", "약화", "{id}: 받는 입력이 줄었습�
 entry("inputs-added", "note", "강화", "{id}: 받는 입력이 늘었습니다. 이전에 받지 않던 열거한 입력 {n}가지를 받습니다(처음 것: "
       "{input})", "changed")
 entry("rules-changed", "note", "참고", "{noun} 또는 requires 의 식은 달라졌습니다. 견준 것은 열거한 입력 {n}가지뿐이라 범위가 열지 않은 입력의 "
-      "결과는 다를 수 있습니다", "changed")
+      "결과는 다를 수 있습니다", "changed",
+      # 결정 383(C-70): 기능의 표. 견준 것은 이전 범위의 사건열이다
+      parts={"now": "행 {rows}", "gone": "이전 표의 행 {rows}"},
+      forms={"table": "{table} 표의 글은 달라졌습니다({rows}). 견준 것은 범위 {world} 의 사건열뿐이라 범위 밖의 동작은 다를 수 "
+                      "있습니다"})
 
 
 # ───────────────────────── 구역: monitor (로그 감시) ─────────────────────────

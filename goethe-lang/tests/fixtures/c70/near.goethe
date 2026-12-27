@@ -1,0 +1,47 @@
+feature Swing                                 uses Gate  grammar: 2
+unapproved
+
+-- 말없이 넘기던 이웃 꼴(결정 387)과, opaque 가정의 문장 바로 다음 줄의 drop
+assumes
+  A1  Leave: only after Entered, at most 1 in total
+      if broken: drop,, emit Alarm
+      requires
+  A2  opaque: the gate opens within a second
+      drop
+      if broken: emit Alarm
+      requires assumed
+  A3  opaque: the gate closes within a second
+      if broken: emit Alarm
+      emit Alarm
+      requires assumed
+  A4  opaque: the gate never jams
+      if broken: emit Alarm,
+      requires assumed
+
+observes
+  received : Enter, Leave
+  emitted  : Entered, Alarm
+
+reactions Car
+  | # | on    | when | does    | emits     |
+  | 1 | Enter | any  | nothing | Entered() |
+  | 2 | Leave | any  | nothing | nothing   |
+  requires
+
+always
+  I1  for every car in cars: car.passes at least 0
+      requires checked
+
+within
+  none
+  none
+
+delegated
+  D1  how cars are counted: free
+
+outside
+  O1  latency: load tests
+
+examples
+  E1  trace: Enter(c1)
+      expect: c1.passes equals 0

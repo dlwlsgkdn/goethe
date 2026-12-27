@@ -53,12 +53,13 @@ class RunnerTest(unittest.TestCase):
             self.assertIsNone(b["crash"])
 
     def test_crash_is_caught_without_traceback(self):
-        """정의 본문을 괄호 200겹으로 싼 원고는 CLI 라면 Traceback 이다(RecursionError). 격리 실행 층은 예외의 이름과
-        함수만 남긴다. 본보기는 static/selftest.js 의 "멈춤"과 같다(goethe-lang 결정 231, PR #180 의 남은 질문 55).
+        """정의 본문에 더하기를 1000번 이은 원고는 CLI 라면 Traceback 이다(RecursionError). 격리 실행 층은 예외의 이름과
+        함수만 남긴다. 본보기는 static/selftest.js 의 "멈춤"과 같다(goethe-lang 결정 231, PR #180 의 남은 질문 55). 그 앞의
+        본보기(정의 본문의 괄호 200겹)는 goethe-lang C-70 뒤로 오류 한 줄(expr-syntax)이라 바꿨다(결정 384).
         멈추는 함수는 Python 판과 부르는 쪽의 스택 깊이마다 달라(혼자 돌리면 3.9 는 take, 3.13·3.14 는 <genexpr>, 이 시험
         안에서는 quant 따위) 함수 이름은 비어 있지 않은 것만 본다(남은 질문 74).
 
-        그 앞의 견본(매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의, 탐색의 IndexError)은 1단계의 사(결정 140)로 옛 꼴이
+        더 앞의 견본(매개변수가 없고 본문에 뺄셈이 있는 옛 꼴의 정의, 탐색의 IndexError)은 1단계의 사(결정 140)로 옛 꼴이
         파일째로 오류가 되어 검사기를 멈추지 않게 되었다.
 
         예전 견본(빈 기능 파일)은 goethe-lang C-21 뒤로 '오류:' 한 줄이 되어, 아직 Traceback 인 입력으로 바꿨다
@@ -67,7 +68,7 @@ class RunnerTest(unittest.TestCase):
         종료 코드는 3이고 교정지의 글은 비어 있다(render 가 CLI 의 표준 출력과 같은 글을 내고, CLI 는 Traceback 전에
         아무것도 찍지 않는다)."""
         body = "stock.on_hand - stock.reserved"
-        text = DEMO_FILES["commerce.goethe"].replace("is (" + body + ")", "is " + "(" * 200 + body + ")" * 200)
+        text = DEMO_FILES["commerce.goethe"].replace("is (" + body + ")", "is (" + body + " + 0" * 1000 + ")")
         self.assertNotEqual(text, DEMO_FILES["commerce.goethe"])
         files = dict(DEMO_FILES, **{"commerce.goethe": text})
         runs, count = runner.run_job(files, [["check", "place_order.goethe"]], feature_for_count="place_order.goethe")
@@ -425,9 +426,9 @@ class FramesTest(unittest.TestCase):
         for cid in ("owner-robot", "effect-twice", "effect-target", "define-result", "world-unknown-field"):
             self.assertIn(cid, catches)
         # selftest.js 가 집던 misses 의 undeclared-type, unknown-block 은 C-37 사에서 catches 로 옮겨, 자체 검사는 남은 misses
-        # 둘을 집는다(goethe-lang 결정 229, PR #180 의 남은 질문 40, 47).
-        for mid in ("unused-define-field", "unused-type"):
-            self.assertIn(mid, [c["id"] for c in new["misses"]])
+        # 하나를 집는다(goethe-lang 결정 229, PR #180 의 남은 질문 40, 47). unused-define-field 도 C-70 이 catches 로 옮겼다(결정 386)
+        self.assertIn("unused-define-field", catches)
+        self.assertIn("unused-type", [c["id"] for c in new["misses"]])
         self.assertIn("subtraction-since", [c["id"] for c in new["limits"]])
 
     def test_card_messages_are_real_output(self):
@@ -5305,6 +5306,7 @@ class ExampleNamesTest(unittest.TestCase):
 LESSON_NAMES = ["ex01-read-the-table", "ex02-make-a-gap", "ex03-move-the-bound", "ex04-world-changes-questions",
                 "ex05-review-a-change", "ex06-raise-the-evidence"]
 WRITING_NAMES = ["ex07-fix-a-bad-world", "ex08-record-the-answer", "ex09-loosened-assumption"]   # 원문 입력의 연습 셋(PG-07e)
+EX9_BROKEN = "\n      if broken: drop, emit AssumptionAlert"       # 연습 9 의 자리의 둘째 줄(goethe-lang C-70, 결정 388)
 # 연습 1~6 의 새 글(힌트의 say, 연습 1 의 보기와 풀이, 연습 5 의 물음과 항목과 풀이)과 조판자 주 주-1 은 프로젝트 세션이 초안을 쓰고
 # 소유자가 2026-11-28 에 "초안대로 승인"한 글이다(새 글 (가). 결정 72의 3). 아래 approved_texts 의 차례로 모은 글의 해시다. 글을
 # 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다. 소유자가 2026-11-29 에 풀이 1-Q1 의
@@ -5570,17 +5572,17 @@ def writing_bodies(text=None):
 
 
 def writing_reference(les):
-    """모범 답안의 글: 연습 7 은 고친 한 줄(edit 의 새 글), 연습 8 과 9 는 자리에 쓴 글."""
+    """모범 답안의 글: 연습 7 은 고친 한 줄(edit 의 새 글), 연습 8 과 9 는 자리에 쓴 글. 연습 9 의 자리의 둘째 줄은 원본 그대로라 뺀다."""
     v = les["reference"]["slots"]
     (sid, val), = v.items()
-    return val["edit"][0][1] if "edit" in val else val["text"]
+    return val["edit"][0][1] if "edit" in val else val["text"].replace(EX9_BROKEN, "")
 
 
 def writing_texts():
     """승인된 글을 정해진 차례로 모은다: 본문 셋, 연습마다 힌트, 문항마다 물음과 보기 넷과 풀이, 모범 답안 셋."""
     out = writing_bodies()
     for n in WRITING_NAMES:
-        out += [h["say"] for h in lesson_of(n)["hints"]]
+        out += [h["say"] for h in lesson_of(n)["hints"] if h["say"] is not None]      # 9-9 는 글이 없다(goethe-lang C-70)
     for n in WRITING_NAMES:
         for it in (lesson_of(n).get("quiz") or {}).get("items", []):
             out += [it["ask"]] + [o["text"] for o in it["options"]] + [it["explain"]]
@@ -5589,7 +5591,7 @@ def writing_texts():
 
 
 class WritingLessonTest(unittest.TestCase):
-    """연습 7~9 (5단계 PG-07e. 설계 6.4절): 원문 입력으로 쓰는 연습 셋. 레슨 데이터, 승인된 글, 빌드의 증명(견본 마흔), 11장의
+    """연습 7~9 (5단계 PG-07e. 설계 6.4절): 원문 입력으로 쓰는 연습 셋. 레슨 데이터, 승인된 글, 빌드의 증명(견본 마흔다섯), 11장의
     도판과 그 아래의 문항, 원고에 증보한 본문과 그 코드 블록."""
 
     @classmethod
@@ -5616,7 +5618,7 @@ class WritingLessonTest(unittest.TestCase):
 
     def test_each_is_proved_with_its_samples(self):
         self.assertEqual([self.proofs[n]["states"] for n in WRITING_NAMES], [8, 2, 32])
-        self.assertEqual([len(self.proofs[n]["samples"]) for n in WRITING_NAMES], [13, 15, 12])
+        self.assertEqual([len(self.proofs[n]["samples"]) for n in WRITING_NAMES], [13, 15, 17])
         for n in WRITING_NAMES:
             p = self.proofs[n]
             samples = {s["name"]: s for s in p["samples"]}
@@ -5627,7 +5629,7 @@ class WritingLessonTest(unittest.TestCase):
         # 받침 힌트 7-4 는 보이는 견본이 없다(초안이 찾지 못했다). 나머지 힌트는 모두 보이는 조합이 있다
         self.assertEqual(self.proofs[WRITING_NAMES[0]]["hints"], ["7-1", "7-2", "7-3", "7-5", "7-6"])
         self.assertEqual(self.proofs[WRITING_NAMES[1]]["hints"], ["8-1", "8-2", "8-3", "8-4", "8-5"])
-        self.assertEqual(self.proofs[WRITING_NAMES[2]]["hints"], [f"9-{k}" for k in range(1, 9)])
+        self.assertEqual(self.proofs[WRITING_NAMES[2]]["hints"], [f"9-{k}" for k in range(1, 10)])
         # 읽지 못하는 원문(종료 코드 2)도 견본이다
         self.assertEqual(next(s for s in self.proofs[WRITING_NAMES[1]]["samples"] if s["name"] == "expect 줄이 없는 E3")["exits"], [2, 2])
         # 들여쓰지 않은 예시는 답이 맞아도 읽지 못한다. 두 힌트가 그 말을 한다(PG-23, 결정 345)
@@ -5693,8 +5695,10 @@ class WritingLessonTest(unittest.TestCase):
         self.assertEqual([(s["file"], s["line"], s["lines"], s["multiline"]) for s in e3], [("ex8.goethe", 78, [""], True)])
         self.assertEqual(self.plates["11-8"]["files"]["ex8.goethe"].split("\n")[76], "      expect: (count of RefundRequested(o1)) equals 1")
         a1 = self.plates["11-9"]["slots"]
-        self.assertEqual([(s["file"], s["line"], s["multiline"]) for s in a1], [("ex9.goethe", 5, False)])
-        self.assertEqual(a1[0]["lines"], ["  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total"])
+        # 연습 9 의 자리는 if broken 줄까지다(goethe-lang C-70, 결정 388). 힌트 9-8 대로 drop 을 지울 수 있다
+        self.assertEqual([(s["file"], s["line"], s["multiline"]) for s in a1], [("ex9.goethe", 5, True)])
+        self.assertEqual(a1[0]["lines"], ["  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total",
+                                          "      if broken: drop, emit AssumptionAlert"])
         self.assertEqual([p["runs"] for p in (self.plates["11-7"], self.plates["11-8"], self.plates["11-9"])],
                          [[["check", "place_order.goethe"], ["questions", "place_order.goethe"]],
                           [["check", "ex8.goethe"], ["questions", "ex8.goethe"]],
@@ -5730,27 +5734,27 @@ class WritingLessonTest(unittest.TestCase):
         self.assertEqual(by["world small 아래에 customer c1 한 줄"]["expected"]["exits"], [2, 2])
         self.assertIsNone(by["world small 아래에 customer c1 한 줄"]["expected"]["html"]["table"])
         self.assertEqual(len(self.groups["11-8"]["samples"]), 15)
-        self.assertEqual(len(self.groups["11-9"]["samples"]), 11)
+        self.assertEqual(len(self.groups["11-9"]["samples"]), 16)
         # 작업 전체에 30초를 걸던 때 끊기던 견본은 cut 에 따로 싣는다. 자체 검사는 문항에 정답을 낸 뒤에 찍으므로 그 답으로 채점한다
         key = {"q1": "①", "q2": "①"}
         self.assertEqual(self.groups["11-9"]["cut"], [{"id": "기점 사건을 Submit 으로 바꿈", "is": "9-2", "quiz": key, "slots": by_text(
-            "a1", "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total")}])
+            "a1", "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total" + EX9_BROKEN)}])
         self.assertNotIn("cut", self.groups["11-7"])
         self.assertIn("기점 사건을 Submit 으로 바꿈", [s["name"] for s in self.proofs[WRITING_NAMES[2]]["samples"]])   # 증명에는 있다
-        ref = by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total")
+        ref = by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total" + EX9_BROKEN)
         with tempfile.TemporaryDirectory() as root:
             self.assertTrue(slots.plate_job(self.plates["11-9"], ref, root, quiz=key)["lesson"]["pass"])
         with tempfile.TemporaryDirectory() as root:
             self.assertEqual(slots.plate_job(self.plates["11-9"], ref, root)["lesson"]["hint"], "9-7")
         with tempfile.TemporaryDirectory() as root:
-            j = slots.plate_job(self.plates["11-9"], by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total"), root)
+            j = slots.plate_job(self.plates["11-9"], by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total" + EX9_BROKEN), root)
         self.assertEqual(j["lesson"]["hint"], "9-4")
 
     def test_the_worker_regrades_new_answers_without_running_again(self):
         """워커의 입구(plate_request)는 같은 원문과 명령이면 명령을 다시 돌리지 않고 문항의 답만 바꿔 채점한다(PG-18). 책이 문항
         도판의 [답 내기] 뒤에 고친 도판을 다시 물을 때다. 빌드의 plate_job 은 다시 쓰지 않는다(reuse 는 워커만)."""
         plate = self.plates["11-9"]
-        ref = by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total")
+        ref = by_text("a1", "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total" + EX9_BROKEN)
         real = runner.run
         calls = []
 

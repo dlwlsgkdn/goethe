@@ -221,6 +221,7 @@
   "old": "place_order_missing_row.goethe",
   "new": "place_order_missing_row.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [],
   "self_check": [
