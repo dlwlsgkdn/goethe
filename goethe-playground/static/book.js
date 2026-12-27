@@ -867,7 +867,7 @@ class Plate {
       this.last = { error: r };
     }
     this.paint();
-    if (c && c === this.asker) this.quiz.follow();   // 단추 아래의 말이 받는 중의 한 줄에서 여러 줄의 힌트로 바뀌었다
+    if (c && c === this.asker) { if (!this.quiz.gone()) this.quiz.follow(); }   // 단추 아래의 말이 받는 중의 한 줄에서 여러 줄의 힌트로 바뀌었다
     else uncover(this.el, c);   // 결과의 판정 줄도, 내지 못했다는 알림도 다시 누를 조작을 덮지 않는다
     if (r.result) feed(this.el.querySelectorAll(RECEIPT));
     else if (held) this.refocus();
@@ -1221,17 +1221,23 @@ class Quiz {
     if (!this.items.every((id) => id in a)) return null;
     const key = this.items.map((id) => a[id]).join("|");
     this.given = { ...a };
-    // 위의 도판(연습 7, 9)이 그 답으로 다시 채점한다. 이 도판의 판정표는 값이 모두 null 이어서 이 도판은 풀이만 편다
+    // 위의 도판(연습 7, 9)이 그 답으로 다시 채점한다. 이 도판의 판정표는 값이 모두 null 이어서 받을 것 없이 풀이만 편다
     if (this.plate) this.plate.requiz();
-    let got;
-    try {
-      const p = (await proofs()).lessons.find((x) => x.lesson === this.lesson);
-      got = p && key in p.table ? p.table[key] : undefined;
-      this.say("");
-    } catch (e) {
-      got = undefined;
-      if (!this.plate) this.say("채점표를 받지 못했습니다. 인터넷 연결을 확인하고 [답 내기]를 다시 누르십시오.");
+    this.at = this.btn.getBoundingClientRect().top;
+    let got = null;
+    if (!this.plate) {
+      try {
+        const p = (await proofs()).lessons.find((x) => x.lesson === this.lesson);
+        got = p && key in p.table ? p.table[key] : undefined;
+        this.say("");
+      } catch (e) {
+        got = undefined;
+        this.say("채점표를 받지 못했습니다. 인터넷 연결을 확인하고 [답 내기]를 다시 누르십시오.");
+      }
     }
+    // 채점표를 기다리는 동안 위로 옮겨 간 사람은 끌고 오지 않는다. 읽던 문항은 앞의 풀이가 펴져도 그 자리에 붙든다(스크롤 앵커가 없는 브라우저도 있다)
+    const gone = this.gone(), read = gone && [...this.form.children].find((e) => e.getBoundingClientRect().top >= headBottom());
+    const y = read && read.getBoundingClientRect().top;
     this.sent = true;
     this.echo();
     this.explains.forEach((d) => { d.hidden = false; });
@@ -1242,12 +1248,19 @@ class Quiz {
     const leaf = this.el.querySelector(".leaf");
     if (leaf && leaf.versions) leaf.versions.reveal();
     this.show(got === undefined ? null : got);
-    this.follow();
+    if (read) window.scrollBy({ top: read.getBoundingClientRect().top - y, behavior: "instant" });
+    if (!gone) this.follow();
+    else if (this.said) this.form.after(this.said);   // 받지 못했다는 알림은 도판의 알림처럼 창의 아래에 붙는다. 풀이만 펴지면 채점이 끝난 줄 안다
+    this.at = gone ? -Infinity : this.btn.getBoundingClientRect().top;   // 기다리는 동안 두 번 눌렀으면 뒤의 것도 같은 자리에서 잰다
     if (got === undefined) return { error: true };
     if (got === "pass") markDone(this.el);
     const logged = await logReading(this, a, got);
     return { is: got, key, logged };
   }
+
+  // [답 내기]를 누른 뒤 위로 옮겨 갔는가: 단추가 누를 때보다 창에서 40px 넘게 내려가 있다. 휠 한 칸이면 넘고(48~100px), 손가락이 조금 미끄러진 것은
+  // 세지 않는다. 아래로 간 사람은 단추 아래에 나올 판정을 찾는 것이라 세지 않는다(PG-24)
+  gone() { return this.btn.getBoundingClientRect().top - this.at > 40; }
 
   show(id) {
     if (!this.hints) return;
