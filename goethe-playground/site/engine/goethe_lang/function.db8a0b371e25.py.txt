@@ -88,7 +88,7 @@ VIOLATION = {
     ("dc", "refused"): lambda kw: WDViolation("dc-refused", **kw),     # C-59(14-1 의 답 (가))
 }
 from .result import add, failed, finish, new
-from .syntax import (Collect, approval_ok, bare_calls, check_none, check_place, check_requires, check_twice, check_where,
+from .syntax import (Collect, approval_fault, bare_calls, check_none, check_place, check_requires, check_twice, check_where,
                      find_vocab, grammar_mark, grammar_of, in_file, need_file, numbered, parse_expr, parse_stmts, parse_vocab,
                      parse_world, read_lines, rel, utf8_file)
 
@@ -539,7 +539,7 @@ def sections(f, lines, errs, names, later):
             word = ln.split()[0].rstrip(":")
             if not ln[0].isspace() and word in ("approved", "unapproved"):
                 f.approval = ln.strip()
-                if not approval_ok(ln):     # 콜론을 빠뜨린 approved(결정 371의 3, C-67). 예전에는 승인으로 읽었다
+                if approval_fault(ln):      # 콜론을 빠뜨린 approved(결정 371의 3, C-67)와 글이 없는 approved:, 글이 붙은 unapproved(C-70)
                     errs.errors.append(f.form_error(f.at(ln.no), "approval", text=ln.strip()))
                 continue
             errs.errors.append(f.form_error(f.at(ln.no), "approval", text=ln.strip()))

@@ -804,6 +804,49 @@
             }
           },
           {
+            "id": "9-9",
+            "when": {
+              "any": [
+                {
+                  "path": "result.diagnostics",
+                  "run": 0,
+                  "some": {
+                    "code": "no-if-broken"
+                  }
+                },
+                {
+                  "path": "result.diagnostics",
+                  "run": 0,
+                  "some": {
+                    "code": "broken-action"
+                  }
+                },
+                {
+                  "all": [
+                    {
+                      "path": "result.diagnostics",
+                      "run": 1,
+                      "some": {
+                        "code": "clause-changed",
+                        "params": {
+                          "clause": "if broken",
+                          "id": "A1"
+                        }
+                      }
+                    },
+                    {
+                      "none": {
+                        "code": "statement-changed"
+                      },
+                      "path": "result.diagnostics",
+                      "run": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
             "id": "9-5",
             "when": {
               "ne": 0,
@@ -886,9 +929,10 @@
           "kind": "text",
           "line": 5,
           "lines": [
-            "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total"
+            "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total",
+            "      if broken: drop, emit AssumptionAlert"
           ],
-          "multiline": false
+          "multiline": true
         }
       ]
     }

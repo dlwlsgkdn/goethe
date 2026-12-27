@@ -670,6 +670,35 @@
         {
           "files": {
             "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
+            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.sloots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
+            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
+          },
+          "id": "unused-define-field",
+          "mark": {
+            "file": "vocab",
+            "text": "define roomy(locker) : yes or no"
+          },
+          "outcome": {
+            "crash": null,
+            "exit": 2,
+            "lines": [
+              "오류: vocabulary.goethe:13: 쓰이지 않는 정의 roomy 의 본문이 어휘에 없는 것을 읽습니다: 엔티티 Locker 의 필드 sloots. 이름을 고치거나 그 정의를 지웁니다"
+            ],
+            "others": [
+              {
+                "code": "unused-define",
+                "line": 13,
+                "role": "vocabulary"
+              }
+            ],
+            "skeleton": []
+          },
+          "title": "쓰이지 않는 정의 본문의 없는 필드",
+          "why": "정의의 본문은 어휘에 있는 필드와 정의만 읽습니다. 어느 진술도 쓰지 않는 정의도 같습니다."
+        },
+        {
+          "files": {
+            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
             "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.slots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
             "world": "world small\n  locker L1: slots 2, color red\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
           },
@@ -896,27 +925,6 @@
           },
           "title": "쓰이지 않는 타입",
           "why": "선언만 하고 어느 필드에도 쓰지 않은 타입을 알리지 않습니다."
-        },
-        {
-          "files": {
-            "feature": "feature Sketch uses Lockers  grammar: 2\nunapproved\n\nassumes\n  none\n\nobserves\n  state : none\n\nalways\n  none\n\nwithin\n  none\n\ndelegated\n  none\n\noutside\n  none\n\nexamples\n  none\n",
-            "vocab": "vocabulary Lockers  owner: human  grammar: 2\n\ntype Count is integer, between 0 and 2 inclusive\n\nentity Parcel\n  locker : Locker\n  state  : one of Stored, PickedUp, Returned\n\nentity Locker\n  slots : Count\n  used  : Count (changes)\n\ndefine roomy(locker) : yes or no\n  is locker.sloots at least 2\n\nevent ParcelStored(parcel)\n  effect: locker of parcel.locker used increases by 1\n",
-            "world": "world small\n  locker L1: slots 2\n  parcel p1: locker L1\n  parcel p2: locker L1\n"
-          },
-          "id": "unused-define-field",
-          "outcome": {
-            "crash": null,
-            "exit": 1,
-            "lines": [],
-            "others": [],
-            "skeleton": [
-              "missing-section",
-              "no-exit",
-              "timer-exit"
-            ]
-          },
-          "title": "쓰이지 않는 정의 본문의 없는 필드",
-          "why": "정의의 본문은 그 정의를 쓰는 진술을 검사할 때 풀립니다. 뼈대는 어느 정의도 쓰지 않으므로 본문의 없는 필드가 드러나지 않습니다."
         },
         {
           "files": {

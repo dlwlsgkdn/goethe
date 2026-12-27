@@ -170,10 +170,11 @@ async function main() {
   // E05, V08). 그 가운데 "불변식이 이름을 수와 비교함"은 goethe-lang C-42(평가 반복 2바퀴의 오류 2) 뒤로 오류 한 줄
   // (value-kind)이 되어 뺐다. 남은 하나도 고쳐지면 검사기 안의 예외를 일부러 일으키는 방식으로 바꿔야 한다.
   // 남은 하나(매개변수 없는 정의의 뺄셈, 탐색의 IndexError)는 goethe-lang C-37 사가 고쳐, 정의 본문의 괄호 200겹
-  // (RecursionError)으로 바꿨다(goethe-lang 결정 229, PR #180 의 남은 질문 55).
+  // (RecursionError)으로 바꿨다(goethe-lang 결정 229, PR #180 의 남은 질문 55). 괄호의 겹은 goethe-lang C-70 이 상한을 두어 오류
+  // 한 줄이 되었으므로, 더하기를 1000번 이은 정의 본문으로 바꿨다(결정 384).
   {
     const cases = [
-      ["정의 본문의 괄호 200겹", "order", "place-order", (files) => { files.vocab.text = files.vocab.text.replace("is (stock.on_hand - stock.reserved)", "is " + "(".repeat(200) + "stock.on_hand - stock.reserved" + ")".repeat(200)); return files; }],
+      ["정의 본문의 더하기 1000번", "order", "place-order", (files) => { files.vocab.text = files.vocab.text.replace("is (stock.on_hand - stock.reserved)", "is (stock.on_hand - stock.reserved" + " + 0".repeat(1000) + ")"); return files; }],
     ];
     for (const [name, fid, sid, make] of cases) {
       api.selectFrame(fid, sid);
@@ -339,7 +340,7 @@ async function main() {
     // 조건 3: 어휘와 범위가 읽힌 원고에서 판정 줄과 카드에 "통과", "checked up to", "증거"가 판정으로 나오지 않는다.
     // 뼈대의 진단은 판정 줄에서 오류로 세지 않고, 틀린 자리로 가리키지도 않는다.
     {
-      api.tryVocabItem(nv.id, "misses", "unused-define-field");
+      api.tryVocabItem(nv.id, "misses", "unused-type");      // unused-define-field 는 goethe-lang C-70 부터 잡는 것이다(결정 386)
       const r = await api.print();
       const v = at("verdict");
       const notes = at("notes");
