@@ -125,22 +125,22 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d goethe-playground/site
 
 ## 검사
 
-검사는 작업자가 로컬에서 돌립니다. GitHub Actions가 저절로 돌리는 것은 PR마다의 변경 조각의 PR 규칙 검사뿐입니다. 브라우저 selftest도 로컬의 전체 검사에서만 돕니다. 표준 셸과 Python 3.14만 있으면 됩니다. 기본 `python3`가 다른 판이어도 스크립트가 `python3.14`를 `PATH`와 `~/.local/bin`에서 찾아 돌리고, 찾지 못하면 검사를 하나도 돌리지 않은 채 종료 코드 2로 멈춰 들이는 명령을 알려 줍니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
+검사는 작업자가 로컬에서 돌립니다. GitHub Actions가 저절로 돌리는 것은 PR마다의 변경 조각의 PR 규칙 검사뿐입니다. 브라우저 selftest도 로컬에서만 돕니다. 표준 셸과 Python 3.14만 있으면 됩니다. 기본 `python3`가 다른 판이어도 스크립트가 `python3.14`를 `PATH`와 `~/.local/bin`에서 찾아 돌리고, 찾지 못하면 검사를 하나도 돌리지 않은 채 종료 코드 2로 멈춰 들이는 명령을 알려 줍니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
 
 ```sh
 sh scripts/check.sh
 ```
 
-PR을 올리기 전에는 전체 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 전체 검사는 단위 시험, playground 빌드의 시험, 브라우저 selftest를 더합니다. Playwright가 있는 Python이 없어 돌지 못한 selftest는 요약에 "건너뜀"으로 남습니다. 붙이는 요약은 커밋하지 않은 변경 없이 PR의 머리 커밋에서 돌린 것이어야 합니다.
-
-```sh
-sh scripts/check.sh --full
-```
-
-바뀐 모듈의 검사만 돌리려면 `--changed`를 줍니다. PR 본문에 붙이는 요약은 이것 없이 돌린 것이어야 합니다.
+PR을 올리기 전에는 바뀐 모듈의 빠른 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 붙이는 요약은 커밋하지 않은 변경 없이 PR의 머리 커밋에서 돌린 것이어야 합니다.
 
 ```sh
 sh scripts/check.sh --changed
+```
+
+이것은 단위 시험, playground 빌드의 시험, 브라우저 selftest를 돌리지 않습니다. 그래서 더하거나 고친 시험 파일과 고친 코드를 바로 보는 시험 파일을 따로 돌리고, playground의 화면 코드를 바꿨으면 브라우저 selftest도 돌려 결과를 함께 적습니다. 셋을 모두 돌리는 전체 검사는 PR마다 돌리지 않습니다. Playwright가 있는 Python이 없어 돌지 못한 selftest는 요약에 "건너뜀"으로 남습니다.
+
+```sh
+sh scripts/check.sh --full
 ```
 
 선택형 git 훅 `.githooks/pre-push`는 푸시하기 전에 빠른 검사를 PR 규칙(`tools/changes.py pr-check`)만 빼고 돌리고, 실패하면 푸시를 멈춥니다. 푸시하는 커밋이 아니라 지금의 작업 트리를 봅니다. 다음으로 켭니다.
@@ -155,7 +155,7 @@ git config core.hooksPath .githooks
 git config --unset core.hooksPath
 ```
 
-한 번만 건너뛰려면 `git push --no-verify`로 푸시합니다. 훅은 PR을 올리기 전의 전체 검사를 대신하지 않습니다. 검사의 목록, 건너뜀의 처리, Actions를 다시 켤 조건은 [`CONVENTIONS.md`](CONVENTIONS.md)의 "검사"에 있습니다.
+한 번만 건너뛰려면 `git push --no-verify`로 푸시합니다. 훅은 PR을 올리기 전에 고친 곳의 시험을 돌리는 것을 대신하지 않습니다. 검사의 목록, 건너뜀의 처리, Actions를 다시 켤 조건은 [`CONVENTIONS.md`](CONVENTIONS.md)의 "검사"에 있습니다.
 
 ## 앞으로의 순서
 

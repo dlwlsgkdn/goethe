@@ -1,7 +1,7 @@
 #!/bin/sh
 # 저장소의 검사를 로컬에서 한 번에 돌린다. 쓰는 법은 scripts/check.py 의 머리글과
 #   sh scripts/check.sh --help
-# 에 있다. 빠른 검사가 기본이고, PR을 올리기 전에는 --full 을 돌린다.
+# 에 있다. 빠른 검사가 기본이고, PR을 올리기 전에는 --changed 와 고친 곳의 시험을 돌린다.
 #
 # 검사는 Python 3.14 하나로 돈다(goethe-lang 의 결정 373). 기본 python3 가 다른 판이어도 되게 3.14 를 이 차례로 찾는다:
 # PATH 의 python3.14, ~/.local/bin/python3.14(uv 가 두는 자리), PATH 의 python3 와 python, uv 가 아는 자리. 다른 자리에
