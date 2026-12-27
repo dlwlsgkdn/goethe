@@ -371,8 +371,39 @@ def shown_value(x, as_json=False):
         return "…"
 
 
-def compare(model, r, got, obs, cache=None, records=False):
+def moved(model, pre, o, obs, records):
+    """내보낸 사건이 다른 걸음의 글에 붙이는, 구현의 observe() 가 돌려준 상태. 진술이 요구하는 것의 글(fmt.describe)과 같은 꼴로
+    앞 상태 pre 에서 바뀐 것을 적는다(평가 반복 18바퀴의 오류 4, C-66. 예전에는 내보낸 사건만 적어, 구현이 상태를 바꾼 것이
+    보이지 않았다). 앞 상태는 진술의 것이다. 구현은 그 앞의 걸음까지 진술과 맞았다. 대상의 상태는 그대로여도 적는다."""
+    states, dyn = model.observe(pre)
+    main = f"{model.subject}.{model.state_field}"
+    was = dict(dyn) if model.state_field is None else {main: states, **dyn}
+    if not was:
+        return []
+    if not isinstance(obs, dict):
+        return [f"observe() {json_text(obs)}"]
+    if "order_state" in obs and not records:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
+        obs = {**obs, main: obs["order_state"], **({"Stock.reserved": obs["reserved"]} if "reserved" in obs else {})}
+    out = []
+    for key, old in was.items():
+        kind, _, field = key.partition(".")
+        new = obs.get(key)
+        if key not in obs:
+            out.append(f"observe() 에 {key} 없음")
+        elif not isinstance(new, dict) or set(new) != set(old):
+            out.append(f"{key} {shown_value(new, records)}")
+        else:
+            for i in sorted(old, key=lambda i: i != o):     # 사건의 대상을 먼저 적는다
+                mine = kind == model.subject and i == o
+                if key == main and mine or (typed(new[i]) != typed(old[i]) if records else new[i] != old[i]):
+                    name = "" if key == main and mine else f"{field} " if mine else f"{i}.{field} "
+                    out.append(f"{name}{old[i]} → {shown_value(new[i], records)}")
+    return out
+
+
+def compare(model, r, got, obs, cache=None, records=False, pre=None):
     """구현의 출력(got, obs)이 진술의 걸음 r 과 다르면 그 다름의 글, 같으면 None. cache 는 r 마다의 기대를 모은다.
+    pre 는 그 걸음의 (앞 상태, 인스턴스)다. 주면 내보낸 사건이 다를 때 구현이 바꾼 상태도 함께 적는다(moved).
     records 가 참이면 어댑터의 출력이다(C-18): got 은 내보낸 사건의 줄을 진술의 사건 꼴로 읽은 것(adapter.out_records)
     이고, 로그 감시처럼 대상만 정한 출력과도 견주며(값을 읽거나 싣지 않는 기능도), 관찰한 값은 꼴까지 견준다."""
     hit = cache.get(id(r)) if cache is not None else None
@@ -386,11 +417,9 @@ def compare(model, r, got, obs, cache=None, records=False):
         decls = value_decls(model)
         if cache is not None:
             cache["decls"] = decls
-    if records:
-        if not same(model, want, got, always=True):
-            return part("test-mismatch", "emits", emits=fmt_ems(got))
-    elif not same(model, want, emitted(got, decls)):
-        return part("test-mismatch", "emits", emits=shown(got, decls))
+    if not (same(model, want, got, always=True) if records else same(model, want, emitted(got, decls))):
+        text = part("test-mismatch", "emits", emits=fmt_ems(got) if records else shown(got, decls))
+        return text if pre is None else f"{pre[1]}: " + ", ".join(moved(model, *pre, obs, records) + [text])
     if not isinstance(obs, dict):
         # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
         # (obs.get 의 AttributeError, obs["order_state"] 의 TypeError)와 in 을 받지 않는 값(수, null, 예·아니오. in 의
@@ -736,7 +765,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
             # 상태마다 그곳에 이르는 가장 짧은 사건열에 한 걸음을 더해 너비 우선 차례로 넣어 본 것이라 그 가운데 가장 짧다.
             # 걸음을 줄이지는 않는다(지시: 판정을 바꾸지 않고 글만 좁힘)
             more = {"form": "walk"}
-        expected = describe(m, pre, r, o)
+        expected = describe(m, pre, r, o, alert=not bad)
         if bad:
             more = {"form": "alert"}
             expected = part("test-mismatch", "alert-due", step=expected, ids=", ".join(bad), emits=fmt_ems(r.em))
@@ -848,7 +877,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
         if key == "cases":
             for j, (got, obs, pos) in enumerate(results):
                 tr, evn, o, st, r, vals = chunk[j]
-                what = compare(model, r, got, obs, expected, run.records)
+                what = compare(model, r, got, obs, expected, run.records, pre=(st, o))
                 if what:
                     run.out.append(out[:pos])
                     return fail(tr + [step_of(evn, o, vals)], st, r, o, what, got, obs)
@@ -856,7 +885,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
             for j, got_steps in enumerate(results):
                 for n, (got, obs, pos) in enumerate(got_steps):
                     evn, o, st, r, _ = chunk[j][n]
-                    what = compare(real, r, got, obs, expected, run.records)
+                    what = compare(real, r, got, obs, expected, run.records, pre=(st, o))
                     if what:
                         run.out.append(out[:pos])
                         return fail([step_of(e, oo, a) for e, oo, _, _, a in chunk[j][:n + 1]], st, r, o, what,

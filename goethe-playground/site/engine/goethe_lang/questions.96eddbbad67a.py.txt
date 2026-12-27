@@ -38,7 +38,7 @@ from .fmt import describe, fmt_trace
 from .function import is_unit
 from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model, safe_step
+from .model import NV, Model, safe_step
 from .numeric import Units
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
@@ -448,7 +448,7 @@ def mutants_with_operator(vocab, feat):
         for ei, (name, per) in enumerate(r["emits"]):
             f2 = copy.deepcopy(feat)
             del f2.rows[ri]["emits"][ei]
-            out.append((f"lifecycle #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
+            out.append((f"{table} #{r['id']} 의 emits {name}", f"{name} 을(를) 내보내지 않음", vocab, f2, "emit"))
         for ei, snd in enumerate(r.get("sends", [])):      # 새 꼴의 행(C-37 라)
             f2 = copy.deepcopy(feat)
             del f2.rows[ri]["sends"][ei]
@@ -555,17 +555,45 @@ MUTANT_BUDGET = 5000
 
 
 def judge(m2, max_states):
-    """변이 모델 m2 를 탐색해 (문제 목록, 탐색을 끝냈는지) 를 돌려준다. 상한에 걸리면 GoetheError(truncated)."""
-    budget = min(MUTANT_BUDGET, max_states)
-    rep = explore(m2, budget)
-    if rep["truncated"] and budget < max_states:
-        probs = [p for p in exploration_problems(m2, rep, notes=False) if p["code"] not in ("truncated", "cited-false")]
+    """변이 모델 m2 를 탐색해 (문제 목록, 탐색을 끝냈는지) 를 돌려준다. 끝내지 못했어도 그때까지 드러난 문제는 기각의 근거다(닿은
+    상태에서 난 것이다. 닿지 않은 것을 말하는 공허함은 끝낸 탐색만 낸다). 상한에 걸렸고 드러난 문제가 없으면 ([], False) 이고,
+    기각하는 문장이 더 있는지 모른다(18-2 의 답, C-66. 예전에는 GoetheError(truncated) 로 명령이 멈췄다)."""
+    probs = []
+    for limit in dict.fromkeys((min(MUTANT_BUDGET, max_states), max_states)):
+        rep = explore(m2, limit)
+        probs = exploration_problems(m2, rep, notes=False)      # 기각한 문장만 쓰므로 포화의 알림은 짓지 않는다(C-50)
+        if not rep["truncated"]:
+            return probs, True
+        probs = [p for p in probs if p["code"] not in ("truncated", "cited-false")]
         if probs:
-            return probs, False
-        rep = explore(m2, max_states)
-    if rep["truncated"]:
-        raise GoetheError("truncated", {"file": rel(m2.world.path), "role": "world"}, limit=max_states)
-    return exploration_problems(m2, rep, notes=False), True     # 기각한 문장만 쓰므로 포화의 알림은 짓지 않는다(C-50)
+            break
+    return probs, False
+
+
+def compared(base, m2, max_states, cuts, passing=None):
+    """원본과 변이의 동작이 갈리는 (걸음 또는 None, 끝까지 견주었는지). 상한에 걸리면 (None, False) 이다(18-2 의 답, C-66)."""
+    try:
+        return distinguish(base, m2, max_states=max_states, cuts=cuts, passing=passing), True
+    except GoetheError as e:
+        if e.diagnostics[0].code != "truncated":
+            raise
+        return None, False
+
+
+def values_only(m1, m2, r1, r2):
+    """갈리는 걸음의 두 결과가 내보낸 사건에 실은 것만 다르면 그 까닭의 글, 아니면 None. expect 는 상태와 필드, 사건의 횟수만
+    읽으므로 그런 답은 예시로 남길 수 없다(평가 반복 18바퀴의 오류 9 의 출력 쪽, C-66). 사건이 실은 값(NV)이 다르면 그 값을 내는 식을
+    함수로 옮겨 그 함수의 예시로 남길 수 있다. 엔티티 인자만 다르면 함수의 결과가 될 수 없으므로 그 말은 적지 않는다."""
+    def heads(em):
+        return Counter(x[:2] for x in em)       # (사건, 인스턴스). 횟수는 이것마다 센다
+
+    def values(em):
+        return Counter(x[:2] + tuple(y for y in x[2:] if isinstance(y, NV)) for x in em)
+    if r1.kind not in HANDLED_HERE or r2.kind not in HANDLED_HERE or Counter(r1.em) == Counter(r2.em):
+        return None
+    if heads(r1.em) != heads(r2.em) or not same_seen(m1, m2)(r1.st, r2.st):
+        return None
+    return part("open-question", "entities-only" if values(r1.em) == values(r2.em) else "values-only")
 
 
 # ───────────────────────── 두 진술의 구별 ─────────────────────────
@@ -605,13 +633,14 @@ def same_seen(m1, m2):
 HANDLED_HERE = ("transition", "ignored")
 
 
-def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
+def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, passing=None):
     """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다. cuts 를 주면 범위의 끝에서 끊은 걸음의 수를
     cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11).
 
     동작은 다음 상태, 바뀌는 필드의 값, 내보낸 사건이다. 아무 일도 하지 않는 전이와 ignored 는 같은 동작이다(평가 반복 17바퀴의
     오류 4, C-63. 예전에는 행의 끝의 종류까지 견주어 동작이 같은 시나리오로 물었다). 버린 걸음(broken)과 impossible 행에 닿은
-    걸음처럼 그 밖의 끝은 여전히 가른다."""
+    걸음처럼 그 밖의 끝은 여전히 가른다. passing(r1, r2) 를 주면 그것이 참인 걸음은 갈려도 지나간다(답을 남길 수 있는 시나리오를
+    찾을 때. C-66)."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
     cases = {}
@@ -644,7 +673,7 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None):
                     continue
                 same = ((r1.kind == r2.kind or r1.kind in HANDLED_HERE and r2.kind in HANDLED_HERE)
                         and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em)) and seen_alike(r1.st, r2.st))
-                if not same:
+                if not same and not (passing is not None and passing(r1, r2)):
                     hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:
                         return hit
@@ -741,7 +770,9 @@ def run_questions(args, progress=None):
         res["as_sites"] = sites
     if cut:
         return failed(res, GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states))
-    auto, same, answered, open_q = [], [], [], []
+    auto, same, answered, open_q, unfinished = [], [], [], [], []
+    unjudged = []       # 탐색을 끝내지 못했고 기각한 문장도 드러나지 않은 변이마다 바꾼 문장(own)
+    early = []          # 문제가 드러난 뒤 탐색을 끝내지 않은 변이마다 바꾼 문장
     stated_ids = [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
     kills = {sid: 0 for sid in stated_ids}
 
@@ -765,18 +796,29 @@ def run_questions(args, progress=None):
                 x = {"target": target, "change": change, "operator": op, "by": stated or who}
                 if not whole:
                     x["partial"] = True   # 문제가 드러난 뒤 탐색을 끝내지 않았다. 기각한 문장이 더 있을 수 있다
+                    early.append(own)
                 auto.append(x)
                 done(n, target, change)
                 continue
             # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다
             killers = [ex["id"] for ex in f2.examples if not run_example(m2, ex)]
-            hit = distinguish(base, m2, max_states=args.max_states, cuts=cuts)
+            hit, ended = compared(base, m2, args.max_states, cuts)
+            if not whole:
+                unjudged.append(own)
             if killers:
                 answered.append({"target": target, "change": change, "operator": op, "examples": killers})
             elif hit:
-                open_q.append((target, change, op, hit, m2))
-            else:
+                note = values_only(base, m2, *hit[3:5])
+                if note:        # 답을 예시로 남길 수 있는 다른 시나리오가 있으면 그것으로 묻는다(C-66 의 독립 검토)
+                    other, _ = compared(base, m2, args.max_states, None, lambda r1, r2: values_only(base, m2, r1, r2))
+                    if other:
+                        hit, note = other, None
+                open_q.append((target, change, op, hit, m2, note))
+            elif ended:         # 끝까지 견주어 갈리지 않았으면 변이의 탐색이 상한에 걸렸어도 구별되지 않는 변이다
                 same.append({"target": target, "change": change, "operator": op})
+            # 변이 하나가 상한에 걸리면 그 변이만 따로 알린다. 갈리는 시나리오를 찾았으면 묻기도 한다(18-2 의 답, C-66)
+            if not killers and (hit and not whole or not hit and not ended):
+                unfinished.append({"target": target, "change": change, "operator": op, "asked": bool(hit)})
             done(n, target, change)
     except GoetheError as e:
         return failed(res, e)
@@ -792,17 +834,29 @@ def run_questions(args, progress=None):
     # 그 문장을 바꾼 변이(C-05)는 그 문장이 기각할 수 있는 변이로 세지 않는다. 수에서도 뺀다
     own_count = Counter(m[5] for m in ms if m[5] is not None)
     for sid in stated_ids:
-        if kills[sid] == 0:
+        # 탐색을 끝내지 않은 변이는 그 문장이 기각하는지 모르므로 세지 않는다(C-66). 그런 변이뿐이면 비활성이라 하지 않는다
+        unknown = sum(1 for own in unjudged + early if own is None or own != sid)
+        n = len(ms) - own_count[sid] - unknown
+        if kills[sid] == 0 and (n or not unknown):
             res["inactive"].append(add(res, diag(
                 "statement-inactive", {"file": fpath, "role": "feature", "section": section[sid], "statement": sid,
-                                       "line": line[sid]}, who=sid, id=sid, n=len(ms) - own_count[sid])))
+                                       "line": line[sid]}, who=sid, id=sid, n=n)))
+    if unfinished:
+        for x in unfinished:
+            add(res, diag("mutant-unfinished", {"file": rel(world.path), "role": "world"}, limit=args.max_states,
+                          target=x["target"], change=x["change"], **({"form": "asked"} if x["asked"] else {})))
+        res["unfinished"] = unfinished
+    if unjudged:
+        res["unjudged"] = len(unjudged)
     asked, traces = [], {}
-    for target, change, op, hit, m2 in open_q:
+    for target, change, op, hit, m2, note in open_q:
         tr, a, b, r1, r2, o = hit
         q = {"n": 0, "target": target, "change": change, "operator": op, "trace": trace_json(tr), "order": o,
              "lines": ", ".join(f"{s} x {q}" for s, q in world.orders[o]),
              "current": describe(base, a, r1, o, also=does_fields(m2, r2, r1)),
              "mutant": describe(m2, b, r2, o, also=does_fields(base, r1, r2))}
+        if note:
+            q["recordable"], q["note"] = False, note
         if not world.ents[base.subject][o]["items"] and world.ents[base.subject][o]["fields"]:
             q["instance"] = instance_text(world, base.subject, o)   # 주문 내용이 아닌 범위의 필드(C-06)
         traces[repr(q["trace"])] = tr
@@ -856,7 +910,14 @@ def print_questions(res):
             print(f"  {d['label']}  {d['message']}")
         partial = sum(1 for x in auto if x.get("partial"))
         if partial:
-            print(f"  탐색을 일찍 멈춘 변이 {partial}개는 그 변이를 기각한 문장을 일부만 셌습니다")
+            print(f"  탐색을 일찍 멈춘 변이 {partial}개는 기각한 문장을 일부만 알아 위의 수에서 뺐습니다")
+        if res.get("unjudged"):
+            print(f"  탐색을 끝내지 못한 변이 {res['unjudged']}개는 기각하는 문장이 있는지 몰라 세지 않았습니다")
+    if res.get("unfinished"):       # 18-2 의 답(C-66). 예전에는 변이 하나가 상한에 걸리면 명령이 멈췄다
+        print(f"\n탐색을 끝내지 못한 변이 {len(res['unfinished'])}개  (진술이 기각하는지 모릅니다)")
+        for d in res["diagnostics"]:
+            if d["code"] == "mutant-unfinished":
+                print(f"  {d['label']}  {d['message']}")
     if res["indistinguishable"]:
         print(f"\n이 범위에서 원본과 구별되지 않는 변이 {len(res['indistinguishable'])}개  (묻지 않습니다)")
         for x in res["indistinguishable"]:
@@ -875,3 +936,5 @@ def print_questions(res):
         print(f"    현재 진술: {q['current']}")
         print(f"    변이     : {q['mutant']}      ({q['change']})")
         print("    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]")
+        if q.get("note"):
+            print(f"    {q['note']}")

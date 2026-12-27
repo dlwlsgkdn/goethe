@@ -88,8 +88,9 @@ VIOLATION = {
     ("dc", "refused"): lambda kw: WDViolation("dc-refused", **kw),     # C-59(14-1 의 답 (가))
 }
 from .result import add, failed, finish, new
-from .syntax import (Collect, bare_calls, check_place, check_where, find_vocab, grammar_mark, grammar_of, in_file,
-                     need_file, numbered, parse_expr, parse_stmts, parse_vocab, parse_world, read_lines, rel, utf8_file)
+from .syntax import (Collect, bare_calls, check_place, check_twice, check_where, find_vocab, grammar_mark, grammar_of,
+                     in_file, need_file, numbered, parse_expr, parse_stmts, parse_vocab, parse_world, read_lines, rel,
+                     utf8_file)
 
 
 # 이름은 식의 이름처럼 영문자, 숫자, _ 만 쓴다(expr 의 낱말과 같음). 그래야 부를 수 있다
@@ -582,6 +583,7 @@ def read_always(f, lines, errs):
             for clause in s["clauses"]:
                 if clause != "requires":
                     raise f.form_error(at, "clause", id=s["id"], clause=clause)
+            check_twice(s, at, errs, {"requires": "fn-requires"})
             if {x.strip() for x in s["clauses"].get("requires", "").split(",") if x.strip()} != {"checked"}:
                 raise f.form_error(at, "evidence", id=s["id"])
             if any(x["id"] == s["id"] for x in f.always):     # 기능의 check_statement_ids 와 같다

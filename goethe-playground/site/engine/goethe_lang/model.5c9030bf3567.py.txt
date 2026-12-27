@@ -44,6 +44,8 @@ def ev(e, env, v):
         except GoetheError:
             if e[1][0] == "field" and isinstance(base, str):    # booking.room.taken: 다른 엔티티를 가리키는 필드의 값은 이름
                 return v.m.through(ev(e[1][1], env, v), e[1], e[2], base, lambda x: ev(x, env, v), v.st)
+            if e[1][0] == "var" and e[1][1] not in env and isinstance(base, str):
+                v.m.other_instance(base, e[2])
             raise
     if k == "bin":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
@@ -502,6 +504,15 @@ class Model:
             return self.field(st, self.lookup(kind, base), name)
         self.chained(owner, path, name)
         raise GoetheError("unknown-field", name=name)
+
+    def other_instance(self, iid, name):
+        """표의 대상이 아닌 인스턴스 iid 에 바로 붙인 .name(s1.limit)이면, 그 까닭과 길을 expect 의 글(example-expect 의 field)과
+        같게 적은 unknown-field 를 낸다. 예전에는 그 엔티티에 있는 필드도 '알 수 없는 필드' 라고만 적었다(평가 반복 18바퀴의
+        오류 6, C-66. 판정은 그대로다). 인스턴스의 이름이 아니면(열거 값) 아무것도 내지 않는다."""
+        kinds = [k for k, recs in self.world.ents.items() if iid in recs]
+        if kinds:
+            raise GoetheError("unknown-field", name=name, form="instance", instance=iid, subject=self.subject,
+                              entity=kinds[0], lookup=kinds[0].lower())
 
     def chained(self, owner, path, name):
         """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
