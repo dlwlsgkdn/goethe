@@ -1,0 +1,74 @@
+vocabulary Pantry                          owner: human  grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
+
+-- 한 집의 식구 수.
+type People is integer, between 1 and 9 inclusive
+
+-- 물건의 종류. 마른 것과 차게 두어야 하는 것.
+type Kind is one of Dry, Cold
+
+-- 먹을 수 있는 날이 며칠 남았는가. 0이면 날이 다 되었다.
+type Days is integer, between 0 and 365 inclusive
+
+-- 물건을 두는 자리. 앞 선반, 뒤 선반, 냉장고.
+type Spot is one of Front, Back, Fridge
+
+-- 선반. 품목마다 하나다.
+entity Shelf
+  item      : Item
+  on_hand   : Count
+  set_aside : Count (changes)
+  given     : Count (changes)
+
+-- 꾸러미의 한 줄. 품목 하나와 그 수다.
+entity Line
+  item     : Item
+  quantity : Count
+
+-- 꾸러미 신청.
+entity Basket
+  people : People
+  left   : Count (changes)
+  lines  : list of Line
+  state  : one of Draft, Ready, Collected, Cancelled
+
+-- 선반에서 아직 아무에게도 떼어 두거나 내주지 않은 수.
+define free(shelf) : Count
+  is (shelf.on_hand - shelf.set_aside - shelf.given) since ShareBasket.I1
+
+-- 이 줄을 이 선반에서 더 떼어 둘 수 있다.
+define line_fits(shelf, line) : yes or no
+  is free(shelf: shelf) at least line.quantity
+
+-- 이 꾸러미의 모든 줄을 떼어 둘 수 있다.
+define fits(basket) : yes or no
+  is for every line in basket.lines: line_fits(shelf: shelf of line.item, line: line) equals yes
+
+-- 꾸러미의 줄마다 그 선반에 줄의 수만큼 떼어 둔 것이 남아 있다. 내주거나 물릴 때 떼어 둔 수를 줄이는 근거다(결정 169).
+define line_held(shelf, line) : yes or no
+  is shelf.set_aside at least line.quantity
+
+-- 이 꾸러미의 모든 줄이 떼어 둔 채 남아 있다.
+define all_lines_held(basket) : yes or no
+  is for every line in basket.lines: line_held(shelf: shelf of line.item, line: line) equals yes
+
+-- 받는 사건
+event Submit(basket)
+event Cancel(basket)
+event Collect(basket)
+event PickupExpired(basket)
+
+-- 내보내는 사건
+event PickupNotice(basket)
+event Refused(basket)
+event Alarm(basket)
+
+event ItemHeld(basket, line)
+  effect: shelf of line.item set_aside increases by line.quantity
+
+event ItemFreed(basket, line)
+  effect: shelf of line.item set_aside decreases by line.quantity
+
+event ItemGiven(basket, line)
+  effect: shelf of line.item given increases by line.quantity

@@ -2,7 +2,8 @@
 """언어 안내서의 예 검사(tests/language_guide.py) 자체의 시험. 원고를 일부러 틀리게 고치면 검사가 실패하는지 본다.
 
 원고 전체를 지금의 검사기로 돌리는 일은 scripts/check.sh 의 'lang-guide'(python3 -m tests.language_guide)가 한다.
-여기서는 1장(상자가 가장 적은 장 가운데 하나)을 글로 읽어 고쳐 본다.
+여기서는 1장(상자가 가장 적은 장 가운데 하나)을 글로 읽어 고쳐 본다. 함수와 결정표 파일을 check 하는 항목(check, new, units)은
+15장의 예시 폴더로 본다.
 """
 import os
 import unittest
@@ -75,6 +76,56 @@ class ChapterTest(unittest.TestCase):
         self.assertTrue(any("상자가 14개인데" in p for p in run(text)))
 
 
+class UnitTest(unittest.TestCase):
+    """함수와 결정표의 파일을 따로 check 하는 항목. 기능의 check 는 부른 함수의 명제를 다시 보지 않는다."""
+
+    WRONG = "  I1  result at most people"          # 식구가 하나면 몫이 둘이라 거짓이다
+    NEW = ("function Same(people: People) : Count       uses Pantry  grammar: 2\nunapproved\n\nrequires\n  none\n\n"
+           "gives\n  people\n\nalways\n  none")
+
+    def chapter(self, box, snippet, claim):
+        manifest = {"folders": {"ch15": {"feature": "place.goethe"}}}
+        return lg.check_chapter("x.md", [{"starts": box[:9], "snippet": dict(base="ch15", **snippet)}], manifest,
+                                text="```\n%s\n```\n\n검사: %s\n" % (box, claim))
+
+    def test_check_names_the_file(self):
+        put = {"file": "allowance.goethe", "replace": "  I1  result at most (people + 1)"}
+        fails = "실패합니다(종료 코드 1). `함수 Allowance`"
+        self.assertEqual(self.chapter(self.WRONG, dict(put, check="allowance.goethe"), fails), [])
+        self.assertEqual(self.chapter(self.WRONG, put, "통과합니다(종료 코드 0)."), [])     # 적지 않으면 폴더의 feature 다
+
+    def test_new_puts_a_file_that_was_not_there(self):
+        new = {"file": "same.goethe", "whole": True, "new": True, "check": "same.goethe"}
+        self.assertEqual(self.chapter(self.NEW, new, "통과합니다(종료 코드 0). `함수 Same`"), [])
+        work = lg.Work("ch15")
+        try:
+            for snippet, piece in (
+                    ({"file": "same.goethe", "whole": True}, "폴더 ch15 에 없습니다"),
+                    ({"file": "place.goethe", "whole": True, "new": True}, "폴더 ch15 에 이미 있습니다"),
+                    ({"file": "place.goethe", "append": True, "new": True}, "new 는 whole 과 함께만 적습니다")):
+                with self.subTest(piece=piece):
+                    self.assertIn(piece, lg.place(work, dict(base="ch15", **snippet), "x"))
+        finally:
+            work.close()
+
+    def test_units_must_pass(self):
+        folder = {"feature": "place.goethe", "exit": 0, "units": ["allowance.goethe", "left.goethe"]}
+        self.assertEqual(lg.check_folders({"folders": {"ch15": folder}}), [])
+        folder["units"] = ["allowance.goethe", "pantry.goethe"]     # 어휘 파일은 check 가 읽지 못한다
+        got = lg.check_folders({"folders": {"ch15": folder}})
+        self.assertEqual(len(got), 1, got)
+        self.assertTrue(got[0].startswith("folders: ch15/pantry.goethe 의 check 종료 코드가 2 입니다 (적은 것은 0). "), got[0])
+
+    def test_every_unit_in_the_example_folders_is_listed(self):
+        """예시 폴더의 함수와 결정표 파일은 모두 units 에 든다. 빠지면 기능의 check 만으로는 그 명제를 보지 않는다."""
+        for base, folder in lg.load_manifest()["folders"].items():
+            path = os.path.join(lg.EXAMPLES, base)
+            units = [n for n in sorted(os.listdir(path)) if n.endswith(".goethe")
+                     and lg.read(os.path.join(path, n)).split()[0] in ("function", "decision")]
+            with self.subTest(folder=base):
+                self.assertEqual(units, folder.get("units", []))
+
+
 class MarkdownTest(unittest.TestCase):
     def test_unknown_syntax_is_reported(self):
         md = lg.markdown_module()
@@ -98,7 +149,8 @@ class ListsTest(unittest.TestCase):
         # 제안 2(within 의 단위)는 결정 88로 채택되어 목록에서 뺐다. 제안 5(either A or B)는 결정 97로 채택되어 2단계가 들였다.
         # 제안 3과 4는 그대로다(결정 89)
         for text in ("  L1  within 2 days of PickupNotice(basket): x", "  L1  within 172800 seconds of PickupNotice(basket): x",
-                     "  | 8 | Paid | Cancel | handled by WalkIn |", "  I1  either (a equals 0) or (b equals 0)"):
+                     "  | 8 | Paid | Cancel | handled by WalkIn |", "  I1  either (a equals 0) or (b equals 0)",
+                     "type Kind is one of Dry, Cold"):      # 이름 붙은 열거 타입은 2단계가 들였다(15장)
             self.assertFalse(any(p.search(text) for p in lg.PROPOSED), text)
 
     def test_chapters_carry_no_unrejected_proposal(self):

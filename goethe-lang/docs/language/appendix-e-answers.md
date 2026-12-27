@@ -188,3 +188,46 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 ```
 
 `diff`는 약화와 함께, 새 진술의 자체 검사가 실패한 것도 보여 줍니다.
+
+## 13. 해 볼 것 15-1
+
+공허함으로 실패합니다. `People`은 9까지이므로 9보다 많은 식구 수는 없고, 더한 갈래에는 맞는 입력이 없습니다.
+
+```
+  when people at least 4: 5
+  when people more than 9: 6
+```
+
+검사: 실패합니다(종료 코드 1). `공허함: 함수 Allowance 의 갈래 4 에 맞는 입력이 열거한 입력 가운데 없습니다`
+
+식구가 열 이상인 집에 여섯을 주려면 먼저 타입 `People`의 한계를 넓혀야 합니다. 타입은 어휘에 있으므로 사람이 고칩니다. 그때는 갈래 3도 `people between 4 and 9 inclusive`로 고쳐야 두 갈래가 겹치지 않습니다.
+
+## 14. 해 볼 것 15-2
+
+살펴볼 식이 `waiting` 하나이고 갈래가 둘이므로 함수로 적습니다. 나누고 남는 것은 선반에 두므로 아래로 맞춥니다.
+
+```
+function Share(on_hand: Count, waiting: Count) : Count, refuses NoOneWaiting       uses Pantry  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when waiting equals 0: refused NoOneWaiting
+  when waiting at least 1: on_hand divided by waiting rounded down to 1 since guard
+
+always
+  I1  (result times waiting) at most on_hand
+      requires checked
+```
+
+검사: 통과합니다(종료 코드 0).
+
+I1은 집마다 `result`씩 나누어 준 수가 남은 수를 넘지 않는다는 말입니다. 갈래 2의 `since guard`는 기다리는 집이 하나 이상이라는 조건이 0으로 나누지 않는 근거라는 뜻입니다. 빼면 실패합니다.
+
+```
+  when waiting at least 1: on_hand divided by waiting rounded down to 1
+```
+
+검사: 실패합니다(종료 코드 1). `함수 Share 의 갈래 2 의 값: 나누는 수 waiting 이(가) 0 일 수 있는데 since 근거가 없습니다`

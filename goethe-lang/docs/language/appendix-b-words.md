@@ -11,10 +11,13 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `entity`, `one of`, `list of` | 엔티티와 필드 타입 | 2장 |
 | `define`, `yes or no`, `is`, `since` | 정의 | 2장, 7장 |
 | `event`, `effect:`, `increases by`, `decreases by` | 사건과 효과 | 2장 |
-| `grammar: 2` | 어휘 파일과 기능 파일의 첫 줄에 꼭 적는 표지 | 2장, 4장 |
+| `grammar: 2` | 어휘, 기능, 함수, 결정표 파일의 첫 줄에 꼭 적는 표지 | 2장, 4장, 15장 |
 | `world`, `x`, `-` | 범위 파일 | 3장 |
+| `values`, `all` | 범위 파일에서 입력에 넣어 볼 값을 여는 줄 | 15장 |
+| `bound`, `up to` | 범위 파일에서 바뀌는 수 필드의 위 한계를 줄이는 줄 | 부록 가 |
 | `id` | 모든 인스턴스가 가지는, 인스턴스의 이름인 필드 | 3장 |
 | `feature`, `uses` | 기능 파일의 첫 줄 | 4장 |
+| `function`, `decision`, `refuses` | 함수 파일과 결정표 파일의 첫 줄 | 15장 |
 | `unapproved`, `approved:` | 승인 줄 | 4장, 13장 |
 
 ## 2. 기능 파일의 절과 줄
@@ -32,12 +35,28 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `#` | 생애 주기 표의 머리 행 | 5장 |
 | `any` | 조건 없는 `when` 칸 | 5장 |
 | `nothing`, `for every … in …:` | `emits` 칸. `nothing`은 `does` 칸에도 적습니다 | 5장 |
+| `becomes` | `does` 칸에서 필드를 식의 값으로 바꿉니다 | 15장 |
 | `ignored`, `impossible since`, `handled by` | 네 칸 행의 끝 | 5장 |
 | `within`, `of`, `seconds`, `minutes`, `hours`, `days`, `weeks` | 기한 문장과 그 단위. 단위는 수가 1이어도 복수입니다 | 8장 |
 | `trace:` | 예시의 사건열 | 11장 |
 | `proved`, `checked`, `tested`, `monitored`, `assumed` | 증거의 다섯 낱말 | 12장 |
 
-## 3. 조건식
+## 3. 함수 파일과 결정표 파일의 절과 줄
+
+| 낱말 | 자리 | 장 |
+| --- | --- | --- |
+| `requires`, `gives`, `always`, `examples` | 함수 파일의 절. 명제 아래의 `requires`는 기능에서처럼 증거입니다 | 15장 |
+| `table`, `always`, `examples` | 결정표 파일의 절 | 15장 |
+| `when` | `gives`의 갈래 | 15장 |
+| `result` | 함수나 결정표가 낸 값. 결정표의 마지막 열이기도 합니다 | 15장 |
+| `refused` | 값을 내지 않고 거절하는 갈래나 행 | 15장 |
+| `#`, `any` | 결정표의 머리 행과 보지 않는 칸 | 15장 |
+| `since guard` | 갈래나 행의 조건이 그 값의 근거라는 표시. 기능 표의 `does`와 `emits` 칸에서는 `when`이 근거입니다 | 15장 |
+| `call:`, `expect` | 예시에서 부르는 꼴과 사람이 답한 결과 | 15장 |
+
+입력의 이름으로 `result`, `now`, `yes`, `no`와 어휘의 열거 값은 쓰지 못합니다.
+
+## 4. 조건식
 
 | 낱말 | 뜻 | 장 |
 | --- | --- | --- |
@@ -53,7 +72,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `of` | 이름으로 찾기(`shelf of line.item`), 목록 모음(`lines of baskets`) | 6장 |
 | `in` | 상태로 고른 모음(`baskets in Ready`) | 6장 |
 
-## 4. 낱말이 아닌 것
+## 5. 낱말이 아닌 것
 
 다른 언어에서 흔한 것 가운데 Goethe에 없는 것입니다. 쓰면 식을 읽지 못하거나 이름으로 읽힙니다(14장 4절).
 

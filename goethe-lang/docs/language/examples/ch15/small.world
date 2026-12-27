@@ -1,0 +1,10 @@
+-- 쌀 두 봉지와 콩 한 봉지가 있는 창고. 꾸러미 셋이 같은 물건을 두고 다툰다.
+world pantry_small
+  values People: all
+  values Count: all
+  values Days: 0, 1, 7, 8, 365
+  shelf rice: on_hand 2, set_aside 0, given 0
+  shelf beans: on_hand 1, set_aside 0, given 0
+  basket b1: people 4, left 0, rice x 2, beans x 1
+  basket b2: people 1, left 0, rice x 1
+  basket b3: people 1, left 0, rice x 2, beans x 1
