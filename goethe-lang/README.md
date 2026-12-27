@@ -212,6 +212,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | `docs/language/` | 언어 안내서: 처음 보는 사람이 첫 장부터 읽어 Goethe 코어를 배우는 원고. 장마다 파일 하나이고, 예시 파일은 `docs/language/examples/`에 있습니다 |
 | `docs/work/project-session.md` | 진행 계획과 프로젝트 세션의 작업 |
 | `docs/work/claude-code.md` | Claude Code 세션의 작업 |
+| `docs/work/claude-code-done.md` | 끝난 작업의 기록. 필요할 때만 읽습니다 |
 | `tests/` | 적합성 묶음, 문서 출력 검사, 언어 안내서의 예 검사, 진단 레지스트리의 테스트, 같은 인터프리터 입구의 테스트. 쓰는 법은 `tests/README.md`에 있습니다 |
 | `tools/diagnostics_table.py` | `docs/guide-ai.md` §8의 표와 금지 목록을 진단 레지스트리에서 생성합니다. `--check`는 저장소 최상위의 로컬 검사 `scripts/check.sh`가 씁니다 |
 | `tools/migrate_stage1.py` | goethe 2 1단계의 이전 도구(C-37 바). 옛 꼴의 어휘, 기능, 범위, 로그를 `grammar: 2`의 꼴로 옮겨 봅니다. 원본은 고치지 않고 미리 보기로 보고하거나 `--out`의 다른 폴더에 씁니다. 1단계의 사부터 검사기는 옛 꼴을 오류로 보고, 옛 꼴을 읽는 것은 이 도구뿐입니다. 사람이 정할 새 값(수 타입의 위 한계, `bound` 줄, 처음 값)은 파일에 넣지 않고 초안과 함께 보고하고(결정 128), 옮겼지만 판정이 바뀔 수 있는 곳(뺄셈 따위)도 따로 적습니다 |
