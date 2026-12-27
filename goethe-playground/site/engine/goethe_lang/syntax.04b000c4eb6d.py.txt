@@ -1851,6 +1851,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.received, f.emitted, f.observed_state, f.timers = [], [], [], []
     listed = {}                 # observes 의 줄의 이름 → 그 목록(둘째 줄을 가른다)
     f.observes_blank = []       # observes 의 received, emitted, state 줄의 (이름, 빈 항목 수, 줄이 빔, 줄 번호)(결정 256, C-52)
+    f.observes_unread = "observes" in spilled   # 읽지 못한 글이 있음(check_observed_state)
     for l in buf["observes"]:
         with errs.item():
             if l.startswith("timer"):
@@ -1890,6 +1891,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.observed_state = vals
                     f.observed_state_line = l.no
                 elif f.grammar == 2:    # 예전에는 말없이 버렸다(결정 336, C-64). 맨 none 도 받지 않는다
+                    f.observes_unread = True
                     raise GoetheError("observes-line", at_line(l, section="observes"), text=l,
                                       **({"form": "none"} if l == "none" else {}))
 
@@ -2380,10 +2382,14 @@ def check_observed_state(vocab, feat):
             out.append(GoetheError("state-undeclared", at, name=name, entity=ename, field=field, vocab=vocab.name,
                                    fields=", ".join(nm for nm, _ in ent.fields), form="field"))
     # 바꾸는 필드를 빠뜨린 줄(결정 398, C-72. 예전에는 말없이 받았다). 줄에 다른 잘못(빈 항목은 check_observes_blank 가 알림)이
-    # 있으면 그것만 알린다: 오타 하나에 오류 둘을 내지 않는다. 바꾸지 않는 필드를 더 적은 것은 받는다. state 줄이 아예 없는
-    # 기능은 정한 말에 들지 않아 보지 않는다(C-72 의 PR 의 남은 질문)
-    blank = any(key == "state" and empties for key, empties, _, _ in getattr(feat, "observes_blank", ()))
-    if not out and not blank and feat.observed_state:
+    # 있으면 그것만 알린다: 오타 하나에 오류 둘을 내지 않는다. 바꾸지 않는 필드를 더 적은 것은 받는다
+    lines = [(empties, whole) for key, empties, whole, _ in getattr(feat, "observes_blank", ()) if key == "state"]
+    if "observes" in feat.present and not lines and not getattr(feat, "observes_unread", False):
+        # state 줄이 아예 없는 기능(결정 400, C-73. 예전에는 받았다). 글은 적을 줄을 그대로 보인다. observes 절이 통째로 없으면
+        # 닫힘 검사의 missing-section 이 알리고, 읽지 못한 줄이 있으면(state 의 오타일 수 있음) 그것부터 알린다
+        out.append(GoetheError("state-missing", dict(at, line=feat.section_lines["observes"]), form="line",
+                               state=", ".join(changed_fields(vocab, feat)) or "none"))
+    if not out and not any(empties for empties, _ in lines) and feat.observed_state:
         gone = {k: v for k, v in changed_fields(vocab, feat).items() if k not in feat.observed_state}
         if gone:
             out.append(GoetheError("state-missing", at, names=list(gone),

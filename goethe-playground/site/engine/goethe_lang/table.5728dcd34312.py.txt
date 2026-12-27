@@ -360,9 +360,10 @@ def check_rows(vocab, feat):
             elif sp[0] != "num" and u["op"] != "=":     # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
                 bad("becomes", entity=subj, field=u["field"])
             elif (sp[0] != "num" and has_since(u["amount"])
-                  and not ((subj, u["field"]) in vocab.enum_fields and basis_call(outermost(u["amount"])[1], vocab))):
+                  and not basis_call(outermost(u["amount"])[1], vocab)):
                 # since 는 담는 수의 근거다(결정 109, 169). 다만 거절할 수 있거나 requires 가 있는 함수나 결정표를 바로 불러 열거
-                # 필드를 바꾸면, 부름 바로 뒤의 since 는 거절하는 갈래에 닿지 않는다는 근거다(결정 395, C-72)
+                # 필드(결정 395, C-72)나 예·아니오 필드(결정 401, C-73)를 바꾸면, 부름 바로 뒤의 since 는 거절하는 갈래에 닿지
+                # 않는다는 근거다
                 bad("word-since", entity=subj, field=u["field"])
             elif u["field"] in seen:
                 bad("twice", field=u["field"])
