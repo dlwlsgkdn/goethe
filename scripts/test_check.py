@@ -166,6 +166,20 @@ class PlanTest(unittest.TestCase):
             self.assertTrue("Python " + check.PYTHON in text(rel), rel)
             self.assertEqual(re.findall(r"Python 3\.\d+ 이상", text(rel)), [], rel)
 
+    def test_only_the_pr_rules_run_by_themselves(self):
+        """Actions 에서 저절로 도는 것은 PR 규칙(changes.yml) 하나이고, 브라우저 selftest 는 Actions 에서 돌지 않는다(goethe-lang
+        의 결정 374). 저절로 도는 것을 더하면 CONVENTIONS.md 의 "검사"와 이 시험을 함께 고친다."""
+        folder = os.path.join(ROOT, ".github", "workflows")
+        triggers = {}
+        for name in os.listdir(folder):
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                src = f.read()
+            block = re.search(r"^on:\n((?:(?: .*)?\n)+)", src, re.M).group(1)
+            triggers[name] = set(re.findall(r"^  (\w+):", block, re.M))
+            self.assertNotIn("selftest_browser.py", src, name)
+        self.assertEqual(triggers, {"bundle.yml": {"workflow_dispatch"}, "ci.yml": {"workflow_dispatch"},
+                                    "changes.yml": {"pull_request", "workflow_dispatch"}})
+
 
 class LauncherTest(unittest.TestCase):
     """scripts/check.sh 가 고르는 인터프리터. 진짜 Python 대신 판을 묻는 말에만 답하고 나머지는 받은 인자를 찍는 대역을

@@ -2,8 +2,7 @@
 
 설계 8.4절의 selftest 다. 사이트를 찍는 빌드는 이 스크립트에도 Playwright 에도 기대지 않는다. 브라우저는
 검사의 대조에만 쓴다. 로컬에서는 scripts/check.sh --full 이 Playwright 가 있는 Python 을 찾으면 이 스크립트를
-돌리고, GitHub Actions 에서는 ci.yml 의 goethe-playground-selftest 가 주 1회 예약과 손으로 시작할 때 돌린다.
-PR 마다는 돌지 않는다(최상위 CONVENTIONS.md 의 "검사").
+돌린다. GitHub Actions 에서는 돌지 않는다(2026-12-27 에 소유자가 정함. 최상위 CONVENTIONS.md 의 "검사").
 
 하는 일:
   1. site/ 를 python3 -m http.server 로 띄운다(빈 포트, 127.0.0.1).
