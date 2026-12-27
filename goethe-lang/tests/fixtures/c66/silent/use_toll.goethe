@@ -1,0 +1,29 @@
+feature Enter                                 uses Toll  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter
+  emitted  : Entered
+
+reactions Car
+  | # | on    | when | does    | emits     |
+  | 1 | Enter | any  | nothing | Entered() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

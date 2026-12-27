@@ -1,0 +1,13 @@
+vocabulary Pack                               owner: human  grammar: 2
+
+type Used is integer, between 0 and 9 inclusive
+
+entity Unit
+  state : one of Loose, Packed
+
+entity Box
+  used : Used (changes)
+
+event Pick(unit)
+event Into(unit, box)
+  effect: box.used increases by 1

@@ -1,0 +1,2 @@
+# C-66 18-1(결정 361의 4): c66-check-silent-bare 의 JSON 꼴
+check w/bare.goethe --world w/gate.world --json

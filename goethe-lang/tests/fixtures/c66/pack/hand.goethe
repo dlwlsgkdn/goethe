@@ -1,0 +1,26 @@
+feature Hand                                  uses Pack  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pick
+  state    : Unit.state
+
+lifecycle Unit.state                          resting: Loose, Packed
+  | # | in            | on   | when   | next | does | emits |
+  | 1 | Loose, Packed | Pick | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

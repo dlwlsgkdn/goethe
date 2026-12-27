@@ -1,0 +1,29 @@
+feature RunTask   uses Job  grammar: 2
+unapproved
+assumes
+  none
+observes
+  received : Move, Go
+  emitted  : Went
+  state    : Task.state
+
+lifecycle Task.state   resting: Idle, Open, Shut
+  | #  | in         | on   | when        | next | does    | emits     |
+  | 1  | Idle, Open | Go   | k at most 1 | Open | nothing | Went(v: 1) |
+  | 2  | Idle       | Go   | k more than 1 | Open | nothing | Went(v: 2) |
+  | 3  | Open       | Go   | k more than 1 | Shut | nothing | Went(v: 2) |
+  | 4  | Idle       | Move | any         | Open | nothing | nothing |
+  | 5  | Open, Shut | Move | ignored |
+  | 6  | Shut       | Go   | ignored |
+  requires checked
+
+always
+  none
+within
+  none
+delegated
+  none
+outside
+  none
+examples
+  none

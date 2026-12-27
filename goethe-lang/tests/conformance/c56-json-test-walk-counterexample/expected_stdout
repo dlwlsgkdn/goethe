@@ -80,7 +80,7 @@
       "params": {
         "n": 9,
         "expected": "무시  (lifecycle #8)",
-        "actual": "emits Stray(c1)",
+        "actual": "c1: Verified → Verified, emits Stray(c1)",
         "row": "8",
         "form": "walk"
       },
@@ -179,7 +179,7 @@
     "params": {
       "n": 9,
       "expected": "무시  (lifecycle #8)",
-      "actual": "emits Stray(c1)",
+      "actual": "c1: Verified → Verified, emits Stray(c1)",
       "row": "8",
       "form": "walk"
     },

@@ -1,0 +1,2 @@
+# C-66 18-1, 221-3, 221-4(결정 361, 363): c66-check-silent-feature 의 JSON 꼴
+check w/enter.goethe --world w/gate.world --json

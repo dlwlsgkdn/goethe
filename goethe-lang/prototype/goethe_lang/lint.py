@@ -238,6 +238,12 @@ def warnings(vocab, feat, world):
         for nm in sorted({x for x in names if names.count(x) > 1}):
             out.append(diag("listed-twice", where, where=part("listed-twice", key), name=nm))
 
+    # 어휘에 없는 emitted 의 사건(18-1 의 답, 결정 361의 10, C-66). 받는 것은 그대로다(결정 190)
+    lost = [e for e in dict.fromkeys(feat.emitted) if e not in vocab.events and e not in ("none", "nothing")]
+    if lost:
+        out.append(diag("emitted-undeclared", at(section="observes", line=getattr(feat, "emitted_line", None)),
+                        events=", ".join(lost), vocab=vocab.name))
+
     # 가정과 타이머의 콜론 앞에 겹쳐 적은 이름(194-2, 결정 276, C-56). 그 사건은 적은 수만큼 셈에 들어간다. 판정은 그대로다
     cons = [("assumption", x["constraint"], at(section="assumes", statement=x["id"], line=x.get("line")))
             for x in feat.assumptions if x.get("constraint")]
@@ -247,6 +253,10 @@ def warnings(vocab, feat, world):
         for nm in dict.fromkeys(x for x in evs if x and evs.count(x) > 1):
             out.append(diag("assumption-twice", where, what=part("assumption-twice", kind), id=c["id"], name=nm,
                             n=evs.count(nm), max=c["max"]))
+        # emitted 에 없는 사건을 내보내는 if broken(결정 361의 10, C-66). opaque 가정의 emit 은 보지 않는다(결정 363의 3)
+        lost = [e for e in dict.fromkeys(c["broken_emits"]) if e not in feat.emitted]
+        if lost:
+            out.append(diag("broken-unlisted", where, what=part("broken-unlisted", kind), id=c["id"], events=", ".join(lost)))
 
     # 겹친 문장 번호는 읽을 때의 오류다(syntax.check_statement_ids, 1단계의 사). 겹친 행 번호도 읽을 때의 오류다
     # (table.check_rows 의 duplicate-row-id, 1단계의 사, PR #180 남은 질문 35, 결정 225. 예전에는 여기의 주의)

@@ -336,7 +336,7 @@ class BrokenEmits(unittest.TestCase):
         사건(행의 emits 라면 missing), 탐색이 내보내지 않는 opaque 가정의 if broken. 엔티티 인자가 없는 사건은 소유자가 남은
         질문 68 에 답해(결정 233) row-emit 의 오류다(자세한 시험은 test_c37_answers4.BrokenEmitsWithoutEntities)."""
         for kw in ({"event": "event Alert(counter, alarm)"}, {"event": "event Alert(counter, level: Number)"},
-                   {"opaque": True}):
+                   {"opaque": True, "broken": "emit Alert"}):     # opaque 의 drop 은 오류다(결정 363, C-66)
             with self.subTest(**kw):
                 alarm(self, **kw).load()
         for event in ("event Alert()", "event Alert(level: Number)"):

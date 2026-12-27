@@ -1,3 +1,5 @@
+주의: reserve_room.goethe:11: observes 의 emitted 에 적은 HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert 은(는) 어휘 Booking 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 기능 ReserveRoom: 진술을 한 군데씩 바꾼 변이 37개를 만들었습니다.
 
 검토되지 않은 문장이 기각한 변이 23개  (사람에게 묻지 않습니다)

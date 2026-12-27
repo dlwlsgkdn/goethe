@@ -1,3 +1,5 @@
+주의: approve_doc.goethe:11: observes 의 emitted 에 적은 ReviewRequested, DocumentApproved, DocumentRejected, Alert 은(는) 어휘 Approval 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 로그 approval_late.jsonl: 수신 사건 2개, 송신 사건 2개를 기능 ApproveDocument 와(과) 대조
 
   발견  기한 L1 위반: d1 가 0s 의 ReviewRequested 이후 3일 안에 조건을 만족하지 못했습니다 (t=259200s 시점 상태 InReview)

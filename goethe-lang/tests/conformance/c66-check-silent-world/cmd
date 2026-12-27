@@ -1,0 +1,2 @@
+# C-66 18-1(결정 361의 9): world 줄이 없는 범위
+check w/warned.goethe --world w/headless.world

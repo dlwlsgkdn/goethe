@@ -1169,11 +1169,11 @@ class BookTest(unittest.TestCase):
         chapter_entry(imp, 10)["fences"].pop()
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(imposition=imp)
-        self.assertIn("316행", str(cm.exception))
+        self.assertIn("315행", str(cm.exception))
         text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n```\nx\n```\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
-        self.assertIn("조판 지시서에 없습니다(290행)", str(cm.exception))
+        self.assertIn("조판 지시서에 없습니다(289행)", str(cm.exception))
         bad = []
         for change in ({"cites": "quote"}, {"cites": "excerpt"}, {"of": "goethe-lang/prototype/small.world"},
                        {"fence_starts_with": "없는 상자"}, {"fence_starts_with": "$ "},
@@ -1214,7 +1214,7 @@ class BookTest(unittest.TestCase):
         text = self.text.replace("## 9. 의심해야 할 곳\n", "## 9. 의심해야 할 곳\n\n- 항목\n\n  ```\n  x\n  ```\n")
         with self.assertRaises(build.BuildError) as cm:
             build.build_chapters(guide_text=text)
-        self.assertIn("목록 항목에 딸린 코드 블록(292행)", str(cm.exception))
+        self.assertIn("목록 항목에 딸린 코드 블록(291행)", str(cm.exception))
 
     def test_demo_proofs_are_the_blocks_of_demo_output(self):
         """4단계 조건 2: 부록 나의 교정지 아홉의 textContent 가 demo_output.txt 의 그 단계의 토막과 같다."""
@@ -1962,15 +1962,15 @@ class CitationReportTest(unittest.TestCase):
             text = text.replace(old, new)
         rep = build.citation_report(guide_text=text)
         bad = {r["line"]: r for r in rep if not r["ok"]}
-        self.assertEqual(sorted(bad), [158, 194, 316, 348, 382])
-        self.assertEqual([p[0] for p in bad[382]["problems"]], [386])
-        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[382]["problems"][0][2])
+        self.assertEqual(sorted(bad), [158, 194, 315, 347, 381])
+        self.assertEqual([p[0] for p in bad[381]["problems"]], [385])
+        self.assertIn("questions place_order.goethe' 의 실제 출력에", bad[381]["problems"][0][2])
         self.assertEqual([p[0] for p in bad[158]["problems"]], [165])
         self.assertEqual([p[0] for p in bad[194]["problems"]], [211])
-        self.assertIn("small.world", bad[316]["problems"][0][2])
-        self.assertIn("종료 코드 2", bad[348]["problems"][0][2])
+        self.assertIn("small.world", bad[315]["problems"][0][2])
+        self.assertIn("종료 코드 2", bad[347]["problems"][0][2])
         lines = build.report_lines(rep, "g.md")
-        self.assertIn("다른 곳 5곳: 158행(7장), 194행(8장), 316행(10장), 348행(11장), 382행(11장).", lines[-1])
+        self.assertIn("다른 곳 5곳: 158행(7장), 194행(8장), 315행(10장), 347행(11장), 381행(11장).", lines[-1])
         self.assertIn("다름  g.md:158  7장  명령과 출력", lines)
 
     def test_excerpt_rules(self):
@@ -3268,6 +3268,12 @@ def demo_lines(first, last):
     return "\n".join(lines[first - 1:last]) + "\n"
 
 
+def missing_row_proof():
+    """11행을 지운 place_order.goethe 의 교정지. 그 글은 place_order_missing_row.goethe 와 바이트까지 같으므로, demo_output.txt 의
+    49~85행과 머리의 주의 줄이 적는 파일 이름만 다르다."""
+    return demo_lines(49, 85).replace("place_order_missing_row.goethe:14:", "place_order.goethe:14:", 1)
+
+
 def plate_of(name):
     """prototype 의 진술 name 을 도판처럼 check 로 돌린다. (진술, 결과, 교정지의 글) 을 돌려준다."""
     files = {n: example(n) for n in ("commerce.goethe", "small.world", name)}
@@ -3519,14 +3525,17 @@ class TypesetTest(unittest.TestCase):
 
     def test_outside_the_plate(self):
         """도판이 보이지 않는 절의 결과는 "이 도판 밖"에 모은다. 참고는 세지 않는다(설계 3.4절 3)."""
-        self.assertEqual(typeset.outside_line(self.result, self.text, "fig-t", "lifecycle"), "")
+        # observes 의 emitted 를 어휘에 선언하지 않았다는 주의(goethe-lang C-66)는 표 밖의 절의 결과다
+        self.assertEqual(text_of(typeset.outside_line(self.result, self.text, "fig-t", "lifecycle")), "이 도판 밖: observes")
+        quiet = dict(self.result, diagnostics=[d for d in self.result["diagnostics"] if d["severity"] != "warning"])
+        self.assertEqual(typeset.outside_line(quiet, self.text, "fig-t", "lifecycle"), "")
         self.assertEqual(text_of(typeset.outside_line(self.mresult, self.mtext, "fig-t", "lifecycle")),
                          "이 도판 밖: observes, examples E2")
 
     def test_proof_sheet_is_the_output_letter_for_letter(self):
         """교정지의 textContent 는 검사기의 출력이다(결정 16). 3단계 조건 2 와 3 의 글이다."""
-        self.assertEqual(self.text, demo_lines(6, 40))
-        self.assertEqual(self.mtext, demo_lines(47, 81))
+        self.assertEqual(self.text, demo_lines(6, 42))
+        self.assertEqual(self.mtext, demo_lines(49, 85))
         for text in (self.text, self.mtext, "끝에 줄바꿈 없음", "가\n\n나\n"):
             p = page(typeset.proof_sheet(text, "fig-t"))
             self.assertEqual(p.texts["fig-t-proof"], text)
@@ -3535,7 +3544,7 @@ class TypesetTest(unittest.TestCase):
     def test_only_label_words_at_the_head_of_a_line_get_the_spot(self):
         sheet = typeset.proof_sheet(self.mtext, "fig-t")
         self.assertEqual(sheet.count('<span class="lab spot">'), 4)   # 오류 셋, 충돌 하나
-        self.assertIn('<span class="pl" id="fig-t-p4" style="--h:8ch">  <span class="lab spot">오류</span>  빈칸:', sheet)
+        self.assertIn('<span class="pl" id="fig-t-p6" style="--h:8ch">  <span class="lab spot">오류</span>  빈칸:', sheet)
         self.assertNotIn("spot", typeset.proof_sheet(self.text, "fig-t"))
         self.assertIn('<span class="lab spot">오류</span>: a.goethe:1: x', typeset.proof_sheet("오류: a.goethe:1: x\n", "fig-t"))
 
@@ -3560,7 +3569,9 @@ class TypesetTest(unittest.TestCase):
         sheet = page(typeset.proof_sheet(self.mtext, "fig-t", base=self.text))
         lines = self.mtext.split("\n")
         marked = [lines[int(a["id"].rsplit("p", 1)[1]) - 1] for t, a in sheet.order if t == "span" and a.get("class") == "pl chg"]
-        self.assertEqual(marked, [
+        self.assertEqual(marked[0], self.mtext.split("\n")[0])   # 주의 줄은 파일 이름이 다르다
+        self.assertTrue(marked[0].startswith("주의: place_order_missing_row.goethe:14: "), marked[0])
+        self.assertEqual(marked[1:], [
             "  오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다",
             "  오류  observes 의 송신 사건 RefundRequested 을(를) 내보내는 행이 없습니다",
             "  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다",
@@ -3584,7 +3595,7 @@ class TypesetTest(unittest.TestCase):
 
 class PlateTest(unittest.TestCase):
     """도판 5-1 의 인쇄 상태(3단계 조건 2, PG-05b): 스크립트 없이 12행이 상태별 표로 보이고, 교정지의
-    textContent 가 demo_output.txt:6-40 과 같다."""
+    textContent 가 demo_output.txt:6-42 와 같다."""
 
     @classmethod
     def setUpClass(cls):
@@ -3592,8 +3603,8 @@ class PlateTest(unittest.TestCase):
         cls.page = page(cls.html)
         cls.imposition = build.read_json(build.IMPOSITION)
 
-    def test_proof_sheet_is_demo_output_lines_6_to_40(self):
-        self.assertEqual(self.page.texts["fig-5-1-proof"], demo_lines(6, 40))
+    def test_proof_sheet_is_demo_output_lines_6_to_42(self):
+        self.assertEqual(self.page.texts["fig-5-1-proof"], demo_lines(6, 42))
 
     def test_twelve_rows_in_four_state_groups_without_scripts(self):
         rows = [a["data-row"] for t, a in self.page.order if t == "tr" and "data-row" in a]
@@ -3610,11 +3621,11 @@ class PlateTest(unittest.TestCase):
     def test_plate_reads_in_the_order_of_the_wireframe(self):
         """표 → 원문 보기 → 판정 줄 → (이 도판 밖) → 교정지 (설계 3.1절)."""
         fig = self.html.split('id="fig-5-1"', 1)[1].split("</figure>", 1)[0]
-        order = [fig.index(m) for m in ('<table class="lc', '<details class="srcview">', '<p class="verdict"', '<div class="proof">')]
+        order = [fig.index(m) for m in ('<table class="lc', '<details class="srcview">', '<p class="verdict"', '<p class="away">', '<div class="proof">')]
         self.assertEqual(order, sorted(order))
         self.assertIn("결과: 통과 · 오류 0 · 충돌 0", self.page.texts["fig-5-1"])
         self.assertIn("교정지 · python3 goethe.py check place_order.goethe", self.page.texts["fig-5-1"])
-        self.assertNotIn('class="away"', fig)
+        self.assertIn("이 도판 밖: observes", self.page.texts["fig-5-1"])   # emitted 의 사건을 어휘에 선언하지 않았다는 주의
         self.assertNotIn("조판자 주", fig)   # 이 절에는 주석이 없다
 
     def with_figure(self, **show):
@@ -3625,7 +3636,7 @@ class PlateTest(unittest.TestCase):
     def test_another_statement_typesets_its_own_results(self):
         h = build.build_chapters(imposition=self.with_figure(file="place_order_missing_row.goethe"))["ch05.html"]
         p = page(h)
-        self.assertEqual(p.texts["fig-5-1-proof"], demo_lines(47, 81))
+        self.assertEqual(p.texts["fig-5-1-proof"], demo_lines(49, 85))
         self.assertIn("결과: 실패 · 오류 3 · 충돌 1", p.texts["fig-5-1"])
         self.assertIn("이 도판 밖: observes, examples E2", p.texts["fig-5-1"])
 
@@ -3861,11 +3872,11 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertIn("불일치 불일치 발견  (가장 짧은 반례, 사건 3개)"
                       "시나리오 Submit(o1) → Cancel(o1) → PaymentApproved(o1)"
                       "진술이 요구하는 것 o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)"
-                      "구현이 한 것 emits nothing", fig)
+                      "구현이 한 것 o1: Cancelled → Cancelled, emits nothing", fig)
         # 세 줄의 머리 낱말은 교정지의 머리와 같다
         for k in typeset.MISMATCH:
             self.assertTrue(any(ln.strip().startswith(k) and ":" in ln for ln in text.split("\n")), k)
-        self.assertIn("결과: 실패 · 불일치 1", fig)
+        self.assertIn("결과: 실패 · 주의 1 · 불일치 1", fig)
 
     def test_statements_carry_evidence_in_the_margin_and_results_below(self):
         result, text = results_of(["check", "place_order.goethe"], ["test", "place_order.goethe", "--impl", "order_service.py"],
@@ -3880,7 +3891,7 @@ class ResultPlacesTest(unittest.TestCase):
             r = rows[sid]
             self.assertEqual(text_of(mn), f"{', '.join(r['requires'])} {typeset.STATUS[r['status']]}")
         # 감사가 미달로 친 문장(A1, L1)은 이 도판 밖이다
-        self.assertIn("이 도판 밖: assumes A1, within L1", text_of(fig))
+        self.assertIn("이 도판 밖: observes, assumes A1, within L1", text_of(fig))
         # 상태 낱말과 표의 머리는 교정지의 낱말과 같다
         lines = text.split("\n")
         head = next(ln for ln in lines if ln.strip().startswith("문장"))
@@ -3937,7 +3948,7 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertIn("사람이 답해야 하는 질문 8개", t)
         self.assertIn("검토되지 않은 문장이 기각한 변이 31개", t)
         self.assertIn("이미 답한 변이 1개", t)
-        self.assertIn("결과: 통과 · 주의 5 · 질문 8", text_of(typeset.verdict_line(q, qtext, "fig-t")))   # 주의는 I6~I10 의 "이 범위에서 비활성"
+        self.assertIn("결과: 통과 · 주의 6 · 질문 8", text_of(typeset.verdict_line(q, qtext, "fig-t")))   # 주의는 I6~I10 의 "이 범위에서 비활성"과 emitted 의 선언
         d, dtext = results_of(["diff", "place_order.goethe", "place_order_v2.goethe"])[0]
         h = typeset.diff_html(d, dtext, "fig-t")
         for _key, title in typeset.DIFF_GROUPS:
@@ -3948,14 +3959,14 @@ class ResultPlacesTest(unittest.TestCase):
         self.assertIn('<span class="lab spot">약화</span>', h)
         self.assertIn("판정: 보증이 약해졌습니다 (I5)", text_of(h))
         self.assertIn("[I5] 불변식이 깨집니다", text_of(h))
-        self.assertIn("결과: 실패 · 약화 1 · 오류 2 · 충돌 1", text_of(typeset.verdict_line(d, dtext, "fig-t")))
+        self.assertIn("결과: 실패 · 주의 2 · 약화 1 · 오류 2 · 충돌 1", text_of(typeset.verdict_line(d, dtext, "fig-t")))
 
     def test_a_questions_conflict_has_no_question_count(self):
         """원본 진술에서 어긋나는 예시가 있으면 questions 는 변이를 만들지 않고 충돌로 끝나 결과에 open 이 없다. 판정 줄은
         질문의 수를 적지 않는다(goethe-lang C-44 의 오류 3. 작업장의 판정 줄과 같다)."""
         q, qtext = results_of(["questions", "place_order_v2.goethe"])[0]
         self.assertNotIn("open", q)
-        self.assertEqual(text_of(typeset.verdict_line(q, qtext, "fig-t")), "결과: 실패 · 충돌 1")
+        self.assertEqual(text_of(typeset.verdict_line(q, qtext, "fig-t")), "결과: 실패 · 주의 1 · 충돌 1")
 
     def test_usage_list_and_examples(self):
         result, text = results_of(["check", "place_order_missing_row.goethe"])[0]
@@ -4002,7 +4013,7 @@ class ResultPlacesTest(unittest.TestCase):
 
     def test_outside_names_come_from_the_ref(self):
         result, text = results_of(["test", "place_order.goethe", "--impl", "order_service_buggy.py"])[0]
-        self.assertEqual(text_of(typeset.outside_line(result, text, "fig-t", ("always",))), "이 도판 밖: lifecycle #11")
+        self.assertEqual(text_of(typeset.outside_line(result, text, "fig-t", ("always",))), "이 도판 밖: observes, lifecycle #11")
         row_less = {"code": "test-mismatch", "label": "불일치", "severity": "error", "message": "불일치 발견",
                     "location": {"section": None}, "params": {"row": None}}
         self.assertEqual(typeset.ref_of(row_less), ("lifecycle", None, None))
@@ -4233,10 +4244,10 @@ class FeatureTypesetTest(unittest.TestCase):
         self.assertIn('<span class="ev" lang="en" translate="no" data-line="7">requires: monitored</span>', h)
 
     def test_lifecycle_tail_and_caption_spacing_do_not_stop_the_build(self):
-        # lifecycle 의 requires 줄이 둘이면(파서는 뒤의 것을 쓴다) 둘 다 표 아래에 원문 그대로 싣는다
+        # lifecycle 의 requires 줄은 표 아래에 원문 그대로 싣는다. 줄이 둘이면 파서가 받지 않는다(goethe-lang 결정 361)
         feat, lines, h = self.typeset_variant(lambda t: t.replace("  requires checked, tested\n\nalways",
-                                                                  "  requires checked\n  requires checked, tested\n\nalways"))
-        self.assertEqual(len(re.findall(r'<p class="req">', h)), 2)
+                                                                  "  requires  checked,tested\n\nalways"))
+        self.assertEqual(len(re.findall(r'<p class="req">', h)), 1)
         # 머리줄의 resting 목록을 쉼표 뒤 띄어쓰기 없이 써도 캡션의 대조는 멈추지 않는다
         self.typeset_variant(lambda t: t.replace("resting: Draft, Paid, Cancelled", "resting: Draft,Paid,Cancelled"))
 
@@ -4401,17 +4412,17 @@ class SlotsTest(unittest.TestCase):
         h = build.read_bytes(os.path.join(build.SITE, "ch05.html")).decode("utf-8")
         self.assertEqual(j["runs"][0]["stdout"], self.plate["printed"])
         self.assertEqual(j["struck"], [])
-        for k in ("table", "verdict", "proof"):
+        for k in ("table", "verdict", "outside", "proof"):
             self.assertIn(j["html"][k], h, k)
-        self.assertEqual(j["html"]["outside"], "")
+        self.assertEqual(text_of(j["html"]["outside"]), "이 도판 밖: observes")
         self.assertNotIn("chg", j["html"]["proof"])
 
-    def test_row_11_deleted_is_demo_output_lines_47_to_81(self):
-        """3단계 조건 3의 글: 11행을 지우면 교정지의 textContent 가 demo_output.txt:47-81 이고, 점선 빈 행이
+    def test_row_11_deleted_is_demo_output_lines_49_to_85(self):
+        """3단계 조건 3의 글: 11행을 지우면 교정지의 textContent 가 demo_output.txt:49-85 이고(주의 줄의 파일 이름만 다르다), 점선 빈 행이
         empty-cell 의 칸(Cancelled 묶음)에 놓인다."""
         j = self.job({"row11": {"deleted": True}}, {"run": 0, "path": "exit", "eq": 1})
-        self.assertEqual(j["runs"][0]["stdout"], demo_lines(47, 81))
-        self.assertEqual(page(j["html"]["proof"]).texts["fig-5-1-proof"], demo_lines(47, 81))
+        self.assertEqual(j["runs"][0]["stdout"], missing_row_proof())
+        self.assertEqual(page(j["html"]["proof"]).texts["fig-5-1-proof"], missing_row_proof())
         self.assertIs(j["grade"], True)
         self.assertEqual(j["struck"], ["11"])
         groups = re.findall(r'<tbody data-in="([^"]*)">(.*?)</tbody>', j["html"]["table"])
@@ -4480,15 +4491,15 @@ class LivePlateTest(unittest.TestCase):
         self.assertEqual(sorted(p["files"]), ["commerce.goethe", "place_order.goethe", "small.world"])
         for n, t in p["files"].items():
             self.assertEqual(t, example(n))
-        self.assertEqual(p["printed"], demo_lines(6, 40))
+        self.assertEqual(p["printed"], demo_lines(6, 42))
 
     def test_selftest_samples_were_proved_natively(self):
         g = next(x for x in self.selftest["plates"] if x["plate"] == "5-1")
         self.assertEqual((g["plate"], g["chapter"]), ("5-1", "ch05.html"))
         self.assertEqual([s["id"] for s in g["samples"]], ["printed", "row11", "row7", "row11-row7"])
         by = {s["id"]: s for s in g["samples"]}
-        self.assertEqual(by["row11"]["expected"]["stdout"], demo_lines(47, 81))
-        self.assertEqual(by["printed"]["expected"]["stdout"], demo_lines(6, 40))
+        self.assertEqual(by["row11"]["expected"]["stdout"], missing_row_proof())
+        self.assertEqual(by["printed"]["expected"]["stdout"], demo_lines(6, 42))
         for s in g["samples"]:
             self.assertIs(s["expected"]["grade"], True, s["id"])
 
@@ -5884,15 +5895,15 @@ class WritingLessonTest(unittest.TestCase):
         text = build.read_text(GUIDE_HUMAN)
         lines = text.split("\n")
         self.assertTrue(lines[73].startswith("## 5. "))
-        self.assertEqual([no for no, _f in manuscript_fences(text)], [78, 97, 108, 114, 142, 158, 177, 194, 230, 245, 309, 316, 348,
-                                                                   359, 372, 382, 394])
+        self.assertEqual([no for no, _f in manuscript_fences(text)], [78, 97, 108, 114, 142, 158, 177, 194, 230, 245, 308, 315, 347,
+                                                                   358, 371, 381, 393])
         block = writing_bodies(text)[1].split("```\n")[1].rstrip("\n").split("\n")
         q = build.cli_run(build.engine_tree(), {n: example(n) for n in ("place_order.goethe", "commerce.goethe", "small.world")},
                           [["questions", "place_order.goethe"]])[0]["stdout"].split("\n")
         k = q.index(block[0])
         self.assertEqual(q[k:k + 5], block)
-        self.assertTrue(lines[369].startswith("**연습 7. "))
-        self.assertNotIn("goethe-output", "\n".join(lines[369:]))
+        self.assertTrue(lines[368].startswith("**연습 7. "))
+        self.assertNotIn("goethe-output", "\n".join(lines[368:]))
 
 
 def by_text(sid, text):

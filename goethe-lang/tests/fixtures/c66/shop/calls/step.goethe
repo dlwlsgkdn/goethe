@@ -1,0 +1,11 @@
+function Step(n: N) : N                       uses Shop  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at most 2: 1
+  when n more than 2: 0
+always
+  I1  result at most 1
+      requires checked

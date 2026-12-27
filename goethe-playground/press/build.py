@@ -1081,7 +1081,9 @@ def live_plate(plate, parts, samples, where):
                 files = {n: t for n, t in plate["files"].items() if n != plate["feature"]}
                 files[sm["same_as"]] = read_text(os.path.join(PROTOTYPE, sm["same_as"]))
                 cli = cli_run(engine_tree(), files, [["check", sm["same_as"]] + plate["argv"][2:]])[0]
-                if (cli["stdout"], cli["exit"]) != (run["stdout"], run["exit"]) or cli["stderr"]:
+                # 주의의 줄은 진술의 파일 이름을 적는다. 두 글은 이름만 다른 파일이므로 이름을 맞춰 견준다
+                said = cli["stdout"].replace(sm["same_as"], plate["feature"])
+                if (said, cli["exit"]) != (run["stdout"], run["exit"]) or cli["stderr"]:
                     raise BuildError(f"{sw}: 자리를 적용한 교정지가 {sm['same_as']} 의 CLI 출력과 다릅니다.")
             out.append(dict(sm, expected={"exit": run["exit"], "stdout": run["stdout"], "html": j["html"],
                                           "struck": j["struck"], "grade": j["grade"]}))

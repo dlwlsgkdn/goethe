@@ -1,0 +1,14 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- 표의 대상이나 상태 필드가 다른 두 진술의 diff(평가 반복 18바퀴의 오류 2). 새 진술이 다른 엔티티를 대상으로 삼거나 상태를 쓴다
+type N is integer, between 0 and 3 inclusive
+
+entity Cup
+  state : one of Empty, Full
+  n     : N (changes)
+
+entity Jar
+  n : N (changes)
+
+event Fill(cup)
+event Drop(jar)

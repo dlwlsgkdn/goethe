@@ -1,0 +1,8 @@
+tests/fixtures/c66/shop/shop.goethe old/shop.goethe
+tests/fixtures/c66/shop/calls/cup.goethe old/use.goethe
+tests/fixtures/c66/shop/cup.world old/small.world
+tests/fixtures/c66/shop/calls/step.goethe old/step.goethe
+tests/fixtures/c66/shop/shop.goethe new/shop.goethe
+tests/fixtures/c66/shop/calls/life.goethe new/use.goethe
+tests/fixtures/c66/shop/life.world new/small.world
+tests/fixtures/c66/shop/calls/step.goethe new/step.goethe

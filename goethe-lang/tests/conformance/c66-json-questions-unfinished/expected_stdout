@@ -1,0 +1,529 @@
+{
+  "format": 4,
+  "command": "questions",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 4
+  },
+  "diagnostics": [
+    {
+      "code": "mutant-unfinished",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "reactions #1 의 does item.left: decreases by → increases by: 상태 상한 200000개 안에서 탐색을 끝내지 못했습니다. 원본과 갈리는 시나리오는 찾아 아래에서 묻습니다",
+      "who": null,
+      "location": {
+        "file": "w/stall.world",
+        "role": "world",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "limit": 200000,
+        "target": "reactions #1 의 does item.left",
+        "change": "decreases by → increases by",
+        "form": "asked"
+      },
+      "repairs": {
+        "allowed": [
+          "상태 상한에 걸렸다는 글이면 `--max-states`를 늘려 다시 실행한다.",
+          "범위를 줄여야 하면 사람에게 제안한다.",
+          "`at most`의 수가 크다는 글이면 그 수를 스스로 줄이지 말고 사람에게 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: reactions #1 의 emits Sold (Sold 을(를) 내보내지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/sell.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "params": {
+        "target": "reactions #1 의 emits Sold",
+        "change": "Sold 을(를) 내보내지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: reactions #2 의 emits Short (Short 을(를) 내보내지 않음)",
+      "who": null,
+      "location": {
+        "file": "w/sell.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ],
+        [
+          "Sell",
+          "i1"
+        ],
+        [
+          "Sell",
+          "i1"
+        ],
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "params": {
+        "target": "reactions #2 의 emits Short",
+        "change": "Short 을(를) 내보내지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: reactions #1 의 does item.left (decreases by → increases by)",
+      "who": null,
+      "location": {
+        "file": "w/sell.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "params": {
+        "target": "reactions #1 의 does item.left",
+        "change": "decreases by → increases by"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "open-question",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "사람이 답해야 하는 질문: reactions #1 의 칸 Sell (무시(ignored)로 바꿈)",
+      "who": null,
+      "location": {
+        "file": "w/sell.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "params": {
+        "target": "reactions #1 의 칸 Sell",
+        "change": "무시(ignored)로 바꿈"
+      },
+      "repairs": {
+        "allowed": [
+          "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+          "답을 짐작해 예시로 적지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Sell",
+  "mutants": 9,
+  "excluded": [
+    {
+      "target": "reactions #1 의 does item.left",
+      "change": "item.left 을(를) 바꾸지 않음",
+      "operator": "update",
+      "by": [
+        "reactions #2"
+      ]
+    },
+    {
+      "target": "reactions #1 의 does item.left",
+      "change": "양 → 양 + 1",
+      "operator": "amount",
+      "by": [
+        "reactions #1",
+        "reactions #2"
+      ]
+    },
+    {
+      "target": "reactions #1 의 does item.left",
+      "change": "양 → 양 - 1",
+      "operator": "amount",
+      "by": [
+        "reactions #2"
+      ]
+    },
+    {
+      "target": "reactions #1, #2 의 조건",
+      "change": "조건을 뒤집음",
+      "operator": "guard",
+      "by": [
+        "reactions #1"
+      ]
+    },
+    {
+      "target": "reactions #1 의 조건 'item.left more than 0'",
+      "change": "more than → at least (이웃한 갈래도 함께 옮김)",
+      "operator": "boundary",
+      "by": [
+        "reactions #1",
+        "reactions #2"
+      ]
+    }
+  ],
+  "indistinguishable": [],
+  "answered": [],
+  "open": [
+    {
+      "n": 1,
+      "target": "reactions #1 의 emits Sold",
+      "change": "Sold 을(를) 내보내지 않음",
+      "operator": "emit",
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "order": "i1",
+      "lines": "",
+      "current": "i1: left 3 → 2, emits Sold(i1)  (reactions #1)",
+      "mutant": "i1: left 3 → 2, emits nothing  (reactions #1)",
+      "instance": "i1: left 3",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: reactions #1 의 emits Sold (Sold 을(를) 내보내지 않음)",
+        "who": null,
+        "location": {
+          "file": "w/sell.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Sell",
+            "i1"
+          ]
+        ],
+        "params": {
+          "target": "reactions #1 의 emits Sold",
+          "change": "Sold 을(를) 내보내지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 2,
+      "target": "reactions #2 의 emits Short",
+      "change": "Short 을(를) 내보내지 않음",
+      "operator": "emit",
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ],
+        [
+          "Sell",
+          "i1"
+        ],
+        [
+          "Sell",
+          "i1"
+        ],
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "order": "i1",
+      "lines": "",
+      "current": "i1: emits Short(i1)  (reactions #2)",
+      "mutant": "i1: emits nothing  (reactions #2)",
+      "instance": "i1: left 3",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: reactions #2 의 emits Short (Short 을(를) 내보내지 않음)",
+        "who": null,
+        "location": {
+          "file": "w/sell.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Sell",
+            "i1"
+          ],
+          [
+            "Sell",
+            "i1"
+          ],
+          [
+            "Sell",
+            "i1"
+          ],
+          [
+            "Sell",
+            "i1"
+          ]
+        ],
+        "params": {
+          "target": "reactions #2 의 emits Short",
+          "change": "Short 을(를) 내보내지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 3,
+      "target": "reactions #1 의 does item.left",
+      "change": "decreases by → increases by",
+      "operator": "sign",
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "order": "i1",
+      "lines": "",
+      "current": "i1: left 3 → 2, emits Sold(i1)  (reactions #1)",
+      "mutant": "i1: left 3 → 4, emits Sold(i1)  (reactions #1)",
+      "instance": "i1: left 3",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: reactions #1 의 does item.left (decreases by → increases by)",
+        "who": null,
+        "location": {
+          "file": "w/sell.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Sell",
+            "i1"
+          ]
+        ],
+        "params": {
+          "target": "reactions #1 의 does item.left",
+          "change": "decreases by → increases by"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "n": 4,
+      "target": "reactions #1 의 칸 Sell",
+      "change": "무시(ignored)로 바꿈",
+      "operator": "ignore",
+      "trace": [
+        [
+          "Sell",
+          "i1"
+        ]
+      ],
+      "order": "i1",
+      "lines": "",
+      "current": "i1: left 3 → 2, emits Sold(i1)  (reactions #1)",
+      "mutant": "무시  (reactions #1)",
+      "instance": "i1: left 3",
+      "diagnostic": {
+        "code": "open-question",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "사람이 답해야 하는 질문: reactions #1 의 칸 Sell (무시(ignored)로 바꿈)",
+        "who": null,
+        "location": {
+          "file": "w/sell.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Sell",
+            "i1"
+          ]
+        ],
+        "params": {
+          "target": "reactions #1 의 칸 Sell",
+          "change": "무시(ignored)로 바꿈"
+        },
+        "repairs": {
+          "allowed": [
+            "질문을 시나리오와 함께 그대로 사람에게 보고한다.",
+            "답을 짐작해 예시로 적지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-examples",
+              "text": "사람이 답한 예시를 고치거나 지운다."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "scope_edges": 0,
+  "inactive": [],
+  "unfinished": [
+    {
+      "target": "reactions #1 의 does item.left",
+      "change": "decreases by → increases by",
+      "operator": "sign",
+      "asked": true
+    }
+  ],
+  "unjudged": 1
+}

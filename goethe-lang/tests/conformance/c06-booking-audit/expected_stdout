@@ -1,3 +1,5 @@
+주의: reserve_room.goethe:11: observes 의 emitted 에 적은 HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert 은(는) 어휘 Booking 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 감사 보고: ReserveRoom   진술 해시 d98e0a34f796   unapproved
 
   문장      요구                상태  달성한 증거

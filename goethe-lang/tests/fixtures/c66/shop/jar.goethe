@@ -1,0 +1,30 @@
+feature Use                                   uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Drop
+  state    : none
+
+reactions Jar
+  | # | on   | when             | does                         | emits   |
+  | 1 | Drop | jar.n at most 2  | jar.n increases by 1 since guard | nothing |
+  | 2 | Drop | jar.n more than 2 | nothing                     | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

@@ -1,0 +1,68 @@
+feature Enter                                 uses Gate for cars  grammar: 2
+unapproved
+
+assumes
+  A1  Enter: only after Entered, at most 3 in total
+      if broken: drop, emit Alarm
+      if broken: emit Alarm
+      requires monitored
+      requires assumed
+      expect: c1.passes equals 0
+      since T1
+  A2  opaque:
+      if broken: emit Alarm
+      requires assumed
+  A3  opaque: the gate opens within a second
+      if broken: drop, emit Alarm
+      requires assumed
+
+observes
+  received : Enter
+  received : Enter
+  emitted  : Entered, Alarm
+  emitted  : Entered
+  state    : Car.passes
+
+reactions Car
+  | # | on    | when | does    | emits     |
+  | 1 | Enter | any  | nothing | Entered() |
+  requires checked
+  requires tested
+
+always
+  I1  for every car in cars: car.passes at most 9
+      if broken: emit Alarm
+      expect: c1.passes equals 0
+      requires checked
+
+within
+  L1  within 1 minutes of Entered(car): car.passes at most 9
+      if broken: emit Alarm
+      expect: c1.passes equals 0
+      since A1
+      requires checked
+
+delegated
+  D1  how cars are counted: free
+      if broken: emit Alarm
+      expect: c1.passes equals 0
+      given Office.I1
+      since A1
+
+outside
+  O1  latency: load tests
+      if broken: emit Alarm
+      expect: c1.passes equals 0
+      given Office.I1
+      since A1
+
+within
+  none
+
+examples
+  E1  trace: Enter(c1)
+      expect: c1.passes equals 0
+      expect: c1.passes equals 1
+      if broken: emit Alarm
+      given Office.I1
+      since A1

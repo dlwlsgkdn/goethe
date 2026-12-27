@@ -127,6 +127,8 @@ outside
 
 ```
 $ python3 $GOETHE check share_basket.goethe
+주의: share_basket.goethe:9: observes 의 emitted 에 적은 PickupNotice 은(는) 어휘 Pantry 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 1개)
 
 [1/4] 닫힘 검사
@@ -148,7 +150,7 @@ $ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 ```
 
-통과했습니다. 출력은 네 부분입니다.
+통과했습니다. 맨 앞의 `주의`는 내보내는 사건 `PickupNotice`를 어휘에 아직 선언하지 않았다는 것입니다. 2장에서 선언합니다. 그 아래의 출력은 네 부분입니다.
 
 - 닫힘 검사는 상태 둘과 받는 사건 하나의 조합, 곧 두 칸에 모두 행이 있는지 보았습니다.
 - 유한 범위 탐색은 꾸러미 `b1`이 놓일 수 있는 상태를 모두 따라갔습니다. 처음 상태(`Draft`)와 `Submit` 뒤의 상태(`Ready`), 두 개입니다.

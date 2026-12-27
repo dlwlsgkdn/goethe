@@ -69,6 +69,10 @@
      C-64 가 판을 올리지 않고 더한 것. 기능의 expand 와 audit 의 reliance 의 unwritten({changes, zero[{field, instances,
      every}]}. 적지 않아도 정해지는 것: 그대로인 (changes) 필드들과, 범위에 적지 않아 0 에서 시작하는 필드와 그 개체. every 는 그
      엔티티의 개체 모두가 적지 않았는가. (changes) 필드가 있을 때만 있음, 결정 337)
+     C-66 이 판을 올리지 않고 더한 것(평가 반복 18바퀴). 기능의 questions 에 unfinished([{target, change, operator, asked}].
+     상태 상한에 걸려 탐색을 끝내지 못한 변이. asked 는 갈리는 시나리오를 찾아 물었는가)와 unjudged(그 가운데 원본과 다른지도
+     기각하는 문장도 모르는 변이의 수), open 의 항목에 recordable(답을 예시로 남길 수 없으면 false)과 note(그 까닭과 할 일).
+     모두 있을 때만 있음
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

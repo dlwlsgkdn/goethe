@@ -1,0 +1,2 @@
+# C-66 오류 2: 표의 대상이 Cup 에서 Jar 로 바뀐 diff. 이전 범위에 Jar 의 인스턴스가 없다
+diff old/use.goethe new/use.goethe

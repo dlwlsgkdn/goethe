@@ -178,8 +178,9 @@ class DiffTest(Within):
     def test_old_form_on_the_new_side_is_an_error(self):
         res = self.diff(self.feature("old.goethe", "1 minutes"), self.feature("new.goethe", "60 seconds"), True)
         self.assertEqual(res["exit"], 2)
-        self.assertEqual([d["code"] for d in res["diagnostics"]], ["within-unit"])
-        self.assertEqual(res["diagnostics"][0]["location"]["file"], "new.goethe")
+        found = [d for d in res["diagnostics"] if d["severity"] == "error"]
+        self.assertEqual([d["code"] for d in found], ["within-unit"])
+        self.assertEqual(found[0]["location"]["file"], "new.goethe")
 
     def test_old_side_reads_only_the_old_seconds_form(self):
         # 옛 글은 'within <n> seconds' 다. 다른 단위의 표준형이 아닌 꼴과 단수는 옛 쪽에서도 오류다

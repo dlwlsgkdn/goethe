@@ -1,0 +1,4 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Remind", "args": {"pill": "a1"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "Reminded", "args": {"pill": "a1"}}
+{"v": 2, "seq": 2, "t": 1800, "dir": "in", "event": "Take", "args": {"pill": "a1"}}
+{"v": 2, "seq": 3, "t": 1800, "dir": "out", "event": "Done", "args": {"pill": "a1"}}

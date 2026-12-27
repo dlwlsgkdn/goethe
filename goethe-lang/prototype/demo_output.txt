@@ -3,6 +3,8 @@
 1. 진술 검사: 닫힘, 유한 범위 탐색, 행별 시나리오, 예시
 $ python3 goethe.py check place_order.goethe
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사
@@ -44,6 +46,8 @@ $ python3 goethe.py check place_order.goethe
 2. 11행을 지운 진술: 빈칸과 거기에 도달하는 시나리오를 찾습니다
 $ python3 goethe.py check place_order_missing_row.goethe
 ════════════════════════════════════════════════════════════════════
+주의: place_order_missing_row.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사
@@ -85,6 +89,8 @@ $ python3 goethe.py check place_order_missing_row.goethe
 3. 올바른 구현을 진술과 대조
 $ python3 goethe.py test place_order.goethe --impl order_service.py
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 구현 order_service.py 을(를) 기능 PlaceOrder 와(과) 대조
 
   전수 대조  : 도달 가능한 상태 1232개 × 모든 사건 = 17904건
@@ -99,12 +105,14 @@ $ python3 goethe.py test place_order.goethe --impl order_service.py
 4. 버그가 있는 구현을 진술과 대조: 가장 짧은 반례를 보여줍니다
 $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 구현 order_service_buggy.py 을(를) 기능 PlaceOrder 와(과) 대조
 
 불일치 발견  (가장 짧은 반례, 사건 3개)
   시나리오          : Submit(o1) → Cancel(o1) → PaymentApproved(o1)
   진술이 요구하는 것: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
-  구현이 한 것      : emits nothing
+  구현이 한 것      : o1: Cancelled → Cancelled, emits nothing
 
 결과: 실패. 증거를 기록하지 않았습니다.
 (종료 코드 1)
@@ -113,6 +121,8 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 5. 판별 질문: 진술의 변이 중 사람이 답해야 하는 것만 남깁니다
 $ python3 goethe.py questions place_order.goethe
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 기능 PlaceOrder: 진술을 한 군데씩 바꾼 변이 41개를 만들었습니다.
 
 검토되지 않은 문장이 기각한 변이 31개  (사람에게 묻지 않습니다)
@@ -149,12 +159,12 @@ $ python3 goethe.py questions place_order.goethe
   - lifecycle #11 의 칸 Cancelled, PaymentApproved: 무시(ignored)로 바꿈  ⇒  I5 위반
 
 변이를 하나도 기각하지 못한 문장 5개  (이 범위에서 비활성)
-  주의  I6: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
-  주의  I7: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
-  주의  I8: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
-  주의  I9: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
-  주의  I10: 이 범위의 변이 41개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
-  탐색을 일찍 멈춘 변이 1개는 그 변이를 기각한 문장을 일부만 셌습니다
+  주의  I6: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I7: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I8: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I9: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  주의  I10: 이 범위의 변이 40개 가운데 어느 것도 기각하지 못했습니다(이 범위에서 비활성)
+  탐색을 일찍 멈춘 변이 1개는 기각한 문장을 일부만 알아 위의 수에서 뺐습니다
 
 이 범위에서 원본과 구별되지 않는 변이 1개  (묻지 않습니다)
   - 정의 line_within_limit 의 'at most': at most → less than
@@ -217,6 +227,9 @@ $ python3 goethe.py questions place_order.goethe
 6. 의미 diff: 늦은 승인을 무시하도록 바꾼 변경본
 $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+주의: place_order_v2.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 의미 diff: place_order.goethe → place_order_v2.goethe
 
 동작의 차이
@@ -241,6 +254,8 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 7. 운영 로그 감시: 정상 로그
 $ python3 goethe.py monitor place_order.goethe log_ok.jsonl
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 로그 log_ok.jsonl: 수신 사건 5개, 송신 사건 8개를 기능 PlaceOrder 와(과) 대조
 
   위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.
@@ -252,6 +267,8 @@ $ python3 goethe.py monitor place_order.goethe log_ok.jsonl
 8. 운영 로그 감시: 타임아웃이 늦게 발화하고 가정이 깨진 로그
 $ python3 goethe.py monitor place_order.goethe log_late.jsonl
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 로그 log_late.jsonl: 수신 사건 3개, 송신 사건 6개를 기능 PlaceOrder 와(과) 대조
 
   발견  기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)
@@ -264,6 +281,8 @@ $ python3 goethe.py monitor place_order.goethe log_late.jsonl
 9. 감사 보고: 문장별 요구 증거와 달성 증거
 $ python3 goethe.py audit place_order.goethe
 ════════════════════════════════════════════════════════════════════
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 감사 보고: PlaceOrder   진술 해시 f4ff6adc3b8b   approved: human, 3 questions
   위반  로그 log_late.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(L1, A1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
         기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)

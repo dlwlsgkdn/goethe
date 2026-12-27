@@ -80,7 +80,7 @@ class ImplementationApart(Base):
         """사건 40개 뒤에 환불을 잃는 구현은 기본 길이의 무작위 실행에서 실패한다(예전의 30걸음에서는 통과)."""
         m = self.mismatch("c20_impl_late_loss.py", walks=100)
         self.assertGreater(len(m["trace"]), 40)
-        self.assertEqual(m["params"]["actual"], "emits nothing")
+        self.assertEqual(m["params"]["actual"], "o3: Cancelled → Cancelled, emits nothing")
 
     def test_exception_is_a_counterexample(self):
         """사건을 처리하다 예외를 내는 구현은 그 사건까지의 가장 짧은 반례로 실패한다(예전에는 Traceback)."""
@@ -115,6 +115,8 @@ class ImplementationApart(Base):
         code, out, _ = run_goethe(self.dir, "test place_order.goethe --impl chatty.py --walks 1 --length 3")
         self.assertEqual(code, 0, out)
         lines = out.splitlines()
+        self.assertIn("선언되어 있지 않습니다", lines[0])      # 진술을 읽을 때의 주의(결정 361, C-66)가 먼저다
+        lines = [ln for ln in lines[1:] if ln]
         self.assertEqual(lines[0], "불러옴")
         self.assertTrue(lines[1].startswith("구현 chatty.py 을(를)"))
         self.assertIn("취소 o1", lines)
@@ -138,7 +140,7 @@ class ImplementationApartEdges(Base):
                                  "        return out if self.seen <= 40 else []\n")
         res = self.run_json("test place_order.goethe --impl lossdie.py --walks 50")
         self.assertEqual(res["exit"], 1)
-        self.assertEqual(res["mismatch"]["params"]["actual"], "emits nothing")
+        self.assertEqual(res["mismatch"]["params"]["actual"], "o3: Cancelled → Cancelled, emits nothing")
         self.assertLessEqual(len(res["mismatch"]["trace"]), 50)
 
     def test_number_keys_are_not_names(self):

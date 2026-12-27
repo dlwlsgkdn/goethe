@@ -1,0 +1,2 @@
+# C-66 오류 4: 내보낸 사건도 상태도 다른 구현. 구현이 바꾼 상태를 함께 적는다
+test w/share_basket.goethe --impl w/basket_service_buggy.py

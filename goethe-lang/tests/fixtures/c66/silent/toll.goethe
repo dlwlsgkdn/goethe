@@ -1,0 +1,14 @@
+vocabulary Toll gate                          owner: human  grammar: 2
+
+-- 뜻 없이 통과하던 어휘의 글(평가 반복 18바퀴, 결정 361의 5, 6, 7). 머리 줄의 남는 글, 형 이름 뒤의 글, 값의 빈 항목이다
+type Colour is one of Red,, Blue,
+
+type Count is integer, between 0 and 9 inclusive
+
+entity Car
+  passes : Count at most 1
+  colour : Colour
+
+event Enter(car)
+event Entered(car)
+event Alarm(car)

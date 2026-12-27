@@ -1,0 +1,2 @@
+# C-66 오류 1: 받은 사건 Remind 에서 시작하는 기한 L1 을 어긴 로그(2시간 뒤에 Take)
+monitor w/take_pill.goethe --world w/dose.world w/late.jsonl

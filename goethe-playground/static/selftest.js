@@ -1005,10 +1005,11 @@ async function main() {
     const r = await api.compare();
     const demo = expected.steps.find((s) => s.argv[0] === "diff");
     // 작업실은 바꾼 원고를 칸의 이름(place_order.goethe)으로, 직전 판을 그 옆의 다른 이름으로 돌리므로 파일 이름이 데모와 다르다.
-    // 첫 줄("의미 diff: A → B")과, 줄마다의 자리 "<파일>:<줄>:"(goethe-lang 발견 13)의 파일 이름만 떼고 견준다. 줄 번호는 견준다.
+    // 제목 줄("의미 diff: A → B")과, 줄마다의 자리 "<파일>:<줄>:"(goethe-lang 발견 13)의 파일 이름만 떼고 견준다. 줄 번호는 견준다.
+    // 제목 줄 앞에는 두 진술을 읽으며 낸 주의가 올 수 있다(goethe-lang C-66).
     const place = /(^|\s)[^\s:]+\.[A-Za-z]+:(\d+):/g;
-    const tail = (s) => s.split("\n").slice(1).map((l) => l.replace(place, "$1<파일>:$2:")).join("\n");
-    row("직전 판과 견주기: 데모의 diff 와 같다 (첫 줄과 자리 머리의 파일 이름만 빼고, 줄 번호는 견줌)", r.run && tail(r.run.stdout) === tail(demo.stdout) && r.run.exit === demo.exit,
+    const tail = (s) => s.split("\n").map((l) => l.startsWith("의미 diff: ") ? "의미 diff" : l.replace(place, "$1<파일>:$2:")).join("\n");
+    row("직전 판과 견주기: 데모의 diff 와 같다 (제목 줄과 자리 머리의 파일 이름만 빼고, 줄 번호는 견줌)", r.run && tail(r.run.stdout) === tail(demo.stdout) && r.run.exit === demo.exit,
       r.run ? firstDiff(tail(r.run.stdout), tail(demo.stdout)) || `종료 ${r.run.exit}` : JSON.stringify(r));
 
     // diff 의 자체 검사가 실패한 판(종료 코드 1이고 자리가 있는 오류)에서도 틀린 자리를 가리킨다(PG-12).
@@ -1130,7 +1131,8 @@ async function main() {
     if (tail) tail.click();
     for (let i = 0; i < 40 && !inView(w, w.document.getElementById("rev-h")); i++) await new Promise((res) => setTimeout(res, 25));
     const lands = inView(w, w.document.getElementById("rev-h"));
-    const place = box.querySelector("pre.out a.at");
+    // 첫 자리는 두 진술을 읽으며 낸 주의의 것이다(goethe-lang C-66). 충돌한 예시 E1 의 자리를 누른다
+    const place = [...box.querySelectorAll("pre.out a.at")].find((a) => /^ *충돌 /.test(a.closest(".l").textContent));
     const want = place ? Number(/\d+/.exec(place.dataset.at)[0]) : 0;
     if (place) place.click();
     const got = shown(ff);
@@ -1567,6 +1569,8 @@ async function roundChecks(api, w, fidelity) {
   const groups = fidelity.round || [];
   if (!groups.length) { row("책: 서장 도판의 견본", false, "selftest.json 에 서장 도판의 견본이 없습니다"); return; }
   const got = {};
+  // 머리의 주의 줄은 진술의 파일 이름을 적는데(goethe-lang C-66) 작업실은 도판 0-3 의 진술을 place_order.goethe 로 돌린다. 이름만 떼고 견준다
+  const unnamed = (s) => s.replace(/^(주의: )[^\s:]+(:\d+: )/gm, "$1<파일>$2");
   for (const g of groups) {
     if (!g.runs) continue;
     api.selectFrame("order", "place-order");
@@ -1584,8 +1588,8 @@ async function roundChecks(api, w, fidelity) {
       got[g.plate][cmd] = text;
       const want = g.runs[cmd];
       row(`책: 서장 도판 ${g.plate} 의 ${cmd} 를 워커로 다시 돌린 교정지가 빌드의 것과 같다`,
-        Boolean(p) && text === want.stdout && p.dataset.exit === String(want.exit),
-        firstDiff(text, want.stdout) || `${text.length}자, 종료 ${p ? p.dataset.exit : "없음"} (빌드 ${want.exit})`);
+        Boolean(p) && unnamed(text) === unnamed(want.stdout) && p.dataset.exit === String(want.exit),
+        firstDiff(unnamed(text), unnamed(want.stdout)) || `${text.length}자, 종료 ${p ? p.dataset.exit : "없음"} (빌드 ${want.exit})`);
     });
   }
   const bw = await openBook("", groups[0].page);
@@ -1833,7 +1837,9 @@ async function bookChecks(fidelity) {
   // (3) 데워진 뒤: 11행을 지우면 1초 안에 교정된다(조건 3의 시간). 다시 누르면 워커에 묻지 않고 인쇄 상태로 돌아간다.
   {
     const fig = w.document.getElementById("fig-5-1");
-    const before = { table: fig.querySelector("table.lc").outerHTML, proof: fig.querySelector("pre.out").outerHTML, verdict: fig.querySelector("p.verdict").outerHTML };
+    const parts = () => ({ table: fig.querySelector("table.lc").outerHTML, proof: fig.querySelector("pre.out").outerHTML, verdict: fig.querySelector("p.verdict").outerHTML,
+      outside: fig.querySelector("p.away") ? fig.querySelector("p.away").outerHTML : "" });
+    const before = parts();
     const t = performance.now();
     await api.press("5-1", "row11");
     const took = performance.now() - t;
@@ -1842,10 +1848,10 @@ async function bookChecks(fidelity) {
       `누른 때부터 교정까지 ${Math.round(took)}ms (워커 ${Math.round((api.state("5-1").last || {}).workerMs || 0)}ms) · 교정지 ${proofed ? "같음" : "다름"}`, { advisory: proofed });
     if (!proofed) row("책: 데워진 뒤 11행을 지운 교정지", false, firstDiff(fig.querySelector("pre.out").textContent, sample.row11.expected.stdout));
     await api.press("5-1", "row11");
-    const back = { table: fig.querySelector("table.lc").outerHTML, proof: fig.querySelector("pre.out").outerHTML, verdict: fig.querySelector("p.verdict").outerHTML };
+    const back = parts();
     row("책: 자리를 모두 되살리면 인쇄 상태로 돌아간다", JSON.stringify(back) === JSON.stringify(before) && !fig.classList.contains("touched")
-      && !fig.querySelector("p.away") && api.state("5-1").state === "print",
-      `표 ${back.table === before.table ? "같음" : "다름"} · 교정지 ${back.proof === before.proof ? "같음" : "다름"} · 판정 줄 ${back.verdict === before.verdict ? "같음" : "다름"}`);
+      && api.state("5-1").state === "print",
+      `표 ${back.table === before.table ? "같음" : "다름"} · 교정지 ${back.proof === before.proof ? "같음" : "다름"} · 판정 줄 ${back.verdict === before.verdict ? "같음" : "다름"} · 이 도판 밖 ${back.outside === before.outside ? "같음" : "다름"}`);
 
     // 두 행을 차례로 지운다: 쪽의 길(삭제선 친 행을 제 묶음에 다시 놓기, 빈 행 둘)을 브라우저에서 지난다.
     // 키보드로 누른 단추는 표를 갈아 끼운 뒤에도 초점을 잃지 않는다(설계 3.8절).
@@ -1926,7 +1932,7 @@ async function bookChecks(fidelity) {
     const want = sample.row11.expected.stdout;
     const empty = fig.querySelector('tbody[data-in="Cancelled"] tr.empty[data-cell="Cancelled PaymentApproved"]');
     const struck = fig.querySelector('tbody[data-in="Cancelled"] tr.struck[data-row="11"]');
-    row("책: 11행을 지우면 교정지가 demo_output.txt:47-81 과 같고 점선 빈 행이 Cancelled 묶음에 놓인다",
+    row("책: 11행을 지우면 교정지가 demo_output.txt:49-85 와 같고 점선 빈 행이 Cancelled 묶음에 놓인다",
       proof().textContent === want && Boolean(empty) && Boolean(struck) && !fig.querySelector(".band") && !proof().hasAttribute("aria-busy")
       && fig.querySelector("p.verdict").textContent === html(sample.row11.expected.html.verdict).textContent,
       firstDiff(proof().textContent, want) || `점선 빈 행 ${Boolean(empty)} · 삭제선 친 11행 ${Boolean(struck)} · ${fig.querySelector("p.verdict").textContent}`);

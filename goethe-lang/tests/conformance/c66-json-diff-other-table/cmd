@@ -1,0 +1,2 @@
+# C-66 오류 2: c66-diff-other-table 의 JSON 꼴
+diff old/use.goethe new/use.goethe --json
