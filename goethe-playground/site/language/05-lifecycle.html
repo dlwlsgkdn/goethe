@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>5장. 생애 주기 표 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/05-lifecycle.md 의 1–352행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/05-lifecycle.md 의 1–354행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/05-lifecycle.md:1-352">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/05-lifecycle.md:1-354">
 <h1>5장. 생애 주기 표</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 상태와 사건</a></li><li><a href="#s2">2. 꾸러미의 생애</a></li><li><a href="#s3">3. 기능 파일</a></li><li><a href="#s4">4. 관찰 경계: observes</a></li><li><a href="#s5">5. 표의 모양</a></li><li><a href="#s6">6. 닫힘</a></li><li><a href="#s7">7. 네 가지 끝</a></li><li><a href="#s8">8. when의 갈래</a></li><li><a href="#s9">9. emits</a></li><li><a href="#s10">10. 공허함</a></li><li><a href="#s11">11. 표가 아직 지키지 못하는 것</a></li><li><a href="#s12">12. 정확한 규칙</a></li><li><a href="#s13">13. 이 장의 요약</a></li><li><a href="#s14">14. 해 볼 것</a></li></ol></nav>
 <p>생애 주기 표는 기능의 몸통입니다. 엔티티 하나가 어떤 상태들을 거치고, 각 상태에서 어떤 사건을 받으면 무엇을 하는지를 표 하나로 적습니다. 표에는 상태와 받는 사건의 모든 조합이 빠짐없이 있어야 합니다. 이 성질을 닫힘이라고 부릅니다.</p>
@@ -220,6 +220,7 @@ outside
 <p><code lang="en" translate="no">when</code> 칸의 조건에서 이름 <code lang="en" translate="no">basket</code>(대상 엔티티의 소문자 이름)은 지금 사건을 받은 꾸러미입니다. <code lang="en" translate="no">when</code> 칸에는 6장의 <code lang="en" translate="no">whenever</code>, <code lang="en" translate="no">exactly when</code>을 쓸 수 없습니다. 그 칸은 명제를 적는 자리가 아니기 때문입니다(결정 62, 120). <code translate="no">between … inclusive</code>는 그 칸에도 씁니다(결정 300).</p>
 <h2 id="s9"><span class="no">9.</span> emits</h2>
 <p><code lang="en" translate="no">emits</code> 칸에는 내보낼 사건을 쉼표로 늘어놓습니다. 아무것도 내보내지 않으면 <code lang="en" translate="no">nothing</code>이라고 적습니다.</p>
+<p>쉼표로 늘어놓은 차례에는 뜻이 없습니다. 왼쪽에 적은 사건을 먼저 내보내라는 말이 아니고, <code lang="en" translate="no">test</code>와 <code lang="en" translate="no">monitor</code>도 차례를 보지 않습니다. 차례가 중요하면 상태를 나눕니다(부록 바의 5).</p>
 <p><code translate="no">for every &lt;이름&gt; in &lt;모음&gt;: &lt;사건&gt;(…)</code>은 모음의 항목마다 하나씩 내보낸다는 뜻입니다. 행 1의 <code lang="en" translate="no">for every line in basket.lines: ItemHeld(line: line)</code>은 꾸러미의 줄마다 <code lang="en" translate="no">ItemHeld</code>를 하나씩 내보냅니다. 위의 시나리오에서 <code lang="en" translate="no">b1</code>은 줄이 둘이라 <code lang="en" translate="no">ItemHeld(b1, beans, 1)</code>과 <code lang="en" translate="no">ItemHeld(b1, rice, 2)</code>를 내보냈습니다. 어휘에서 이 사건의 둘째 인자가 그 줄이었습니다(2장 5절).</p>
 <p><code lang="en" translate="no">for every line in basket.lines:</code>를 빼면 이름 <code lang="en" translate="no">line</code>이 가리키는 줄이 없으므로 읽지 못합니다.</p>
 <div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | ItemHeld(line: line), PickupNotice()                                                                         |
@@ -265,7 +266,7 @@ outside
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="04-feature-file.html"><span class="dir">앞 쪽</span> 4장. 기능 파일의 구조</a><a class="next" rel="next" href="06-conditions.html"><span class="dir">다음 쪽</span> 6장. 조건식</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/05-lifecycle.md</code> 1–352행 (파일의 sha256 <code lang="en" translate="no">35e66a0a7b4b</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/05-lifecycle.md</code> 1–354행 (파일의 sha256 <code lang="en" translate="no">b0e879c4810f</code>)</p>
 </footer>
 </article>
 </main>

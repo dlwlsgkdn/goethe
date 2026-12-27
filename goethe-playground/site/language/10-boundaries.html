@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>10장. 위임과 관할 밖 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/10-boundaries.md 의 1–85행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/10-boundaries.md 의 1–88행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/10-boundaries.md:1-85">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/10-boundaries.md:1-88">
 <h1>10장. 위임과 관할 밖</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 진술은 구현을 하나로 정하지 않는다</a></li><li><a href="#s2">2. delegated</a></li><li><a href="#s3">3. outside</a></li><li><a href="#s4">4. 다른 기능에 넘기기</a></li><li><a href="#s5">5. 없앤 절 policy</a></li><li><a href="#s6">6. 이 장의 진술</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li></ol></nav>
 <p>진술은 모든 것을 정하지 않습니다. 구현이 마음대로 골라도 되는 것이 있고, 요구는 있지만 이 언어로 판정할 수 없는 것이 있고, 다른 기능이 맡는 것이 있습니다. 이 장에서는 그 경계를 적는 세 가지와, 없앤 절 <code lang="en" translate="no">policy</code>를 봅니다.</p>
@@ -33,13 +33,14 @@
 <p>Goethe의 완결성은 구현을 하나로 정하는 것이 아니라 관찰할 수 있는 동작에 대한 닫힘입니다(결정 5). 상태와 사건의 모든 칸에 결과가 있으면 진술은 닫혀 있고, 그 결과를 내는 구현은 여럿일 수 있습니다. 결정 기록은 그 까닭을 이렇게 적습니다. 구현까지 정하는 강한 완결성은 쉽지 않고, 닫힘은 사람이 감당할 크기의 진술과 함께 갈 수 있다는 것입니다.</p>
 <p>진술이 정하지 않은 것도 말하지 않고 두지 않고, 정하지 않았다고 낱말로 적습니다. 머리말 5절의 기본값 없음 규칙입니다.</p>
 <h2 id="s2"><span class="no">2.</span> delegated</h2>
-<p><code lang="en" translate="no">delegated</code>는 구현이 어떻게 정해도 좋은 것과 그 한계를 적습니다(설계 문서 9절). 나눔 창고에서 꾸러미의 줄이 둘이면 <code lang="en" translate="no">ItemHeld</code>도 둘 나갑니다. 그 둘이 어느 차례로 나가는지는 진술이 정하지 않습니다. 꾸러미와 선반을 어떻게 저장하는지도 마찬가지입니다.</p>
+<p><code lang="en" translate="no">delegated</code>는 구현이 어떻게 정해도 좋은 것과 그 한계를 적습니다(설계 문서 9절). 나눔 창고에서는 꾸러미와 선반을 어떻게 저장하는지가 그렇습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>delegated
-  D1  order of ItemHeld events for the lines of one Submit: any order
   D2  how baskets and shelves are stored: free
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
+<p>번호는 1부터 이어지지 않아도 됩니다. 문장을 지워도 남은 문장의 번호는 바꾸지 않습니다. 그래야 <code lang="en" translate="no">diff</code>가 지운 문장과 남은 문장을 가려 보여 줍니다.</p>
 <p>문장은 <code translate="no">&lt;맡기는 것&gt;: &lt;그 한계&gt;</code> 꼴로 적습니다. 검사기는 이 절의 글을 해석하지 않고 번호만 봅니다. 구현을 만든 AI는 위임된 항목마다 자기가 고른 것을 보고하고, 사람은 그것을 문장으로 끌어올리거나 위임으로 남깁니다(설계 문서 9절).</p>
+<p>언어가 이미 정한 것은 위임으로 적지 않습니다. 꾸러미의 줄이 둘이면 <code lang="en" translate="no">ItemHeld</code>도 둘 나가지만, 어느 것이 먼저 나가는지는 적을 것이 없습니다. 한 행이 내보내는 사건들의 차례에는 뜻이 없기 때문입니다(부록 바의 5).</p>
 <h2 id="s3"><span class="no">3.</span> outside</h2>
 <p><code lang="en" translate="no">outside</code>는 요구는 있지만 이 언어 밖에서 측정으로 다루는 것과, 그것을 다루는 곳을 적습니다(설계 문서 9절). Goethe는 사건 기록에서 참과 거짓을 가를 수 있는 요구만 진술합니다(결정 10). 응답 시간의 분포, 처리량, 비용, 가용성은 그렇게 가를 수 없으므로 진술하지 않고, 어디서 재는지만 가리킵니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>outside
@@ -76,7 +77,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="09-assumptions.html"><span class="dir">앞 쪽</span> 9장. 가정</a><a class="next" rel="next" href="11-examples.html"><span class="dir">다음 쪽</span> 11장. 예시와 판별 질문</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/10-boundaries.md</code> 1–85행 (파일의 sha256 <code lang="en" translate="no">c79d3376ff3b</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/10-boundaries.md</code> 1–88행 (파일의 sha256 <code lang="en" translate="no">ce258b5df8d6</code>)</p>
 </footer>
 </article>
 </main>

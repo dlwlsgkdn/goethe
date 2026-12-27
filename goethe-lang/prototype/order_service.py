@@ -35,7 +35,7 @@ class Service:
         if not fits:
             return [("OrderRejected", oid)]
         out = []
-        # 예약 사건의 순서는 위임된 결정(D1)이다. 이 구현은 뒤에서부터 예약한다.
+        # 내보내는 차례에는 뜻이 없다. 이 구현은 뒤에서부터 예약한다.
         for sku, qty in reversed(o["lines"]):
             self.reserved[sku] += qty
             out.append(("StockReserved", oid, sku, qty))

@@ -193,7 +193,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 b1e6e0e305de)",
+      "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 e42374502ff2)",
       "who": null,
       "location": {
         "file": "place_order.approval",
@@ -207,7 +207,7 @@
       "params": {
         "path": "place_order.approval",
         "recorded": "90c9b0c15f46",
-        "current": "b1e6e0e305de"
+        "current": "e42374502ff2"
       },
       "repairs": {
         "allowed": [
@@ -271,7 +271,7 @@
     }
   ],
   "feature": "PlaceOrder",
-  "spec_hash": "f4ff6adc3b8b",
+  "spec_hash": "3fbb2b3d5ddb",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -620,7 +620,6 @@
       "A2"
     ],
     "delegated": [
-      "D1",
       "D2"
     ],
     "outside": [
@@ -761,7 +760,7 @@
     "severity": "error",
     "label": "오류",
     "kind": null,
-    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 b1e6e0e305de)",
+    "message": "승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 e42374502ff2)",
     "who": null,
     "location": {
       "file": "place_order.approval",
@@ -775,7 +774,7 @@
     "params": {
       "path": "place_order.approval",
       "recorded": "90c9b0c15f46",
-      "current": "b1e6e0e305de"
+      "current": "e42374502ff2"
     },
     "repairs": {
       "allowed": [
@@ -799,7 +798,7 @@
     "path": "place_order.approval",
     "exists": true,
     "hash": "90c9b0c15f46",
-    "current_hash": "b1e6e0e305de",
+    "current_hash": "e42374502ff2",
     "bound": false
   }
 }

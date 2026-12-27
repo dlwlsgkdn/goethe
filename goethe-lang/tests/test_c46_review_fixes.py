@@ -362,6 +362,9 @@ class UnreadPlacesTest(unittest.TestCase):
         w = Folder("old")
         self.addCleanup(w.remove)
         shutil.copy(os.path.join(FIXTURES, "c20-ledger-hand", LEDGER), w.dir)
+        # 이 장부는 위임 D1 이 있던 진술과 그때의 구현의 것이다(C-65). 지금의 파일로 돌리면 다른 판의 장부라고만 답한다
+        shutil.copy(os.path.join(FIXTURES, "c20_approved.goethe"), os.path.join(w.dir, "place_order.goethe"))
+        shutil.copy(os.path.join(FIXTURES, "c65", "order_service.py"), w.dir)
         res = w.run("audit")
         self.assertEqual(res["exit"], 1)
         self.assertIn("tested-void", [d["code"] for d in res["diagnostics"]])

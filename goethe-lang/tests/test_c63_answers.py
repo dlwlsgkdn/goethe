@@ -394,7 +394,9 @@ class DocsTest(unittest.TestCase):
             with self.subTest(chapter=name):
                 text = read(os.path.join(DOCS, "language", name))
                 self.assertIn(f"{Model.MOST}까지", text)
-        self.assertNotIn("행이 시작될 때의 값", read(os.path.join(DOCS, "guide-ai.md")))
+        for name in ("guide-ai.md", "guide-human.md", "cheatsheet.md"):
+            with self.subTest(doc=name):
+                self.assertNotIn("행이 시작될 때의 값", read(os.path.join(DOCS, name)))
 
 
 if __name__ == "__main__":
