@@ -27,7 +27,7 @@
 <article class="wrap prose appendix" id="appendix-a" data-src="goethe-lang/prototype/commerce.goethe,goethe-lang/prototype/small.world,goethe-lang/prototype/place_order.goethe,goethe-lang/prototype/place_order_v2.goethe">
 <h1><span class="no chap">부록 가</span> 예시 전문</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#a-commerce-goethe"><code lang="en" translate="no">commerce.goethe</code></a></li><li><a href="#a-small-world"><code lang="en" translate="no">small.world</code></a></li><li><a href="#a-place-order-goethe"><code lang="en" translate="no">place_order.goethe</code></a></li><li><a href="#a-place-order-v2-goethe"><code lang="en" translate="no">place_order_v2.goethe</code></a></li></ol></nav>
-<section class="listing" id="a-commerce-goethe" aria-labelledby="a-commerce-goethe-h"><h2 id="a-commerce-goethe-h"><code lang="en" translate="no">commerce.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> · 103행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-commerce-goethe-src" lang="en" translate="no"><span class="l" data-line="1">vocabulary Commerce                          owner: human  grammar: 2
+<section class="listing" id="a-commerce-goethe" aria-labelledby="a-commerce-goethe-h"><h2 id="a-commerce-goethe-h"><code lang="en" translate="no">commerce.goethe</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> · 109행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-commerce-goethe-src" lang="en" translate="no"><span class="l" data-line="1">vocabulary Commerce                          owner: human  grammar: 2
 </span><span class="l" data-line="2">
 </span><span class="l" data-line="3">type Money is integer KRW, between 0 and 1000000 inclusive, step 1
 </span><span class="l" data-line="4">type Count is integer, between 0 and 9 inclusive
@@ -130,6 +130,12 @@
 </span><span class="l" data-line="101">event PaymentApproved(order)
 </span><span class="l" data-line="102">event PaymentDeclined(order)
 </span><span class="l" data-line="103">event PaymentTimeout(order)
+</span><span class="l" data-line="104">
+</span><span class="l" data-line="105">-- 주문 접수(PlaceOrder)가 내보내는 사건의 선언. 소유자가 2026-12-27에 정했다. 관찰 가능한 상태에 주는 효과는 없다.
+</span><span class="l" data-line="106">event PaymentRequested(order)
+</span><span class="l" data-line="107">event OrderRejected(order)
+</span><span class="l" data-line="108">event OrderConfirmed(order)
+</span><span class="l" data-line="109">event RefundRequested(order)
 </span></pre></div></section>
 <section class="listing" id="a-small-world" aria-labelledby="a-small-world-h"><h2 id="a-small-world-h"><code lang="en" translate="no">small.world</code></h2><p class="src"><code lang="en" translate="no">goethe-lang/prototype/small.world</code> · 12행 · 원문 그대로</p><div class="scroll"><pre class="src" id="a-small-world-src" lang="en" translate="no"><span class="l" data-line="1">-- &quot;checked up to small&quot; 이 가리키는 유한 범위. 재고 2종, 장바구니 2개, 주문서 3장, 주문 3건. 장바구니 c1에 주문서가 둘(k1, k2).
 </span><span class="l" data-line="2">world small
@@ -369,7 +375,7 @@
 </span></pre></div></details></section>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="answers.html"><span class="dir">앞 쪽</span> 연습 1의 답</a><a class="next" rel="next" href="appendix-b.html"><span class="dir">다음 쪽</span> 부록 나 데모 9단계</a></nav>
 <footer class="colophon" id="colophon">
-<p>commerce.goethe · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> (파일의 sha256 <code lang="en" translate="no">770dd4205609</code>)</p>
+<p>commerce.goethe · <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code> (파일의 sha256 <code lang="en" translate="no">d3662bd70d90</code>)</p>
 <p>small.world · <code lang="en" translate="no">goethe-lang/prototype/small.world</code> (파일의 sha256 <code lang="en" translate="no">64f362749216</code>)</p>
 <p>place_order.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">0a44b9086248</code>)</p>
 <p>place_order_v2.goethe · <code lang="en" translate="no">goethe-lang/prototype/place_order_v2.goethe</code> (파일의 sha256 <code lang="en" translate="no">c6b89880c88b</code>)</p>

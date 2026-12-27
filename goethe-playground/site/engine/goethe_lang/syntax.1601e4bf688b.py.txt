@@ -455,19 +455,22 @@ def parse_vocab(path, errs=None):
             named = re.match(r"\w+\s+(\w+)", head)
             if kind == "event" and named:   # 읽기 오류로 등록되지 못한 event 줄의 이름도 둔다(check_received)
                 v.event_heads.add(named.group(1))
-            if v.grammar == 2 and named:    # 새 꼴은 같은 선언을 두 번 받지 않는다(뒤의 것이 앞의 것을 말없이 덮지 않게)
+            if v.grammar == 2 and named and kind != "vocabulary":    # 새 꼴은 같은 선언을 두 번 받지 않는다(뒤의 것이 앞의 것을 말없이 덮지 않게)
                 if (kind, named.group(1)) in seen:
                     raise GoetheError("vocab-head", at_line(head), text=head,
                                       reason=part("vocab-head", "twice", word=kind, name=named.group(1)))
                 seen.add((kind, named.group(1)))
                 # 종류가 다른 선언(type 과 entity, define 과 event 따위)도 이름이 같으면 어느 쪽인지 말없이 고르게 된다(C-42, 결정 162)
-                other = next((k for k, n in seen if n == named.group(1) and k not in (kind, "vocabulary")), None)
-                if other is not None and kind != "vocabulary":
+                other = next((k for k, n in seen if n == named.group(1) and k != kind), None)
+                if other is not None:
                     raise GoetheError("vocab-head", at_line(head), text=head,
                                       reason=part("vocab-head", "twice-other", word=kind, name=named.group(1), other=other))
             if kind == "vocabulary":
                 if len(head.split()) < 2:   # 이름이 없는 vocabulary 줄(C-40, 발견 4의 이웃. 예전에는 IndexError)
                     raise GoetheError("vocabulary-form", at_line(head), text=head)
+                if v.grammar == 2 and v.name is not None:
+                    # 둘째 vocabulary 줄(결정 371의 2, C-67). 예전에는 뒤의 이름이 앞의 것을 말없이 덮었다
+                    raise GoetheError("vocabulary-form", at_line(head), text=head, form="twice")
                 v.name = head.split()[1]
                 # 머리의 owner 를 읽는다. 어휘의 초안은 AI 가 내더라도 사람이 문장마다 확정한다(결정 76). 적지 않은 어휘는 예전처럼 읽는다
                 # 머리줄의 owner: 마다 본다. 값이 비었거나 human 이 아닌 것이 하나라도 있으면 오류다
@@ -511,6 +514,10 @@ def parse_vocab(path, errs=None):
                         if len(vals) < len(raw):    # 빈 항목(결정 361의 7, C-66). 예전에는 말없이 버렸다. 타입은 등록해 둔다
                             errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
                                                            reason=part("vocab-head", "one-of-blank")))
+                        for x in dict.fromkeys(vals):      # 쉼표를 빠뜨린 값(결정 371의 4, C-67). 필드의 one of 와 같은 규칙이다(field_line_ok)
+                            if not re.match(r"^[\w.-]+$", x):
+                                errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
+                                                               reason=part("vocab-head", "one-of-word", value=x)))
                         one_of_once(vals, head)
                         no_yes_no_values(vals, head)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
@@ -1351,13 +1358,14 @@ def target_kind(e, binds, vocab):
 
 def parse_stmts(lines, section=None, errs=None):
     """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다. 같은 부속 절을 두 번 적으면 clauses 에는
-    뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄, 글)로 둔다(check_clauses, C-64)."""
+    뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄, 글)로 둔다(check_clauses, C-64). if broken 뒤에 이어 쓴
+    줄은 예전처럼 문장의 글에 붙이고 loose 에도 둔다(check_opaque_next, C-67)."""
     stmts, cur, orphan = [], None, False
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
         if m:
             cur = {"id": m.group(1), "text": m.group(2).strip(), "clauses": {},
-                   "line": getattr(s, "no", None), "clause_lines": {}, "written": []}
+                   "line": getattr(s, "no", None), "clause_lines": {}, "written": [], "loose": []}
             stmts.append(cur)
             continue
         if s == "none":
@@ -1377,6 +1385,8 @@ def parse_stmts(lines, section=None, errs=None):
             cur["written"].append((mc.group(1), getattr(s, "no", None), mc.group(2).strip()))
         else:
             cur["text"] += " " + s
+            if "if broken" in cur["clauses"]:
+                cur["loose"].append(s)
     return stmts
 
 
@@ -1493,6 +1503,16 @@ def req_set(clause):
     return {x.strip() for x in clause.split(",") if x.strip()} if clause else set()
 
 
+def check_requires(sid, text, at, errs, **form):
+    """requires 의 쉼표 앞이나 뒤의 빈 항목(requires assumed,,)은 줄마다 한 번 requires-blank 다(결정 371의 6, C-67). 예전에는 req_set 이
+    말없이 버렸다. 뒤가 통째로 빈 requires 줄은 그 결정 밖이라 예전처럼 둔다(결정 256이 received 와 emitted 의 빈 줄을 둔 것과 같음)."""
+    items = [x.strip() for x in text.split(",")]
+    if len(items) > 1 and "" in items:
+        errs.errors.append(GoetheError("requires-blank", at, id=sid, **form))
+        return False
+    return True
+
+
 def parse_constraint(cid, text, broken, at=None, timer=False):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
@@ -1529,6 +1549,16 @@ def check_opaque_broken(cid, broken, at, grammar=1):
             raise GoetheError("broken-action", at, id=cid, text=x.strip(), **({"form": "opaque"} if grammar == 2 else {}))
 
 
+def check_opaque_next(s, errs):
+    """opaque 가정의 if broken 다음 줄에 이어 쓴 drop(결정 371의 7, C-67). 부속 절은 한 줄이라 다음 줄은 문장의 글에 붙는다. 예전에는
+    그대로 넘어가 결정 363을 비켜 갔다. 줄 전체가 동작의 목록(drop, emit <사건>)으로 읽히고 그 안에 drop 이 있을 때만 본다."""
+    for l in s["loose"]:
+        items = [x.split() for x in l.split(",")]
+        if ["drop"] in items and all(w in ([], ["drop"]) or w[0] == "emit" for w in items):
+            errs.errors.append(GoetheError("broken-action", at_line(l, section="assumes", statement=s["id"]), id=s["id"],
+                                           text="drop", form="opaque-drop"))
+
+
 # 문장의 절마다 검사기가 읽는 부속 절(결정 336, C-64. 나머지 짝은 18-1 과 221-4 의 답, 결정 361, C-66). 여기에 없는 것은
 # clause-unread 다. 예전에는 말없이 버렸다
 READ_CLAUSES = {"assumes": ("if broken", "requires"), "always": ("given", "requires"), "within": ("requires",),
@@ -1541,7 +1571,7 @@ def check_clauses(stmts, section, errs):
     버려, 지워도 어느 명령의 출력도 같았다)."""
     for s in stmts:
         seen = set()
-        for name, no, _ in s["written"]:
+        for name, no, text in s["written"]:
             at = {"section": section, "statement": s["id"], "line": no or s["line"]}
             word = name.replace(" ", "-")
             if name not in READ_CLAUSES[section]:
@@ -1550,7 +1580,18 @@ def check_clauses(stmts, section, errs):
                 errs.errors.append(GoetheError("given-twice", at, id=s["id"]))
             elif name in seen:
                 errs.errors.append(GoetheError("clause-twice", at, id=s["id"], form=word))
+            elif name == "requires":
+                check_requires(s["id"], text, at, errs)
             seen.add(name)
+
+
+def check_none(lines, section, errs, place=None):
+    """문장이 있는 절에 함께 적은 none 은 줄마다 section-none 이다(결정 371의 1, C-67). 예전에는 parse_stmts 가 말없이 버렸다.
+    기능과 함수와 결정표가 함께 쓴다. place 는 함수와 결정표의 파일의 자리다(기능은 load 가 파일을 채운다)."""
+    if any(re.match(r"^[A-Z]\d+\s", s) for s in lines):
+        for s in lines:
+            if s == "none":
+                errs.errors.append(GoetheError("section-none", dict(place or {}, **at_line(s, section=section)), section=section))
 
 
 def check_twice(s, at, errs, forms=()):
@@ -1573,7 +1614,7 @@ def head_rest(line, pattern):
 def check_header(w, ln, errs):
     """새 꼴의 절의 머리 줄 ln 에서 절 이름 w 뒤의 글은 section-text 다(결정 336, C-64. 예전에는 말없이 버렸다). lifecycle 의
     대상과 resting: 은 그대로 받고 그 사이의 글만 본다. 대상이나 resting: 이 없는 머리줄과 reactions 의 머리줄은 row-form(뒤에 같은
-    절의 머리 줄이 또 있으면 check_covered), 없앤 policy 절은 policy-unsupported 가 알리므로 보지 않는다."""
+    절의 머리 줄이 또 있으면 check_covered), 없앤 policy 절은 policy-unsupported 가 알리므로 보지 않는다. 알렸으면 참이다."""
     rest = ln.strip()[len(w):].strip()
     if w in ("reactions", "policy") or not rest:
         return
@@ -1584,6 +1625,21 @@ def check_header(w, ln, errs):
             return
     errs.errors.append(GoetheError("section-text", dict(at_line(ln), section=w), section=w, text=rest,
                                    **({"form": "lifecycle"} if w == "lifecycle" else {})))
+    return True
+
+
+def approval_ok(text):
+    """승인 줄의 글이 받는 꼴인지. approved 뒤에는 콜론이 있어야 한다(결정 371의 3, C-67). 함수와 결정표도 쓴다."""
+    return re.match(r"(approved\s*:|unapproved\b)", text) is not None
+
+
+def check_approval(ln, before, errs):
+    """기능의 승인 줄 ln. 앞에 승인 줄(before)이 있으면 approval-line(twice), 콜론이 없으면 approval-line 이다(결정 371의 2, 3, C-67).
+    예전에는 뒤의 줄만 남기고, 콜론 없는 approved human 도 승인으로 읽었다."""
+    if before is not None:
+        errs.errors.append(GoetheError("approval-line", at_line(ln), text=ln.strip(), before=before, form="twice"))
+    elif not approval_ok(ln):
+        errs.errors.append(GoetheError("approval-line", at_line(ln), text=ln.strip()))
 
 
 def check_covered(w, header, line, errs):
@@ -1674,12 +1730,18 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.policy_lines = []    # policy 절의 머리의 줄 번호들. 없앤 절이라 두 번 적었으면 저마다 알린다
     buf = {s: [] for s in SECTIONS + ["reactions"]}
     skipping = False
+    approved = None        # 앞에서 읽은 승인 줄(check_approval)
+    spilled = set()        # 내용을 머리 줄에 적었거나 들여 쓰지 않은 절. 그 줄을 이미 알렸으므로 section-empty 를 덧붙이지 않는다
     for ln in read_lines(path):
         if not ln.strip():
             continue
         if not ln[0].isspace():
             w = ln.split()[0]
             if w == "feature":
+                if f.name is not None and f.grammar == 2:
+                    # 둘째 feature 줄(결정 371의 2, C-67). 예전에는 뒤의 이름과 표지가 앞의 것을 말없이 덮었다
+                    errs.errors.append(GoetheError("feature-header", at_line(ln), text=ln.strip(), form="twice"))
+                    continue
                 m = re.match(r"feature\s+(\w+)\s+uses\s+(\w+)", ln)
                 if m is None:   # 첫 줄은 load 가 먼저 본다. 여기는 뒤에 다시 나온 feature 줄이다
                     errs.errors.append(GoetheError("feature-header", at_line(ln), text=ln.strip()))
@@ -1692,12 +1754,15 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                         raise GoetheError("feature-header", at_line(ln), text=ln.strip(), form="trailing",
                                           rest=rest)
             elif w.rstrip(":") in ("approved", "unapproved"):
-                f.approval = ln.strip()
+                if f.grammar == 2:      # 옛 꼴은 이전 도구만 읽고 예전처럼 뒤의 줄만 남긴다
+                    check_approval(ln, approved, errs)
+                approved = f.approval = ln.strip()
             elif w in SECTIONS or (w == "reactions" and f.grammar == 2):   # reactions 표는 새 꼴에만 있다(C-37 라)
                 sec = w
                 f.present.append(w)
                 if f.grammar == 2:      # 같은 절을 두 번 적었어도 머리 줄마다 본다
-                    check_header(w, ln, errs)
+                    if check_header(w, ln, errs):
+                        spilled.add(w)
                     if w in headers and w != "policy":      # 둘째 머리 줄(결정 361의 3, C-66). policy 는 줄마다 따로 알린다
                         errs.errors.append(GoetheError("section-twice", at_line(ln, section=w), section=w))
                     if w in headers:
@@ -1707,6 +1772,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 if w == "policy":
                     f.policy_lines.append(ln.no)
             else:
+                spilled.add(sec)
                 sec = None   # 알 수 없는 절의 내용은 다시 '절 밖' 오류로 세지 않고 건너뛴다
                 errs.errors.append(GoetheError("unknown-section", at_line(ln), text=ln.strip()))
                 skipping = True
@@ -1723,6 +1789,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     def stmts_of(sec):
         got = parse_stmts(buf[sec], sec, errs)
         if f.grammar == 2:      # 옛 꼴은 이전 도구만 읽고 예전처럼 말없이 버린다
+            if f.present.count(sec) < 2:        # 두 번 적은 절은 section-twice 하나로 알린다(한쪽에만 none 이 있을 수 있다)
+                check_none(buf[sec], sec, errs)
             check_clauses(got, sec, errs)
         return got
 
@@ -1737,6 +1805,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             for text in ([x for name, _, x in s["written"] if name == "if broken"] if f.grammar == 2 else [broken]):
                 if opaque and text:
                     check_opaque_broken(s["id"], text, stmt_at(s, "assumes"), f.grammar)
+            if opaque and f.grammar == 2:
+                check_opaque_next(s, errs)
             if opaque and f.grammar == 2 and not s["text"][len("opaque:"):].strip():
                 # 글이 없는 opaque: 는 무엇을 믿는지 적지 않은 가정이다(결정 361의 8, C-66). 예전에는 말없이 받았다
                 raise GoetheError("assumption-form", stmt_at(s, "assumes"), id=s["id"], text=s["text"], form="opaque-empty")
@@ -1844,6 +1914,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 f.lifecycle_requires = req_set(l[len("requires"):])
                 if f.grammar == 2 and wrote:        # 표의 둘째 requires 줄(결정 361의 3, C-66)
                     raise GoetheError("clause-twice", at_line(l, section=f.table), id=f.table, form="requires")
+                if f.grammar == 2:
+                    check_requires(f.table, l[len("requires"):], at_line(l, section=f.table), errs)
                 wrote = True
                 continue
             if not l.startswith("|"):
@@ -1956,9 +2028,9 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     f.delegated = stmts_of("delegated")
     f.outside = stmts_of("outside")
     if f.grammar == 2:
-        for sec in ("delegated", "outside"):
-            if sec in f.present and not buf[sec]:
-                # 내용이 없으면 none 을 적는다(결정 361의 4, C-66). 예전에는 머리만 둔 절을 none 처럼 받아, 적다 만 절과 없다고
+        for sec in READ_CLAUSES:        # 문장을 적는 여섯 절
+            if sec in f.present and not buf[sec] and sec not in spilled:
+                # 내용이 없으면 none 을 적는다(결정 361의 4, C-66. 나머지 네 절은 결정 371의 5, C-67). 예전에는 머리만 둔 절을 none 처럼 받아, 적다 만 절과 없다고
                 # 적은 절이 갈리지 않았다
                 errs.errors.append(GoetheError("section-empty", {"section": sec, "line": f.section_lines[sec]}, section=sec))
 
