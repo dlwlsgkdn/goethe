@@ -15,8 +15,8 @@ lifecycle Counter.state                       resting: Active, Frozen
   | 2 | Active | Increment | not ((count of Incremented(counter)) at most 3)        | Frozen | nothing                                                  | IncrementRefused() |
   | 3 | Active | Decrement | any                                                    | Active | nothing                                                  | Decremented()      |
   | 4 | Frozen | Increment | ignored |
-  | 5 | Frozen | Decrement | counter.value.zzz at least 5                          | Frozen | nothing                                                  | nothing            |
-  | 6 | Frozen | Decrement | not (counter.value.zzz at least 5)                    | Frozen | nothing                                                  | nothing            |
+  | 5 | Frozen | Decrement | counter.box.bin.full equals yes                        | Frozen | nothing                                                  | nothing            |
+  | 6 | Frozen | Decrement | not (counter.box.bin.full equals yes)                  | Frozen | nothing                                                  | nothing            |
   requires checked
 
 always

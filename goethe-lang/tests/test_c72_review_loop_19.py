@@ -252,8 +252,8 @@ class GuideRulesTest(unittest.TestCase):
 
     RULES = {
         "다른 엔티티 인자": {"guide-ai.md": '("Withdrawn", "t1", "a")', "language/12-evidence.md": '("Withdrawn", "t1", "a")'},
-        "기한의 네 규칙": {"guide-ai.md": ("그 시각에 온 사건까지", "내내 성립할 필요는 없다", "일어날 때마다 기한을 따로", "로그가 그 전에 끝나면"),
-                     "language/08-deadlines.md": ("그 시각에 온 사건까지", "내내 성립할 필요는 없습니다", "일어날 때마다 따로", "기한보다 먼저 끝나면"),
+        "기한의 네 규칙": {"guide-ai.md": ("그 시각에 온 사건까지", "내내 성립할 필요는 없다", "일어날 때마다 기한이 따로", "로그가 그 전에 끝나면"),
+                     "language/08-deadlines.md": ("그 시각에 온 사건까지", "내내 성립할 필요는 없습니다", "일어날 때마다 기한이 따로", "기한보다 먼저 끝나면"),
                      "language/12-evidence.md": "기한보다 먼저 끝나면"},
         "either 는 둘 다여도 참": {"guide-ai.md": "둘 다 참이어도 참이다", "language/06-conditions.md": "둘 다 참이어도 참입니다",
                              "cheatsheet.md": "둘 다여도 참입니다", "language/appendix-b-words.md": "둘 다여도 참",

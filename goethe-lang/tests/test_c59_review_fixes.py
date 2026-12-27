@@ -652,7 +652,7 @@ class DocsTest(unittest.TestCase):
 
     def test_the_handed_over_texts(self):
         """PR #203 이 넘긴 글: 치트시트의 맨 or 의 줄과 언어 안내서 6장의 뺄셈의 줄."""
-        self.assertIn("맨 `or`와 소수는 없습니다. 둘 가운데 하나는 `either (<조건>) or (<조건>)`로",
+        self.assertIn("맨 `or`와 소수는 없습니다. 둘 가운데 적어도 하나(둘 다여도 참)는 `either (<조건>) or (<조건>)`로",
                       read(os.path.join(DOCS, "cheatsheet.md")))
         six = read(os.path.join(LANGUAGE, "06-conditions.md"))
         self.assertIn("조건 안의 뺄셈은 음수가 되어도 됩니다", six)

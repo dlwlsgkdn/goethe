@@ -1323,7 +1323,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c72_review_loop_19.py`가 단위 시험입니다. 범위를 읽는 명령 일곱(`SharedWorldTest`), 인자와 나누는 수의 `since`(`ArgumentSinceTest`), 없는 이름의 자리마다(`NeverComputedTest`), 빈 항목의 자리(`BlankItemTest`), 기한이 끝나는 바로 그 시각과 1초 앞뒤(`MonitorTextTest`), 절의 글(`SectionTextTest`), 등록된 모든 오류의 글에 맨 절 번호가 없는지(`ReferenceTest`), 펼친 꼴을 읽는 법(`ExpandReadingTest`)을 봅니다. `GuideRulesTest`는 한 문서에만 있던 규칙 일곱이 짝이 되는 문서에 모두 있는지 봅니다. 새로 빠진 규칙은 찾지 못합니다.
 
-기존 시험에서 바꾼 것은 다음과 같습니다. `test_c70_open_questions.py`는 그때 말없이 넘기던 둘이 이제 오류인지 보고, 모르는 맨 이름은 아직 넘기는지 봅니다. 그 시험과 `test_c54_function.py`의 없는 정의의 시험은 읽을 때 나는 오류의 목록에 맞췄습니다. `test_c31_within.py`, `test_c52_review_fixes.py`, `test_c55_review_fixes.py`, `test_c58_review_fixes.py`, `test_c66_review_loop_18.py`는 바뀐 글만 고쳤습니다. `goethe-playground/press/test_press.py`는 연습 9의 글의 수와 정한 글의 해시를 고쳤습니다.
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c70_open_questions.py`는 그때 말없이 넘기던 둘이 이제 오류인지 보고, 모르는 맨 이름은 아직 넘기는지 봅니다. 그 시험과 `test_c54_function.py`의 없는 정의의 시험, `test_c37_answers5.py`의 어휘에 없는 목록 필드를 도는 모음의 시험은 읽을 때 나는 오류에 맞췄습니다. `test_c49_review_fixes.py`의 평가에서 멈추는 길은 없는 필드 대신 두 단계 건너의 필드로 바꿨습니다(`fixtures/c49/offpath-halt/`). `test_c31_within.py`, `test_c48_review_fixes.py`, `test_c52_review_fixes.py`, `test_c55_review_fixes.py`, `test_c57_review_fixes.py`, `test_c58_review_fixes.py`, `test_c59_review_fixes.py`, `test_c66_review_loop_18.py`는 바뀐 글만 고쳤습니다. `goethe-playground/press/test_press.py`는 연습 9의 글의 수와 정한 글의 해시를 고쳤습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 
