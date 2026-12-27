@@ -1,0 +1,2 @@
+오류: w/two_heads.goethe:3: 승인 줄을 두 번 적었습니다: 'approved: human, 1 question', 'unapproved'. approved: 와 unapproved 가운데 한 줄만 적습니다
+오류: w/two_heads.goethe:5: feature 줄을 두 번 적었습니다: 'feature Swing                                 uses Gate  grammar: 2'. feature 줄은 첫 줄에 한 번만 적고, 다른 기능은 다른 파일에 적습니다

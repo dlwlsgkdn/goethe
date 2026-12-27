@@ -669,16 +669,19 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, pas
             for evn, (args, own1, own2) in ((e, x) for e in m1.f.received for x in inputs(e)):
                 # 가정을 깨는 사건도 넣는다. if broken 의 동작과 가정 자체의 변경이 여기서 갈린다.
                 r1, r2 = safe_step(m1, a, evn, o, own1), safe_step(m2, b, evn, o, own2)
-                if r1.kind == "handled" and r2.kind == "handled":
-                    continue
+                # 둘 다 다른 기능에 넘긴 걸음(handled by)은 그 걸음이 내는 if broken 의 경보만 견주고, 넘긴 뒤로는 나아가지 않는다.
+                # 예전에는 경보도 견주지 않아 경보만 다른 두 진술을 "동작의 차이: 없음"이라 적었다(C-67)
+                handed = r1.kind == "handled" and r2.kind == "handled"
                 same = ((r1.kind == r2.kind or r1.kind in HANDLED_HERE and r2.kind in HANDLED_HERE)
-                        and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em)) and seen_alike(r1.st, r2.st))
+                        and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em)) and (handed or seen_alike(r1.st, r2.st)))
                 if not same and not (passing is not None and passing(r1, r2)):
                     hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:
                         return hit
                     which = tuple(r.info if r.kind == "broken" else None for r in (r1, r2))
                     found.setdefault((r1.row, r2.row, r1.kind, r2.kind, which), hit)
+                    continue
+                if handed:
                     continue
                 nxt = (r1.st, r2.st)
                 if m1.beyond(r1.st) or m2.beyond(r2.st):

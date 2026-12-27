@@ -19,6 +19,7 @@ from .model import Model
 from .registry import diag
 from .result import add, failed, finish, new, warn
 from .syntax import rel
+from .unused import unused_notes
 
 
 BAD_HANDLER = ("handled-no-target", "handled-form", "handled-self")
@@ -52,7 +53,12 @@ def run_check(args):
         rep = explore(model, args.max_states)
     except GoetheError as e:
         return failed(res, e)
-    probs = [add(res, p) for p in exploration_problems(model, rep)]
+    found = exploration_problems(model, rep)
+    # 쓰지 않는 어휘의 줄(결정 367, C-67). diagnostics 에만 있다. 탐색은 결과에 한계가 있는 정의를 부르지 않아도 계산하므로(explore),
+    # 그 답까지 본 뒤에 만든다
+    for d in unused_notes(vocab, feat, world, res["diagnostics"] + found):
+        add(res, d)
+    probs = [add(res, p) for p in found]
     for d in saturation_notes(model, rep):   # 포화의 주의는 diagnostics 에만 있다(코드 saturated)
         add(res, d)
     for d in limit_notes(model, rep):   # 포화된 횟수를 읽은 담는 자리의 한계 확인(코드 saturated 의 limit, C-50)
@@ -139,6 +145,9 @@ def print_check(res):
     elif not c["problems"]:
         print(f"  통과  상태 {c['states']} × 수신 사건 {c['received']} = "
               f"{c['states'] * c['received']}칸이 모두 채워져 있습니다")
+
+    for d in [d for d in res["diagnostics"] if d["code"] in ("vocabulary-unused", "unused-define")]:
+        print(f"  {d['label']}  {d['message']}")
 
     print("\n[2/4] 유한 범위 탐색")
     if "exploration" not in res:

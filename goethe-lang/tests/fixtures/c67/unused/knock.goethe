@@ -1,0 +1,31 @@
+feature Knock                                 uses Door  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Knock
+  emitted  : Knocked
+
+reactions Door
+  | # | on    | when                         | does                                | emits     |
+  | 1 | Knock | busy(door: door) equals no   | door.knocks increases by 1 since I1 | Knocked() |
+  | 2 | Knock | busy(door: door) equals yes  | nothing                             | nothing   |
+  requires checked
+
+always
+  I1  for every door in doors: door.knocks at most 2
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

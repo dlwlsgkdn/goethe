@@ -1,0 +1,27 @@
+feature Swing                                 uses Gate  grammar: 2
+unapproved
+
+-- 머리만 둔 절 넷(결정 371의 5)
+assumes
+
+observes
+  received : Enter, Leave
+  emitted  : Entered
+
+reactions Car
+  | # | on    | when | does    | emits     |
+  | 1 | Enter | any  | nothing | Entered() |
+  | 2 | Leave | any  | nothing | nothing   |
+  requires checked
+
+always
+
+within
+
+delegated
+  D1  how cars are counted: free
+
+outside
+  O1  latency: load tests
+
+examples

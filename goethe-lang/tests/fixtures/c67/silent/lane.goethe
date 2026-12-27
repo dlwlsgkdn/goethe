@@ -1,0 +1,12 @@
+vocabulary Lane                               owner: human  grammar: 2
+vocabulary Street                             owner: human  grammar: 2
+
+-- 두 번 적은 vocabulary 줄(결정 371의 2)과 쉼표를 빠뜨린 one of(결정 371의 4). 예전에는 어휘의 이름이 Street 가 되고, Color 의 값은
+-- "Red Blue" 하나였다
+type Count is integer, between 0 and 3 inclusive
+type Color is one of Red Blue
+
+entity Car
+  coats : Count (changes)
+
+event Paint(car, color: Color)

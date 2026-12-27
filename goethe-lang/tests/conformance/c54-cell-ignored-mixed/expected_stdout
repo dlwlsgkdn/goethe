@@ -2,6 +2,7 @@
 
 [1/4] 닫힘 검사
   오류  겹침: Running × Take 에 행이 여럿입니다 (#2, #3)
+  참고  어휘 Kiosk 에서 기능 IssueIgnored 과(와) 범위 kiosk 이(가) 쓰지 않는 선언 4개: type Size, event Pick, event Served, event Stray. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 2개, 전이 4개를 모두 확인했습니다

@@ -470,8 +470,9 @@ class CountUndeclaredTest(unittest.TestCase):
 
     def test_an_event_only_in_observes_is_as_before(self):
         """observes 의 emitted 에만 적은 내보내는 사건(결정 190, 227)은 그 기능의 사건이라 예전처럼 받는다(가장 좁은 꼴, PR 의
-        남은 질문). 시제품의 PlaceOrder 가 PaymentRequested 를 그렇게 쓴다."""
+        남은 질문). 시제품의 어휘는 C-67 부터 PaymentRequested 를 선언하므로(결정 380) 그 줄을 지우고 본다."""
         c = Copy(self, ("commerce.goethe", "place_order.goethe", "small.world"))
+        c.edit("commerce.goethe", "event PaymentRequested(order)\n", "")
         self.assertNotIn("event PaymentRequested", read(c.path("commerce.goethe")))
         self.assertIn("PaymentRequested", read(c.path("place_order.goethe")))
         c.edit("place_order.goethe", "always\n", "always\n  I9  for every order in orders: (count of PaymentRequested(order)) "

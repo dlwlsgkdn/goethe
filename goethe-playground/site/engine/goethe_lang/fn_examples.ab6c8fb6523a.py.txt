@@ -17,12 +17,13 @@ from .errors import GoetheError, WDViolation
 from .model import show_value
 from .registry import diag
 from .result import add
-from .syntax import check_twice, parse_expr, parse_stmts
+from .syntax import check_none, check_twice, parse_expr, parse_stmts
 
 
 def read_examples(f, lines, errs):
     """examples 절의 줄들을 읽어 f.examples 에 [{id, line, args, call_text, expr, refused, expect_text, expect_line}] 로 둔다."""
     v = f.vocab
+    check_none(lines, "examples", errs, f.at(None))
     for s in parse_stmts(lines, "examples", errs):
         with errs.item():
             at = f.at(s["line"], section="examples", statement=s["id"])
@@ -64,7 +65,7 @@ def read_call(f, text, sid, at):
     for p in f.params:
         a, ty = given[p], f.ptypes[p]
         x = a[1] if a[0] in ("num", "var") else None
-        if x is None or x not in declared(ty, v):
+        if x is None or ty not in v.broken_types and x not in declared(ty, v):      # 읽지 못한 타입의 선언은 어휘가 알린다
             raise bad("value", param=p, type=ty)
         out.append(x)
     return out

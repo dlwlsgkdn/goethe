@@ -755,7 +755,8 @@ class ChainedFieldTest(unittest.TestCase):
                 c = till(self)
                 c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: " + expect)
                 res = check_till(c)
-                self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"]]), want)
+                # 이 기능이 쓰지 않는 어휘의 참고(결정 367, C-67)는 빼고 견준다
+                self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"] if d["code"] != "vocabulary-unused"]), want)
         c = till(self)
         c.edit("till_step.goethe", "      expect: m1.credit equals 1000", "      expect: m1.drawer.zzz equals 1")
         self.expect_error(check_till(c), "m1.drawer.zzz", "Drawer 에는 필드 zzz 이(가) 없습니다")

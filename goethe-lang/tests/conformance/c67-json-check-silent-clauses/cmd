@@ -1,0 +1,2 @@
+# C-67(결정 371의 6, 7): c67-check-silent-clauses 의 JSON 꼴
+check w/clauses.goethe --world w/gate.world --json

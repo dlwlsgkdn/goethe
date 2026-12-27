@@ -1,0 +1,2 @@
+오류: w/lane.goethe:2: vocabulary 줄을 두 번 적었습니다: vocabulary Street                             owner: human  grammar: 2. vocabulary 줄은 첫 줄에 한 번만 적고, 다른 어휘는 다른 파일에 적습니다
+오류: w/lane.goethe:7: 어휘의 머리를 해석하지 못했습니다: one of 의 값 'Red Blue' 을(를) 읽지 못했습니다. 값은 글자, 숫자, 밑줄, 점, 붙임표로 된 한 낱말로 적고, 여럿이면 쉼표로 이어 씁니다(one of Red, Blue): type Color is one of Red Blue

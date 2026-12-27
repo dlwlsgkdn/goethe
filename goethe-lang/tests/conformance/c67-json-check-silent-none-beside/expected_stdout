@@ -1,0 +1,400 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 6,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "assumes 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "assumes"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "always 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "always",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "always"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "within 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 31,
+        "section": "within",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "within"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "delegated 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "delegated",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "delegated"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "outside 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "outside",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "outside"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "examples 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 44,
+        "section": "examples",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "examples"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "assumes 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 6,
+        "section": "assumes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "assumes"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "always 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 25,
+        "section": "always",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "always"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "within 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 31,
+        "section": "within",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "within"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "delegated 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "delegated",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "delegated"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "outside 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "outside",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "outside"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "section-none",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "examples 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/beside.goethe",
+        "role": "feature",
+        "line": 44,
+        "section": "examples",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "section": "examples"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

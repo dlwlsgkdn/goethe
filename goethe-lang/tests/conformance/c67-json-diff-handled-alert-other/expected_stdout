@@ -1,0 +1,180 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Stop(a)",
+      "who": null,
+      "location": {
+        "file": "w/siren.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Stop",
+          "a"
+        ]
+      ],
+      "params": {
+        "trace_text": "Stop(a)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "A1: if broken 이(가) 바뀌었습니다: emit Alarm → emit Siren",
+      "who": null,
+      "location": {
+        "file": "w/siren.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "clause": "if broken",
+        "before": "emit Alarm",
+        "after": "emit Siren"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "run.goethe",
+  "new": "siren.goethe",
+  "behaviour": [
+    {
+      "trace": [
+        [
+          "Stop",
+          "a"
+        ]
+      ],
+      "before": "Halt 기능이 처리, emits Alarm(a)  (lifecycle #3)",
+      "after": "Halt 기능이 처리, emits Siren(a)  (lifecycle #3)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Stop(a)",
+        "who": null,
+        "location": {
+          "file": "w/siren.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Stop",
+            "a"
+          ]
+        ],
+        "params": {
+          "trace_text": "Stop(a)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "scope_edges": 0,
+  "guarantees": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "A1: if broken 이(가) 바뀌었습니다: emit Alarm → emit Siren",
+      "who": null,
+      "location": {
+        "file": "w/siren.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "clause": "if broken",
+        "before": "emit Alarm",
+        "after": "emit Siren"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

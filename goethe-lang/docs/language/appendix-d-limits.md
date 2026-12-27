@@ -120,7 +120,7 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 
 검사: 읽지 못합니다(종료 코드 2). `식의 종류가 맞지 않습니다: Colected 은(는) basket.state 의 값(Draft, Ready, Collected, Cancelled)이 아닙니다`
 
-`delegated`와 `outside`는 내용이 없을 때 `none`을 빼고 머리만 두면 읽지 못합니다.
+내용이 없는 절에서 `none`을 빼고 머리만 두면 읽지 못합니다. `assumes`, `always`, `within`, `delegated`, `outside`, `examples`가 모두 같습니다.
 
 ```
 delegated
@@ -128,13 +128,15 @@ delegated
 
 검사: 읽지 못합니다(종료 코드 2). `delegated 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다`
 
-`assumes`, `always`, `within`, `examples`는 머리만 두어도 `none`처럼 받습니다.
+거꾸로 문장이 있는 절에 `none`을 함께 적어도 읽지 못합니다(종료 코드 2). 불변식이 있는 `always`에 `none`을 더하면 오류는 `always 절에 문장과 none 을 함께 적었습니다`로 시작합니다.
 
-같은 부속 절이나 `observes`의 같은 줄(`received`, `emitted`, `state`, 번호가 같은 `timer`), 같은 절을 두 번 적으면 읽지 못합니다(종료 코드 2). 불변식 I1에 `given` 줄을 둘 적으면 오류는 `I1: given 줄을 두 번 적었습니다`로 시작합니다(7장 4절).
+같은 부속 절이나 `observes`의 같은 줄(`received`, `emitted`, `state`, 번호가 같은 `timer`), 같은 절, 첫 줄인 `feature` 줄(어휘는 `vocabulary` 줄), 승인 줄을 두 번 적으면 읽지 못합니다(종료 코드 2). 불변식 I1에 `given` 줄을 둘 적으면 오류는 `I1: given 줄을 두 번 적었습니다`로 시작합니다(7장 4절).
 
 문장의 갈래가 읽지 않는 부속 절도 읽지 못합니다(종료 코드 2). `if broken`은 가정에만, `given`은 불변식에만, `expect`는 예시에만, `requires`는 가정과 불변식과 기한에만 적고, `since`는 어느 문장 아래에도 따로 적지 않습니다(4장 4절). 위임 D1 아래에 `requires tested`를 적으면 오류는 `D1: 위임에 적은 requires 는 읽지 않습니다`로 시작합니다.
 
-문장이 있는 절에 함께 적은 `none`은 말없이 버립니다. 근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
+빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`의 쉼표 곁의 빈자리(`requires checked,`), `type` 줄의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)입니다.
+
+근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
 
 - 기능이 내보내는 사건을 어휘에 선언하지 않으면 `주의`만 냅니다. 견줄 선언이 없어 이름의 오타는 보지 못합니다. 받는 사건은 선언하지 않으면 읽지 못합니다(2장 6절).
 - 위의 `entitiy`처럼 예전에는 말없이 넘겼지만 이제 읽지 못하는(종료 코드 2) 것도 있습니다. 두 한계가 없는 수 타입과 모르는 글의 `type` 줄(2장 2절), 필드 타입 뒤에 쉼표로 덧붙인 글(2장 3절), 결과 타입이 없는 정의(2장 4절), 비교가 빠져 수가 된 조건(6장 13절), 예시의 `expect`에서 생애 주기 대상이 아닌 인스턴스에 바로 붙인 필드(11장 4절)입니다.

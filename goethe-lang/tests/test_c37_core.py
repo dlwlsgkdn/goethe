@@ -94,7 +94,7 @@ class PlaceOrderExpansion(unittest.TestCase):
         self.assertEqual(reserved.args, (("order", ("var", "order")), ("line", ("var", "line"))))
         self.assertEqual(reserved.values, ())
         self.assertIsNone(requested.foreach)
-        self.assertEqual(requested.args, ())     # 어휘에 선언이 없는 사건은 이름 붙은 인자가 없다(지금 문법)
+        self.assertEqual(requested.args, (("order", ("var", "order")),))     # 어휘가 C-67 부터 이 사건을 선언한다(결정 380)
         self.assertEqual(requested.values, ())
 
     def test_update_bundle_holds_the_vocabulary_effects(self):

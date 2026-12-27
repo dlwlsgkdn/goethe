@@ -101,3 +101,9 @@ event Submit(order)
 event PaymentApproved(order)
 event PaymentDeclined(order)
 event PaymentTimeout(order)
+
+-- 주문 접수(PlaceOrder)가 내보내는 사건의 선언. 소유자가 2026-12-27에 정했다. 관찰 가능한 상태에 주는 효과는 없다.
+event PaymentRequested(order)
+event OrderRejected(order)
+event OrderConfirmed(order)
+event RefundRequested(order)

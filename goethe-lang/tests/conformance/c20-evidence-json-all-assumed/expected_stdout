@@ -5,49 +5,10 @@
   "summary": {
     "result": "fail",
     "errors": 13,
-    "warnings": 2,
+    "warnings": 1,
     "notes": 0
   },
   "diagnostics": [
-    {
-      "code": "emitted-undeclared",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다",
-      "who": null,
-      "location": {
-        "file": "c20_all_assumed.goethe",
-        "role": "feature",
-        "line": 14,
-        "section": "observes",
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "events": "PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested",
-        "vocab": "Commerce"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    },
     {
       "code": "assumed-not-allowed",
       "severity": "error",
@@ -495,7 +456,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "승인이 기록 파일 c20_all_assumed.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 a67a4acb4d85 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "message": "승인이 기록 파일 c20_all_assumed.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0a370ed260b4 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
       "who": null,
       "location": {
         "file": "c20_all_assumed.approval",
@@ -508,7 +469,7 @@
       "trace": null,
       "params": {
         "path": "c20_all_assumed.approval",
-        "hash": "a67a4acb4d85"
+        "hash": "0a370ed260b4"
       },
       "repairs": {
         "allowed": [
@@ -530,49 +491,9 @@
     }
   ],
   "errors": [],
-  "warnings": [
-    {
-      "code": "emitted-undeclared",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다",
-      "who": null,
-      "location": {
-        "file": "c20_all_assumed.goethe",
-        "role": "feature",
-        "line": 14,
-        "section": "observes",
-        "row": null,
-        "statement": null
-      },
-      "trace": null,
-      "params": {
-        "events": "PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested",
-        "vocab": "Commerce"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
-    }
-  ],
+  "warnings": [],
   "feature": "PlaceOrder",
-  "spec_hash": "137454cd6b07",
+  "spec_hash": "2fa87e6eaeb6",
   "approval": "approved: human, 3 questions",
   "stale": null,
   "void": null,
@@ -1334,7 +1255,7 @@
     "severity": "warning",
     "label": "주의",
     "kind": null,
-    "message": "승인이 기록 파일 c20_all_assumed.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 a67a4acb4d85 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "message": "승인이 기록 파일 c20_all_assumed.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 0a370ed260b4 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
     "who": null,
     "location": {
       "file": "c20_all_assumed.approval",
@@ -1347,7 +1268,7 @@
     "trace": null,
     "params": {
       "path": "c20_all_assumed.approval",
-      "hash": "a67a4acb4d85"
+      "hash": "0a370ed260b4"
     },
     "repairs": {
       "allowed": [
@@ -1372,7 +1293,7 @@
     "path": "c20_all_assumed.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "a67a4acb4d85",
+    "current_hash": "0a370ed260b4",
     "bound": false
   }
 }

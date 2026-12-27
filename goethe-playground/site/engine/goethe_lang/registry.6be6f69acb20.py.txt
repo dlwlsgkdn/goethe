@@ -281,6 +281,12 @@ guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근�
 guide("handed-off", "`… 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다` (참고)",
       "다른 기능에 넘긴 칸이라 이 탐색이 따라가지 않았다.",
       ["9절 보고의 \"검사가 닿지 않는 곳\"에 넘긴 칸으로 적는다."])
+guide("unused-vocabulary", "`… 쓰지 않는 선언 …`, `쓰이지 않는 정의 …` (check 의 참고)",
+      "어휘의 그 선언을 이 기능과 범위가 쓰지 않는다. 지워도 이 검사의 답은 그대로다.",
+      ["다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
+       "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
+       "어느 기능도 쓰지 않거나 정의가 어휘에 없는 것을 읽으면 사람에게 알린다(2절)."],
+      ["edit-human-files"], "conditional")
 guide("spec-not-checked", "`진술 자체가 check 를 통과하지 못합니다` (test, questions)",
       "진술이 check를 통과하지 못해 구현과 대조하지 않았다(test). 변이를 만들지 않았다(questions).",
       ["check를 실행해 진술을 먼저 고친다."])
@@ -468,6 +474,17 @@ entry("section-twice", "error", "오류",
       "{section} 절을 두 번 적었습니다. 한 절은 한 번만 적고 내용을 그 아래에 모읍니다", "form", "syntax")
 entry("section-empty", "error", "오류",
       "{section} 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다", "form", "syntax")
+# 말없이 넘기던 나머지 꼴(결정 371, C-67)
+entry("section-none", "error", "오류",
+      "{section} 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다", "form", "syntax")
+entry("requires-blank", "error", "오류",
+      "{id}: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다"
+      "(requires checked, tested)", "form", "syntax",
+      forms={"fn": "{id}: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다"})
+entry("approval-line", "error", "오류",
+      "승인 줄 {text!r} 의 approved 바로 뒤에 콜론이 없습니다. 이 줄은 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 입니다",
+      "form", "syntax",
+      forms={"twice": "승인 줄을 두 번 적었습니다: {before!r}, {text!r}. approved: 와 unapproved 가운데 한 줄만 적습니다"})
 entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
 # 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
@@ -641,7 +658,9 @@ entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니�
 entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습니다: {text}", "human-file", "syntax",
       # 결정 361의 5(C-66). 예전에는 말없이 버렸다
       forms={"trailing": "vocabulary 줄의 글 {rest!r} 은(는) 읽지 않습니다. 이 줄에는 이름과 owner: human, grammar: 2 만 한 번씩 "
-                         "적습니다: {text}"})
+                         "적습니다: {text}",
+             # 결정 371의 2(C-67). 예전에는 뒤의 이름이 앞의 것을 말없이 덮었다
+             "twice": "vocabulary 줄을 두 번 적었습니다: {text}. vocabulary 줄은 첫 줄에 한 번만 적고, 다른 어휘는 다른 파일에 적습니다"})
 # 항목의 이름 필드를 '<엔티티> of <경로>' 로 찾는 엔티티의 인스턴스가 범위에 없음. 대상이 Order, 찾는 엔티티가 Stock 이면
 # 예전 글이고, 그 밖에는 엔티티의 이름으로 적는다(form entity. 평가 반복 10바퀴의 오류 1, C-52)
 entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이(가) 범위에 없는 재고 {sku} 을(를) 가리킵니다",
@@ -779,7 +798,9 @@ entry("feature-header", "error", "오류",
       "기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: {text!r}", "form", "syntax",
       # 결정 361의 5(C-66). 예전에는 말없이 버렸다
       forms={"trailing": "feature 줄의 글 {rest!r} 은(는) 읽지 않습니다. 이 줄에는 'feature <이름> uses <어휘> grammar: 2' 만 "
-                         "적습니다: {text!r}"})
+                         "적습니다: {text!r}",
+             # 결정 371의 2(C-67). 예전에는 뒤의 줄이 앞의 것을 말없이 덮었다
+             "twice": "feature 줄을 두 번 적었습니다: {text!r}. feature 줄은 첫 줄에 한 번만 적고, 다른 기능은 다른 파일에 적습니다"})
 
 
 # C-20 비교(발견 12): drop 에 뜻이 생겨(없으면 사건을 표대로 처리) 깨졌을 때의 동작에 모르는 낱말을 받지 않는다
@@ -933,6 +954,9 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              # 결정 361의 7(C-66): type 줄의 one of. 예전에는 빈 항목을 말없이 버렸다
              "one-of-blank": "one of 의 쉼표 앞이나 뒤에 값이 없습니다. 값을 하나 이상 쓰고, 여럿이면 쉼표로 이어 씁니다(끝에 쉼표를 "
                              "두지 않음)",
+             # 결정 371의 4(C-67). 예전에는 'Red Blue' 를 값 하나로 받았다
+             "one-of-word": "one of 의 값 {value!r} 을(를) 읽지 못했습니다. 값은 글자, 숫자, 밑줄, 점, 붙임표로 된 한 낱말로 적고, 여럿이면 쉼표로 이어 씁니다"
+                            "(one of Red, Blue)",
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
                             "다른 이름을 씁니다",
              # 1단계의 사(7-1의 (가), 결정 215): 사건의 이름과 열거 값
@@ -1477,6 +1501,14 @@ entry("vacuous", "error", "오류", "공허함: 이 행에 도달하는 시나�
 # 197-2(C-57): 표의 이름을 쓴다(reactions 표의 행을 lifecycle 이라 적지 않음)
 entry("handed-off", "note", "참고", "{table} #{rid} 은 {handler} 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다",
       "handed-off")
+# 결정 367(C-67): 기능이 쓰지 않는 어휘의 줄은 check 가 참고로만 알린다(unused.unused_notes). 판정과 종료 코드는 그대로다
+entry("vocabulary-unused", "note", "참고",
+      "어휘 {vocab} 에서 기능 {feature} 과(와) 범위 {world} 이(가) 쓰지 않는 선언 {n}개: {names}. 어휘는 여러 기능이 함께 쓰므로 "
+      "잘못은 아닙니다", "unused-vocabulary")
+entry("unused-define", "note", "참고",
+      "쓰이지 않는 정의 {name} 의 본문이 어휘에 없는 것을 읽습니다: {what}. 이 정의를 부르는 기능에서는 오류가 됩니다",
+      "unused-vocabulary",
+      parts={"field": "엔티티 {entity} 의 필드 {name}", "define": "정의 {name}"})
 # C-20 모델 단위: 기점 사건이 일어나지 않는 기한(발견 8)과 탐색 중의 카운터 포화(발견 13)
 entry("within-vacuous", "error", "오류", "공허함: 기점 사건 {event} 이(가) 탐색에서 한 번도 일어나지 않아 이 기한을 시험하지 못했습니다",
       "within-vacuous")

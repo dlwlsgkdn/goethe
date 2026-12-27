@@ -88,9 +88,9 @@ VIOLATION = {
     ("dc", "refused"): lambda kw: WDViolation("dc-refused", **kw),     # C-59(14-1 의 답 (가))
 }
 from .result import add, failed, finish, new
-from .syntax import (Collect, bare_calls, check_place, check_twice, check_where, find_vocab, grammar_mark, grammar_of,
-                     in_file, need_file, numbered, parse_expr, parse_stmts, parse_vocab, parse_world, read_lines, rel,
-                     utf8_file)
+from .syntax import (Collect, approval_ok, bare_calls, check_none, check_place, check_requires, check_twice, check_where,
+                     find_vocab, grammar_mark, grammar_of, in_file, need_file, numbered, parse_expr, parse_stmts, parse_vocab,
+                     parse_world, read_lines, rel, utf8_file)
 
 
 # 이름은 식의 이름처럼 영문자, 숫자, _ 만 쓴다(expr 의 낱말과 같음). 그래야 부를 수 있다
@@ -539,6 +539,8 @@ def sections(f, lines, errs, names, later):
             word = ln.split()[0].rstrip(":")
             if not ln[0].isspace() and word in ("approved", "unapproved"):
                 f.approval = ln.strip()
+                if not approval_ok(ln):     # 콜론을 빠뜨린 approved(결정 371의 3, C-67). 예전에는 승인으로 읽었다
+                    errs.errors.append(f.form_error(f.at(ln.no), "approval", text=ln.strip()))
                 continue
             errs.errors.append(f.form_error(f.at(ln.no), "approval", text=ln.strip()))
         if not ln[0].isspace():
@@ -577,6 +579,7 @@ def sections(f, lines, errs, names, later):
 def read_always(f, lines, errs):
     """always 의 명제. 증거 줄은 requires checked 뿐이다. 함수와 결정표가 함께 쓴다."""
     v, bound = f.vocab, tuple(f.params)
+    check_none(lines, "always", errs, f.at(None))
     for s in parse_stmts(lines, "always", errs):
         with errs.item():
             at = f.at(s["line"], section="always", statement=s["id"])
@@ -584,6 +587,9 @@ def read_always(f, lines, errs):
                 if clause != "requires":
                     raise f.form_error(at, "clause", id=s["id"], clause=clause)
             check_twice(s, at, errs, {"requires": "fn-requires"})
+            if not all([check_requires(s["id"], text, dict(at, line=no or s["line"]), errs, form="fn")
+                        for name, no, text in s["written"] if name == "requires"]):
+                continue
             if {x.strip() for x in s["clauses"].get("requires", "").split(",") if x.strip()} != {"checked"}:
                 raise f.form_error(at, "evidence", id=s["id"])
             if any(x["id"] == s["id"] for x in f.always):     # 기능의 check_statement_ids 와 같다

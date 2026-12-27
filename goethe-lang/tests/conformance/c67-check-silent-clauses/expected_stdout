@@ -1,0 +1,4 @@
+오류: w/clauses.goethe:8: A1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)
+오류: w/clauses.goethe:11: A2: opaque 가정의 if broken 에는 drop 을 적지 않습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 사건이 없습니다. emit <사건> 만 적거나, 할 일이 없으면 if broken 줄을 뺍니다
+오류: w/clauses.goethe:22: reactions: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)
+오류: w/clauses.goethe:26: I1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)

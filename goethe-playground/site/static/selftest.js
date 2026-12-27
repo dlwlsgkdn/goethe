@@ -2134,7 +2134,7 @@ async function bookChecks(fidelity) {
     const want = sample.row11.expected.stdout;
     const empty = fig.querySelector('tbody[data-in="Cancelled"] tr.empty[data-cell="Cancelled PaymentApproved"]');
     const struck = fig.querySelector('tbody[data-in="Cancelled"] tr.struck[data-row="11"]');
-    row("책: 11행을 지우면 교정지가 demo_output.txt:49-85 와 같고 점선 빈 행이 Cancelled 묶음에 놓인다",
+    row("책: 11행을 지우면 교정지가 demo_output.txt:48-83 과 같고 점선 빈 행이 Cancelled 묶음에 놓인다",
       proof().textContent === want && Boolean(empty) && Boolean(struck) && !fig.querySelector(".band") && !proof().hasAttribute("aria-busy")
       && fig.querySelector("p.verdict").textContent === html(sample.row11.expected.html.verdict).textContent,
       firstDiff(proof().textContent, want) || `점선 빈 행 ${Boolean(empty)} · 삭제선 친 11행 ${Boolean(struck)} · ${fig.querySelector("p.verdict").textContent}`);

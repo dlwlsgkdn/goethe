@@ -1,0 +1,167 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "vocabulary-unused",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "어휘 Door 에서 기능 Knock 과(와) 범위 small 이(가) 쓰지 않는 선언 6개: type Colour, Door.serial, entity Bell, define loud, define tidy, event Rang. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/door.goethe",
+        "role": "vocabulary",
+        "line": 5,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "feature": "Knock",
+        "world": "small",
+        "vocab": "Door",
+        "n": 6,
+        "names": "type Colour, Door.serial, entity Bell, define loud, define tidy, event Rang",
+        "lines": [
+          5,
+          10,
+          12,
+          18,
+          22,
+          27
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
+          "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
+          "어느 기능도 쓰지 않거나 정의가 어휘에 없는 것을 읽으면 사람에게 알린다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "unused-define",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "쓰이지 않는 정의 tidy 의 본문이 어휘에 없는 것을 읽습니다: 엔티티 Door 의 필드 handle, 정의 quiet. 이 정의를 부르는 기능에서는 오류가 됩니다",
+      "who": null,
+      "location": {
+        "file": "w/door.goethe",
+        "role": "vocabulary",
+        "line": 22,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "tidy",
+        "what": "엔티티 Door 의 필드 handle, 정의 quiet"
+      },
+      "repairs": {
+        "allowed": [
+          "다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
+          "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
+          "어느 기능도 쓰지 않거나 정의가 어휘에 없는 것을 읽으면 사람에게 알린다(2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Knock",
+  "vocabulary": "Door",
+  "world": {
+    "name": "small",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 1,
+    "received": 1,
+    "problems": [],
+    "table": "reactions"
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 3,
+    "edges": 3,
+    "invariants": 1,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 13,
+      "trace": [
+        [
+          "Knock",
+          "d1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "d1",
+        "text": "d1: knocks 0 → 1, emits Knocked(d1)  (reactions #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 14,
+      "trace": [
+        [
+          "Knock",
+          "d1"
+        ],
+        [
+          "Knock",
+          "d1"
+        ],
+        [
+          "Knock",
+          "d1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "d1",
+        "text": "d1: emits nothing  (reactions #2)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": [
+      "reactions",
+      "I1"
+    ]
+  }
+}
