@@ -47,14 +47,14 @@ hash: cf89f558c2c7
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE test share_basket.goethe --impl basket_service.py
-결과: 통과. 'tested 227520 cases' 증거를 구현 해시 c341a9ba6793 에 묶어 기록했습니다.
+결과: 통과. 'tested 227520 cases' 증거를 구현 해시 aa87e48f1681 에 묶어 기록했습니다.
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-감사 보고: ShareBasket   진술 해시 f1e79bb3cb33   approved: human, 8 questions
+감사 보고: ShareBasket   진술 해시 35832bd80bd0   approved: human, 8 questions
 결과: 실패. 승인 뒤에 진술이 바뀌었습니다.
 </code></pre></div>
-<p>증거는 모두 충족되었고, 승인 기록이 지금의 진술과 맞으면 감사가 처음으로 통과합니다. 지금 이 폴더의 기록은 <code lang="en" translate="no">policy</code> 절을 없애며(결정 273) 진술의 글을 옮기기 전의 것이라, 감사가 승인이 낡았다고 알립니다. 사람이 다시 승인하면 <code translate="no">결과: 통과</code>가 됩니다.</p>
+<p>증거는 모두 충족되었고, 승인 기록이 지금의 진술과 맞으면 감사가 처음으로 통과합니다. 지금 이 폴더의 기록은 <code lang="en" translate="no">policy</code> 절을 없애고(결정 273) 차례를 맡기던 위임 D1을 지우기(결정 341) 전의 것이라, 감사가 승인이 낡았다고 알립니다. 사람이 다시 승인하면 <code translate="no">결과: 통과</code>가 됩니다.</p>
 <h2 id="s2"><span class="no">2.</span> 고치기 전의 진술을 남긴다</h2>
 <p>나눔 창고에서 이틀은 너무 짧다는 말이 나와, 받으러 오는 기한을 사흘로 늘리기로 했다고 해 봅니다. 진술을 고치기 전에 지금의 진술을 다른 이름으로 남겨 둡니다. <code lang="en" translate="no">diff</code>가 두 진술을 견주기 때문입니다. 이 장의 폴더에는 승인한 진술의 사본 <code lang="en" translate="no">before.goethe</code>가 이미 있습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>cp share_basket.goethe before.goethe
@@ -140,7 +140,7 @@ $ python3 $GOETHE audit share_basket.goethe
 <div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE audit share_basket.goethe
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 cf89f558c2c7, 지금 7db51b24a8d0)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 share_basket.approval 의 해시 cf89f558c2c7, 지금 9a8e75112163)
 결과: 실패. 요구 증거 미달 6건. 승인 뒤에 진술이 바뀌었습니다.
 </code></pre></div>
 <p>해시는 어휘와 범위도 묶으므로, 어휘나 범위만 바뀌어도 승인은 낡습니다. 승인 기록은 고치지 않습니다. 사람에게 다시 승인을 청하고, 승인 뒤에 무엇이 바뀌었는지는 <code lang="en" translate="no">diff</code>로 보여 줍니다.</p>
@@ -163,7 +163,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="12-evidence.html"><span class="dir">앞 쪽</span> 12장. 증거와 장부</a><a class="next" rel="next" href="14-mistakes.html"><span class="dir">다음 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">3cfe8031bcde</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">6fa33da80253</code>)</p>
 </footer>
 </article>
 </main>

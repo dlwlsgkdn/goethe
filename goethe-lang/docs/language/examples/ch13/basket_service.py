@@ -6,7 +6,7 @@
   handle(event, basket_id)  내보낸 사건의 목록을 돌려준다
   observe()                 관찰 가능한 상태(Basket.state, Shelf.set_aside, Shelf.given)를 돌려준다
 
-위임 D1(한 신청의 ItemHeld 차례)에서 고른 것: 꾸러미의 줄 차례대로 내보낸다.
+내보내는 차례에는 뜻이 없다. 이 구현은 꾸러미의 줄 차례대로 내보낸다.
 위임 D2(저장의 꼴)에서 고른 것: 꾸러미와 선반마다 사전 하나를 둔다.
 """
 

@@ -39,8 +39,8 @@ class SilentLineTest(unittest.TestCase):
 
     #   더하거나 바꾸는 자리, 바꾼 글, 코드, form
     SHAPES = [
-        ("  D1  order of StockReserved events for the lines of one Submit: any order\n", "+      requires tested\n",
-         "clause-unread", "delegated-requires"),
+        ("  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n",
+         "+      requires tested\n", "clause-unread", "delegated-requires"),
         ("  O1  latency, throughput, cost, availability: SLO catalog and load tests\n", "+      requires tested\n",
          "clause-unread", "outside-requires"),
         ("      expect: o1.state equals AwaitingPayment\n", "+      requires checked\n", "clause-unread", "examples-requires"),
