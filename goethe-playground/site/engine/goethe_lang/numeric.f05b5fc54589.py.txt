@@ -189,6 +189,28 @@ def check_new_form(vocab, feat, world):
             Units(vocab, at).cond(holder[key], env)      # 조건 자리(표의 when, 문장, 예시의 expect)
         else:
             Units(vocab, at).check(holder[key], env)
+        since_places(holder, key, at, who)
+    # since 를 읽는 자리(결정 397): 행의 식을 담은 것(id)마다 맨 바깥의 자리(unread_sinces 의 hold)
+    stores = {}
+    for r in feat.rows:
+        if r.get("form") == 2 and r["kind"] == "transition":
+            for u in r["does"]:
+                field = (vocab.subject, u["field"])
+                stores[id(u)] = "word" if field in vocab.bool_fields or field in vocab.enum_fields else "store"
+            for s in r["sends"]:
+                stores.update({id(a): "word" for a in s["args"]})
+                stores.update({id(a): "store" for a in s.get("values", []) if value_kind(a["type"], vocab) is None})
+
+    def since_places(holder, key, at, who):
+        from .function import spelled
+        hold = stores.get(id(holder), "condition")
+        if at["role"] == "vocabulary":
+            if key == "amount":     # 효과의 since 는 어휘를 읽을 때의 effect-target 이다
+                return
+            hold = "store" if value_kind((holder.get("result") or "").split(",")[0].strip(), vocab) is None else "word"
+        for n, form in unread_sinces(holder[key], vocab, hold, id(holder) in stores):
+            raise GoetheError("since-unread", at, where=who, text=spelled(n[1]), refs=", ".join(n[2]),
+                              **({"form": form} if form else {}))
     for (holder, key), env, at, who in places(vocab, feat, world):
         attempt(one, holder, key, env, at, who)
     for nm, d in vocab.defines.items():
@@ -554,9 +576,68 @@ def resolve_calls(e, vocab, at):
 
 def has_since(e):
     """식의 맨 바깥(as 를 지나)에 since 가 있는가. since 는 식 전체(담는 값)의 근거다(부록의 expr)."""
+    return outermost(e)[0] == "since"
+
+
+def unread_sinces(e, vocab, hold, row=False):
+    """식 e 의 since 가운데 검사기가 근거로 읽지 않는 자리의 것들 [(노드, 글의 꼴)](결정 397, C-72). 예전에는 말없이 받아, 통과가 그
+    근거를 보았다는 말로 읽혔다. hold 는 e 의 맨 바깥의 자리다: store 는 수를 담는 자리(does 의 새 값, 내보내는 값, 정의의 결과.
+    함수와 결정표의 결과는 function.sinces 가 봄), word 는 수가 아닌 값을 담는 자리, condition 은 조건과 문장, None 은 담는 식의
+    안쪽이다. 뒤의 셋은 글의 꼴이기도 하다. row 는 행의 does 나 emits 의 식인가다. 읽는 자리는 다음이 전부다.
+      1. 수를 담는 자리의 맨 바깥(as 를 지나): row_basis, 정의의 basis. 함수나 결정표의 수 입력에 준 인자의 맨 바깥도 같다
+         (arguments_without_basis)
+      2. 거절할 수 있거나 requires 가 있는 함수나 결정표의 부름 바로 뒤(function.covered)
+      3. 수 입력을 받는 함수나 결정표의 부름을 감싼 곳: 그 인자들의 근거다(arguments_without_basis)
+      4. 리터럴이 아닌 수로 나누는 나눗셈과 나머지를 감싼 곳(divisors_without_basis)
+      5. 행의 does 와 emits 에서 <단위>.<명제> 를 인용하고 그 단위의 부름을 감싼 곳(model.Model.cite)"""
+    inner = "condition" if hold == "condition" else None
+
+    def go(x, hold=inner):
+        return unread_sinces(x, vocab, hold, row)
+    if isinstance(e, list):
+        return [n for x in e for n in go(x)]
+    if not isinstance(e, tuple) or not e:
+        return []
+    if e[0] == "as":
+        return go(e[1], hold)
+    if e[0] == "since":
+        return ([] if hold == "store" or since_read(e, vocab, row) else [(e, hold)]) + go(e[1])
+    fn = (callee(vocab, e[1]) or {}).get("function") if e[0] == "call" else None
+    if fn is not None:
+        return [n for p, a in zip(fn.params, e[2])
+                for n in go(a, "store" if value_kind(fn.ptypes[p], vocab) is None else "word")]
+    if e[0] == "call":      # 어휘의 정의가 받는 것은 엔티티뿐이다(결정 103)
+        return [n for a in e[2] for n in go(a, "word")]
+    return [n for x in e[1:] for n in go(x)]
+
+
+def outermost(e):
+    """식 e 에서 맨 바깥의 as 를 벗긴 것."""
     while e[0] == "as":
         e = e[1]
-    return e[0] == "since"
+    return e
+
+
+def basis_call(e, vocab):
+    """식 e 가 (as 를 지나) 부르는 쪽이 근거를 보여야 하는 부름, 곧 거절할 수 있거나 requires 가 있는 함수나 결정표의 부름인가
+    (function.covered 와 같은 두 가지)."""
+    e = outermost(e)
+    fn = (callee(vocab, e[1]) or {}).get("function") if e[0] == "call" else None
+    return fn is not None and (fn.requires is not None or bool(fn.refuses))
+
+
+def since_read(n, vocab, row):
+    """since 노드 n 이 감싼 식 때문에 검사기가 읽는 근거인가(unread_sinces 의 2~5)."""
+    if basis_call(n[1], vocab):
+        return True
+    for x in walk(n[1]):
+        if x[0] in ("div", "rem") and x[2][0] != "num":
+            return True
+        fn = (callee(vocab, x[1]) or {}).get("function") if x[0] == "call" else None
+        if fn is not None and (any(vocab.types.get(fn.ptypes[p]) is not None for p in fn.params)
+                               or row and any(ref.partition(".")[0] == x[1] and "." in ref for ref in n[2])):
+            return True
+    return False
 
 
 def zero_divisors(e, at, who):

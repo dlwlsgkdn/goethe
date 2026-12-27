@@ -252,7 +252,7 @@ def row_exprs(r):
 def check_rows(vocab, feat):
     """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads, binds 와 내보냄의
     entities, values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
-    from .numeric import Units, has_since
+    from .numeric import Units, basis_call, has_since, outermost
     from .syntax import rel
     errors = []
     fat = {"file": rel(feat.path), "role": "feature"}
@@ -359,7 +359,10 @@ def check_rows(vocab, feat):
                 bad("number", entity=subj, field=u["field"])
             elif sp[0] != "num" and u["op"] != "=":     # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
                 bad("becomes", entity=subj, field=u["field"])
-            elif sp[0] != "num" and has_since(u["amount"]):     # since 는 담는 수의 근거다(결정 109, 169)
+            elif (sp[0] != "num" and has_since(u["amount"])
+                  and not ((subj, u["field"]) in vocab.enum_fields and basis_call(outermost(u["amount"])[1], vocab))):
+                # since 는 담는 수의 근거다(결정 109, 169). 다만 거절할 수 있거나 requires 가 있는 함수나 결정표를 바로 불러 열거
+                # 필드를 바꾸면, 부름 바로 뒤의 since 는 거절하는 갈래에 닿지 않는다는 근거다(결정 395, C-72)
                 bad("word-since", entity=subj, field=u["field"])
             elif u["field"] in seen:
                 bad("twice", field=u["field"])
@@ -438,6 +441,12 @@ def check_send(vocab, s, where, table, rid):
             return out
         if a["name"] not in params and a["name"] not in names:
             bad("unknown", name=a["name"], allowed=", ".join(params + names) or "없음")
+            return out
+        if (a["name"] in params and vocab.names.lookups.get(a["name"]) == vocab.subject
+                and a["expr"] == ("var", vocab.subject_var)):
+            # 행의 대상은 적지 않는다(결정 113). 다시 적은 것을 예전에는 말없이 받았다(결정 396, C-72). for every 로 도는 같은
+            # 엔티티의 다른 개체(Told(box: other))는 대상이 아니라 그대로 받는다
+            bad("subject", name=a["name"], subject=vocab.subject)
             return out
         given[a["name"]] = a
     if not params:      # 엔티티 인자가 없는 사건(결정 239)

@@ -75,7 +75,7 @@
   I1  for every shelf in shelfs: shelf.set_aside at most shelf.on_hand * 2
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)</code></p>
-<p>조건 안의 뺄셈은 음수가 되어도 됩니다(<code lang="en" translate="no">always</code>의 <code lang="en" translate="no">(shelf.set_aside - shelf.on_hand) at most 0</code>은 통과합니다). 셈의 값을 담는 자리(결과 타입이 수인 정의의 본문, <code lang="en" translate="no">does</code>의 새 값, 내보내는 사건의 값)는 그 타입의 한계 안이어야 하므로, 타입으로 확인되지 않으면 <code lang="en" translate="no">since</code>로 근거를 적고(2장 4절), 근거를 적어도 탐색 중에 한계를 벗어나면 실패합니다.</p>
+<p>조건 안의 뺄셈은 음수가 되어도 됩니다(<code lang="en" translate="no">always</code>의 <code lang="en" translate="no">(shelf.set_aside - shelf.on_hand) at most 0</code>은 통과합니다). 셈의 값을 담는 자리(결과 타입이 수인 정의의 본문, <code lang="en" translate="no">does</code>의 새 값, 내보내는 사건의 값)는 그 타입의 한계 안이어야 하므로, 타입으로 확인되지 않으면 <code lang="en" translate="no">since</code>로 근거를 적고(2장 4절), 근거를 적어도 탐색 중에 한계를 벗어나면 실패합니다. 조건의 뺄셈처럼 검사기가 근거로 읽지 않는 자리에 <code lang="en" translate="no">since</code>를 적으면 읽지 못합니다. 읽는 자리는 7장 5절에 있습니다.</p>
 <h2 id="s5"><span class="no">5.</span> and와 not</h2>
 <p><code lang="en" translate="no">A and B</code>는 둘 다 참이라는 뜻이고, <code lang="en" translate="no">not A</code>는 A가 거짓이라는 뜻입니다. <code lang="en" translate="no">not</code>은 바로 뒤의 조각 하나에 붙고, <code lang="en" translate="no">and</code>보다 단단히 묶입니다. 그래서 <code lang="en" translate="no">not A and B</code>는 <code lang="en" translate="no">(not A) and B</code>입니다. 묶음을 바꾸려면 괄호를 씁니다.</p>
 <p>둘 가운데 적어도 하나를 말할 때는 <code lang="en" translate="no">either (A) or (B)</code>로 씁니다. 둘 다 참이어도 참입니다. 앞에 <code lang="en" translate="no">either</code>를 붙이지 않은 <code lang="en" translate="no">A or B</code>는 읽지 못합니다.</p>
@@ -192,7 +192,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="05-lifecycle.html"><span class="dir">앞 쪽</span> 5장. 생애 주기 표</a><a class="next" rel="next" href="07-invariants.html"><span class="dir">다음 쪽</span> 7장. 불변식</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–321행 (파일의 sha256 <code lang="en" translate="no">ee0280f47e31</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–321행 (파일의 sha256 <code lang="en" translate="no">99b8bec94341</code>)</p>
 </footer>
 </article>
 </main>

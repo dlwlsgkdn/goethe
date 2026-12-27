@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>7장. 불변식 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/07-invariants.md 의 1–164행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/07-invariants.md 의 1–181행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/07-invariants.md:1-164">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/07-invariants.md:1-181">
 <h1>7장. 불변식</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 불변식은 무엇을 지키는가</a></li><li><a href="#s2">2. always 절</a></li><li><a href="#s3">3. 불변식이 잡는 실수</a></li><li><a href="#s4">4. given</a></li><li><a href="#s5">5. 뺄셈의 근거</a></li><li><a href="#s6">6. 이 장의 진술</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li><li><a href="#s9">9. 해 볼 것</a></li></ol></nav>
 <p>생애 주기 표는 칸마다 무엇을 하는지 적습니다. 그러나 5장 11절에서 보았듯이, 표가 닫혀 있어도 틀린 진술일 수 있습니다. 물린 꾸러미의 물건을 풀지 않는 표도 통과했습니다. 그런 실수를 잡는 것이 불변식입니다. 불변식은 어느 때에도 성립해야 하는 조건이고, <code lang="en" translate="no">always</code> 절에 문장으로 적습니다.</p>
@@ -102,7 +102,20 @@ define line_fits(shelf, line) : yes or no
   is free(shelf: shelf) at least line.quantity
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code lang="en" translate="no">since ShareBasket.I1</code>은 기능 <code lang="en" translate="no">ShareBasket</code>의 문장 I1을 가리킵니다. 근거가 이 기능의 문장을 가리키면 검사기는 그 문장이 있는지 봅니다. 다른 기능의 문장을 가리키는 근거는 그 문장이 있는지 보지 않습니다. 기능 표의 <code lang="en" translate="no">does</code>와 <code lang="en" translate="no">emits</code> 칸에서 부르는 함수나 결정표(15장)의 명제를 가리키는 근거(<code lang="en" translate="no">since Discount.I1</code>)는 그 명제가 있는지, 넘긴 인자에서 참인지 봅니다. <code lang="en" translate="no">when</code> 칸이나 다른 절에 적은 것은 보지 않습니다. 그리고 탐색하는 모든 상태에서 정의의 결과가 결과 타입의 한계(<code lang="en" translate="no">Count</code>는 0부터 9) 안인지 봅니다. 근거로 든 문장이 정말 뺄셈을 뒷받침하는지는 보지 않습니다. 그것은 사람이 읽고 판단합니다.</p>
+<p><code lang="en" translate="no">since ShareBasket.I1</code>은 기능 <code lang="en" translate="no">ShareBasket</code>의 문장 I1을 가리킵니다. 근거가 이 기능의 문장을 가리키면 검사기는 그 문장이 있는지 봅니다. 다른 기능의 문장을 가리키는 근거는 그 문장이 있는지 보지 않습니다. 기능 표의 <code lang="en" translate="no">does</code>와 <code lang="en" translate="no">emits</code> 칸에서 부르는 함수나 결정표(15장)의 명제를 가리키는 근거(<code lang="en" translate="no">since Discount.I1</code>)는 그 명제가 있는지, 넘긴 인자에서 참인지 봅니다. <code lang="en" translate="no">when</code> 칸이나 다른 절에 적은 것은 그 명제가 있는지 보지 않습니다. 그리고 탐색하는 모든 상태에서 정의의 결과가 결과 타입의 한계(<code lang="en" translate="no">Count</code>는 0부터 9) 안인지 봅니다. 근거로 든 문장이 정말 뺄셈을 뒷받침하는지는 보지 않습니다. 그것은 사람이 읽고 판단합니다.</p>
+<p><code lang="en" translate="no">since</code>는 검사기가 근거로 읽는 자리에만 적습니다. 다른 자리에 적으면 읽지 못합니다. 읽는 자리는 다섯입니다.</p>
+<ol>
+<li>수를 담는 식 전체의 끝. 정의의 결과, <code lang="en" translate="no">does</code>의 새 값, 내보내는 사건의 값, 함수나 결정표에 넘기는 수(15장)입니다.</li>
+<li>0일 수 있는 수로 나누는 나눗셈과 나머지를 감싼 자리(6장 4절). 조건과 불변식에서도 읽습니다.</li>
+<li>거절할 수 있거나 <code lang="en" translate="no">requires</code>가 있는 함수나 결정표의 부름 바로 뒤(15장 7절).</li>
+<li>수를 받는 함수나 결정표의 부름을 감싼 자리. 넘기는 수들의 근거입니다.</li>
+<li>표의 <code lang="en" translate="no">does</code>와 <code lang="en" translate="no">emits</code> 칸에서, 부르는 함수나 결정표의 명제를 근거로 들며 그 부름을 감싼 자리.</li>
+</ol>
+<p>불변식 안의 뺄셈은 담는 자리가 아니므로 근거를 적지 않습니다.</p>
+<div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  I6  for every shelf in shelfs: ((shelf.on_hand - shelf.set_aside) since I1) at least 0
+      requires checked
+</code></pre></div>
+<p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">검사기가 보지 않습니다</code></p>
 <p>근거로 든 문장의 번호를 바꾸면, 정의가 근거를 잃습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  I6  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
@@ -134,7 +147,7 @@ define line_fits(shelf, line) : yes or no
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="06-conditions.html"><span class="dir">앞 쪽</span> 6장. 조건식</a><a class="next" rel="next" href="08-deadlines.html"><span class="dir">다음 쪽</span> 8장. 기한과 타이머</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–164행 (파일의 sha256 <code lang="en" translate="no">2974ea3d46f6</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–181행 (파일의 sha256 <code lang="en" translate="no">56b6549801e7</code>)</p>
 </footer>
 </article>
 </main>
