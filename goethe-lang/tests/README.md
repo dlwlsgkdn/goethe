@@ -1250,7 +1250,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c67-check-silent-head-only` | 결정 371의 5. 머리만 둔 `assumes`, `always`, `within`, `examples`. 2 | 통과(0) |
 | `c67-check-silent-clauses`, `c67-json-check-silent-clauses` | 결정 371의 6과 7. `requires`의 빈 항목 셋, 다음 줄로 이어 쓴 `opaque` 가정의 `drop`. 2 | 통과(0) |
 | `c67-check-silent-decision` | 결정 382의 3. 결정표의 문장 곁의 `none`과 `requires`의 빈 항목. 2 | 통과(0) |
-| `c67-check-unused`, `c67-json-check-unused` | 결정 367. 기능과 범위가 쓰지 않는 어휘의 선언 여섯과, 그 가운데 어휘에 없는 것을 읽는 정의. 0 | 알리지 않음(0) |
+| `c67-check-unused`, `c67-json-check-unused` | 결정 367. 기능과 범위가 쓰지 않는 어휘의 선언 여섯. 0 | 알리지 않음(0) |
 | `c67-diff-handled-alert-other`, `c67-json-diff-handled-alert-other`, `c67-diff-handled-alert-count` | 넘긴 칸의 걸음이 내는 `if broken`의 경보만 다른 두 진술(다른 경보, 같은 경보의 횟수). "동작의 차이"에 `Stop(a)`가 있다. 0 | "동작의 차이: 없음"(0) |
 
 기대 출력이 바뀐 기존 사례는 231개이고 종료 코드는 모두 그대로입니다. 까닭은 둘이고(겹치는 사례가 있습니다), 해시와 주의와 참고의 수 말고 다른 것은 바뀌지 않았습니다.
@@ -1268,6 +1268,32 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 - `BrokenInputTest`(약 12초)는 명령마다 깨진 입력(짝 없는 대리 문자, 깊은 겹침, 아주 긴 수, 없는 경로, 빈 파일, 읽지 못하는 어휘의 선언, 서로 맞지 않는 두 진술)을 넣어 Traceback이 없고 종료 코드가 정해진 값 안인지 봅니다. `test_c21_contract.py`의 `test_bad_inputs_97`과 `test_c63_review_fixes.py`는 정해진 자리를 보고, 이 시험은 명령과 파일의 짝을 모두 봅니다.
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c66_review_loop_18.py`의 `test_what_is_still_silent`는 말없이 넘긴다고 보던 두 꼴이 이제 오류인지 보고 이름도 바꿨습니다. `test_c64_silent_lines.py`의 `EraseTest`에 남은 어휘의 줄 하나(`type Money`)는 이제 `check`가 알려, 지워도 드러나지 않는 줄이 없습니다. `test_c63_review_fixes.py`는 지침이 어겨도 알리지 않는다고 적은 넷 가운데 이제 오류인 `none`을 뺍니다. `test_c54_switch.py`는 콜론이 없던 승인 줄에 콜론을 적습니다. 주문 접수의 어휘가 사건 넷을 선언하지 않는다고 보던 `test_c06_domains.py`, `test_c20_compare.py`, `test_c37_core.py`, `test_c51_review_answers.py`, `test_fix_diff.py`는 새 어휘에 맞춥니다. `test_c49_review_fixes.py`는 새 참고를 빼고 보고, `test_c55_review_fixes.py`는 지침의 늘어난 한 줄을 셉니다.
+
+### PR #232의 남은 질문의 반영 (C-70)
+
+`cmd`의 주석이 `C-70`으로 시작하는 사례 15개입니다. 소유자가 정한 결정 383~387과 그 세부인 결정 389를 고정합니다. 고정 자료는 `fixtures/c70/`입니다. 고치기 전(`78133fd7`의 검사기)에는 15개가 모두 실패합니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c70-check-near`, `c70-json-check-near` | 결정 387의 1, 4, 5, 6과 결정 389의 6. 이름이 없는 `requires`, 거듭 적은 `none`, `opaque` 가정에 따로 적은 `drop`과 `emit`, `if broken`의 빈 항목. 2 | 고정된 꼴의 가정의 빈 항목 하나만 알리고 나머지는 말없이 넘김(2) |
+| `c70-check-near-decision` | 결정 387의 1과 4. 결정표의 같은 꼴. 2 | 이름이 없는 `requires`는 전부터 결정표의 꼴로 막음. 거듭 적은 `none`은 말없이 넘김(2) |
+| `c70-check-no-approval`, `c70-json-check-no-approval` | 결정 385. 승인 줄이 없는 기능. 2 | 통과(0) |
+| `c70-check-approved-blank`, `c70-check-unapproved-text` | 결정 387의 2와 3. 글이 없는 `approved:`, `unapproved` 뒤의 글. 2 | 통과(0) |
+| `c70-check-deep`, `c70-json-check-deep` | 결정 384. 괄호가 51겹인 불변식. 2 | 통과(0). 200겹쯤에서 멈춤 |
+| `c70-check-unused-define`, `c70-json-check-unused-define`, `c70-questions-unused-define` | 결정 386. 쓰이지 않는 정의가 어휘에 없는 필드와 정의를 읽음. 2 | `check`의 참고(0), `questions`는 말없이 넘김(0) |
+| `c70-check-define-comma` | 결정 387의 7. 정의의 결과 타입의 `one of Red Blue`. 2 | 값 하나로 읽고 통과(0) |
+| `c70-diff-rows-text`, `c70-json-diff-rows-text` | 결정 383. 조건의 글만 바뀌고 범위 안의 동작은 같은 두 진술. 참고 `rules-changed`. 0 | "동작의 차이: 없음" 뿐(0) |
+
+기대 출력이 바뀐 기존 사례는 52개이고 종료 코드는 모두 그대로입니다.
+
+- 21개의 `diff --json`에 열쇠 `rules_only`가 붙습니다(참고가 없으면 `null`). 함수와 결정표의 `diff`에는 전부터 있던 열쇠입니다.
+- 하나(`c54-diff-inline-to-function`)에는 그 참고가 붙습니다. 두 표의 조건의 글이 다르고 동작은 같습니다.
+- 29개의 `--json`에서 쓰이지 않는 어휘의 수리(`repairs`)의 한 문장이 바뀝니다. 틀린 정의가 이제 오류라 그 말을 뺐습니다.
+- `c67-check-unused`와 그 JSON 꼴은 고정 자료의 틀린 정의를 바른 것으로 바꿔, 쓰이지 않는 선언 여섯만 봅니다. 틀린 정의는 `c70-check-unused-define`이 봅니다.
+
+`test_c70_open_questions.py`가 단위 시험입니다. 표의 글을 알리는 것과 알리지 않는 것(`RowTextTest`), 자리마다 깊은 괄호(`DeepExpressionTest`), 승인 줄(`ApprovalLineTest`), 명령마다 쓰이지 않는 틀린 정의(`UnusedDefineTest`), 이웃 꼴과 따로 적은 동작의 네 자리(`NeighbourTest`)를 봅니다. 아직 말없이 넘기는 둘도 고정합니다(치트북 12절).
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c67_sweeps.py`의 `PairTest`는 표의 글만 다른 짝에 기능에서도 참고가 있는지 봅니다. `test_c67_decided_lines.py`는 이제 오류인 꼴을 받는다고 보던 시험 둘을 빼고, 빈 항목과 `drop`을 함께 적은 입력 하나를 뺍니다. `test_c21_contract.py`의 멈춤의 본보기는 괄호 3000겹 대신 더하기 1000번입니다(결정 389의 7).
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

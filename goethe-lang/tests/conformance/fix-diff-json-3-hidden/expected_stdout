@@ -217,6 +217,7 @@
   "old": "place_order.goethe",
   "new": "place_order.goethe",
   "behaviour": null,
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

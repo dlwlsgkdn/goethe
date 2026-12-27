@@ -2833,7 +2833,7 @@ LESSON_SLOT_KEYS = {
     "row": (("kind", "row"), ()),
     "word": (("id", "kind", "file", "find", "old", "choices"), ("below",)),
     "number": (("id", "kind", "file", "find", "old", "min", "max"), ("below",)),
-    # 원문 입력(5단계 PG-07e. 연습 7~9). find 가 든 줄부터 count 줄을 독자가 고쳐 쓰거나(연습 7 의 범위 열 줄, 연습 9 의 A1 한 줄),
+    # 원문 입력(5단계 PG-07e. 연습 7~9). find 가 든 줄부터 count 줄을 독자가 고쳐 쓰거나(연습 7 의 범위 열 줄, 연습 9 의 A1 두 줄),
     # after 가 든 줄이 파일의 끝 줄이면 그 뒤에 독자가 줄을 더한다(연습 8 의 E3 두 줄). 둘 가운데 하나만 적는다
     "text": (("id", "kind", "file", "multiline"), ("find", "count", "after")),
 }

@@ -1,0 +1,2 @@
+오류: w/near_fee.goethe:17: I1: requires 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다
+오류: w/near_fee.goethe:23: examples 절에 none 을 거듭 적었습니다. 내용이 없는 절에는 none 을 한 번만 적습니다

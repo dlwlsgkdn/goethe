@@ -142,6 +142,11 @@ def claimed(key):
     return {"impossible": 2, "impossible-pair": 1}.get(key[0], 0)
 
 
+def silent(ko, kn):
+    """두 끝의 열쇠가 다른데 ending_changes 가 적지 않는가: transition 과 ignored·handled by 사이다. 동작의 비교가 본다."""
+    return "transition" in (ko[0], kn[0]) and not claimed(ko) and not claimed(kn)
+
+
 def cell_endings(feat, vocab):
     """칸(상태, 사건) → (행 번호, 열쇠, 글, 행)."""
     rows = {}
@@ -188,9 +193,9 @@ def ending_changes(old, new, at, vocabs):
                 # transition 과 ignored·handled by 사이는 동작의 비교가 보인다(도달하면 동작이 다르다. 아무 일도 하지 않는
                 # 전이와 ignored 는 같은 동작이라 적을 것이 없다, C-63). transition 과
                 # impossible 사이는 그 칸에 도달하지 않으면 동작이 같으므로 여기서 본다(독립 검토가 찾은 것)
-                was, now = claimed(ko), claimed(kn)
-                if "transition" in (ko[0], kn[0]) and not was and not now:
+                if silent(ko, kn):
                     continue
+                was, now = claimed(ko), claimed(kn)
                 code = ("impossible-removed" if was > now else "impossible-added" if was < now else "ending-changed")
                 k = (code, ro, to, rn, tn, was and now)
                 if k not in groups:
@@ -287,6 +292,51 @@ def since_changes(old, new, at, vocabs):
         if all(rest):
             compare(*rest)
     return out
+
+
+def row_text(r, st, vocab):
+    """상태 st 의 칸에서 행이 하는 일의 글: 조건, 다음 상태, does 와 emits. 식은 표준형이고 since 의 근거는 뺀다(근거의 변경은
+    since_changes 가 적는다). 아무 일도 하지 않는 무조건 전이는 ignored 와 같은 글이다(동작이 늘 같다. C-63)."""
+    def text(x):
+        if isinstance(x, tuple) and x and isinstance(x[0], str):
+            return repr(canon(without_since(x), vocab))
+        if isinstance(x, (list, tuple)):
+            return tuple(text(y) for y in x)
+        return tuple((k, text(x[k])) for k in sorted(x) if k not in ("text", "line")) if isinstance(x, dict) else repr(x)
+
+    if r["kind"] != "transition":
+        return (r["kind"], r["handler"] or "")
+    does, sends = (tuple(sorted((text(x) for x in r.get(k, ())), key=repr)) for k in ("does", "sends"))
+    if r["guard"] is None and r["next"] == st and not does and not sends:
+        return ("ignored", "")
+    return ("transition", "" if r["guard"] is None else text(r["guard"]), r["next"], does, sends)
+
+
+def rewritten_rows(old, new, vocabs):
+    """글이 바뀐 행의 번호들. (새 표의 행들, 새 표에 같은 글이 없는 이전 표의 행들)이고 표의 차례다. ending_changes 가 적는 칸은 뺀다.
+    동작의 비교가 드러내지 않은 글의 변경을 알리는 데 쓴다(결정 383). 한 칸의 행을 고쳐 적었으면 새 표의 행만 적는다."""
+    def cells(feat, vocab):
+        out = {}
+        for r in feat.rows:
+            for cell in ((st, ev) for st in r["in"] for ev in r["on"]):
+                out.setdefault(cell, []).append((r["id"], row_text(r, cell[0], vocab)))
+        return out
+
+    def order(feat, ids):
+        return [r["id"] for r in feat.rows if r["id"] in ids]
+
+    was, now = cells(old, vocabs[0]), cells(new, vocabs[1])
+    eo, en = cell_endings(old, vocabs[0]), cell_endings(new, vocabs[1])
+    lost, gone = set(), set()
+    for cell in {**was, **now}:
+        if cell in eo and cell in en and eo[cell][1] != en[cell][1] and not silent(eo[cell][1], en[cell][1]):
+            continue
+        a, b = was.get(cell, ()), now.get(cell, ())
+        added = {i for i, t in b if t not in [x for _, x in a]}
+        lost |= added
+        if not added:
+            gone |= {i for i, t in a if t not in [x for _, x in b]}
+    return order(new, lost), order(old, gone)
 
 
 def approval_change(old, new, at):
@@ -527,6 +577,11 @@ def run_diff(args):
         d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
         res["behaviour"].append({"trace": trace_json(tr), "before": describe(m_old, a, r1, o),
                                  "after": describe(m_new, b, r2, o), "diagnostic": d})
+    # 표의 글은 바뀌었는데 견준 범위에서 동작의 차이가 드러나지 않았다. 함수와 결정표처럼 참고로 알린다(결정 383). 판정은 그대로다
+    rows = rewritten_rows(old, new_, (vocab, vocab_own)) if uncompared is None and not hits else ()
+    rows = ", ".join(part("rules-changed", k, rows=", ".join("#" + i for i in ids)) for k, ids in zip(("now", "gone"), rows) if ids)
+    res["rules_only"] = add(res, diag("rules-changed", dict(new_at, section=new_.table), form="table", table=new_.table,
+                                      rows=rows, world=world.name)) if rows else None
     res["scope_edges"] = cuts[0]     # 범위의 끝에서 끊은 걸음(1단계의 사)
     if cuts[0]:
         add(res, diag("scope-edge-compare", {"file": rel(world_cmp.path), "role": "world"}, count=cuts[0],
@@ -634,6 +689,8 @@ def print_diff(res):
         print(f"    이후: {x['after']}")
     if res["behaviour"] == []:
         print("  없음. 이 범위에서 두 진술은 같은 동작을 허용합니다.")
+    if res["rules_only"]:
+        print(f"  {res['rules_only']['label']}  {res['rules_only']['message']}")
     for d in [d for d in res["diagnostics"] if d["code"] == "scope-edge-compare"]:
         print(f"  {d['label']}  {d['message']}")
 

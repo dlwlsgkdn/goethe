@@ -46,4 +46,4 @@ goethe-lang C-06(엔티티와 식 문법의 일반화) 뒤로 검사기가 엔�
 
   항목이 제 표의 조건에 맞지 않거나 검사기가 `mark`의 줄을 짚지 않으면 빌드가 멈춥니다. 검사기가 바뀌어 잡지 못하던 것을 잡게 되면 그 항목을 다른 표로 옮깁니다.
 
-자체 검사(`static/selftest.js`)는 틀과 견본과 카드 항목 몇을 이름으로 집습니다. 새 어휘 틀에서는 빈 자리 `blank`, 잡는 것의 `owner-robot`, `effect-twice`, `effect-target`, `define-result`, `world-unknown-field`, 잡지 못하는 것의 `unused-type`, `unused-define-field`, 알려진 한계의 `subtraction-since`입니다. 나머지 틀에서는 주문 접수 틀의 견본 `place-order`, 그 카드의 `order-total`과 둘째 "쓸 수 없는 것", 상태 기계의 `approval`, 수량 예약의 `seats`와 기능 파일 `book_seats.goethe`입니다. 이 이름을 바꾸면 자체 검사도 함께 고쳐야 합니다. `press/test_press.py`의 `test_ids_the_selftest_reads`가 이것을 지킵니다.
+자체 검사(`static/selftest.js`)는 틀과 견본과 카드 항목 몇을 이름으로 집습니다. 새 어휘 틀에서는 빈 자리 `blank`, 잡는 것의 `owner-robot`, `effect-twice`, `effect-target`, `define-result`, `world-unknown-field`, 잡지 못하는 것의 `unused-type`, 알려진 한계의 `subtraction-since`입니다. 나머지 틀에서는 주문 접수 틀의 견본 `place-order`, 그 카드의 `order-total`과 둘째 "쓸 수 없는 것", 상태 기계의 `approval`, 수량 예약의 `seats`와 기능 파일 `book_seats.goethe`입니다. 이 이름을 바꾸면 자체 검사도 함께 고쳐야 합니다. `press/test_press.py`의 `test_ids_the_selftest_reads`가 이것을 지킵니다.

@@ -1,0 +1,86 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 50겹보다 깊게 겹침. 안쪽의 식을 어휘의 정의로 나눔): 'for every car in cars: (((((((((((((((((((((((((((((((((((((((((((((((((((car.passes))))))))))))))))))))))))))))))))))))…', 토큰 56",
+      "who": null,
+      "location": {
+        "file": "w/deep.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 50겹보다 깊게 겹침. 안쪽의 식을 어휘의 정의로 나눔",
+        "why": "too-deep",
+        "text": "for every car in cars: (((((((((((((((((((((((((((((((((((((((((((((((((((car.passes))))))))))))))))))))))))))))))))))))…",
+        "pos": 56
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식을 해석하지 못했습니다 (괄호가 50겹보다 깊게 겹침. 안쪽의 식을 어휘의 정의로 나눔): 'for every car in cars: (((((((((((((((((((((((((((((((((((((((((((((((((((car.passes))))))))))))))))))))))))))))))))))))…', 토큰 56",
+      "who": null,
+      "location": {
+        "file": "w/deep.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "괄호가 50겹보다 깊게 겹침. 안쪽의 식을 어휘의 정의로 나눔",
+        "why": "too-deep",
+        "text": "for every car in cars: (((((((((((((((((((((((((((((((((((((((((((((((((((car.passes))))))))))))))))))))))))))))))))))))…",
+        "pos": 56
+      },
+      "repairs": {
+        "allowed": [
+          "5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

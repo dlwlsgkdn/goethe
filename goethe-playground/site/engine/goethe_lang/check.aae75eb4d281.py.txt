@@ -146,7 +146,7 @@ def print_check(res):
         print(f"  통과  상태 {c['states']} × 수신 사건 {c['received']} = "
               f"{c['states'] * c['received']}칸이 모두 채워져 있습니다")
 
-    for d in [d for d in res["diagnostics"] if d["code"] in ("vocabulary-unused", "unused-define")]:
+    for d in [d for d in res["diagnostics"] if d["code"] == "vocabulary-unused"]:
         print(f"  {d['label']}  {d['message']}")
 
     print("\n[2/4] 유한 범위 탐색")

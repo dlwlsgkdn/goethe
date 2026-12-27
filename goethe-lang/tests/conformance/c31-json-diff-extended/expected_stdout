@@ -64,6 +64,7 @@
   "old": "po_1_minutes.goethe",
   "new": "po_2_minutes.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

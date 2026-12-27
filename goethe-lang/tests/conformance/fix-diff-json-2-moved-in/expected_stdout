@@ -49,6 +49,7 @@
   "old": "i3_delegated.goethe",
   "new": "i3_no_requires.goethe",
   "behaviour": [],
+  "rules_only": null,
   "scope_edges": 0,
   "guarantees": [
     {

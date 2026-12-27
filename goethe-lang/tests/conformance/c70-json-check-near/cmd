@@ -1,0 +1,2 @@
+# C-70(결정 387의 1, 4~6, 결정 363): requires 만 적은 줄, 거듭 적은 none, opaque 가정에 이어 쓴 drop 과 emit, if broken 의 빈 항목. 예전에는 말없이 통과했다
+check w/near.goethe --world w/gate.world --json

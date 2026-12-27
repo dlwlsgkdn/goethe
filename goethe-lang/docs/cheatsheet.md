@@ -203,7 +203,7 @@ reactions Dispenser
 | 양방향 함의 | `<낱조건> exactly when <낱조건>` | 이어 쓰지 않습니다 |
 | 둘 가운데 하나 | `either <묶음> or <묶음>` | 두 항만 잇습니다 |
 | 곱 | `<묶음> and <묶음>` | 셋 이상을 이어도 됩니다. 비교도 괄호로 묶어 잇습니다 |
-| 묶음 | `( <조건> )`, `not <묶음>` | |
+| 묶음 | `( <조건> )`, `not <묶음>` | 식 하나의 괄호는 50겹까지입니다 |
 | 비교 | `<항> at least <항>`, `at most`, `more than`, `less than`, `equals`, `is not` | `yes or no`를 내는 부름은 `equals yes`나 `equals no`로만 견줍니다 |
 | 구간 | `<항> between <항> and <항> inclusive` | 양 끝을 포함합니다. `inclusive`를 빼면 읽지 못합니다 |
 | 소속 | `<항> is one of <값>, <값>` | 어휘에 없는 값은 읽지 못합니다 |
@@ -401,6 +401,6 @@ table
 
 | 쓴 것 | 검사기가 하는 일 |
 | --- | --- |
-| `opaque` 가정의 `if broken`에서 쉼표 앞이나 뒤의 빈 항목(`emit <사건>,,`) | 버립니다 |
-| 누가 무엇에 답했는지 적지 않은 `approved:` 줄, `unapproved` 뒤에 덧붙인 글 | 받습니다 |
+| 탐색이 한 번도 계산하지 않은 식(앞의 조건이 늘 거짓인 `whenever`의 뒤 따위)과 그 식이 부르는 정의가 읽는, 어휘에 없는 필드 | 받습니다 |
+| 정의의 결과 타입의 `one of`에서 쉼표 앞이나 뒤의 빈 항목(`one of Draft, , Paid`) | 버립니다 |
 | `opaque` 가정의 `if broken`이 내보내는 선언하지 않은 사건(`emit Nope`) | 받습니다. `check`는 `emit <사건>`의 사건을 `emitted`의 사건이 쓰였는지 셀 때만 씁니다 |

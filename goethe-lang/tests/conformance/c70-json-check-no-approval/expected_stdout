@@ -1,0 +1,82 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "approval-line",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "기능 Swing 에 승인 줄이 없습니다. 머리줄 아래에 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/no_approval.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Swing",
+        "form": "missing"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "approval-line",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "기능 Swing 에 승인 줄이 없습니다. 머리줄 아래에 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/no_approval.goethe",
+        "role": "feature",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "Swing",
+        "form": "missing"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

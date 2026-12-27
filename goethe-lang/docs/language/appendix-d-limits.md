@@ -112,6 +112,8 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 
 검사: 읽지 못합니다(종료 코드 2). `깨졌을 때의 동작(if broken) 'shout loudly' 을(를) 해석하지 못했습니다`
 
+`drop`이나 `emit <사건>`을 `if broken` 줄 밖에 따로 적어도 읽지 못합니다. 그 줄은 가정의 글로 읽혀 아무 일도 하지 않기 때문입니다. 줄 전체가 동작으로 읽힐 때만 봅니다.
+
 `is one of` 뒤의 이름에 오타가 있으면 검사기가 읽지 못합니다(8장 5절).
 
 ```
@@ -128,13 +130,15 @@ delegated
 
 검사: 읽지 못합니다(종료 코드 2). `delegated 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다`
 
-거꾸로 문장이 있는 절에 `none`을 함께 적어도 읽지 못합니다(종료 코드 2). 불변식이 있는 `always`에 `none`을 더하면 오류는 `always 절에 문장과 none 을 함께 적었습니다`로 시작합니다.
+거꾸로 문장이 있는 절에 `none`을 함께 적어도 읽지 못합니다(종료 코드 2). 불변식이 있는 `always`에 `none`을 더하면 오류는 `always 절에 문장과 none 을 함께 적었습니다`로 시작합니다. `none`을 두 번 적은 절도 같습니다.
 
 같은 부속 절이나 `observes`의 같은 줄(`received`, `emitted`, `state`, 번호가 같은 `timer`), 같은 절, 첫 줄인 `feature` 줄(어휘는 `vocabulary` 줄), 승인 줄을 두 번 적으면 읽지 못합니다(종료 코드 2). 불변식 I1에 `given` 줄을 둘 적으면 오류는 `I1: given 줄을 두 번 적었습니다`로 시작합니다(7장 4절).
 
 문장의 갈래가 읽지 않는 부속 절도 읽지 못합니다(종료 코드 2). `if broken`은 가정에만, `given`은 불변식에만, `expect`는 예시에만, `requires`는 가정과 불변식과 기한에만 적고, `since`는 어느 문장 아래에도 따로 적지 않습니다(4장 4절). 위임 D1 아래에 `requires tested`를 적으면 오류는 `D1: 위임에 적은 requires 는 읽지 않습니다`로 시작합니다.
 
-빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`의 쉼표 곁의 빈자리(`requires checked,`), `type` 줄의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)입니다.
+빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`와 `if broken`의 쉼표 곁의 빈자리(`requires checked,`), 타입이나 정의의 결과의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)입니다.
+
+적을 것을 적지 않은 줄도 같습니다(종료 코드 2). 승인 줄이 없는 기능, 글이 없는 `approved:`, 이름이 없는 `requires`입니다. `unapproved` 뒤에 글을 덧붙여도 읽지 못합니다. 이 기능이 부르지 않는 정의라도 본문이 어휘에 없는 필드나 정의를 읽으면 읽지 못합니다.
 
 근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
 

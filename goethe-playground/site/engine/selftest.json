@@ -3355,7 +3355,7 @@
           },
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after Submit, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
             }
           }
         }
@@ -3454,6 +3454,48 @@
               },
               {
                 "not": {
+                  "any": [
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "no-if-broken"
+                      }
+                    },
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "broken-action"
+                      }
+                    },
+                    {
+                      "all": [
+                        {
+                          "path": "result.diagnostics",
+                          "run": 1,
+                          "some": {
+                            "code": "clause-changed",
+                            "params": {
+                              "clause": "if broken",
+                              "id": "A1"
+                            }
+                          }
+                        },
+                        {
+                          "none": {
+                            "code": "statement-changed"
+                          },
+                          "path": "result.diagnostics",
+                          "run": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
                   "ne": 0,
                   "path": "exit",
                   "run": 0
@@ -3510,7 +3552,7 @@
           "id": "모범 답안, 문항에 답하기 전",
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "모범 답안, 문항에 답하기 전"
@@ -3669,7 +3711,7 @@
           },
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "모범 답안"
@@ -3749,7 +3791,7 @@
           "id": "at most 1 each",
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 each"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 each\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "at most 1 each"
@@ -3829,7 +3871,7 @@
           "id": "산문으로 쓴 가정",
           "slots": {
             "a1": {
-              "text": "  A1  PaymentGateway answers each request at most once"
+              "text": "  A1  PaymentGateway answers each request at most once\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "산문으로 쓴 가정"
@@ -3942,6 +3984,7 @@
             "lesson": {
               "fired": [
                 "9-8",
+                "9-9",
                 "9-5",
                 "9-7"
               ],
@@ -3954,10 +3997,700 @@
           "id": "opaque 가정으로 바꿈",
           "slots": {
             "a1": {
-              "text": "  A1  opaque: PaymentGateway answers each request at most once"
+              "text": "  A1  opaque: PaymentGateway answers each request at most once\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "opaque 가정으로 바꿈"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 0,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "eq": false,
+                      "path": "result.changed",
+                      "run": 1
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q1"
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q2"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 2,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "none": {
+                        "code": "broken-action"
+                      },
+                      "path": "result.diagnostics",
+                      "run": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "path": "result.exploration.problems",
+                "run": 0,
+                "some": {
+                  "code": "impossible-reached",
+                  "location": {
+                    "row": "4"
+                  }
+                }
+              }
+            ]
+          },
+          "expected": {
+            "exit": 1,
+            "exits": [
+              1,
+              1
+            ],
+            "grade": true,
+            "html": {
+              "outside": "<p class=\"away\">이 도판 밖: <a href=\"#fig-11-9-p1\"><code lang=\"en\" translate=\"no\">always I5</code></a></p>",
+              "perror": "",
+              "prior": "<div class=\"prior\"><p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py check ex9.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p><pre class=\"out\" id=\"fig-11-9-c1-proof\"><span class=\"pl chg\" id=\"fig-11-9-c1-p1\">주의: ex9.goethe:46: I5: 사건 횟수는 3 에서 멈추므로(포화) 횟수 RefundRequested, PaymentApproved 을(를) 더하거나 견주는 &#x27;equals&#x27; 비교는 실제 횟수와 다를 수 있습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p3\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p4\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p5\">[1/4] 닫힘 검사\n</span><span class=\"pl\" id=\"fig-11-9-c1-p6\" style=\"--h:8ch\">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p7\" style=\"--h:8ch\">  참고  어휘 Commerce 에서 기능 PlaceOrder 과(와) 범위 small 이(가) 쓰지 않는 선언 13개: type Money, define line_within_limit, define all_lines_within_limit, define submittable, entity Refund, event RefundSubmitted, event RefundApproved, event RefundDeclined, event RefundTimeout, event RefundCompleted, event RefundCancelRequested, event Alert, event RefundAssumptionAlert. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p8\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p9\">[2/4] 유한 범위 탐색\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p10\">  도달 가능한 상태 3952개, 전이 51786개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p11\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p12\" style=\"--h:8ch\">        시나리오: PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p13\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p14\" style=\"--h:8ch\">        시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p15\" style=\"--h:8ch\">  주의  사건 PaymentApproved 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p16\" style=\"--h:8ch\">        시나리오: Cancel(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p17\" style=\"--h:8ch\">  주의  사건 RefundRequested 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p18\" style=\"--h:8ch\">        시나리오: Cancel(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p19\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p20\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p21\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p22\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p23\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p24\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p25\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p26\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p27\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p28\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p29\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p30\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p31\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p32\">  #7  Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p33\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #7)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p34\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p35\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p36\">  #11 Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p37\" style=\"--h:9ch\">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p38\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p39\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p40\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p41\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p42\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl\" id=\"fig-11-9-c1-p43\" style=\"--h:8ch\">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1\n</span><span class=\"pl\" id=\"fig-11-9-c1-p44\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p45\">결과: 실패. 위 오류를 해결해야 합니다.\n</span></pre></div>",
+              "proof": "<pre class=\"out\" id=\"fig-11-9-proof\"><span class=\"pl chg\" id=\"fig-11-9-p1\">주의: ex9.goethe:46: I5: 사건 횟수는 3 에서 멈추므로(포화) 횟수 RefundRequested, PaymentApproved 을(를) 더하거나 견주는 &#x27;equals&#x27; 비교는 실제 횟수와 다를 수 있습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-p3\">의미 diff: place_order.goethe → ex9.goethe\n</span><span class=\"pl\" id=\"fig-11-9-p4\">\n</span><span class=\"pl\" id=\"fig-11-9-p5\">동작의 차이\n</span><span class=\"pl chg\" id=\"fig-11-9-p6\">  시나리오: PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p7\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p8\" style=\"--h:4ch\">    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n</span><span class=\"pl chg\" id=\"fig-11-9-p9\">  시나리오: Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p10\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p11\" style=\"--h:4ch\">    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl chg\" id=\"fig-11-9-p12\">  시나리오: Cancel(o1) → PaymentDeclined(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p13\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p14\" style=\"--h:4ch\">    이후: 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-11-9-p15\">  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p16\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p17\" style=\"--h:4ch\">    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n</span><span class=\"pl\" id=\"fig-11-9-p18\">\n</span><span class=\"pl\" id=\"fig-11-9-p19\">보증의 변화\n</span><span class=\"pl\" id=\"fig-11-9-p20\">  변경  A1: 문장이 바뀌었습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-p21\">  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert\n</span><span class=\"pl\" id=\"fig-11-9-p22\">\n</span><span class=\"pl\" id=\"fig-11-9-p23\">두 진술의 자체 검사 (각자의 어휘와 범위로)\n</span><span class=\"pl chg\" id=\"fig-11-9-p24\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  ex9.goethe:23: [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p25\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  ex9.goethe:29: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p26\">\n</span><span class=\"pl\" id=\"fig-11-9-p27\">사람이 이전에 답한 예시와의 충돌\n</span><span class=\"pl\" id=\"fig-11-9-p28\">  없음\n</span><span class=\"pl\" id=\"fig-11-9-p29\">\n</span><span class=\"pl\" id=\"fig-11-9-p30\">판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:652px;--tw:612px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:145px\"><col style=\"width:117px\"><col style=\"width:61px\"><col style=\"width:165px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">does</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Draft</th></tr><tr id=\"fig-11-9-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>AwaitingPayment</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReserved(<wbr><span class=\"nb\">line: line),</span></span><br>PaymentRequested()</td></tr><tr id=\"fig-11-9-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals no</span></td><td>Draft</td><td>nothing</td><td>OrderRejected()</td></tr><tr id=\"fig-11-9-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>any</td><td>Cancelled</td><td>nothing</td><td>nothing</td></tr><tr id=\"fig-11-9-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">impossible since A1, T1, I4<a class=\"mn\" href=\"#fig-11-9-r4\" lang=\"ko\" data-marks=\"1\"><span class=\"lab spot\">오류</span></a></td></tr><tr class=\"res\"><td></td><td colspan=\"5\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-11-9-p24\"><span class=\"lab spot\">오류</span></a> lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다</p><p class=\"trace\">시나리오: PaymentApproved(o1)</p></td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">AwaitingPayment</th></tr><tr id=\"fig-11-9-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>any</td><td>Paid</td><td>nothing</td><td>OrderConfirmed()</td></tr><tr id=\"fig-11-9-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td><span class=\"f\">all_lines_reserved(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>Cancelled</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReleased(<wbr><span class=\"nb\">line: line)</span></span></td></tr><tr id=\"fig-11-9-r7\" data-row=\"7\" data-line=\"26\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Paid</th></tr><tr id=\"fig-11-9-r8\" data-row=\"8\" data-line=\"27\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"4\" class=\"end\">handled by RefundOrder</td></tr><tr id=\"fig-11-9-r9\" data-row=\"9\" data-line=\"28\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr><tr id=\"fig-11-9-r10\" data-row=\"10\" data-line=\"29\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"4\" class=\"end\">impossible since A1<a class=\"mn\" href=\"#fig-11-9-r10\" lang=\"ko\" data-marks=\"1\"><span class=\"lab spot\">오류</span></a></td></tr><tr class=\"res\"><td></td><td colspan=\"5\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-11-9-p25\"><span class=\"lab spot\">오류</span></a> lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다</p><p class=\"trace\">시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)</p></td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Cancelled</th></tr><tr id=\"fig-11-9-r11\" data-row=\"11\" data-line=\"30\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>any</td><td>Cancelled</td><td>nothing</td><td>RefundRequested()</td></tr><tr id=\"fig-11-9-r12\" data-row=\"12\" data-line=\"31\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-11-9-p1\"><span class=\"lab\">주의 1</span></a> · <a href=\"#fig-11-9-p24\"><span class=\"lab spot\">오류 2</span></a></p>"
+            },
+            "lesson": {
+              "fired": [
+                "9-2",
+                "9-3",
+                "9-5",
+                "9-6",
+                "9-7"
+              ],
+              "hint": "9-2",
+              "pass": false
+            },
+            "stdout": "주의: ex9.goethe:46: I5: 사건 횟수는 3 에서 멈추므로(포화) 횟수 RefundRequested, PaymentApproved 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다\n\n의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n  시나리오: Cancel(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  시나리오: Cancel(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12)\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:23: [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: PaymentApproved(o1)\n  오류  ex9.goethe:29: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n",
+            "struck": []
+          },
+          "id": "opaque 가정으로 바꾸고 drop 만 지움",
+          "slots": {
+            "a1": {
+              "text": "  A1  opaque: PaymentGateway answers each request at most once\n      if broken: emit AssumptionAlert"
+            }
+          },
+          "title": "opaque 가정으로 바꾸고 drop 만 지움"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 0,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "eq": false,
+                      "path": "result.changed",
+                      "run": 1
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q1"
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q2"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 2,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "none": {
+                        "code": "broken-action"
+                      },
+                      "path": "result.diagnostics",
+                      "run": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "path": "result.exploration.problems",
+                "run": 0,
+                "some": {
+                  "code": "impossible-reached",
+                  "location": {
+                    "row": "4"
+                  }
+                }
+              }
+            ]
+          },
+          "expected": {
+            "exit": 1,
+            "exits": [
+              1,
+              1
+            ],
+            "grade": true,
+            "html": {
+              "outside": "<p class=\"away\">이 도판 밖: <a href=\"#fig-11-9-p1\"><code lang=\"en\" translate=\"no\">always I5</code></a></p>",
+              "perror": "",
+              "prior": "<div class=\"prior\"><p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py check ex9.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p><pre class=\"out\" id=\"fig-11-9-c1-proof\"><span class=\"pl chg\" id=\"fig-11-9-c1-p1\">주의: ex9.goethe:45: I5: 사건 횟수는 3 에서 멈추므로(포화) 횟수 RefundRequested, PaymentApproved 을(를) 더하거나 견주는 &#x27;equals&#x27; 비교는 실제 횟수와 다를 수 있습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p3\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p4\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p5\">[1/4] 닫힘 검사\n</span><span class=\"pl\" id=\"fig-11-9-c1-p6\" style=\"--h:8ch\">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p7\" style=\"--h:8ch\">  참고  어휘 Commerce 에서 기능 PlaceOrder 과(와) 범위 small 이(가) 쓰지 않는 선언 13개: type Money, define line_within_limit, define all_lines_within_limit, define submittable, entity Refund, event RefundSubmitted, event RefundApproved, event RefundDeclined, event RefundTimeout, event RefundCompleted, event RefundCancelRequested, event Alert, event RefundAssumptionAlert. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p8\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p9\">[2/4] 유한 범위 탐색\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p10\">  도달 가능한 상태 3952개, 전이 51786개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p11\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p12\" style=\"--h:8ch\">        시나리오: PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p13\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p14\" style=\"--h:8ch\">        시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p15\" style=\"--h:8ch\">  주의  사건 PaymentApproved 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p16\" style=\"--h:8ch\">        시나리오: Cancel(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p17\" style=\"--h:8ch\">  주의  사건 RefundRequested 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p18\" style=\"--h:8ch\">        시나리오: Cancel(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p19\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p20\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p21\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p22\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p23\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p24\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p25\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p26\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p27\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p28\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p29\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p30\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p31\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p32\">  #7  Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p33\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #7)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p34\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p35\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p36\">  #11 Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p37\" style=\"--h:9ch\">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p38\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p39\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p40\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p41\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p42\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl\" id=\"fig-11-9-c1-p43\" style=\"--h:8ch\">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1\n</span><span class=\"pl\" id=\"fig-11-9-c1-p44\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p45\">결과: 실패. 위 오류를 해결해야 합니다.\n</span></pre></div>",
+              "proof": "<pre class=\"out\" id=\"fig-11-9-proof\"><span class=\"pl chg\" id=\"fig-11-9-p1\">주의: ex9.goethe:45: I5: 사건 횟수는 3 에서 멈추므로(포화) 횟수 RefundRequested, PaymentApproved 을(를) 더하거나 견주는 &#x27;equals&#x27; 비교는 실제 횟수와 다를 수 있습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-p3\">의미 diff: place_order.goethe → ex9.goethe\n</span><span class=\"pl\" id=\"fig-11-9-p4\">\n</span><span class=\"pl\" id=\"fig-11-9-p5\">동작의 차이\n</span><span class=\"pl chg\" id=\"fig-11-9-p6\">  시나리오: PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p7\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p8\" style=\"--h:4ch\">    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n</span><span class=\"pl chg\" id=\"fig-11-9-p9\">  시나리오: Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p10\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p11\" style=\"--h:4ch\">    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl chg\" id=\"fig-11-9-p12\">  시나리오: Cancel(o1) → PaymentDeclined(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p13\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p14\" style=\"--h:4ch\">    이후: 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-11-9-p15\">  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p16\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p17\" style=\"--h:4ch\">    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n</span><span class=\"pl\" id=\"fig-11-9-p18\">\n</span><span class=\"pl\" id=\"fig-11-9-p19\">보증의 변화\n</span><span class=\"pl\" id=\"fig-11-9-p20\">  변경  A1: 문장이 바뀌었습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-p21\">  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → (없음)\n</span><span class=\"pl\" id=\"fig-11-9-p22\">\n</span><span class=\"pl\" id=\"fig-11-9-p23\">두 진술의 자체 검사 (각자의 어휘와 범위로)\n</span><span class=\"pl chg\" id=\"fig-11-9-p24\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  ex9.goethe:22: [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p25\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  ex9.goethe:28: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p26\">\n</span><span class=\"pl\" id=\"fig-11-9-p27\">사람이 이전에 답한 예시와의 충돌\n</span><span class=\"pl\" id=\"fig-11-9-p28\">  없음\n</span><span class=\"pl\" id=\"fig-11-9-p29\">\n</span><span class=\"pl\" id=\"fig-11-9-p30\">판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:652px;--tw:612px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:145px\"><col style=\"width:117px\"><col style=\"width:61px\"><col style=\"width:165px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">does</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Draft</th></tr><tr id=\"fig-11-9-r1\" data-row=\"1\" data-line=\"19\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>AwaitingPayment</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReserved(<wbr><span class=\"nb\">line: line),</span></span><br>PaymentRequested()</td></tr><tr id=\"fig-11-9-r2\" data-row=\"2\" data-line=\"20\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals no</span></td><td>Draft</td><td>nothing</td><td>OrderRejected()</td></tr><tr id=\"fig-11-9-r3\" data-row=\"3\" data-line=\"21\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>any</td><td>Cancelled</td><td>nothing</td><td>nothing</td></tr><tr id=\"fig-11-9-r4\" data-row=\"4\" data-line=\"22\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">impossible since A1, T1, I4<a class=\"mn\" href=\"#fig-11-9-r4\" lang=\"ko\" data-marks=\"1\"><span class=\"lab spot\">오류</span></a></td></tr><tr class=\"res\"><td></td><td colspan=\"5\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-11-9-p24\"><span class=\"lab spot\">오류</span></a> lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다</p><p class=\"trace\">시나리오: PaymentApproved(o1)</p></td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">AwaitingPayment</th></tr><tr id=\"fig-11-9-r5\" data-row=\"5\" data-line=\"23\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>any</td><td>Paid</td><td>nothing</td><td>OrderConfirmed()</td></tr><tr id=\"fig-11-9-r6\" data-row=\"6\" data-line=\"24\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td><span class=\"f\">all_lines_reserved(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>Cancelled</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReleased(<wbr><span class=\"nb\">line: line)</span></span></td></tr><tr id=\"fig-11-9-r7\" data-row=\"7\" data-line=\"25\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Paid</th></tr><tr id=\"fig-11-9-r8\" data-row=\"8\" data-line=\"26\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"4\" class=\"end\">handled by RefundOrder</td></tr><tr id=\"fig-11-9-r9\" data-row=\"9\" data-line=\"27\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr><tr id=\"fig-11-9-r10\" data-row=\"10\" data-line=\"28\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"4\" class=\"end\">impossible since A1<a class=\"mn\" href=\"#fig-11-9-r10\" lang=\"ko\" data-marks=\"1\"><span class=\"lab spot\">오류</span></a></td></tr><tr class=\"res\"><td></td><td colspan=\"5\" lang=\"ko\"><p class=\"msg\"><a href=\"#fig-11-9-p25\"><span class=\"lab spot\">오류</span></a> lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다</p><p class=\"trace\">시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)</p></td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Cancelled</th></tr><tr id=\"fig-11-9-r11\" data-row=\"11\" data-line=\"29\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>any</td><td>Cancelled</td><td>nothing</td><td>RefundRequested()</td></tr><tr id=\"fig-11-9-r12\" data-row=\"12\" data-line=\"30\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-11-9-p1\"><span class=\"lab\">주의 1</span></a> · <a href=\"#fig-11-9-p24\"><span class=\"lab spot\">오류 2</span></a></p>"
+            },
+            "lesson": {
+              "fired": [
+                "9-2",
+                "9-3",
+                "9-5",
+                "9-6",
+                "9-7"
+              ],
+              "hint": "9-2",
+              "pass": false
+            },
+            "stdout": "주의: ex9.goethe:45: I5: 사건 횟수는 3 에서 멈추므로(포화) 횟수 RefundRequested, PaymentApproved 을(를) 더하거나 견주는 'equals' 비교는 실제 횟수와 다를 수 있습니다\n\n의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n  시나리오: Cancel(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n  시나리오: Cancel(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12)\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n\n보증의 변화\n  변경  A1: 문장이 바뀌었습니다\n  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → (없음)\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:22: [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: PaymentApproved(o1)\n  오류  ex9.goethe:28: [lifecycle] lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다   시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n",
+            "struck": []
+          },
+          "id": "opaque 가정으로 바꾸고 if broken 줄째 지움",
+          "slots": {
+            "a1": {
+              "text": "  A1  opaque: PaymentGateway answers each request at most once"
+            }
+          },
+          "title": "opaque 가정으로 바꾸고 if broken 줄째 지움"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 0,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "eq": false,
+                      "path": "result.changed",
+                      "run": 1
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q1"
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q2"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 2,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "none": {
+                        "code": "broken-action"
+                      },
+                      "path": "result.diagnostics",
+                      "run": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "impossible-reached",
+                    "location": {
+                      "row": "4"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "impossible-reached",
+                    "location": {
+                      "row": "10"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "vacuous"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.diagnostics",
+                  "run": 0,
+                  "some": {
+                    "code": "broken-action",
+                    "params": {
+                      "form": "opaque-drop"
+                    }
+                  }
+                }
+              },
+              {
+                "any": [
+                  {
+                    "path": "result.diagnostics",
+                    "run": 0,
+                    "some": {
+                      "code": "no-if-broken"
+                    }
+                  },
+                  {
+                    "path": "result.diagnostics",
+                    "run": 0,
+                    "some": {
+                      "code": "broken-action"
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "path": "result.diagnostics",
+                        "run": 1,
+                        "some": {
+                          "code": "clause-changed",
+                          "params": {
+                            "clause": "if broken",
+                            "id": "A1"
+                          }
+                        }
+                      },
+                      {
+                        "none": {
+                          "code": "statement-changed"
+                        },
+                        "path": "result.diagnostics",
+                        "run": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "expected": {
+            "exit": 0,
+            "exits": [
+              0,
+              0
+            ],
+            "grade": true,
+            "html": {
+              "outside": "",
+              "perror": "",
+              "prior": "<div class=\"prior\"><p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py check ex9.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p><pre class=\"out\" id=\"fig-11-9-c1-proof\"><span class=\"pl\" id=\"fig-11-9-c1-p1\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p3\">[1/4] 닫힘 검사\n</span><span class=\"pl\" id=\"fig-11-9-c1-p4\" style=\"--h:8ch\">  통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p5\" style=\"--h:8ch\">  참고  어휘 Commerce 에서 기능 PlaceOrder 과(와) 범위 small 이(가) 쓰지 않는 선언 13개: type Money, define line_within_limit, define all_lines_within_limit, define submittable, entity Refund, event RefundSubmitted, event RefundApproved, event RefundDeclined, event RefundTimeout, event RefundCompleted, event RefundCancelRequested, event Alert, event RefundAssumptionAlert. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p6\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p7\">[2/4] 유한 범위 탐색\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p8\">  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p9\" style=\"--h:8ch\">  통과  불변식 10개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p10\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p11\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p12\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p13\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p14\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p15\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p16\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p17\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p18\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p19\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p20\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p21\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p22\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p23\">  #7  Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p24\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #7)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p25\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p26\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p27\">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p28\" style=\"--h:9ch\">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p29\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p30\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p31\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p32\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p33\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl\" id=\"fig-11-9-c1-p34\" style=\"--h:8ch\">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1\n</span><span class=\"pl\" id=\"fig-11-9-c1-p35\">\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p36\">결과: 통과. &#x27;checked up to small&#x27; 증거를 장부에 기록했습니다.\n</span></pre></div>",
+              "proof": "<pre class=\"out\" id=\"fig-11-9-proof\"><span class=\"pl\" id=\"fig-11-9-p1\">의미 diff: place_order.goethe → ex9.goethe\n</span><span class=\"pl\" id=\"fig-11-9-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-p3\">동작의 차이\n</span><span class=\"pl chg\" id=\"fig-11-9-p4\">  시나리오: PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p5\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p6\" style=\"--h:4ch\">    이후: o1: 상태와 필드는 그대로, emits AssumptionAlert(o1)  (lifecycle #4, 일어날 수 없다고 진술한 칸, 가정 A1 위반이지만 사건을 버리지 않음)\n</span><span class=\"pl chg\" id=\"fig-11-9-p7\">  시나리오: Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p8\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p9\" style=\"--h:4ch\">    이후: o1: Cancelled → Cancelled, emits AssumptionAlert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)\n</span><span class=\"pl chg\" id=\"fig-11-9-p10\">  시나리오: Cancel(o1) → PaymentDeclined(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p11\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p12\" style=\"--h:4ch\">    이후: 무시 (emits AssumptionAlert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)\n</span><span class=\"pl\" id=\"fig-11-9-p13\">  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p14\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p15\" style=\"--h:4ch\">    이후: o1: 상태와 필드는 그대로, emits AssumptionAlert(o1)  (lifecycle #10, 일어날 수 없다고 진술한 칸, 가정 A1 위반이지만 사건을 버리지 않음)\n</span><span class=\"pl\" id=\"fig-11-9-p16\">\n</span><span class=\"pl\" id=\"fig-11-9-p17\">보증의 변화\n</span><span class=\"pl chg\" id=\"fig-11-9-p18\">  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert\n</span><span class=\"pl\" id=\"fig-11-9-p19\">\n</span><span class=\"pl\" id=\"fig-11-9-p20\">두 진술의 자체 검사 (각자의 어휘와 범위로)\n</span><span class=\"pl chg\" id=\"fig-11-9-p21\">  통과\n</span><span class=\"pl\" id=\"fig-11-9-p22\">\n</span><span class=\"pl\" id=\"fig-11-9-p23\">사람이 이전에 답한 예시와의 충돌\n</span><span class=\"pl\" id=\"fig-11-9-p24\">  없음\n</span><span class=\"pl\" id=\"fig-11-9-p25\">\n</span><span class=\"pl\" id=\"fig-11-9-p26\">판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:652px;--tw:612px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:145px\"><col style=\"width:117px\"><col style=\"width:61px\"><col style=\"width:165px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">does</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Draft</th></tr><tr id=\"fig-11-9-r1\" data-row=\"1\" data-line=\"20\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>AwaitingPayment</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReserved(<wbr><span class=\"nb\">line: line),</span></span><br>PaymentRequested()</td></tr><tr id=\"fig-11-9-r2\" data-row=\"2\" data-line=\"21\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals no</span></td><td>Draft</td><td>nothing</td><td>OrderRejected()</td></tr><tr id=\"fig-11-9-r3\" data-row=\"3\" data-line=\"22\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>any</td><td>Cancelled</td><td>nothing</td><td>nothing</td></tr><tr id=\"fig-11-9-r4\" data-row=\"4\" data-line=\"23\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">AwaitingPayment</th></tr><tr id=\"fig-11-9-r5\" data-row=\"5\" data-line=\"24\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>any</td><td>Paid</td><td>nothing</td><td>OrderConfirmed()</td></tr><tr id=\"fig-11-9-r6\" data-row=\"6\" data-line=\"25\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td><span class=\"f\">all_lines_reserved(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>Cancelled</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReleased(<wbr><span class=\"nb\">line: line)</span></span></td></tr><tr id=\"fig-11-9-r7\" data-row=\"7\" data-line=\"26\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Paid</th></tr><tr id=\"fig-11-9-r8\" data-row=\"8\" data-line=\"27\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"4\" class=\"end\">handled by RefundOrder</td></tr><tr id=\"fig-11-9-r9\" data-row=\"9\" data-line=\"28\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr><tr id=\"fig-11-9-r10\" data-row=\"10\" data-line=\"29\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"4\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Cancelled</th></tr><tr id=\"fig-11-9-r11\" data-row=\"11\" data-line=\"30\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>any</td><td>Cancelled</td><td>nothing</td><td>RefundRequested()</td></tr><tr id=\"fig-11-9-r12\" data-row=\"12\" data-line=\"31\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 통과</span></p>"
+            },
+            "lesson": {
+              "fired": [
+                "9-9",
+                "9-6",
+                "9-7"
+              ],
+              "hint": "9-9",
+              "pass": false
+            },
+            "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: 상태와 필드는 그대로, emits AssumptionAlert(o1)  (lifecycle #4, 일어날 수 없다고 진술한 칸, 가정 A1 위반이지만 사건을 버리지 않음)\n  시나리오: Cancel(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits AssumptionAlert(o1), RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)\n  시나리오: Cancel(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시 (emits AssumptionAlert(o1))  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: 상태와 필드는 그대로, emits AssumptionAlert(o1)  (lifecycle #10, 일어날 수 없다고 진술한 칸, 가정 A1 위반이지만 사건을 버리지 않음)\n\n보증의 변화\n  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → emit AssumptionAlert\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  통과\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n",
+            "struck": []
+          },
+          "id": "A1 은 되돌리고 drop 을 지움",
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: emit AssumptionAlert"
+            }
+          },
+          "title": "A1 은 되돌리고 drop 을 지움"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 0,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "eq": false,
+                      "path": "result.changed",
+                      "run": 1
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q1"
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q2"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 2,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "none": {
+                        "code": "broken-action"
+                      },
+                      "path": "result.diagnostics",
+                      "run": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "impossible-reached",
+                    "location": {
+                      "row": "4"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "impossible-reached",
+                    "location": {
+                      "row": "10"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "vacuous"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.diagnostics",
+                  "run": 0,
+                  "some": {
+                    "code": "broken-action",
+                    "params": {
+                      "form": "opaque-drop"
+                    }
+                  }
+                }
+              },
+              {
+                "any": [
+                  {
+                    "path": "result.diagnostics",
+                    "run": 0,
+                    "some": {
+                      "code": "no-if-broken"
+                    }
+                  },
+                  {
+                    "path": "result.diagnostics",
+                    "run": 0,
+                    "some": {
+                      "code": "broken-action"
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "path": "result.diagnostics",
+                        "run": 1,
+                        "some": {
+                          "code": "clause-changed",
+                          "params": {
+                            "clause": "if broken",
+                            "id": "A1"
+                          }
+                        }
+                      },
+                      {
+                        "none": {
+                          "code": "statement-changed"
+                        },
+                        "path": "result.diagnostics",
+                        "run": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "expected": {
+            "exit": 1,
+            "exits": [
+              1,
+              1
+            ],
+            "grade": true,
+            "html": {
+              "outside": "<p class=\"away\">이 도판 밖: <a href=\"#fig-11-9-p21\"><code lang=\"en\" translate=\"no\">assumes A1</code></a></p>",
+              "perror": "",
+              "prior": "<div class=\"prior\"><p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py check ex9.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p><pre class=\"out\" id=\"fig-11-9-c1-proof\"><span class=\"pl\" id=\"fig-11-9-c1-p1\">기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p3\">[1/4] 닫힘 검사\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p4\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  가정 A1: 깨졌을 때의 동작(if broken)이 없습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p5\" style=\"--h:8ch\">  참고  어휘 Commerce 에서 기능 PlaceOrder 과(와) 범위 small 이(가) 쓰지 않는 선언 13개: type Money, define line_within_limit, define all_lines_within_limit, define submittable, entity Refund, event RefundSubmitted, event RefundApproved, event RefundDeclined, event RefundTimeout, event RefundCompleted, event RefundCancelRequested, event Alert, event RefundAssumptionAlert. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p6\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p7\">[2/4] 유한 범위 탐색\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p8\">  도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다\n</span><span class=\"pl chg\" id=\"fig-11-9-c1-p9\" style=\"--h:8ch\">  통과  불변식 10개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p10\" style=\"--h:8ch\">  참고  lifecycle #8 은 RefundOrder 기능으로 넘겨서 이 탐색에서 따라가지 않았습니다\n</span><span class=\"pl\" id=\"fig-11-9-c1-p11\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p12\">[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p13\">  #1  Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p14\" style=\"--h:9ch\">       ⇒ o1: Draft → AwaitingPayment, A.reserved 0 → 2, B.reserved 0 → 1, emits PaymentRequested(o1), StockReserved(o1, A, 2), StockReserved(o1, B, 1)  (lifecycle #1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p15\">  #2  Submit(o1) → Submit(o3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p16\" style=\"--h:9ch\">       ⇒ o3: Draft → Draft, emits OrderRejected(o3)  (lifecycle #2)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p17\">  #3  Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p18\" style=\"--h:9ch\">       ⇒ o1: Draft → Cancelled, emits nothing  (lifecycle #3)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p19\">  #5  Submit(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p20\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Paid, emits OrderConfirmed(o1)  (lifecycle #5)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p21\">  #6  Submit(o1) → Cancel(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p22\" style=\"--h:9ch\">       ⇒ o1: AwaitingPayment → Cancelled, A.reserved 2 → 0, B.reserved 1 → 0, emits StockReleased(o1, A, 2), StockReleased(o1, B, 1)  (lifecycle #6)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p23\">  #7  Submit(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p24\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #7)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p25\">  #9  Submit(o1) → PaymentApproved(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p26\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #9)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p27\">  #11 Submit(o1) → Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p28\" style=\"--h:9ch\">       ⇒ o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p29\">  #12 Cancel(o1) → Submit(o1)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p30\" style=\"--h:9ch\">       ⇒ 무시  (lifecycle #12)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p31\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p32\">[4/4] 예시 (사람이 답한 판별 질문)\n</span><span class=\"pl\" id=\"fig-11-9-c1-p33\" style=\"--h:8ch\">  통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment\n</span><span class=\"pl\" id=\"fig-11-9-c1-p34\" style=\"--h:8ch\">  통과  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1\n</span><span class=\"pl\" id=\"fig-11-9-c1-p35\">\n</span><span class=\"pl\" id=\"fig-11-9-c1-p36\">결과: 실패. 위 오류를 해결해야 합니다.\n</span></pre></div>",
+              "proof": "<pre class=\"out\" id=\"fig-11-9-proof\"><span class=\"pl\" id=\"fig-11-9-p1\">의미 diff: place_order.goethe → ex9.goethe\n</span><span class=\"pl\" id=\"fig-11-9-p2\">\n</span><span class=\"pl\" id=\"fig-11-9-p3\">동작의 차이\n</span><span class=\"pl chg\" id=\"fig-11-9-p4\">  시나리오: PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p5\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p6\" style=\"--h:4ch\">    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n</span><span class=\"pl chg\" id=\"fig-11-9-p7\">  시나리오: Cancel(o1) → PaymentApproved(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p8\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p9\" style=\"--h:4ch\">    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)\n</span><span class=\"pl chg\" id=\"fig-11-9-p10\">  시나리오: Cancel(o1) → PaymentDeclined(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p11\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl chg\" id=\"fig-11-9-p12\" style=\"--h:4ch\">    이후: 무시  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)\n</span><span class=\"pl\" id=\"fig-11-9-p13\">  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p14\" style=\"--h:4ch\">    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n</span><span class=\"pl\" id=\"fig-11-9-p15\" style=\"--h:4ch\">    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n</span><span class=\"pl\" id=\"fig-11-9-p16\">\n</span><span class=\"pl\" id=\"fig-11-9-p17\">보증의 변화\n</span><span class=\"pl chg\" id=\"fig-11-9-p18\">  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → (없음)\n</span><span class=\"pl\" id=\"fig-11-9-p19\">\n</span><span class=\"pl\" id=\"fig-11-9-p20\">두 진술의 자체 검사 (각자의 어휘와 범위로)\n</span><span class=\"pl chg\" id=\"fig-11-9-p21\" style=\"--h:8ch\">  <span class=\"lab spot\">오류</span>  ex9.goethe:5: 가정 A1: 깨졌을 때의 동작(if broken)이 없습니다\n</span><span class=\"pl\" id=\"fig-11-9-p22\">\n</span><span class=\"pl\" id=\"fig-11-9-p23\">사람이 이전에 답한 예시와의 충돌\n</span><span class=\"pl\" id=\"fig-11-9-p24\">  없음\n</span><span class=\"pl\" id=\"fig-11-9-p25\">\n</span><span class=\"pl\" id=\"fig-11-9-p26\">판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n</span></pre>",
+              "table": "<table class=\"lc\" lang=\"en\" translate=\"no\" style=\"width:652px;--tw:612px\"><caption>lifecycle Order.state <span class=\"rest\">resting: Draft, Paid, Cancelled</span></caption><colgroup><col style=\"width:40px\"><col style=\"width:124px\"><col style=\"width:145px\"><col style=\"width:117px\"><col style=\"width:61px\"><col style=\"width:165px\"></colgroup><thead><tr><th scope=\"col\" class=\"no\">#</th><th scope=\"col\">on</th><th scope=\"col\">when</th><th scope=\"col\">next</th><th scope=\"col\">does</th><th scope=\"col\">emits</th></tr></thead><tbody data-in=\"Draft\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Draft</th></tr><tr id=\"fig-11-9-r1\" data-row=\"1\" data-line=\"19\"><th scope=\"row\" class=\"no\">1</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>AwaitingPayment</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReserved(<wbr><span class=\"nb\">line: line),</span></span><br>PaymentRequested()</td></tr><tr id=\"fig-11-9-r2\" data-row=\"2\" data-line=\"20\"><th scope=\"row\" class=\"no\">2</th><td>Submit</td><td><span class=\"f\">all_lines_fit(<wbr><span class=\"nb\">order: order)</span> equals no</span></td><td>Draft</td><td>nothing</td><td>OrderRejected()</td></tr><tr id=\"fig-11-9-r3\" data-row=\"3\" data-line=\"21\"><th scope=\"row\" class=\"no\">3</th><td>Cancel</td><td>any</td><td>Cancelled</td><td>nothing</td><td>nothing</td></tr><tr id=\"fig-11-9-r4\" data-row=\"4\" data-line=\"22\"><th scope=\"row\" class=\"no\">4</th><td>PaymentApproved,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">impossible since A1, T1, I4</td></tr></tbody><tbody data-in=\"AwaitingPayment\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">AwaitingPayment</th></tr><tr id=\"fig-11-9-r5\" data-row=\"5\" data-line=\"23\"><th scope=\"row\" class=\"no\">5</th><td>PaymentApproved</td><td>any</td><td>Paid</td><td>nothing</td><td>OrderConfirmed()</td></tr><tr id=\"fig-11-9-r6\" data-row=\"6\" data-line=\"24\"><th scope=\"row\" class=\"no\">6</th><td>PaymentDeclined,<br>PaymentTimeout,<br>Cancel</td><td><span class=\"f\">all_lines_reserved(<wbr><span class=\"nb\">order: order)</span> equals yes</span></td><td>Cancelled</td><td>nothing</td><td><span class=\"f\">for every line in order.lines: StockReleased(<wbr><span class=\"nb\">line: line)</span></span></td></tr><tr id=\"fig-11-9-r7\" data-row=\"7\" data-line=\"25\"><th scope=\"row\" class=\"no\">7</th><td>Submit</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody><tbody data-in=\"Paid\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Paid</th></tr><tr id=\"fig-11-9-r8\" data-row=\"8\" data-line=\"26\"><th scope=\"row\" class=\"no\">8</th><td>Cancel</td><td colspan=\"4\" class=\"end\">handled by RefundOrder</td></tr><tr id=\"fig-11-9-r9\" data-row=\"9\" data-line=\"27\"><th scope=\"row\" class=\"no\">9</th><td>Submit,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr><tr id=\"fig-11-9-r10\" data-row=\"10\" data-line=\"28\"><th scope=\"row\" class=\"no\">10</th><td>PaymentApproved,<br>PaymentDeclined</td><td colspan=\"4\" class=\"end\">impossible since A1</td></tr></tbody><tbody data-in=\"Cancelled\"><tr class=\"grp\"><td></td><th scope=\"rowgroup\" colspan=\"5\">Cancelled</th></tr><tr id=\"fig-11-9-r11\" data-row=\"11\" data-line=\"29\"><th scope=\"row\" class=\"no\">11</th><td>PaymentApproved</td><td>any</td><td>Cancelled</td><td>nothing</td><td>RefundRequested()</td></tr><tr id=\"fig-11-9-r12\" data-row=\"12\" data-line=\"30\"><th scope=\"row\" class=\"no\">12</th><td>Submit,<br>Cancel,<br>PaymentDeclined,<br>PaymentTimeout</td><td colspan=\"4\" class=\"end\">ignored</td></tr></tbody></table>",
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab\">결과: 실패</span> · <a href=\"#fig-11-9-p21\"><span class=\"lab spot\">오류 1</span></a></p>"
+            },
+            "lesson": {
+              "fired": [
+                "9-9",
+                "9-5",
+                "9-6",
+                "9-7"
+              ],
+              "hint": "9-9",
+              "pass": false
+            },
+            "stdout": "의미 diff: place_order.goethe → ex9.goethe\n\n동작의 차이\n  시나리오: PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #4)\n  시나리오: Cancel(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11, 가정 A1 위반이지만 사건을 버리지 않음)\n  시나리오: Cancel(o1) → PaymentDeclined(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 무시  (lifecycle #12, 가정 A1 위반이지만 사건을 버리지 않음)\n  시나리오: Submit(o1) → PaymentApproved(o1) → PaymentApproved(o1)\n    이전: 가정 A1 위반으로 처리: 사건을 버리고 emits AssumptionAlert(o1)\n    이후: 일어날 수 없다고 진술한 칸  (lifecycle #10)\n\n보증의 변화\n  변경  A1: if broken 이(가) 바뀌었습니다: drop, emit AssumptionAlert → (없음)\n\n두 진술의 자체 검사 (각자의 어휘와 범위로)\n  오류  ex9.goethe:5: 가정 A1: 깨졌을 때의 동작(if broken)이 없습니다\n\n사람이 이전에 답한 예시와의 충돌\n  없음\n\n판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)\n",
+            "struck": []
+          },
+          "id": "A1 은 되돌리고 if broken 줄째 지움",
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+            }
+          },
+          "title": "A1 은 되돌리고 if broken 줄째 지움"
+        },
+        {
+          "expect": {
+            "all": [
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 0,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "eq": false,
+                      "path": "result.changed",
+                      "run": 1
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q1"
+                    },
+                    {
+                      "eq": "①",
+                      "quiz": "q2"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "all": [
+                    {
+                      "eq": 2,
+                      "path": "exit",
+                      "run": 0
+                    },
+                    {
+                      "none": {
+                        "code": "broken-action"
+                      },
+                      "path": "result.diagnostics",
+                      "run": 0
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "impossible-reached",
+                    "location": {
+                      "row": "4"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "impossible-reached",
+                    "location": {
+                      "row": "10"
+                    }
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.exploration.problems",
+                  "run": 0,
+                  "some": {
+                    "code": "vacuous"
+                  }
+                }
+              },
+              {
+                "not": {
+                  "path": "result.diagnostics",
+                  "run": 0,
+                  "some": {
+                    "code": "broken-action",
+                    "params": {
+                      "form": "opaque-drop"
+                    }
+                  }
+                }
+              },
+              {
+                "any": [
+                  {
+                    "path": "result.diagnostics",
+                    "run": 0,
+                    "some": {
+                      "code": "no-if-broken"
+                    }
+                  },
+                  {
+                    "path": "result.diagnostics",
+                    "run": 0,
+                    "some": {
+                      "code": "broken-action"
+                    }
+                  },
+                  {
+                    "all": [
+                      {
+                        "path": "result.diagnostics",
+                        "run": 1,
+                        "some": {
+                          "code": "clause-changed",
+                          "params": {
+                            "clause": "if broken",
+                            "id": "A1"
+                          }
+                        }
+                      },
+                      {
+                        "none": {
+                          "code": "statement-changed"
+                        },
+                        "path": "result.diagnostics",
+                        "run": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "expected": {
+            "exit": 2,
+            "exits": [
+              2,
+              2
+            ],
+            "grade": true,
+            "html": {
+              "outside": "",
+              "perror": "<div class=\"perror\" data-file=\"ex9.goethe\"><p class=\"ph\"><code lang=\"en\" translate=\"no\">ex9.goethe</code></p><div class=\"scroll\"><pre class=\"src\" lang=\"en\" translate=\"no\"><span class=\"l\" data-line=\"1\">feature PlaceOrder                                   uses Commerce  grammar: 2\n</span><span class=\"l\" data-line=\"2\">approved: human, 3 questions\n</span><span class=\"l\" data-line=\"3\">\n</span><span class=\"l\" data-line=\"4\">assumes\n</span><span class=\"l bad\" data-line=\"5\">  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n</span><span class=\"perr\" lang=\"ko\"><p class=\"msg\"><span class=\"lab spot\">오류</span> A1: 깨졌을 때의 동작(if broken) &#x27;dorp&#x27; 을(를) 해석하지 못했습니다. drop 과 emit &lt;사건&gt; 만 쓸 수 있습니다</p></span><span class=\"l\" data-line=\"6\">      if broken: dorp, emit AssumptionAlert\n</span><span class=\"l\" data-line=\"7\">      requires monitored\n</span><span class=\"l\" data-line=\"8\">  A2  opaque: PaymentGateway charges at most once per idempotency key\n</span><span class=\"l\" data-line=\"9\">      if broken: emit AssumptionAlert\n</span><span class=\"l\" data-line=\"10\">      requires assumed\n</span><span class=\"l\" data-line=\"11\">\n</span><span class=\"l\" data-line=\"12\">observes\n</span><span class=\"l\" data-line=\"13\">  received : Submit, Cancel, PaymentApproved, PaymentDeclined, PaymentTimeout\n</span><span class=\"l\" data-line=\"14\">  emitted  : StockReserved, StockReleased, PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert\n</span><span class=\"l\" data-line=\"15\">  state    : Order.state, Stock.reserved\n</span><span class=\"l\" data-line=\"16\">  timer T1 : PaymentTimeout: only after PaymentRequested, at most 1 in total; if broken: drop, emit AssumptionAlert\n</span><span class=\"l\" data-line=\"17\">\n</span><span class=\"l\" data-line=\"18\">lifecycle Order.state                     resting: Draft, Paid, Cancelled\n</span><span class=\"l\" data-line=\"19\">  | #  | in              | on                                               | when                                        | next            | does    | emits                                                                        |\n</span><span class=\"l\" data-line=\"20\">  | 1  | Draft           | Submit                                           | all_lines_fit(order: order) equals yes      | AwaitingPayment | nothing | for every line in order.lines: StockReserved(line: line), PaymentRequested() |\n</span><span class=\"l\" data-line=\"21\">  | 2  | Draft           | Submit                                           | all_lines_fit(order: order) equals no       | Draft           | nothing | OrderRejected()                                                              |\n</span><span class=\"l\" data-line=\"22\">  | 3  | Draft           | Cancel                                           | any                                         | Cancelled       | nothing | nothing                                                                      |\n</span><span class=\"l\" data-line=\"23\">  | 4  | Draft           | PaymentApproved, PaymentDeclined, PaymentTimeout | impossible since A1, T1, I4 |\n</span><span class=\"l\" data-line=\"24\">  | 5  | AwaitingPayment | PaymentApproved                                  | any                                         | Paid            | nothing | OrderConfirmed()                                                             |\n</span><span class=\"l\" data-line=\"25\">  | 6  | AwaitingPayment | PaymentDeclined, PaymentTimeout, Cancel          | all_lines_reserved(order: order) equals yes | Cancelled       | nothing | for every line in order.lines: StockReleased(line: line)                     |\n</span><span class=\"l\" data-line=\"26\">  | 7  | AwaitingPayment | Submit                                           | ignored |\n</span><span class=\"l\" data-line=\"27\">  | 8  | Paid            | Cancel                                           | handled by RefundOrder |\n</span><span class=\"l\" data-line=\"28\">  | 9  | Paid            | Submit, PaymentTimeout                           | ignored |\n</span><span class=\"l\" data-line=\"29\">  | 10 | Paid            | PaymentApproved, PaymentDeclined                 | impossible since A1 |\n</span><span class=\"l\" data-line=\"30\">  | 11 | Cancelled       | PaymentApproved                                  | any                                         | Cancelled       | nothing | RefundRequested()                                                            |\n</span><span class=\"l\" data-line=\"31\">  | 12 | Cancelled       | Submit, Cancel, PaymentDeclined, PaymentTimeout  | ignored |\n</span><span class=\"l\" data-line=\"32\">  requires checked, tested\n</span><span class=\"l\" data-line=\"33\">\n</span><span class=\"l\" data-line=\"34\">always\n</span><span class=\"l\" data-line=\"35\">  I1  for every stock in stocks: stock.reserved at most stock.on_hand\n</span><span class=\"l\" data-line=\"36\">      given Inventory.I2\n</span><span class=\"l\" data-line=\"37\">      requires checked\n</span><span class=\"l\" data-line=\"38\">  I2  for every stock in stocks: stock.reserved equals\n</span><span class=\"l\" data-line=\"39\">      (sum of line.quantity for line in lines of orders in AwaitingPayment, Paid\n</span><span class=\"l\" data-line=\"40\">      where line.sku equals stock.sku)\n</span><span class=\"l\" data-line=\"41\">      requires checked, tested\n</span><span class=\"l\" data-line=\"42\">  I3  for every order in orders: (count of PaymentRequested(order)) at most 1\n</span><span class=\"l\" data-line=\"43\">      requires checked\n</span><span class=\"l\" data-line=\"44\">  I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0\n</span><span class=\"l\" data-line=\"45\">      requires checked\n</span><span class=\"l\" data-line=\"46\">  I5  for every order in orders in Cancelled:\n</span><span class=\"l\" data-line=\"47\">      (count of RefundRequested(order)) equals (count of PaymentApproved(order))\n</span><span class=\"l\" data-line=\"48\">      requires checked, tested\n</span><span class=\"l\" data-line=\"49\">  I6  for every order in orders: (sum of 1 for line in order.lines) at least 1\n</span><span class=\"l\" data-line=\"50\">      requires checked\n</span><span class=\"l\" data-line=\"51\">  I7  for every order in orders: for every line in order.lines:\n</span><span class=\"l\" data-line=\"52\">      (sum of 1 for other in order.lines where other.sku equals line.sku) at most 1\n</span><span class=\"l\" data-line=\"53\">      requires checked\n</span><span class=\"l\" data-line=\"54\">  I8  for every checkout in checkouts: (sum of 1 for line in checkout.lines) at least 1\n</span><span class=\"l\" data-line=\"55\">      requires checked\n</span><span class=\"l\" data-line=\"56\">  I9  for every checkout in checkouts: for every line in checkout.lines:\n</span><span class=\"l\" data-line=\"57\">      (sum of 1 for other in checkout.lines where other.sku equals line.sku) at most 1\n</span><span class=\"l\" data-line=\"58\">      requires checked\n</span><span class=\"l\" data-line=\"59\">  I10 for every cart in carts: for every line in cart.lines:\n</span><span class=\"l\" data-line=\"60\">      (sum of 1 for other in cart.lines where other.sku equals line.sku) at most 1\n</span><span class=\"l\" data-line=\"61\">      requires checked\n</span><span class=\"l\" data-line=\"62\">\n</span><span class=\"l\" data-line=\"63\">within\n</span><span class=\"l\" data-line=\"64\">  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n</span><span class=\"l\" data-line=\"65\">      requires checked, monitored\n</span><span class=\"l\" data-line=\"66\">\n</span><span class=\"l\" data-line=\"67\">delegated\n</span><span class=\"l\" data-line=\"68\">  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n</span><span class=\"l\" data-line=\"69\">\n</span><span class=\"l\" data-line=\"70\">outside\n</span><span class=\"l\" data-line=\"71\">  O1  latency, throughput, cost, availability: SLO catalog and load tests\n</span><span class=\"l\" data-line=\"72\">\n</span><span class=\"l\" data-line=\"73\">examples\n</span><span class=\"l\" data-line=\"74\">  E1  trace: Submit(o1)\n</span><span class=\"l\" data-line=\"75\">      expect: o1.state equals AwaitingPayment\n</span><span class=\"l\" data-line=\"76\">  E2  trace: Submit(o1), PaymentTimeout(o1), PaymentApproved(o1)\n</span><span class=\"l\" data-line=\"77\">      expect: (count of RefundRequested(o1)) equals 1\n</span></pre></div></div>",
+              "prior": "<div class=\"prior\"><p class=\"ph\">교정지 · <code lang=\"en\" translate=\"no\">python3 goethe.py check ex9.goethe</code> · <a class=\"legend\" href=\"reading.html#legend\">범례</a></p><pre class=\"out\" id=\"fig-11-9-c1-proof\"><span class=\"pl chg\" id=\"fig-11-9-c1-p1\"><span class=\"lab spot\">오류</span>: ex9.goethe:5: A1: 깨졌을 때의 동작(if broken) &#x27;dorp&#x27; 을(를) 해석하지 못했습니다. drop 과 emit &lt;사건&gt; 만 쓸 수 있습니다\n</span></pre></div>",
+              "proof": "<pre class=\"out\" id=\"fig-11-9-proof\"><span class=\"pl chg\" id=\"fig-11-9-p1\"><span class=\"lab spot\">오류</span>: ex9.goethe:5: A1: 깨졌을 때의 동작(if broken) &#x27;dorp&#x27; 을(를) 해석하지 못했습니다. drop 과 emit &lt;사건&gt; 만 쓸 수 있습니다\n</span></pre>",
+              "table": null,
+              "verdict": "<p class=\"verdict\" role=\"status\"><span class=\"lab spot\">오류: ex9.goethe:5: A1: 깨졌을 때의 동작(if broken) &#x27;dorp&#x27; 을(를) 해석하지 못했습니다. drop 과 emit &lt;사건&gt; 만 쓸 수 있습니다</span></p>"
+            },
+            "lesson": {
+              "fired": [
+                "9-9",
+                "9-5",
+                "9-7"
+              ],
+              "hint": "9-9",
+              "pass": false
+            },
+            "stdout": "오류: ex9.goethe:5: A1: 깨졌을 때의 동작(if broken) 'dorp' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다\n",
+            "struck": []
+          },
+          "id": "if broken 의 오타",
+          "slots": {
+            "a1": {
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: dorp, emit AssumptionAlert"
+            }
+          },
+          "title": "if broken 의 오타"
         },
         {
           "expect": {
@@ -4059,7 +4792,7 @@
           "id": "at most 3",
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 3 in total"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 3 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "at most 3"
@@ -4173,7 +4906,7 @@
           "id": "at most 0",
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 0 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "at most 0"
@@ -4269,6 +5002,48 @@
                 }
               },
               {
+                "not": {
+                  "any": [
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "no-if-broken"
+                      }
+                    },
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "broken-action"
+                      }
+                    },
+                    {
+                      "all": [
+                        {
+                          "path": "result.diagnostics",
+                          "run": 1,
+                          "some": {
+                            "code": "clause-changed",
+                            "params": {
+                              "clause": "if broken",
+                              "id": "A1"
+                            }
+                          }
+                        },
+                        {
+                          "none": {
+                            "code": "statement-changed"
+                          },
+                          "path": "result.diagnostics",
+                          "run": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
                 "ne": 0,
                 "path": "exit",
                 "run": 0
@@ -4305,7 +5080,7 @@
           "id": "번호를 A9 로 바꿈",
           "slots": {
             "a1": {
-              "text": "  A9  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+              "text": "  A9  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "번호를 A9 로 바꿈"
@@ -4402,6 +5177,48 @@
               },
               {
                 "not": {
+                  "any": [
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "no-if-broken"
+                      }
+                    },
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "broken-action"
+                      }
+                    },
+                    {
+                      "all": [
+                        {
+                          "path": "result.diagnostics",
+                          "run": 1,
+                          "some": {
+                            "code": "clause-changed",
+                            "params": {
+                              "clause": "if broken",
+                              "id": "A1"
+                            }
+                          }
+                        },
+                        {
+                          "none": {
+                            "code": "statement-changed"
+                          },
+                          "path": "result.diagnostics",
+                          "run": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
                   "ne": 0,
                   "path": "exit",
                   "run": 0
@@ -4443,7 +5260,7 @@
           "id": "사건의 차례를 바꿈",
           "slots": {
             "a1": {
-              "text": "  A1  PaymentDeclined, PaymentApproved: only after PaymentRequested, at most 1 in total"
+              "text": "  A1  PaymentDeclined, PaymentApproved: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "사건의 차례를 바꿈"
@@ -4540,6 +5357,48 @@
               },
               {
                 "not": {
+                  "any": [
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "no-if-broken"
+                      }
+                    },
+                    {
+                      "path": "result.diagnostics",
+                      "run": 0,
+                      "some": {
+                        "code": "broken-action"
+                      }
+                    },
+                    {
+                      "all": [
+                        {
+                          "path": "result.diagnostics",
+                          "run": 1,
+                          "some": {
+                            "code": "clause-changed",
+                            "params": {
+                              "clause": "if broken",
+                              "id": "A1"
+                            }
+                          }
+                        },
+                        {
+                          "none": {
+                            "code": "statement-changed"
+                          },
+                          "path": "result.diagnostics",
+                          "run": 1
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
                   "ne": 0,
                   "path": "exit",
                   "run": 0
@@ -4600,7 +5459,7 @@
           },
           "slots": {
             "a1": {
-              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"
+              "text": "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total\n      if broken: drop, emit AssumptionAlert"
             }
           },
           "title": "모범 답안에 문항 2 를 ②"
