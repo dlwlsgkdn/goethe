@@ -108,13 +108,14 @@ function inView(w, e) {
 // 보증이 약해졌을 때의 별색 주. 교정 내역과 [직전 판과 견주기]가 같은 글을 쓴다: 고친 쪽은 직전 쇄나 직전 판이 아니라 지금 원고다(PG-23)
 const WEAKER = "조판자 주지금 원고에서 진술의 보증이 약해졌습니다(별색의 약화 줄). 검사를 통과하려고 진술을 약하게 고친 것이 아닌지 보십시오. 사람의 재승인이 필요합니다.";
 
-// 작업실의 자체 검사 열쇠에서 쇄를 지운다. 쇄가 남아 있으면 그 뒤의 [찍기]마다 교정 내역의 diff 가 더 돌기 때문이다(PG-08a).
-function clearImpressions(w) {
-  const k = "goethe-workshop:v1:selftest";
+// 작업실의 자체 검사 열쇠에서 쇄를 지운다. 쇄가 남아 있으면 그 뒤의 [찍기]마다 교정 내역의 diff 가 더 돌기 때문이다(PG-08a). 쇄는 제 열쇠에
+// 있고, 그 전의 판은 원고의 책에 두었다(PG-24)
+const BOOK_KEY = "goethe-workshop:v1:selftest", SHELF_KEY = BOOK_KEY + ":impressions";
+const stored = (k) => JSON.parse(localStorage.getItem(k)) || {};
+function clearImpressions() {
   try {
-    const b = JSON.parse(w.localStorage.getItem(k)) || {};
-    b.impressions = {};
-    w.localStorage.setItem(k, JSON.stringify(b));
+    localStorage.removeItem(SHELF_KEY);
+    localStorage.setItem(BOOK_KEY, JSON.stringify({ ...stored(BOOK_KEY), impressions: {} }));
   } catch { /* 저장이 막혀 있으면 쇄도 없다 */ }
 }
 
@@ -123,7 +124,7 @@ async function main() {
     getJSON("engine/manifest.json"), getJSON("engine/frames.json"), getJSON("engine/examples.json"), getJSON("lab/expected.json"),
     getJSON("engine/selftest.json"),
   ]);
-  try { localStorage.removeItem("goethe-workshop:v1:selftest"); } catch { /* 저장이 막혀도 나머지는 돈다 */ }
+  try { for (const k of [BOOK_KEY, SHELF_KEY]) localStorage.removeItem(k); } catch { /* 저장이 막혀도 나머지는 돈다 */ }
   let w = await openWorkshop();
   let api = w.workshop;
   const t0 = performance.now();
@@ -922,17 +923,17 @@ async function main() {
   // 탭이 고쳤으면 지난 원고에 쌓아 막힌 동안에도 되살린다. 막힌 동안 남긴 쇄는 이 탭에만 있다고 알리고, 풀리면 다른 탭이 남긴 쇄와 함께
   // 남는다. 막는 것은 그 틀의 저장소뿐이고, 다른 탭의 저장은 이 쪽에서 바로 쓴다
   {
-    const KEY = "goethe-workshop:v1:selftest", here = "order/place-order", there = "machine/approval";
+    const here = "order/place-order", there = "machine/approval", at = (id) => w.document.getElementById(id);
     const full = () => { throw new DOMException("가득 찼습니다", "QuotaExceededError"); };
     const line = (s) => `\n-- 자체 검사의 표시 ${s}\n`;
     const has = (d, s) => Boolean(d) && d.files.feature.text.includes(line(s));
     const text = (win) => win.document.getElementById("f-feature").value;
     const typeIn = (win, s) => { const f = win.document.getElementById("f-feature"); f.value += line(s); f.dispatchEvent(new win.Event("input")); win.workshop.saveDraft(); };
-    const book = () => JSON.parse(localStorage.getItem(KEY));
-    const other = (key, s) => { const b = book(), d = structuredClone(b.drafts[here]); d.files.feature.text += line(s); d.at = new Date().toISOString(); d.line = "자체 검사"; b.drafts[key] = d; localStorage.setItem(KEY, JSON.stringify(b)); };
+    const book = () => stored(BOOK_KEY), shelf = () => stored(SHELF_KEY)[here] || [], write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    const other = (key, s) => { const b = book(), d = structuredClone(b.drafts[here]); d.files.feature.text += line(s); d.at = new Date().toISOString(); d.line = "자체 검사"; b.drafts[key] = d; write(BOOK_KEY, b); };
     const steps = {};
 
-    clearImpressions(w);
+    clearImpressions();
     api.switchFrame("order", "place-order");
     typeIn(w, "막히기 전");
     const was = book().drafts[there], proto = w.Storage.prototype, put = proto.setItem;
@@ -948,15 +949,14 @@ async function main() {
       const li = [...w.document.querySelectorAll("#history-list li")].find((x) => x.textContent.includes("다른 탭에서 저장한 원고"));
       if (li) li.querySelector("button").click();
       steps.막힌_동안_되살림 = text(w).includes(line("같은 자리")) && (api.storeGet().history[here] || []).some((e) => has(e, "막힌 동안 둘째"));
-      const mine = api.impress().added, b = book();
-      steps.막힌_쇄 = Boolean(mine) && mine.n === 1 && w.document.getElementById("toast").textContent.includes("저장하지 못했습니다") && api.impressions().length === 1;
-      b.impressions = { [here]: [{ ...mine, id: "다른 탭의 쇄", at: new Date(Date.parse(mine.at) + 1000).toISOString() }] };
-      localStorage.setItem(KEY, JSON.stringify(b));
+      const mine = api.impress().added;
+      steps.막힌_쇄 = Boolean(mine) && mine.n === 1 && at("toast").textContent.includes("저장하지 못했습니다") && api.impressions().length === 1;
+      write(SHELF_KEY, { [here]: [{ ...mine, id: "다른 탭의 쇄", at: new Date(Date.parse(mine.at) + 1000).toISOString() }] });
     } finally { proto.setItem = put; }
     typeIn(w, "풀린 뒤");
     const b = book();
     steps.풀림 = api.storageOK() && has(b.drafts[here], "풀린 뒤") && (b.history[here] || []).some((e) => has(e, "막힌 동안 둘째")) && has(b.drafts[there], "다른 자리");
-    steps.풀린_쇄 = JSON.stringify((b.impressions[here] || []).map((e) => [e.n, e.id === "다른 탭의 쇄"])) === "[[1,false],[2,true]]";
+    steps.풀린_쇄 = JSON.stringify(shelf().map((e) => [e.n, e.id === "다른 탭의 쇄"])) === "[[1,false],[2,true]]";
 
     // 모듈은 문서를 다 읽은 뒤에 돈다. 그 앞에 막으려고 새 창이 설 때까지 쉬지 않고 본다
     const f = document.createElement("iframe");
@@ -977,7 +977,7 @@ async function main() {
     await v.workshop.started;
     steps.막힌_채_엶 = !v.workshop.storageOK() && text(v).includes(line("풀린 뒤"));
     v.workshop.impress();   // 원고를 고치지 않고 쇄만 남긴다
-    steps.쇄만_남김 = v.workshop.impressions().length === 3 && book().impressions[here].length === 2;
+    steps.쇄만_남김 = v.workshop.impressions().length === 3 && shelf().length === 2;
     other(here, "쇄만 남긴 사이");
     steps.쇄만_남긴_탭은_다른_탭의_글을_둠 = has(v.workshop.storeGet().drafts[here], "쇄만 남긴 사이");
     typeIn(v, "막힌 채 연 탭");
@@ -986,17 +986,167 @@ async function main() {
     typeIn(v, "다시 풀린 뒤");
     const c = book();
     steps.다시_풀림 = has(c.drafts[here], "막힌 채 연 탭") && has(c.drafts[here], "다시 풀린 뒤") && has(c.drafts[there], "다른 자리") && (c.history[here] || []).some((e) => has(e, "막힌 동안 둘째"))
-      && (c.impressions[here] || []).length === 3;
+      && shelf().length === 3;
     f.remove();
     if (was) c.drafts[there] = was; else delete c.drafts[there];   // 뒤의 줄이 보는 자리를 되돌려 둔다
-    localStorage.setItem(KEY, JSON.stringify(c));
+    write(BOOK_KEY, c);
     row("저장이 막힌 탭: 막혔다가 풀려도, 막힌 채 열어도 저장소의 원고와 쇄를 지우지 않는다", Object.values(steps).every(Boolean),
       Object.entries(steps).map(([k, v2]) => `${k.replaceAll("_", " ")} ${v2}`).join(" · "));
+
+    // 자리가 모자란 저장소(PG-24): 원고가 먼저다. 쇄는 그것의 두 배가 더 들어갈 때만 쓰므로, 쇄를 남긴 뒤에 고친 원고와 들인 원고가 저장된다. 저장하지
+    // 못한 쇄는 이름을 적어 알리고 그 곁에서 내려받는다(다른 틀에 있어도). 큰 쇄가 작은 쇄를 막지 않는다. 자리가 나면 쓰고, 옛 자리에 겹쳐 둔 쇄는
+    // 자리가 모자라면 뺀다. 원고가 들어갈 자리도 없으면 알리기만 하고, 지난 원고는 하나도 지우지 않는다. 이 탭을 떠날 때도 다시 쓴다. 자리는 쇄 한 벌의
+    // 크기로 세고, 글의 크기는 Safari 처럼 센다: 한글이 든 글은 한 글자에 2, 아니면 1
+    const short = {}, cost = (x) => (/[^\x00-\xff]/.test(x) ? 2 : 1) * x.length, size = () => [BOOK_KEY, SHELF_KEY, BOOK_KEY + ":spare"].reduce((n, k) => n + cost(localStorage.getItem(k) || ""), 0);
+    const lost = () => (at("impression-note").hidden ? "" : at("impression-note").textContent.split(": ")[1]), blocked = () => !at("storage-note").hidden;
+    const small = "machine/todo", olds = () => (book().impressions || {})[here] || [], name = (n) => `주문 접수 변형 ${n}쇄 내려받기`, all = () => stored(SHELF_KEY), long = (s, n) => s.repeat(Math.round(n * one));
+    const past = () => (book().history[here] || []).map((e) => ["들인 원고", "자리가 난 뒤"].find((s) => has(e, s))).join();
+    const link = w.HTMLAnchorElement.prototype, click = link.click, files = [];
+    const order = frames.frames.find((x) => x.id === "order").samples[0], again = (s) => api.importFiles([new File([new TextEncoder().encode(order.files[order.names.feature] + line(s))], order.names.feature)]);
+    clearImpressions();
+    typeIn(w, "찬 저장소");
+    const start = book().drafts[here], one = JSON.stringify(start).length;
+    let left;
+    const room = (n) => { left = size() + 2 * n * one; };
+    proto.setItem = function (k, x) { if (size() - cost(localStorage.getItem(k) || "") + cost(x) > left) full(); put.call(this, k, x); };
+    let zip = null;
+    link.click = function () { if (this.download) { files.push(this.download); zip = fetch(this.href).then((r) => r.blob()).then(readZip).catch(() => null); } else click.call(this); };
+    try {
+      room(2.5);
+      api.impress();
+      api.impress();   // 다시 눌러도 이미 남았다고 하지 않는다
+      short.마지막_자리를_쓰지_않고_말함 = shelf().length === 0 && at("toast").textContent.includes("저장하지 못했습니다") && lost() === name(1) && !blocked();
+      typeIn(w, `쇄를 남긴 뒤 ${long("가", 0.6)}`);
+      short.원고는_저장됨 = has(book().drafts[here], `쇄를 남긴 뒤 ${long("가", 0.6)}`) && api.storageOK() && lost() === name(1) && !blocked();
+      api.switchFrame(...small.split("/"));
+      room(1.3);
+      api.impress();
+      api.switchFrame(frames.frames.find((x) => x.kind === "vocabulary").id);   // 어휘 틀에서 받아도 그 쇄의 틀에 맞는 파일이 든다
+      const get = at("impression-note").querySelector("button");
+      if (get) get.click();
+      const told = at("toast").textContent, inside = Object.entries(await zip || {}).map(([k, x]) => [k, new TextDecoder().decode(x.bytes)]).sort();
+      short.작은_쇄는_저장되고_큰_쇄는_다른_틀에서도_받음 = (all()[small] || []).length === 1 && told === "1쇄를 place_order.1쇄.zip 으로 내려받았습니다." && lost() === name(1) && files.join() === "place_order.1쇄.zip"
+        && JSON.stringify(inside) === JSON.stringify(Object.values(start.files).map((x) => [x.name, x.text]).sort());
+      api.switchFrame("order", "place-order");
+      room(4);
+      typeIn(w, "자리가 난 뒤");
+      short.자리가_나면_저장됨 = shelf().length === 1 && lost() === "";
+      write(BOOK_KEY, { ...book(), history: {}, impressions: all() });
+      room(3 * JSON.stringify(book().drafts[here]).length / one - 0.5);
+      api.impress();
+      short.겹쳐_둔_것을_뺌 = shelf().map((e) => e.n).join() === "1,2" && Object.values(book().impressions).every((x) => x.length === 0) && has(book().drafts[here], "자리가 난 뒤") && lost() === "";
+      room(1.5);
+      const took = await again("들인 원고");
+      short.들인_원고가_먼저 = took.impression === 3 && has(book().drafts[here], "들인 원고") && !blocked() && shelf().length === 2 && lost() === name(3)
+        && at("toast").textContent.includes("다시 들인 파일을 3쇄로 받았지만 이 브라우저에 저장하지 못했습니다(저장소가 막혀 있거나 가득 찼습니다).");
+      room(0.5);
+      await again("또 들인 원고");
+      short.원고의_자리도_없으면_지우지_않고_말함 = blocked() && has(book().drafts[here], "들인 원고") && past() === "자리가 난 뒤" && lost() === `${name(3)}, ${name(4)}`;
+      api.switchFrame(...small.split("/"));
+      typeIn(w, "막힌 동안");
+      const stuck = blocked() && !has(book().drafts[small], "막힌 동안");
+      left = Infinity;
+      api.impress();   // 고치지 않고 쇄만 남겨도 밀린 원고까지 쓴다
+      short.밀린_원고를_함께_씀 = stuck && has(book().drafts[here], "또 들인 원고") && has(book().drafts[small], "막힌 동안") && !blocked() && lost() === "" && shelf().length === 4 && all()[small].length === 2 && past() === "들인 원고,자리가 난 뒤";
+      // 옛 자리의 쇄 둘 가운데 하나만 베낄 자리가 있다. 그 뒤에 원고가 들어갈 자리가 모자라면 베낀 것을 옛 자리에서 뺀다
+      clearImpressions();
+      write(BOOK_KEY, { ...book(), impressions: { [here]: [1, 2].map((n) => ({ id: `옛 ${n}쇄`, n, at: `${2100 - n}-01-01T00:00:00.000Z`, why: "쇄 남기기", files: start.files })) } });   // 사이에 시계가 뒤로 갔다
+      room(3.7);
+      w.document.dispatchEvent(new w.Event("visibilitychange"));
+      const where = () => [shelf(), olds()].map((x) => x.map((e) => e.n).join()).join(" · "), copied = where();
+      api.switchFrame("order", "place-order");
+      typeIn(w, long("나", 3.2));
+      short.일부만_베껴도_원고의_자리를_냄 = copied === "2 · 1,2" && where() === "2 · 1" && has(book().drafts[here], long("나", 3.2)) && !blocked() && api.impressions().map((e) => `${e.id} ${e.n}`).join() === "옛 1쇄 1,옛 2쇄 2";
+      const hide = () => {
+        Object.defineProperty(w.document, "visibilityState", { configurable: true, get: () => "hidden" });
+        w.document.dispatchEvent(new w.Event("visibilitychange"));
+        delete w.document.visibilityState;
+      };
+      for (const [k, go] of [["떠날_때_다시_씀", () => w.dispatchEvent(new w.Event("pagehide"))], ["가릴_때도_다시_씀", hide]]) {
+        clearImpressions();
+        room(1);
+        api.impress();
+        const kept = shelf().length;
+        left = Infinity;
+        go();
+        short[k] = kept === 0 && shelf().length === 1 && lost() === "";
+      }
+      // 들인 원고만 들어갈 자리가 있다. 들이기 전의 쇄를 먼저 쓰면 그 자리가 없어진다
+      const anew = () => { clearImpressions(); api.switchFrame(...small.split("/")); write(BOOK_KEY, { ...book(), history: {}, drafts: { ...book().drafts, [here]: start } }); api.switchFrame("order", "place-order"); };
+      anew();
+      typeIn(w, "들이기 전");
+      room(3.3);
+      await again(long("다", 2));
+      short.들이기_전의_쇄도_원고_뒤에_씀 = has(book().drafts[here], long("다", 2)) && !blocked();
+      // 기기의 시계가 뒤로 간 뒤에 남긴 쇄 둘을 자리가 나는 대로 한 벌씩(새것부터) 써도, 차례와 번호가 남긴 때와 같다
+      left = Infinity;
+      anew();
+      write(SHELF_KEY, { [here]: [{ id: "앞선 시계", n: 1, at: "2099-01-01T00:00:00.000Z", why: "쇄 남기기", files: start.files }] });
+      room(0.5);
+      for (const s of ["하나", "둘"]) { typeIn(w, s); api.impress(); }
+      room(3.7);
+      w.dispatchEvent(new w.Event("pagehide"));
+      const part = shelf().map((e) => e.n).join();
+      left = Infinity;
+      w.dispatchEvent(new w.Event("pagehide"));
+      short.시계가_뒤로_간_뒤의_쇄도_차례대로_씀 = part === "1,3" && shelf().map((e) => e.n).join() === "1,2,3" && shelf()[0].id === "앞선 시계";
+    } finally { proto.setItem = put; link.click = click; }
+    row("자리가 모자란 저장소: 쇄가 들어갈 자리가 없어도 원고는 저장되고, 저장하지 못한 쇄는 이름으로 알려 곁에서 내려받게 하고, 자리가 나면 저장한다. 원고의 자리도 없으면 알리기만 하고 지난 원고를 지우지 않는다", Object.values(short).every(Boolean),
+      Object.entries(short).map(([k, x]) => `${k.replaceAll("_", " ")} ${x}`).join(" · ") + ` · 받은 파일 ${files.join()}`);
+    const clean = book();
+    delete clean.drafts[small];   // 뒤의 줄이 보는 자리를 되돌려 둔다
+    clean.drafts[here] = start;
+    write(BOOK_KEY, clean);
+    api.switchFrame("order", "place-order");
+
+    // 옛 판의 스크립트로 열어 둔 탭(PG-24): 쇄를 모르는 판은 원고를 저장하며 모르는 칸을 버리고, 쇄를 원고의 책에 두던 판은 그 자리만 읽고 쓴다.
+    // 앞의 것이 저장해도 쇄는 남고, 뒤의 것이 남긴 쇄는 제 열쇠에도 베끼되 그 탭이 읽도록 거기 둔다. 베끼는 때는 이 탭을 다시 볼 때와 쪽을 열 때다
+    const old = {};
+    clearImpressions();
+    api.impress();
+    typeIn(w, "둘째 쇄");
+    api.impress();
+    const before158 = () => { const { frame, sample, drafts, history } = book(); write(BOOK_KEY, { frame, sample, drafts, history }); };
+    before158();
+    old.쇄를_모르는_판이_저장해도_남음 = !("impressions" in book()) && api.impressions().map((e) => e.n).join() === "1,2";
+    write(BOOK_KEY, { ...book(), impressions: { [here]: [{ ...shelf()[0], id: "옛 판의 쇄", n: 1, at: new Date(Date.now() + 1000).toISOString() }] }, 뒤의칸: 1 });
+    old.옛_자리의_쇄를_보임 = Boolean(await until(() => at("impression-count").textContent === "3", 3000)) && shelf().length === 2;
+    w.document.dispatchEvent(new w.Event("visibilitychange"));   // 다른 탭에서 돌아와 이 탭을 다시 본다
+    old.베낌 = shelf().some((e) => e.id === "옛 판의 쇄" && e.n === 3) && olds().length === 1;
+    typeIn(w, "옛 자리를 둔 채");
+    old.저장해도_옛_자리와_모르는_칸을_둠 = olds().length === 1 && book().뒤의칸 === 1;
+    let heard = false;
+    const hear = (e) => { heard = heard || (e.key === BOOK_KEY && e.newValue === localStorage.getItem(BOOK_KEY)); };
+    w.addEventListener("storage", hear);
+    before158();
+    old.옛_자리가_지워져도_남음 = api.impressions().map((e) => e.n).join() === "1,2,3";
+    await until(() => heard, 3000);   // 원고의 책이 바뀐 소식이 지나간 뒤에 쇄의 열쇠만 바꾼다
+    w.removeEventListener("storage", hear);
+    write(SHELF_KEY, { ...stored(SHELF_KEY), [here]: [...shelf(), { ...shelf()[0], id: "새 판의 다른 탭", n: 4 }] });
+    old.새_판의_다른_탭이_남긴_쇄를_보임 = Boolean(await until(() => at("impression-count").textContent === "4", 3000));
+    write(BOOK_KEY, { ...book(), impressions: { [here]: [{ ...shelf()[0], id: "열기 전의 쇄", n: 5 }] } });
+    const g = document.createElement("iframe");
+    g.title = "작업실 (옛 자리에 쇄가 있을 때 연 탭)";
+    g.src = "workshop.html?selftest=1";
+    document.getElementById("frame-box").append(g);
+    await new Promise((res) => g.addEventListener("load", res, { once: true }));
+    await g.contentWindow.workshop.started;
+    old.열_때_베낌 = shelf().some((e) => e.id === "열기 전의 쇄");
+    g.remove();
+    // 기기의 시계가 앞서 있다가 바로잡혔다: 옛 자리의 스물네 벌 가운데 앞의 절반은 남긴 때가 뒤의 것보다 늦다. 번호는 그대로고, 새로 남긴 쇄가 맨 뒤다
+    clearImpressions();
+    write(BOOK_KEY, { ...book(), impressions: { [here]: Array.from({ length: 24 }, (_, i) => ({ id: `옛 ${i + 1}쇄`, n: i + 1, at: `${i < 12 ? 2099 : 2026}-01-01T00:00:${i + 10}.000Z`, why: "쇄 남기기", files: start.files })) } });
+    w.document.dispatchEvent(new w.Event("visibilitychange"));
+    typeIn(w, "시계가 뒤로 간 뒤");
+    const now = api.impress().added, line25 = [...Array.from({ length: 23 }, (_, i) => `옛 ${i + 2}쇄 ${i + 2}`), `${now.id} 25`].join();
+    old.시계가_뒤로_가도_차례를_지킴 = [shelf(), api.impressions()].every((x) => x.map((e) => `${e.id} ${e.n}`).join() === line25);
+    row("옛 판의 스크립트로 열어 둔 탭이 원고를 저장해도 쇄가 남고, 그 탭이 남긴 쇄도 함께 보인다", Object.values(old).every(Boolean),
+      Object.entries(old).map(([k, x]) => `${k.replaceAll("_", " ")} ${x}`).join(" · "));
   }
 
   // [직전 판과 견주기]: 데모의 6번(늦은 승인을 무시하도록 바꾼 변경본)과 같은 diff 가 나온다.
   // 위의 들이기는 같은 이름의 파일을 다시 들여 쇄를 남겼다. 그 뒤의 [찍기]가 교정 내역을 더 돌리지 않게 지운다.
-  clearImpressions(w);
+  clearImpressions();
   {
     api.selectFrame("order", "place-order");
     await api.print();
@@ -1090,7 +1240,7 @@ async function main() {
   // 쇄와 교정 내역(설계 7.4절, 6단계 조건 3. PG-08a). [쇄 남기기]가 쇄를 남기고, [찍기]가 직전 쇄와 지금 원고의 의미 diff 를
   // 저절로 돌려 면주 아래의 교정 내역에 싣는다. 약화 줄은 별색이고, resting 확대와 예시의 변경은 diff 의 종류 코드로 조판자 주가 뜬다.
   {
-    clearImpressions(w);
+    clearImpressions();
     api.selectFrame("order", "place-order");
     await api.print();
     const box = w.document.getElementById("revisions");
@@ -1148,7 +1298,7 @@ async function main() {
 
   // 같은 이름의 파일을 다시 들이면 새 쇄로 받는다(설계 7.4절). 들이기 전의 원고가 먼저 쇄로 남으므로 다음 [찍기]의 교정 내역이 그것과 견준다.
   {
-    clearImpressions(w);
+    clearImpressions();
     api.selectFrame("order", "place-order");
     await api.print();
     const order = frames.frames.find((f) => f.id === "order").samples[0];
@@ -1185,7 +1335,7 @@ async function main() {
 
     // 검사기가 읽지 못한 쇄는 건너뛴다. 오타가 든 파일을 한 번 들인 뒤에도 그 앞의 쇄와 견주므로, 오타와 함께 약해진 보증이 드러난다. 상태
     // 상한에 걸려 견주지 못한 때는 판정 줄의 끝이 그렇게 말한다(PG-22)
-    clearImpressions(w);
+    clearImpressions();
     api.selectFrame("order", "place-order");
     const typo = await again(swap(order.files[name], [["resting: Draft", "restin: Draft"]]), order.files[world]);
     const mended = await again(text, order.files[world]);
@@ -1216,7 +1366,7 @@ async function main() {
     const weaker = swap(order.files[name], [[i5, ""]]);
     await take(name, weaker);
     const back = says("이 기능의 3쇄와 견줍니다") && said(await api.print()) === "0 · 교정 내역: 약화 1";
-    clearImpressions(w);
+    clearImpressions();
     api.selectFrame("order", "place-order");
     type(ff.value + "-- 내 원고\n");
     w.document.getElementById("btn-reset").click();
@@ -1233,7 +1383,7 @@ async function main() {
     // 않는다(PG-22)
     const until = async (f) => { for (let i = 0; i < 4000 && !f(); i++) await new Promise((res) => setTimeout(res, 5)); return f(); };
     const runs = (kinds) => S.engine.current && kinds.includes(S.engine.current.job.kind) ? S.engine.current.job.kind : "";
-    clearImpressions(w);
+    clearImpressions();
     api.selectFrame("machine", "approval");
     const own = ff.value;
     api.impress();
@@ -1280,7 +1430,7 @@ async function main() {
     await broken();
     await p6;
     const refused = [says("broken.goethe") && Boolean(S.printed.questions)];
-    clearImpressions(w);
+    clearImpressions();
     const stays = [];
     for (const t of ["오타\n", "-- 다섯째 판\n"]) {
       type(own + t);
@@ -1299,6 +1449,58 @@ async function main() {
     refused.push(says("broken.goethe") && w.document.getElementById("notes").textContent.includes("질문 뽑기가"));
     row("보던 자리: 교정 내역의 자리에서 기다리거나 읽는 사람을 끌고 오지 않고, 누른 자리에 있던 사람에게는 판정을 보인다", waited && read && pulled && refused.every(Boolean) && stays.every((s) => s.endsWith("true")),
       `기다림 ${waited} · 읽음 ${read} · 누른 자리 ${pulled} · 거절의 까닭 ${refused.join(", ")} "${w.document.getElementById("toast").textContent}" · 쪽 끝에서 ${stays.join(", ")}`);
+
+    // [그만두기]는 지금 도는 일 하나를 그만두고, 그 뒤에 맡긴 다른 일은 이어서 돈다. 교정 내역이 도는 동안 같은 원고를 한 번 더 찍으려던 것은 함께
+    // 거둔다. 남기면 방금 그만둔 교정 내역이 처음부터 다시 돈다. 저절로 도는 교정 내역은 3초가 지나도 제 이름을 적는다(PG-24)
+    const ends = (r) => (r.run ? "냄" : r.error || "없음"), ahead = () => (S.engine.pending ? S.engine.pending.job.kind : ""), quits = [];
+    const quit = async (name) => { quits.push(`${name}: ${runs([(S.engine.current || { job: {} }).job.kind])} 뒤에 ${ahead()}`); S.engine.stop(); await new Promise((res) => setTimeout(res, 0)); return w.document.getElementById("toast").textContent; };
+    clearImpressions();
+    api.selectFrame("machine", "approval");
+    api.impress();
+    type(own + "-- 여섯째 판\n");
+    const a1 = api.print();
+    await until(() => runs(["revision"]));
+    const a2 = api.questions();
+    S.engine.current.slowShown = true;   // 3초가 지났다
+    S.engine.changed();
+    quits.push(`${w.document.getElementById("busy-text").textContent} ${!w.document.getElementById("btn-stop").hidden}`);
+    const a3 = await quit("질문을 맡김");
+    quits.push(`${ends((await a1).revision)} ${ends(await a2)} ${a3 === "교정 내역을 그만두었습니다."}`);
+    type(own + "-- 일곱째 판\n");
+    const b1 = api.print();
+    await until(() => runs(["revision"]));
+    const b2 = api.print();
+    await quit("한 번 더 찍음");
+    quits.push(`${ends((await b1).revision)} ${(await b2).error} ${S.engine.current || S.engine.pending ? "다시 돎" : "다 멈춤"}`);
+    const c1 = api.questions();
+    await until(() => runs(["questions"]));
+    type(own + "-- 여덟째 판\n");
+    const c2 = api.print(), c3 = await quit("고쳐서 찍음");
+    quits.push(`${ends(await c1)} ${ends(await c2)} ${c3.startsWith("질문 뽑기를 그만두었습니다.")}`);
+    row("[그만두기]: 지금 도는 일의 이름을 끝까지 적고 그것만 그만둔다. 그 뒤에 맡긴 다른 일은 이어서 돌고, 같은 원고를 한 번 더 찍으려던 것은 함께 거둔다",
+      quits.join(" / ") === "교정 내역을 내는 중입니다(직전 쇄와 견줌)… true / 질문을 맡김: revision 뒤에 questions / 교정 내역을 그만두었습니다. 냄 true / 한 번 더 찍음: revision 뒤에 check / 교정 내역을 그만두었습니다. superseded 다 멈춤 / 고쳐서 찍음: questions 뒤에 check / cut 냄 true",
+      quits.join("\n"));
+
+    // 전화기의 폭에서 쪽의 맨 위를 보면 짧은 알림의 자리에 교정 내역의 제목이 있다. 알림은 왼쪽을 비워 제목을 가리지 않는다(PG-24)
+    const note = w.document.getElementById("toast"), words = w.document.createRange(), sits = [];
+    words.selectNodeContents(h);
+    await api.print();
+    const wide = w.innerWidth;
+    for (const width of ["390px", "320px", ""]) {
+      frameEl.style.width = width;
+      await until(() => w.innerWidth === (parseInt(width, 10) || wide));
+      w.document.getElementById("verdict").scrollIntoView({ block: "center" });
+      const q = api.questions();
+      top();
+      await q;
+      for (const say of [null, broken]) {
+        if (say) await say();
+        const n = note.getBoundingClientRect(), r = words.getBoundingClientRect(), head = w.document.querySelector(".runhead").getBoundingClientRect().bottom;
+        sits.push({ ok: inView(w, h) && n.height > 0 && n.top >= head && n.top < head + 8 && (n.left >= r.right + 4 || n.top >= r.bottom), said: `${w.innerWidth}px "${note.textContent.slice(0, 24)}" 알림 ${Math.round(n.left)}, ${Math.round(n.top)}~${Math.round(n.bottom)} · 제목 ~${Math.round(r.right)}, ${Math.round(r.top)}~${Math.round(r.bottom)}` });
+      }
+      w.document.body.click();
+    }
+    row("전화기의 폭: 면주 아래의 짧은 알림이 교정 내역의 제목을 가리지 않는다", sits.length === 6 && sits.every((s) => s.ok), sits.map((s) => s.said).join("\n"));
   }
 
   // 횟수 비교(6단계 조건 2, 설계 7.3절의 3): (count of Submit(order)) at most 3 에 검사기의 주의 줄과 조판자 주가 뜬다.
@@ -2238,10 +2440,42 @@ async function lessonChecks(fidelity, proofsData) {
       toEdge(w, submit);
       w.fetch = () => Promise.reject(new TypeError("자체 검사가 막았습니다"));
       const got = await api.answer(asked.figure, quiz);
-      w.fetch = real;
       const note = box.querySelector("p.engnote");
       const said = note ? note.textContent : "";
       const live = Boolean(note) && note.getAttribute("role") === "status" && inView(w, note) && inView(w, submit);
+      // 채점표를 기다리는 동안 위로 옮겨 간 사람은 끌고 오지 않는다. 스크롤 앵커가 없는 브라우저에서 앞의 풀이가 펴져도 읽던 문항은 그 자리에 있고, 받지
+      // 못했다는 알림은 창의 아래에 붙는다. 단추 아래에 나올 판정을 찾아 내려갔거나, 돌아와 다시 누른 사람에게는 그 말을 보인다. 두 번 눌렀거나 손가락이
+      // 조금 미끄러진 사람은 옮겨 간 것이 아니다. 알림이 단추 바로 아래에 있다(PG-24)
+      const items = [...box.querySelectorAll("div.qi")], roll = (y) => w.scrollBy({ top: y, behavior: "instant" }), waited = {};
+      const late = async (move, end) => {
+        for (const d of box.querySelectorAll("details.explain")) d.hidden = true;   // 이 쪽에서 처음 답하는 때처럼
+        const comes = [];
+        w.fetch = () => new Promise((res, rej) => { comes.push({ res, rej }); });
+        toEdge(w, submit);
+        const op = api.submit(asked.figure);
+        await move();
+        const read = items.find((q) => inView(w, q)), y = read && read.getBoundingClientRect().top;
+        w.fetch = real;
+        for (const c of comes) await end(c);
+        const r = await op;
+        return { r, moved: read ? Math.round(read.getBoundingClientRect().top - y) : null, note: inView(w, box.querySelector("p.engnote")), home: inView(w, box.querySelector(".answer + .engnote")) };
+      };
+      const fails = (c) => c.rej(new TypeError("자체 검사가 막았습니다"));
+      w.document.documentElement.style.overflowAnchor = "none";
+      const down = await late(() => roll(130), fails), slip = await late(() => roll(-25), fails), both = await late(() => { roll(130); api.submit(asked.figure); }, fails);
+      const twice = await late(() => { roll(-300); api.submit(asked.figure); }, fails);
+      const up = await late(() => roll(-300), fails), near = await late(() => roll(-60), fails);   // 알림을 창의 아래로 옮기므로 뒤에 본다
+      const far = await late(() => roll(-300), async (c) => c.res(await real.call(w, "engine/proofs.json")));   // 받으면 다시 받지 않으므로 맨 끝이다
+      w.document.documentElement.style.overflowAnchor = "";
+      waited.위로_간_사람은_그대로 = far.moved === 0 && !far.r.error && up.moved === 0 && near.moved === 0;
+      waited.받지_못했다는_알림이_보임 = Boolean(up.r.error) && up.note;
+      waited.아래로_간_사람에게_보임 = down.home;
+      waited.조금_미끄러진_사람에게_보임 = slip.home;
+      waited.두_번_누른_사람에게_보임 = both.home;
+      waited.다시_누른_사람에게_보임 = twice.home;
+      row(`책: 연습 ${asked.number} 에서 채점표가 늦게 와도, 그사이 위로 옮겨 간 사람을 [답 내기]로 끌고 오지 않는다`, Boolean(live) && Object.values(waited).every(Boolean),
+        Object.entries(waited).map(([k, x]) => `${k.replaceAll("_", " ")} ${x}`).join(" · ") + ` · 읽던 문항이 움직인 거리 ${far.moved}px, ${up.moved}px, ${near.moved}px`);
+      toEdge(w, submit);
       const again = await api.answer(asked.figure, quiz);
       const hint = box.querySelector("p.hint:not([hidden])");
       row(`책: 연습 ${asked.number} 의 채점표를 받지 못하면 단추 아래에 알리고, 다시 내면 채점한다(창 아래 끝에서 눌러도 보인다)`, Boolean(got && got.error) && live
@@ -2802,6 +3036,20 @@ async function regradeChecks(w, g, proofsData) {
   row("책: 합격한 뒤 창의 아래 끝에서 틀린 답으로 [답 내기]를 눌러도 그 단추와, 한 줄에서 여러 줄로 늘어난 힌트가 창 안에 다 보인다",
     seen[0][0] === "pass" && seen[1][0] === "7-6" && seen[1][1] > seen[0][1] + 60 && inView(w, send) && inView(w, echo),
     `보인 문단 ${seen.map((s) => `${s[0]} ${s[1]}px`).join(", ")} · 단추 y ${y(send)} · 힌트 y ${y(echo)} (창 ${w.innerWidth}×${w.innerHeight})`);
+  // 누르고 위로 옮겨 갔으면, 단추가 아직 창 안에 있어도 늘어난 힌트를 보이려고 끌고 오지 않는다(PG-24)
+  api.pick(q.id, proofsData.lessons.find((x) => x.plate === id).key);
+  send.click();
+  await api.settled(id);
+  api.pick(q.id, { q1: "④" });
+  toEdge(w, send);
+  w.scrollBy({ top: 150, behavior: "instant" });
+  send.click();
+  w.scrollBy({ top: -100, behavior: "instant" });
+  const top = send.getBoundingClientRect().top;
+  await api.settled(id);
+  const moved = send.getBoundingClientRect().top - top;
+  row("책: 연습 7 에서 [답 내기]를 누르고 위로 옮겨 갔으면, 단추가 창 안에 남아 있어도 늘어난 힌트로 끌고 오지 않는다",
+    api.hint(id) === "7-6" && inView(w, send) && Math.abs(moved) <= 1 && !inView(w, echo), `단추 y ${y(send)}, 움직인 거리 ${Math.round(moved)}px · 힌트 y ${y(echo)} (창 ${w.innerWidth}×${w.innerHeight})`);
 }
 
 // 답을 낸 뒤 도판으로 굴려 올라가 있으면 [답 내기]는 창 밖이다. 결과가 와서 위의 진술이 바뀌어도 창은 보고 있던 [찍기]에 맞춘다(PG-23)
