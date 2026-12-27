@@ -5042,9 +5042,9 @@ class FontTest(unittest.TestCase):
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷,
-        # 원문 입력의 연습(PG-07e)의 견본 서른아홉(11-7 열셋, 11-8 열다섯, 11-9 열하나. 자리와 문항의 답이 같은 견본은 하나만 싣고,
+        # 원문 입력의 연습(PG-07e)의 견본 마흔넷(11-7 열셋, 11-8 열다섯, 11-9 열여섯. 자리와 문항의 답이 같은 견본은 하나만 싣고,
         # 작업 전체에 30초를 걸던 때 끊기던 견본 하나는 cut 에 따로 싣는다. PG-18)
-        self.assertEqual(len(frags), 4 + 15 + 4 + 39)
+        self.assertEqual(len(frags), 4 + 15 + 4 + 44)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
