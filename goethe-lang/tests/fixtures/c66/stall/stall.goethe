@@ -1,0 +1,10 @@
+vocabulary Stall                              owner: human  grammar: 2
+
+type Count is integer, between 0 and 1000000 inclusive
+
+entity Item
+  left : Count (changes)
+
+event Sell(item)
+event Sold(item)
+event Short(item)

@@ -614,13 +614,11 @@ class ReviewFixes(Base):
             self.assertEqual(codes(errs), ["type-limit"], line)
             self.assertIn("one of 의 값 250 이(가) step 100 의 배수가 아닙니다", errs[0][1].message)
 
-    def test_a_world_without_a_name_is_named_by_its_file(self):
+    def test_a_world_without_a_head_is_an_error(self):
+        """예전에는 파일의 이름으로 가리켰다. 이제 world 줄이 없으면 읽을 때의 오류다(결정 361, C-66)."""
         f = (Files().edit("shop.world", "world shop\n", "")
              .edit("shop.world", "  values Coin: 100, 500, 1000\n", ""))
-        errs = f.errors()
-        self.assertEqual(codes(errs), ["values-missing"])
-        self.assertIn("범위 small.world 의 values 줄", errs[0][1].message)
-        self.assertNotIn("None", errs[0][1].message)
+        self.assertEqual(codes(f.errors()), ["world-head"])
 
     def test_a_head_is_its_first_word(self):
         for extra in ("\nentity-x Foo\n  a : Won\n", "\ntype: Foo is integer, between 0 and 1 inclusive\n",
@@ -924,8 +922,8 @@ class BareDefineCalls(Base):
         """괄호 없는 이름은 그 정의를 부르는 것이라, 정의의 결과가 틀리면 cap() 처럼 걸린다."""
         f = (Files().add("shop.goethe", self.CAP).edit("till.goethe", *self.I4)
              .edit("shop.goethe", "  is 3000\n", "  is 3000\n\ndefine low : Won\n  is 0\n"))
-        f.edit("till.goethe", "at most cap\n", "at most cap\n  I5  for every machine in machines: machine.credit at least low\n"
-               "      requires checked\n")
+        f.edit("till.goethe", "at most cap\n", "at most cap\n      requires checked\n"
+               "  I5  for every machine in machines: machine.credit at least low\n")
         self.assertEqual(problems(*f.load()), [])
         f = Files().add("shop.goethe", self.CAP + "\ndefine big : yes or no\n  is cap\n")
         self.assertEqual(codes(f.errors()), ["define-result"])

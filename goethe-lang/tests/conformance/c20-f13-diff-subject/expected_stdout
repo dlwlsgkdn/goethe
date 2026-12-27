@@ -1,3 +1,5 @@
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 오류: new/commerce.goethe:62: 사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity
 오류: new/commerce.goethe:65: 사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity
 오류: new/commerce.goethe:100: 사건 Submit 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)

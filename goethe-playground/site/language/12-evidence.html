@@ -99,7 +99,7 @@
 불일치 발견  (가장 짧은 반례, 사건 2개)
   시나리오          : Submit(b1) → PickupExpired(b1)
   진술이 요구하는 것: b1: Ready → Cancelled, rice.set_aside 2 → 0, beans.set_aside 1 → 0, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2)  (lifecycle #6)
-  구현이 한 것      : emits nothing
+  구현이 한 것      : b1: Ready → Cancelled, emits nothing
 결과: 실패. 증거를 기록하지 않았습니다.
 </code></pre></div>
 <p>구현은 진술과 다른 프로세스에서, 임시 폴더를 작업 폴더로 삼아, 시간 제한 안에서 돕니다. 진술과 어긋나면 고칠 것은 구현입니다. 진술이 틀렸다고 생각되면 진술을 고치지 말고 사람에게 묻습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절).</p>
@@ -203,7 +203,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–269행 (파일의 sha256 <code lang="en" translate="no">96ad41fff337</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–269행 (파일의 sha256 <code lang="en" translate="no">402421a6d570</code>)</p>
 </footer>
 </article>
 </main>

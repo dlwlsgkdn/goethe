@@ -50,7 +50,7 @@ class SilentLineTest(unittest.TestCase):
         ("  state    : Order.state, Stock.reserved\n", "+  sent : Thanks\n", "observes-line", None),
         ("within\n", "within the hour\n", "section-text", None),
         ("      given Inventory.I2\n", "+      given Inventory.I3\n", "given-twice", None),
-        ("      if broken: emit AssumptionAlert\n", "      if broken: shout loudly\n", "broken-action", None),
+        ("      if broken: emit AssumptionAlert\n", "      if broken: shout loudly\n", "broken-action", "opaque"),
     ]
 
     def test_each_shape_is_an_error(self):
@@ -82,7 +82,8 @@ class SilentLineTest(unittest.TestCase):
         self.assertEqual(check(c)["exit"], 0)
 
     def test_opaque_actions(self):
-        for action, code in (("emit AssumptionAlert", 0), ("drop", 0), ("drop, emit AssumptionAlert", 0), ("emitter Foo", 2),
+        # drop 은 C-64 에서는 받았고 C-66 이 오류로 올렸다(결정 363)
+        for action, code in (("emit AssumptionAlert", 0), ("drop", 2), ("drop, emit AssumptionAlert", 2), ("emitter Foo", 2),
                              ("emit Foo loudly", 2), ("emit AssumptionAlert, shout", 2), ("emit", 2)):
             with self.subTest(action=action):
                 c = order(self).edit("place_order.goethe", "      if broken: emit AssumptionAlert\n", f"      if broken: {action}\n")
@@ -108,16 +109,18 @@ class SilentLineTest(unittest.TestCase):
             self.assertIn("'state : none' 이라고" if name == "observes" else "내용이 없으면 none 이라고", text)
 
     def test_lines_that_a_later_one_covers(self):
-        """같은 if broken 이나 같은 절의 머리 줄을 두 번 적으면 앞의 것이 버려진다. 읽지 못할 글이면 버리기 전에 알린다(독립 검토)."""
+        """같은 if broken 이나 같은 절의 머리 줄을 두 번 적으면 앞의 것이 버려진다. 읽지 못할 글이면 버리기 전에 알린다(독립 검토).
+        두 번 적은 것 자체도 C-66 부터 오류다(결정 361의 3)."""
         broken, life = "      if broken: emit AssumptionAlert\n", "\nlifecycle Order.state "
+        TWICE, AGAIN = ("clause-twice", "if-broken"), ("section-twice", None)
         for old, new, want in (
-                (broken, "      if broken: shout loudly\n" + broken, [("broken-action", None)]),
-                (broken, broken + "      if broken: shout loudly\n", [("broken-action", None)]),
-                (broken, broken + broken, []),
-                (life, "\nlifecycle whatever I like\n" + life, [("section-text", "covered")]),
-                (life, "\nlifecycle Order.state of the shop\n" + life, [("section-text", "covered")]),
-                (life, "\nlifecycle Order.state resting: Draft\n" + life, []),
-                (life, "\nlifecycle\n" + life, [])):
+                (broken, "      if broken: shout loudly\n" + broken, [TWICE, ("broken-action", "opaque")]),
+                (broken, broken + "      if broken: shout loudly\n", [TWICE, ("broken-action", "opaque")]),
+                (broken, broken + broken, [TWICE]),
+                (life, "\nlifecycle whatever I like\n" + life, [AGAIN, ("section-text", "covered")]),
+                (life, "\nlifecycle Order.state of the shop\n" + life, [AGAIN, ("section-text", "covered")]),
+                (life, "\nlifecycle Order.state resting: Draft\n" + life, [AGAIN]),
+                (life, "\nlifecycle\n" + life, [AGAIN])):
             with self.subTest(new=new):
                 c = order(self)
                 c.write("place_order.goethe", read(c.path("place_order.goethe")).replace(old, new, 1))
@@ -135,10 +138,9 @@ class EraseTest(unittest.TestCase):
     해시는 어느 줄을 지워도 바뀌고 사본의 폴더는 사본마다 다르므로 가린다. 승인 기록은 두지 않는다. diff 는 어휘와 범위를 글로 견주어
     어느 줄이든 알리므로, 그 두 파일의 줄은 diff 를 빼고 본다. 어휘는 환불(refund_order.goethe)도 함께 쓴다."""
 
-    # diff 의 글 견줌으로만 드러나는 어휘의 줄. 어느 필드도 쓰지 않는 타입 하나와, 내보내기만 하고 효과도 값도 없는 사건의 선언 다섯이다
-    # (검사기는 내보내는 사건이 어휘에 있는지 보지 않는다. 치트북 12절). 새로 생기면 이 시험이 알린다
-    UNUSED = {"type Money is integer KRW, between 0 and 1000000 inclusive, step 1", "event RefundSubmitted(refund)",
-              "event RefundCompleted(refund)", "event Alert(refund)", "event AssumptionAlert(order)", "event RefundAssumptionAlert(refund)"}
+    # diff 의 글 견줌으로만 드러나는 어휘의 줄. 어느 필드도 쓰지 않는 타입 하나다. 새로 생기면 이 시험이 알린다. 내보내기만 하고
+    # 효과도 값도 없는 사건의 선언 다섯도 그랬으나, C-66 부터 어휘에 없는 emitted 사건을 주의로 알려 드러난다(결정 361의 10)
+    UNUSED = {"type Money is integer KRW, between 0 and 1000000 inclusive, step 1"}
     PLACE = [("expand", "place_order.goethe", "--world", "small.world"), ("check", "place_order.goethe", "--world", "small.world"),
              ("audit", "place_order.goethe", "--world", "small.world")]
     DIFF = [("diff", "old/place_order.goethe", "place_order.goethe", "--world", "old/small.world")]

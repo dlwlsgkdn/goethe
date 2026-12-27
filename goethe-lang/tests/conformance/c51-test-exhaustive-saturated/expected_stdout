@@ -6,6 +6,6 @@
 불일치 발견  (가장 짧은 반례, 사건 5개). 포화된 횟수 Incremented(c1) 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다
   시나리오          : Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Report(c1)
   진술이 요구하는 것: c1: Active → Active, emits Reported(c1, n: 3)  (lifecycle #3)
-  구현이 한 것      : emits Reported(c1, n: 4)
+  구현이 한 것      : c1: Active → Active, emits Reported(c1, n: 4)
 
 결과: 실패. 증거를 기록하지 않았습니다.

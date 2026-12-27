@@ -1,0 +1,2 @@
+# C-66 18-1(결정 361의 9): c66-check-silent-world 의 JSON 꼴
+check w/warned.goethe --world w/headless.world --json

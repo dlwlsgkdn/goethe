@@ -178,7 +178,7 @@ class Client(Base):
     def test_behaviour_mismatch_has_the_shortest_scenario(self):
         trace, actual = self.mismatch("total")
         self.assertEqual(trace, [["Add", "c1", {"amount": 1}]])
-        self.assertEqual(actual, "emits Updated(c1, quantity: 1, total: 2000)")
+        self.assertEqual(actual, "c1: quantity 0 → 1, emits Updated(c1, quantity: 1, total: 2000)")
 
     def test_protocol_violations_are_mismatches_of_that_step(self):
         """프로토콜을 어긴 답은 그 걸음의 불일치이고 어긴 까닭을 적는다. 첫 걸음에서 어기는 결함들이다."""
@@ -224,7 +224,7 @@ class Client(Base):
     def test_undeclared_output_is_an_unexpected_output(self):
         trace, actual = self.mismatch("beep")
         self.assertEqual(trace, [["Clear", "c1"]])
-        self.assertEqual(actual, "emits Beep(c1), Updated(c1, quantity: 0, total: 0)")
+        self.assertEqual(actual, "c1: emits Beep(c1), Updated(c1, quantity: 0, total: 0)")
 
     def test_exiting_adapter_gives_the_shortest_scenario(self):
         """대조하다 끝난 어댑터는 새 프로세스에 하나씩 다시 넣어 끝나게 한 가장 짧은 시나리오를 찾는다."""

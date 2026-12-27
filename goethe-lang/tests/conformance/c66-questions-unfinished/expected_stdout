@@ -1,0 +1,39 @@
+기능 Sell: 진술을 한 군데씩 바꾼 변이 9개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 5개  (사람에게 묻지 않습니다)
+  - reactions #1 의 does item.left: item.left 을(를) 바꾸지 않음  ⇒  reactions #2 위반
+  - reactions #1 의 does item.left: 양 → 양 + 1  ⇒  reactions #1, reactions #2 위반
+  - reactions #1 의 does item.left: 양 → 양 - 1  ⇒  reactions #2 위반
+  - reactions #1, #2 의 조건: 조건을 뒤집음  ⇒  reactions #1 위반
+  - reactions #1 의 조건 'item.left more than 0': more than → at least (이웃한 갈래도 함께 옮김)  ⇒  reactions #1, reactions #2 위반
+
+탐색을 끝내지 못한 변이 1개  (진술이 기각하는지 모릅니다)
+  주의  reactions #1 의 does item.left: decreases by → increases by: 상태 상한 200000개 안에서 탐색을 끝내지 못했습니다. 원본과 갈리는 시나리오는 찾아 아래에서 묻습니다
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 4개
+
+  질문 1 / 4     대상: reactions #1 의 emits Sold
+    시나리오 : Sell(i1)      [i1: left 3]
+    현재 진술: i1: left 3 → 2, emits Sold(i1)  (reactions #1)
+    변이     : i1: left 3 → 2, emits nothing  (reactions #1)      (Sold 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 4     대상: reactions #2 의 emits Short
+    시나리오 : Sell(i1) → Sell(i1) → Sell(i1) → Sell(i1)      [i1: left 3]
+    현재 진술: i1: emits Short(i1)  (reactions #2)
+    변이     : i1: emits nothing  (reactions #2)      (Short 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 4     대상: reactions #1 의 does item.left
+    시나리오 : Sell(i1)      [i1: left 3]
+    현재 진술: i1: left 3 → 2, emits Sold(i1)  (reactions #1)
+    변이     : i1: left 3 → 4, emits Sold(i1)  (reactions #1)      (decreases by → increases by)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 4     대상: reactions #1 의 칸 Sell
+    시나리오 : Sell(i1)      [i1: left 3]
+    현재 진술: i1: left 3 → 2, emits Sold(i1)  (reactions #1)
+    변이     : 무시  (reactions #1)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

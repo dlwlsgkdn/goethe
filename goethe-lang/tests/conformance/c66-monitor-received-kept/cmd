@@ -1,0 +1,2 @@
+# C-66 오류 1: 같은 기한을 지킨 로그(30분에 Take)
+monitor w/take_pill.goethe --world w/dose.world w/kept.jsonl

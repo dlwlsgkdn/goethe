@@ -1,0 +1,36 @@
+feature Warned                                uses Gate  grammar: 2
+unapproved
+
+-- 주의만 내는 둘(결정 361의 10). emitted 의 Opened 는 어휘에 없고, A1 의 if broken 이 내보내는 Alarm 은 emitted 에 없다.
+-- A2 는 opaque 라 if broken 이 없어도 된다(결정 363)
+assumes
+  A1  Leave: only after Entered, at most 1 in total
+      if broken: drop, emit Alarm
+      requires monitored
+  A2  opaque: the gate opens within a second
+      requires assumed
+
+observes
+  received : Enter, Leave
+  emitted  : Entered, Opened
+
+reactions Car
+  | # | on    | when | does    | emits     |
+  | 1 | Enter | any  | nothing | Entered() |
+  | 2 | Leave | any  | nothing | Opened()  |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

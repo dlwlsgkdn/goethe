@@ -90,8 +90,7 @@ def life(test, *rows):
     c = till(test)
     c.edit("till.goethe", "  mood : Mood\n", "  mood : Mood\n  state : one of Idle, Open, Shut\n")
     head, rest = LIFE.split("  | 1 |", 1)
-    c.write("life.goethe", head.replace("assumes\n  none", "assumes\n  A1  opaque: a desk\n      requires assumed\n"
-                                        "      if broken: drop") + "".join(f"  | {r} |\n" for r in rows)
+    c.write("life.goethe", head.replace("assumes\n  none", "assumes\n  A1  opaque: a desk\n      requires assumed") + "".join(f"  | {r} |\n" for r in rows)
             + "\nalways" + rest.split("\nalways", 1)[1])
     test.assertEqual(errors(c.check("life.goethe", "--world", "sparse.world")), [])
     return c

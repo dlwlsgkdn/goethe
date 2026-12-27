@@ -127,9 +127,20 @@
     {
       "id": "9-1",
       "when": {
-        "run": 0,
-        "path": "exit",
-        "eq": 2
+        "all": [
+          {
+            "run": 0,
+            "path": "exit",
+            "eq": 2
+          },
+          {
+            "run": 0,
+            "path": "result.diagnostics",
+            "none": {
+              "code": "broken-action"
+            }
+          }
+        ]
       },
       "say": "A1을 읽지 못했습니다. 꼴이 틀리면 검사기는 \"가정의 형식을 해석하지 못했습니다\"라고 하고, 사건 이름이 틀리면 그 이름이 `observes`에 없다고 합니다. 검사기가 확인하는 가정은 꼴이 정해져 있습니다. 사건 이름들, `only after`와 기점 사건, `at most`와 수, `in total`의 차례입니다. `observes` 절의 T1이 같은 꼴입니다."
     },
@@ -249,7 +260,7 @@
           "text": "  A1  opaque: PaymentGateway answers each request at most once"
         }
       },
-      "fires": "9-2"
+      "fires": "9-5"
     },
     {
       "name": "기점 사건을 Submit 으로 바꿈",
@@ -363,6 +374,20 @@
       "says": [
         "약화  lifecycle #10: Paid 에서 PaymentApproved, PaymentDeclined 이(가) 더는 impossible 이 아닙니다: impossible since A1 → ignored",
         "판정: 보증이 약해졌습니다 (lifecycle #10) (사람의 재승인이 필요합니다)"
+      ]
+    },
+    {
+      "name": "문항 2 의 보기 ③: A1 을 opaque 가정으로 바꾸고 if broken 에서 drop 을 뺀 사본(drop 은 opaque 에 적지 못한다. 결정 363)",
+      "replace": [
+        [
+          "ex9.goethe",
+          "  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total\n      if broken: drop, emit AssumptionAlert\n",
+          "  A1  opaque: PaymentGateway answers each request at most once\n      if broken: emit AssumptionAlert\n"
+        ]
+      ],
+      "says": [
+        "lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다",
+        "lifecycle #10 은 impossible 이라고 했지만 도달할 수 있습니다"
       ]
     }
   ],

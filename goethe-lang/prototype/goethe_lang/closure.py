@@ -136,7 +136,9 @@ def closure(feat, vocab, core=None, world=None):
         elif name not in used:
             problems.append(diag("unused-emitted", sec("observes"), event=name))
     for a in feat.assumptions:
-        if not a["broken"]:
+        # opaque 가정에는 drop 을 적지 않으므로(221-3 의 답, 결정 363, C-66) 낼 사건이 없으면 if broken 줄이 없다. 줄을 적고 비워
+        # 둔 것은 여전히 오류다
+        if not a["broken"] and not (feat.grammar == 2 and a["opaque"] and a["broken"] is None):
             problems.append(diag("no-if-broken", at(section="assumes", statement=a["id"], line=a.get("line")),
                                  what=part("no-if-broken", "assumption"), id=a["id"]))
     for t in feat.timers:

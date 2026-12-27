@@ -99,23 +99,24 @@
       },
       "repairs": {
         "allowed": [
-          "5절의 문법으로 고쳐 쓴다."
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
         "forbidden": [
           {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
           }
         ]
       },
-      "ask_human": "never"
+      "ask_human": "always"
     },
     {
       "code": "broken-action",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "A2: 깨졌을 때의 동작(if broken) 'emit' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다",
+      "message": "A2: 깨졌을 때의 동작(if broken) 'emit' 을(를) 해석하지 못했습니다. opaque 가정에는 emit <사건> 만 쓸 수 있습니다",
       "who": null,
       "location": {
         "file": "place_order.goethe",
@@ -128,7 +129,8 @@
       "trace": null,
       "params": {
         "id": "A2",
-        "text": "emit"
+        "text": "emit",
+        "form": "opaque"
       },
       "repairs": {
         "allowed": [
@@ -235,23 +237,24 @@
       },
       "repairs": {
         "allowed": [
-          "5절의 문법으로 고쳐 쓴다."
+          "확정받지 않은 글로 어휘와 범위 파일을 고치지 않는다.",
+          "오류가 가리키는 파일과 줄을 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(2절)."
         ],
         "forbidden": [
           {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(2절)."
           }
         ]
       },
-      "ask_human": "never"
+      "ask_human": "always"
     },
     {
       "code": "broken-action",
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "A2: 깨졌을 때의 동작(if broken) 'emit' 을(를) 해석하지 못했습니다. drop 과 emit <사건> 만 쓸 수 있습니다",
+      "message": "A2: 깨졌을 때의 동작(if broken) 'emit' 을(를) 해석하지 못했습니다. opaque 가정에는 emit <사건> 만 쓸 수 있습니다",
       "who": null,
       "location": {
         "file": "place_order.goethe",
@@ -264,7 +267,8 @@
       "trace": null,
       "params": {
         "id": "A2",
-        "text": "emit"
+        "text": "emit",
+        "form": "opaque"
       },
       "repairs": {
         "allowed": [

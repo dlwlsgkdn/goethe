@@ -1198,7 +1198,44 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 - 하나(`c03-json-closure`)는 빠진 절의 할 일이 `observes`에는 `state : none`을 권합니다(결정 336).
 - 하나(`c18-test-adapter-pass`)는 증거를 묶은 구현의 해시만 다릅니다. 고정 자료 `fixtures/c18/cart_adapter`가 보내는 깊은 JSON을 40만 겹으로 올려서입니다.
 
-`test_c64_silent_lines.py`가 단위 시험입니다. 열 꼴마다의 오류와 그 줄 번호, 그대로 받는 이웃(`SilentLineTest`), 주문 접수의 기능과 어휘와 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는 것(`EraseTest`), 적지 않아도 정해지는 것(`UnwrittenTest`), 넘긴 칸의 경보와 견주지 않는 것(`HandedAlertTest`), 포화된 횟수를 읽은 불변식(`SaturatedInvariantTest`)을 봅니다. `EraseTest`는 해시를 가리고, 어휘와 범위의 줄은 `diff`의 글 견줌을 빼고 봅니다. 그렇게 보면 어휘의 여섯 줄(쓰이지 않는 타입 `Money`와, 효과도 값도 없이 내보내기만 하는 사건의 선언 다섯)이 남습니다. 시험은 그 여섯을 이름으로 적어 두고, 새로 생기면 알립니다.
+`test_c64_silent_lines.py`가 단위 시험입니다. 열 꼴마다의 오류와 그 줄 번호, 그대로 받는 이웃(`SilentLineTest`), 주문 접수의 기능과 어휘와 범위의 줄을 하나씩 지워 어느 명령의 출력도 그대로인 줄이 없는 것(`EraseTest`), 적지 않아도 정해지는 것(`UnwrittenTest`), 넘긴 칸의 경보와 견주지 않는 것(`HandedAlertTest`), 포화된 횟수를 읽은 불변식(`SaturatedInvariantTest`)을 봅니다. `EraseTest`는 해시를 가리고, 어휘와 범위의 줄은 `diff`의 글 견줌을 빼고 봅니다. 그렇게 보면 어휘의 여섯 줄(쓰이지 않는 타입 `Money`와, 효과도 값도 없이 내보내기만 하는 사건의 선언 다섯)이 남습니다. 시험은 그 여섯을 이름으로 적어 두고, 새로 생기면 알립니다(C-66 뒤로는 `Money` 하나. 아래 절).
+
+### 평가 반복 18바퀴와 소유자의 답 (C-66)
+
+`cmd`의 주석이 `C-66`으로 시작하는 사례 24개입니다. 평가 반복 18바퀴의 오류 1~7과 9(출력 쪽), 소유자의 답 18-1, 18-2, 221-3, 221-4(결정 361~363)을 고정합니다. 고정 자료는 `fixtures/c66/`입니다. 고치기 전(`49e3ad76`의 검사기)에는 24개가 모두 실패합니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c66-monitor-received-late`, `c66-json-monitor-received-late` | 오류 1. 받은 사건 `Remind`에서 시작하는 기한을 어긴 로그. 1 | "위반 없음"(0) |
+| `c66-monitor-received-kept` | 오류 1. 같은 기한을 지킨 로그. 증거를 L1에 적는다. 0 | 시험하는 사건이 없다고 적음(0) |
+| `c66-diff-other-subject`, `c66-diff-other-subject-call` | 오류 2. 표의 대상이 `Cup`에서 `Jar`로 바뀐 `diff`(뒤의 것은 행이 함수를 부름). `behaviour-uncompared`. 1 | `KeyError`(1), 함수를 부르면 모든 행이 공허하다는 틀린 글(1) |
+| `c66-diff-other-table`, `c66-diff-other-table-call`, `c66-json-diff-other-table` | 오류 2. `reactions Cup`에서 `lifecycle Cup.state`로 바뀐 `diff`. 1 | 있는 행을 `no-row`로 적음(0), 함수를 부르면 이전 범위를 읽지 못함(2) |
+| `c66-check-rows-without-next` | 오류 3. 모든 행이 `ignored`로 끝나는 `lifecycle` 표와 어휘의 바른 `effect`. 0 | 효과를 읽지 못함(2) |
+| `c66-test-state-moved` | 오류 4. 내보낸 사건도 상태도 다른 구현. "구현이 한 것"에 `Ready → Cancelled`가 있다. 1 | `emits nothing`만 적음(1) |
+| `c66-check-instance-field` | 오류 6. 표의 대상이 아닌 인스턴스에 바로 붙인 `s1.limit`. 2 | "알 수 없는 필드"(2) |
+| `c66-diff-guard-alert` | 오류 7. 경보만 갈리는 걸음에 경보를 적는다. 1 | 양쪽이 모두 `guard-error []`(1) |
+| `c66-questions-value-only` | 오류 9의 출력 쪽. 내보낸 값만 갈리는 질문에 예시로 남길 수 없다고 적는다. 0 | 그 글이 없음(0) |
+| `c66-questions-unfinished`, `c66-json-questions-unfinished` | 결정 362. 탐색을 끝내지 못한 변이를 따로 세고 나머지 질문을 낸다. 0 | 상한의 글(2) |
+| `c66-check-silent-feature`, `c66-json-check-silent-feature` | 결정 361과 363. 뜻 없이 통과하던 기능의 줄 스물여덟을 줄마다 알린다. 2 | 읽고 탐색함(1) |
+| `c66-check-silent-bare`, `c66-json-check-silent-bare` | 결정 361의 4. 머리만 둔 `delegated`와 `outside`. 2 | 통과(0) |
+| `c66-check-silent-vocab` | 결정 361의 5~7. 어휘의 첫 줄, `Count` 뒤, `one of`의 빈 항목. 2 | 통과(0) |
+| `c66-check-silent-world`, `c66-json-check-silent-world` | 결정 361의 9. `world` 줄이 없는 범위. 2 | 범위의 이름을 `None`으로 적고 탐색함(1) |
+| `c66-check-emitted-warnings`, `c66-json-check-emitted-warnings` | 결정 361의 10과 363. 주의만 내는 둘과, `if broken`이 없는 `opaque` 가정. 0 | `opaque` 가정의 `no-if-broken`(1) |
+
+기대 출력이 바뀐 기존 사례는 221개이고 종료 코드는 모두 그대로입니다. 까닭은 다음과 같습니다.
+
+- 191개는 어휘에 없는 `emitted` 사건의 주의(`emitted-undeclared`)와 주의의 수만 늘었습니다(결정 361의 10). `prototype/demo_output.txt`도 같은 줄이 늘었습니다. 주문 접수의 어휘 `commerce.goethe`가 내보내는 사건 넷을 선언하지 않아서입니다. 아래 가운데 일부에도 이 주의가 있습니다.
+- 15개는 `test`의 "구현이 한 것"에 구현이 바꾼 상태를 적습니다(오류 4): `c01-demo-4-test-buggy`, `c01-test-mismatch`, `c03-json-demo-4-test-buggy`, `c18-test-adapter-mismatch`, `c20-compare-test-late-loss`, `c20-compare-test-no-drop`, `c20-compare-test-patch`, `c37-test-impl-plain`, `c43-test-impl-list`, `c44-example-basket-impl-buggy`, `c51-test-exhaustive-saturated`, `c56-test-walk-counterexample`과 그 JSON 꼴, `c63-test-alert-count`, `c63-test-broken-impossible`. `prototype/demo_output.txt`와 `README.md` 둘과 언어 안내서 12장의 상자도 같습니다.
+- 다섯(`c37-json-unit-mismatch`, `c37-json-zero-divisor`, `c40-json-reading-errors`, `c42-json-value-kind`, `c63-json-check-digits`)은 어휘와 범위에서 난 오류의 할 일이 사람에게 묻는 것으로 바뀌었습니다(오류 5).
+- 셋(`c01-demo-5-questions`, `c03-json-demo-5-questions`, `c20-compare-questions-g6`)은 같은 주의에 더해, 비활성인 문장의 변이 수에서 탐색을 일찍 멈춘 변이를 뺍니다. `prototype/demo_output.txt`도 같습니다.
+- 둘(`c20-f13-diff-old-fails`와 그 JSON 꼴)은 행이 없는 걸음을 내부의 이름 대신 말로 적습니다(오류 7).
+- 셋(`c37-table-json-reactions-missing`, `c40-reading-errors`, `c64-check-opaque-broken`)은 글만 바뀌었습니다. 상태가 없는 표의 빈칸에 상태를 적지 않고(오류 7), `opaque` 가정에서 쓸 수 없는 `drop`을 권하지 않습니다(결정 363).
+- `c37-questions-as-table`은 내보낸 값만 갈리는 질문에 그 글이 붙습니다(오류 9).
+- `c03-json-closure`는 고정 자료 `fixtures/c03_closure.goethe`에서 `if broken`을 뺀 가정을 `opaque`인 A2에서 A1로 바꿨습니다. `opaque` 가정은 이제 그 줄이 없어도 됩니다(결정 363).
+
+`test_c66_review_loop_18.py`가 단위 시험입니다. 받은 사건에서 시작하는 기한의 경계(1800초와 1801초), `ignored` 행이 받은 걸음, `drop`이 버린 사건(`ReceivedDeadlineTest`), 대상과 표의 종류가 다른 다섯 짝의 `diff`(`OtherTableDiffTest`), 행의 끝이 모두 `ignored`, `handled by`, `impossible`인 표(`RowsWithoutNextTest`), 예시가 있는 두 진술의 `diff`, 구현이 바꾼 상태와 필드, 읽지 못하는 `observe()`(`ImplementationStateTest`), 어휘와 범위에서 난 네 코드의 할 일(`HumanFileGuideTest`), 다른 엔티티의 인스턴스(`OtherInstanceTest`), 사람용 글의 내부 이름(`NoInnerNamesTest`), `pricing`의 질문마다 예시로 남길 수 있는지와 남길 수 있는 더 긴 시나리오(`ValueOnlyQuestionTest`), 끝내지 못한 변이와 비활성의 수(`UnfinishedMutantTest`), 결정 361의 꼴마다의 오류와 그대로 받는 이웃, 함수와 결정표의 두 번 적은 줄(`SilentLineTest`), `opaque`의 `drop`(`OpaqueBrokenTest`), 주의 둘(`WarningTest`), 기록과 치트북의 글(`DocsTest`)을 봅니다.
+
+기존 시험에서 바꾼 것은 새 규칙이 막는 꼴을 쓰거나 새 주의를 세지 않던 곳입니다. `test_c05_constructs.py`는 비활성의 수에서 뺀 변이를 세고, `test_c06_domains.py`, `test_c47_review_fixes.py`는 새 주의를 빼고 보고, `test_c18_adapter.py`, `test_c20_compare.py`는 구현이 바꾼 상태를, `test_diagnostics.py`는 어휘와 범위의 할 일을 봅니다. `test_c31_within.py`, `test_c37_answers3.py`, `test_c37_answers4.py`, `test_c37_log.py`, `test_c54_switch.py`는 자료에서 이제 오류인 줄을 뺐습니다. 이제 오류인 꼴을 예전에는 받는다고 보던 `test_c37_vocab_world.py`(`world` 줄이 없는 범위), `test_c63_review_fixes.py`(읽지 않는 `expect`), `test_c64_silent_lines.py`(두 번 적은 줄, `opaque`의 `drop`)는 새 규칙을 봅니다. `EraseTest`에 남은 어휘의 줄은 여섯에서 하나(쓰이지 않는 타입 `Money`)로 줄었습니다. 나머지 다섯은 지우면 새 주의가 나기 때문입니다.
 
 ## 문서 출력 검사
 

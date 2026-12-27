@@ -1,3 +1,5 @@
+주의: reserve_room.goethe:11: observes 의 emitted 에 적은 HoldPlaced, RequestDeclined, ReservationConfirmed, HoldReleased, Alert 은(는) 어휘 Booking 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 로그 booking_ok.jsonl: 수신 사건 4개, 송신 사건 4개를 기능 ReserveRoom 와(과) 대조
 
   위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.

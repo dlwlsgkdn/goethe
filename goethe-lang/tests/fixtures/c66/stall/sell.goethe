@@ -1,0 +1,27 @@
+feature Sell                                  uses Stall  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Sell
+  emitted  : Sold, Short
+
+reactions Item
+  | # | on   | when                  | does                             | emits   |
+  | 1 | Sell | item.left more than 0 | item.left decreases by 1 since guard | Sold()  |
+  | 2 | Sell | item.left equals 0    | nothing                          | Short() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

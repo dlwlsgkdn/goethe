@@ -99,8 +99,9 @@ def human(cwd, *argv, timeout=600):
 
 def last_error(test, out, command):
     """사람용 출력의 오류 줄. 오류는 한 줄이고 마지막 줄이다. 감사는 장부를 먼저 읽어 그 한 줄만 찍고, check 는
-    검사의 보고를 찍은 뒤 증거를 적으려고 장부를 읽다가 멈춘다(C-46 의 꼴이 어긋난 장부와 같다)."""
-    lines = out.rstrip("\n").splitlines()
+    검사의 보고를 찍은 뒤 증거를 적으려고 장부를 읽다가 멈춘다(C-46 의 꼴이 어긋난 장부와 같다). 어휘에 없는 emitted
+    사건의 주의(결정 361, C-66)는 진술을 읽을 때 나온 것이라 빼고 센다."""
+    lines = [ln for ln in out.rstrip("\n").splitlines() if ln and "선언되어 있지 않습니다. 견줄 선언이" not in ln]
     test.assertEqual([ln for ln in lines if ln.startswith("오류:")], lines[-1:], out)
     if command == "audit":
         test.assertEqual(len(lines), 1, out)

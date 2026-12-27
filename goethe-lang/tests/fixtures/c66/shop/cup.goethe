@@ -1,0 +1,30 @@
+feature Use                                   uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+  state    : none
+
+reactions Cup
+  | # | on   | when             | does                         | emits   |
+  | 1 | Fill | cup.n at most 2  | cup.n increases by 1 since guard | nothing |
+  | 2 | Fill | cup.n more than 2 | nothing                     | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

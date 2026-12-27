@@ -43,6 +43,7 @@ from .questions import distinguish
 from .registry import diag, part
 from .result import add, failed, finish, new, place, warn
 from .syntax import DEADLINE, in_file, parse_world, read_lines, rel
+from .table import REST
 
 
 def norm(s):
@@ -79,7 +80,9 @@ def stmt_index(feat, subject=None):
     # resting 은 lifecycle 의 딸린 절로 견준다(발견 13). 적은 차례는 뜻이 없으므로 정렬해 둔다
     if subject is None and feat.subject:
         subject = ".".join(feat.subject)
-    put("lifecycle", None, ("lifecycle", feat.lifecycle_requires, {"resting": names(feat.resting), "subject": subject}))
+    # reactions 표에는 머무는 상태가 없다(feat.resting 의 table.REST 는 내부의 자리다. 평가 반복 18바퀴의 오류 7, C-66)
+    resting = None if getattr(feat, "table", "lifecycle") == "reactions" else names(feat.resting)
+    put("lifecycle", None, ("lifecycle", feat.lifecycle_requires, {"resting": resting, "subject": subject}))
     # 동작의 비교가 보지 않는 글도 견준다(PR #45 의 구멍 2). 기능의 머리, observes 의 목록, 예시다.
     # observes 의 state 는 검사기가 쓰지 않고, received 는 동작의 비교가 이전 진술의 것만 넣으며, emitted 는 닫힘
     # 검사만 본다. 그래서 목록이 바뀌면 동작이 같아도 '변경'으로 보인다. approved: 줄은 approval_change 가 본다
@@ -155,11 +158,12 @@ def cell_endings(feat, vocab):
 
 
 def cells_text(cells):
-    """[(상태, 사건)…] → 'Paid 에서 Cancel, Submit; Draft 에서 …'. 상태는 표에 처음 나온 차례다."""
+    """[(상태, 사건)…] → 'Paid 에서 Cancel, Submit; Draft 에서 …'. 상태는 표에 처음 나온 차례다. reactions 표의 칸은 받는 사건
+    하나다(상태 자리 REST 는 적지 않는다. C-66)."""
     by = {}
     for st, ev in cells:
         by.setdefault(st, []).append(ev)
-    return "; ".join(f"{st} 에서 {', '.join(evs)}" for st, evs in by.items())
+    return "; ".join(", ".join(evs) if st == REST else f"{st} 에서 {', '.join(evs)}" for st, evs in by.items())
 
 
 def ending_changes(old, new, at, vocabs):
@@ -170,6 +174,7 @@ def ending_changes(old, new, at, vocabs):
     주장하므로, 칸 전체의 주장에서 짝으로 바뀌면 '약화', 짝에서 칸 전체로 바뀌면 '강화'다. 짝의 조건이나 근거가 바뀌면 어느
     쪽으로 넓어졌는지 글로는 모르므로 '변경'이다."""
     eo, en = cell_endings(old, vocabs[0]), cell_endings(new, vocabs[1])
+    table = getattr(new, "table", "lifecycle")       # 행의 이름은 표의 갈래를 따른다(평가 반복 18바퀴의 오류 7, C-66)
     groups = {}
     for r in new.rows:            # 새 표의 차례로 늘어놓는다
         for st in r["in"]:
@@ -194,8 +199,8 @@ def ending_changes(old, new, at, vocabs):
                     groups[k][0].append(cell)
     out = []
     for (code, ro, to, rn, tn, both), (cells, rown) in groups.items():
-        where = dict(at, section="lifecycle", row=rn, line=rown.get("line"))
-        kw = dict(id=f"lifecycle #{rn}", cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn)
+        where = dict(at, section=table, row=rn, line=rown.get("line"))
+        kw = dict(id=f"{table} #{rn}", cells=cells_text(cells), before=to if ro == rn else f"#{ro} {to}", after=tn)
         if both and code != "ending-changed":  # 양쪽 다 주장이 있고 넓이만 다르다(칸 전체와 짝)
             kw["form"] = "part"
         if code == "impossible-removed":       # 진단의 코드는 글자 그대로 쓴다(tests/test_diagnostics.py)
@@ -303,7 +308,8 @@ def guarantee_changes(old, new, at, subjects, vocabs):
     for key in sorted(set(io) | set(inw)):
         e = inw.get(key) or io[key]
         sid, section = e[3], e[4]
-        name = key.lstrip("\x7f")          # 보이는 이름
+        # 보이는 이름. 표의 절은 새 진술의 표의 이름이다(reactions 표를 lifecycle 이라 적지 않는다. C-66)
+        name = getattr(new, "table", "lifecycle") if sid == "lifecycle" else key.lstrip("\x7f")
         where = dict(at, statement=None if sid in ("lifecycle", "feature", "observes") else sid)
         if section in ("examples", "observes"):     # 예전부터 있던 문장의 진단은 자리의 꼴을 그대로 둔다
             where["section"] = section
@@ -425,13 +431,34 @@ def joined(vocab, other):
     return out
 
 
-def other_instances(world, world_cmp):
+def other_instances(world, world_cmp, subjects):
     """이전 범위를 새 쪽의 어휘로 읽은 world_cmp 에서 표의 대상의 인스턴스가 달라졌으면 그 까닭의 글, 아니면 None. 대상이 바뀌면
-    같은 사건열을 견줄 수 없다."""
-    if sorted(world_cmp.orders) == sorted(world.orders):
+    같은 사건열을 견줄 수 없다. subjects 는 두 쪽의 대상 엔티티다. 엔티티가 다르면 이름이 같은 인스턴스도 다른 개체이므로
+    엔티티와 함께 적는다(C-66)."""
+    same = subjects[0] == subjects[1]
+    if same and sorted(world_cmp.orders) == sorted(world.orders):
         return None
-    return part("behaviour-uncompared", "instances", before=", ".join(sorted(world.orders)),
-                after=", ".join(sorted(world_cmp.orders)) or "없음")
+    before, after = ([o if same else f"{e} {o}" for o in sorted(w.orders)] for e, w in zip(subjects, (world, world_cmp)))
+    return part("behaviour-uncompared", "instances", before=", ".join(before) or "없음", after=", ".join(after) or "없음")
+
+
+def table_of(vocab):
+    """표의 대상과 상태 필드(어휘에 묶인 것). reactions 표는 상태 필드가 없다."""
+    return vocab.subject, vocab.state_field
+
+
+def subject_texts(old, new):
+    """두 어휘에 묶인 표의 대상의 글(이전, 새것). lifecycle 표는 'Order.state', 상태 필드가 없는 reactions 표는 'Cup' 이고, 표의
+    갈래가 다르면 표의 이름을 앞에 적는다('reactions Cup' → 'lifecycle Cup.state'). 예전에는 reactions 표의 대상이 'Cup.None' 이었다
+    (평가 반복 18바퀴의 오류 7, C-66)."""
+    sides = table_of(old), table_of(new)
+    mixed = len({field is None for subject, field in sides if subject}) > 1
+
+    def text(subject, field):
+        if not subject:
+            return None
+        return ("" if not mixed else "lifecycle " if field else "reactions ") + (f"{subject}.{field}" if field else subject)
+    return tuple(text(*x) for x in sides)
 
 
 def run_diff(args):
@@ -461,24 +488,23 @@ def run_diff(args):
         called = called_changes(*({n: d["function"] for n, d in (getattr(v, "functions", None) or {}).items()}
                                   for v in (vocab, vocab_new)))
         vocab_own, world_cmp, uncompared, read_old = vocab_new, world, None, True
-        if changes and changes[0]["code"] == "vocabulary-changed":
+        # 이전 범위를 새 쪽의 어휘로 읽는 세 경우. 어휘가 바뀌었거나, 표의 대상이나 상태 필드가 다르거나(어휘 파일이 같아도 두
+        # 표가 보는 개체와 상태가 다르다. 평가 반복 18바퀴의 오류 2, C-66. 예전에는 이전 어휘로 새 진술을 돌려 KeyError 로 멈추거나
+        # 있는 행을 없다고 적었다), 기능이 부르는 함수(C-54 가)가 있다(새 진술은 제 폴더의 함수로 돌린다. 어휘의 vocab.functions)
+        if changes and changes[0]["code"] == "vocabulary-changed" or table_of(vocab) != table_of(vocab_new) \
+                or getattr(vocab, "functions", None) or getattr(vocab_new, "functions", None):
             try:       # 새 진술은 새 어휘로 이전 범위를 읽어 견준다
                 # 이전 진술만 바꾸는 필드는 이전 범위에 적지 않아도 된다(0). 그래서 합친 어휘로 읽는다(joined. C-63)
                 world_read = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
                 world_read.path = world.path
                 world_cmp = world_read
-                check_example_orders(old, world_cmp)
+                if vocab.subject == vocab_new.subject:      # 대상이 다르면 예시의 개체가 없는 것이 까닭이 아니다(C-66 의 독립 검토)
+                    check_example_orders(old, world_cmp)
             except GoetheError as e:
                 uncompared = e.diagnostics[0].message
                 read_old = world_cmp is not world      # 범위는 읽었고 이전 예시의 개체가 없는 경우
             else:
-                uncompared = other_instances(world, world_cmp)
-        elif getattr(vocab, "functions", None) or getattr(vocab_new, "functions", None):
-            # 기능이 부르는 함수(C-54 가)는 그 기능의 폴더에서 읽어 어휘(vocab.functions)에 둔다. 어휘의 글이 같아도 새
-            # 진술은 제 폴더의 함수로 돌리고, 이전 범위는 새 쪽의 어휘로 읽는다(어휘가 바뀐 경우와 같다)
-            world_cmp = in_file("world", world.path, parse_world, world.path, joined(vocab_new, vocab))
-            world_cmp.path = world.path
-            uncompared = other_instances(world, world_cmp)
+                uncompared = other_instances(world, world_cmp, (vocab.subject, vocab_new.subject))
         else:
             vocab_new = vocab
         # 동작을 견주는 두 어휘. 바뀌는 필드는 두 진술의 것을 합친다(joined)
@@ -505,10 +531,12 @@ def run_diff(args):
     if cuts[0]:
         add(res, diag("scope-edge-compare", {"file": rel(world_cmp.path), "role": "world"}, count=cuts[0],
                       what=part("scope-edge-compare", "diff")))
+    # 어휘 파일이 같으면 '새 어휘로는' 이라 적지 않는다(표의 대상, 상태 필드, 부른 함수가 다른 것이다. C-66)
+    form = {} if changes and changes[0]["code"] == "vocabulary-changed" else {"form": "statement"}
     if uncompared is not None:
         res["behaviour"] = None
-        add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared))
-    subjects = tuple(f"{v.subject}.{v.state_field}" if v.subject else None for v in (vocab, vocab_own))
+        add(res, diag("behaviour-uncompared", new_at, world=rel(world.path), reason=uncompared, **form))
+    subjects = subject_texts(vocab, vocab_own)
     res["guarantees"] = [add(res, d) for d in guarantee_changes(old, new_, new_at, subjects,
                                                                        (vocab, vocab_own)) + changes + called]
     # approved: 줄을 unapproved 로 되돌린 것(참고)은 진술을 고칠 때 늘 하는 일이므로 '달라짐'에 세지 않는다
@@ -531,6 +559,11 @@ def run_diff(args):
                 # 이전 진술만 바꾸는 필드를 이전 범위에 적지 않았으면(적지 않으면 0) 새 진술도 그 값을 읽는다(joined)
                 m_cmp = Model(joined(vocab_own, vocab), new_, world_cmp)
                 found += exploration_problems(m_cmp, explore(m_cmp, args.max_states))
+            elif read_old and not world_cmp.orders:
+                # 이전 범위에 새 표의 대상의 인스턴스가 하나도 없다. 돌 걸음이 없어 새 진술의 모든 행이 공허하다고 나오는데, 그것은
+                # 새 진술의 문제가 아니라 탐색하지 못한 것이다(평가 반복 18바퀴의 오류 2, C-66)
+                found.append(diag("old-world-unexplored", new_at, world=rel(world.path), reason=uncompared,
+                                  subject=vocab_own.subject, form="none"))
             elif read_old:
                 # 동작을 견주지 못했어도(생애 주기 대상의 인스턴스가 달라짐) 새 어휘로 읽은 이전 범위에서 탐색한다.
                 # 이 범위는 diff 의 앞에서 검사하지 않았으므로, 탐색하지 못하면 멈추지 않고 탐색하지 못했다는 오류로 둔다
@@ -545,7 +578,7 @@ def run_diff(args):
             else:
                 # 새 어휘로 이전 범위를 읽지 못하면 이전 범위에서 탐색할 수 없다. 예전에는 새 범위에서만 검사하고 지나가서,
                 # 어휘와 범위를 함께 바꿔 실패를 감출 수 있었다(PR #45 의 구멍 3). 감췄는지 알 수 없으므로 실패로 둔다
-                found.append(diag("old-world-unexplored", new_at, world=rel(world.path), reason=uncompared))
+                found.append(diag("old-world-unexplored", new_at, world=rel(world.path), reason=uncompared, **form))
     except GoetheError as e:
         return failed(res, e)
     probs, keys = [], set()
@@ -560,7 +593,9 @@ def run_diff(args):
         m_conf, olds = m_new, old.examples
     else:   # 이전 범위를 견주지 못했으면 이전 예시를 새 진술의 범위에서 돌린다. 그 범위에 없는 개체의 예시는 돌리지 않는다
         m_conf = Model(vocab_own, new_, world_new)
-        olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])]
+        # 표의 대상이 다르면 빈 사건열의 예시도 돌리지 않는다. expect 가 이전 대상의 개체를 읽는다(C-66 의 독립 검토)
+        olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])
+                and (x["trace"] or vocab.subject == vocab_own.subject)]
     for ex in olds:
         # 새 표가 읽는 받은 사건의 값을 이전 예시가 싣지 않으면 그 예시를 새 진술에서 돌릴 수 없다. 사람이 값을 적어 다시
         # 답해야 하므로 충돌로 알린다(독립 검토. 예전에는 새 표의 '알 수 없는 이름' 으로 멈추고 판정 줄에서 KeyError 가 났다)
