@@ -5,9 +5,10 @@
   기능      표의 행마다 전이 하나(조건, 갱신 묶음, 내보냄 목록, 다음 상태)나 전이 없는 끝 하나(core.expand 의 차례)
   함수      갈래마다 조건 하나와 결과 하나(또는 거절 하나)의 쌍
   결정표    행마다 같은 쌍. 조건은 칸 모두의 논리곱이다
-내보냄은 행에 적은 차례다(결정 106의 4. check 의 행별 시나리오는 글의 차례다). 갱신 묶음에는 내보낸 사건의 효과(어휘의 effect:)가
+내보냄은 행에 적은 차례로 적지만 그 차례에 뜻은 없다(결정 341. check 의 행별 시나리오는 글의 차례다). 갱신 묶음에는 내보낸 사건의 효과(어휘의 effect:)가
 함께 들고, 그 갱신에는 어느 내보냄이 낳은 것인지 적는다. 효과가 읽는 사건의 인자와 값은 그 내보냄에 적은 것으로 바꾸어 적는다. impossible 행에는 근거로 든 문장의 글을 적는다.
-기능의 머리 아래에는 적지 않아도 정해지는 것 둘(model.unwritten)을 한 번만 적는다(결정 337, C-64)."""
+기능의 머리 아래에는 적지 않아도 정해지는 것 둘(model.unwritten)을 한 번만 적는다(결정 337, C-64). 그 아래에 펼친 꼴을 읽는 법도
+한 번만 적는다(reading, C-72)."""
 from . import core
 from .errors import GoetheError
 from .formatter import Writer
@@ -206,6 +207,18 @@ def print_block(label, lines):
         print(f"  {label}{pad}{s}" if i == 0 else " " * 13 + s)
 
 
+def reading(entries):
+    """펼친 꼴을 읽는 법의 줄들. 그것이 걸리는 전이가 있을 때만 적는다(C-72, 평가 반복 19바퀴의 오류 10). 한 갱신 묶음의 줄은 저마다
+    "새 값 := 이전 값 + 양" 이라, 같은 필드에 닿는 줄이 여럿이거나 for every 가 같은 필드에 여러 번 닿으면 하나만 남는 것처럼 읽힌다
+    (결정 114. 부록 바의 4). 내보냄의 번호는 차례처럼 읽힌다(결정 341. 부록 바의 5)."""
+    out = []
+    if any(len(x.get("updates") or ()) > 1 or any(u.startswith("for every ") for u in x.get("updates") or ()) for x in entries):
+        out.append("한 갱신 묶음이 같은 필드에 여러 번 닿으면(줄이 여럿이거나 for every) 늘리고 줄인 양을 모두 더합니다")
+    if any(len(x.get("emits") or ()) > 1 for x in entries):
+        out.append("내보냄의 번호는 차례가 아닙니다. 한 행이 내보내는 사건들의 차례에는 뜻이 없습니다")
+    return out
+
+
 def joined(items):
     """조건의 항들을 and 로 이은 줄들. 항이 하나면 괄호 없이 적는다."""
     if len(items) <= 1:
@@ -223,6 +236,9 @@ def print_expand(res):
         print(f"기능 {res['feature']}  ({res['table']} 표를 펼친 꼴)")
         if res.get("unwritten"):
             print_block("적지 않음", unwritten_lines(res["unwritten"]))
+        how = reading(res["entries"])
+        if how:
+            print_block("읽는 법", how)
     for x in res["entries"]:
         kind = {"transition": "전이", "ignored": "전이", "impossible": "끝", "handled": "끝", "function": "갈래",
                 "decision": "행"}[x["kind"]]

@@ -1294,7 +1294,8 @@ def basis_problems(feat, vocab, ids, core=None):
                 from .function import divisor_place
                 reason = divisor_place("사건", div, "효과", piece="divisor-effect")
             else:
-                reason = part("no-basis", "divisor", text=show(div))
+                from .function import divisor_reason
+                reason = divisor_reason(div)
             out.append(diag("no-basis", at, where=who, reason=reason))
     for r in rows:
         out += row_basis(vocab, feat, r)
@@ -1400,7 +1401,9 @@ def row_basis(vocab, feat, r, verdict=None):
 
 def arguments_without_basis(e, env, vocab, grounded=False):
     """함수(C-54 가)를 부르며 준 인자 가운데 since 근거 안에 있지 않고, 입력의 수 타입에 담긴다고 타입으로 확인되지 않는
-    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭, 함수나 결정표)…]"""
+    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭, 함수나 결정표)…]
+    인자도 담는 자리라 그 식의 맨 바깥에 바로 적은 since(Half(n: (box.n - 1) since guard))도 근거다(평가 반복 19바퀴의 오류 3,
+    C-72. 예전에는 부름 뒤에 적은 것만 보고 근거가 없다고 답했다). 근거가 맞는지는 어느 쪽이든 탐색이 닿은 값마다 본다"""
     if isinstance(e, list):
         return [x for a in e for x in arguments_without_basis(a, env, vocab, grounded)]
     if not isinstance(e, tuple) or not e:
@@ -1413,7 +1416,7 @@ def arguments_without_basis(e, env, vocab, grounded=False):
         fn = d.get("function") if d else None
         for p_, a in zip(fn.params if fn is not None else [], e[2]):
             ty = vocab.types.get(fn.ptypes[p_])
-            if ty is None:      # 열거와 예·아니오의 입력은 읽을 때(Units.argument) 그 타입의 값인지 보았다
+            if ty is None or has_since(a):      # 열거와 예·아니오의 입력은 읽을 때(Units.argument) 그 타입의 값인지 보았다
                 continue
             r, g = interval(a, env, vocab), grid(a, env, vocab)
             why = fits(ty, r, g, value_set(a, env, vocab))
