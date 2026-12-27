@@ -30,7 +30,7 @@
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 준비</a></li><li><a href="#s2">2. 어휘 파일</a></li><li><a href="#s3">3. 범위 파일</a></li><li><a href="#s4">4. 기능 파일의 첫 두 줄</a></li><li><a href="#s5">5. 기능 파일을 채우기</a></li><li><a href="#s6">6. 일부러 틀려 보기</a></li><li><a href="#s7">7. 이 장의 요약</a></li><li><a href="#s8">8. 해 볼 것</a></li></ol></nav>
 <p>이 장에서는 빈 폴더에서 시작해 파일 세 개를 한 줄씩 짓고, 검사기가 통과라고 답할 때까지 갑니다. 그다음 일부러 몇 군데를 틀리게 고쳐, 검사기가 무엇이라고 답하는지 봅니다. 여기서 쓰는 낱말은 모두 뒤의 장에서 다시 자세히 다룹니다. 이 장에서는 한 바퀴를 돌아보는 데 필요한 만큼만 설명합니다.</p>
 <h2 id="s1"><span class="no">1.</span> 준비</h2>
-<p>검사기는 저장소의 <code lang="en" translate="no">goethe-lang/prototype/goethe.py</code> 하나입니다. Python 3.9 이상만 있으면 돌아가고, 따로 설치할 것은 없습니다. 이 안내서에서는 검사기의 자리를 셸 변수 <code lang="en" translate="no">GOETHE</code>에 적어 두고 씁니다. 저장소를 받은 자리에 맞게 고쳐 적으십시오.</p>
+<p>검사기는 저장소의 <code lang="en" translate="no">goethe-lang/prototype/goethe.py</code> 하나입니다. Python 3.14만 있으면 돌아가고, 따로 설치할 것은 없습니다. 확인하는 판은 Python 3.14 하나이고, 다른 판에서 도는지는 확인하지 않습니다. <code lang="en" translate="no">python3 --version</code>이 3.14가 아니면 3.14를 들인 뒤(예: <code lang="en" translate="no">uv python install 3.14</code>) <code lang="en" translate="no">PATH="$HOME/.local/bin:$PATH" python3.14 -m venv ~/.venvs/goethe &amp;&amp; . ~/.venvs/goethe/bin/activate</code>를 돌리십시오(uv는 <code lang="en" translate="no">python3.14</code>를 <code lang="en" translate="no">~/.local/bin</code>에 둡니다). 그 셸에서는 <code lang="en" translate="no">python3</code>가 3.14입니다. 이 안내서에서는 검사기의 자리를 셸 변수 <code lang="en" translate="no">GOETHE</code>에 적어 두고 씁니다. 저장소를 받은 자리에 맞게 고쳐 적으십시오.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>export GOETHE=~/goethe/goethe-lang/prototype/goethe.py
 </code></pre></div>
 <p>그다음 작업할 빈 폴더를 하나 만들고 그 안으로 들어갑니다. 이 장의 파일 세 개는 모두 이 폴더에 둡니다. 검사기는 기능 파일과 같은 폴더에서 어휘와 범위를 찾기 때문입니다.</p>
@@ -185,7 +185,7 @@ outside
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="00-preface.html"><span class="dir">앞 쪽</span> 머리말</a><a class="next" rel="next" href="02-vocabulary.html"><span class="dir">다음 쪽</span> 2장. 어휘</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/01-getting-started.md</code> 1–219행 (파일의 sha256 <code lang="en" translate="no">57764a3b31fd</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/01-getting-started.md</code> 1–219행 (파일의 sha256 <code lang="en" translate="no">9e8f7ec42634</code>)</p>
 </footer>
 </article>
 </main>
