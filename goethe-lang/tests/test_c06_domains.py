@@ -155,8 +155,24 @@ class BookingTest(Domain):
 
 
 class TicketTest(Domain):
-    """엔티티 이름만 바꾼 주문 접수. 검사기의 출력이 prototype 의 주문 접수와 글자까지 같아야 한다."""
+    """엔티티 이름만 바꾼 주문 접수. 검사기의 출력이 prototype 의 주문 접수와 글자까지 같아야 한다.
+
+    이 도메인의 어휘는 AssumptionAlert 도 선언하지 않으므로, 어휘에 없는 emitted 사건을 대는 주의 한 줄(결정 361, C-66)은
+    이름이 하나 더 많다. 그 줄은 test_undeclared_events 가 보고, 나머지 줄을 글자까지 견준다."""
     domain = "ticket"
+    UNDECLARED = "주의: place_order.goethe:14: observes 의 emitted 에 적은 "
+
+    def rest(self, out):
+        """어휘에 없는 emitted 사건의 주의 한 줄을 뺀 출력. 그 줄은 늘 맨 앞이다."""
+        first, rest = out.split("\n", 1)
+        self.assertTrue(first.startswith(self.UNDECLARED), out)
+        self.assertNotIn(self.UNDECLARED, rest)
+        return rest
+
+    def test_undeclared_events(self):
+        for out, names in ((self.run_goethe("check place_order.goethe")[1], ", AssumptionAlert"),
+                           (self.reference("check place_order.goethe")[1], "")):
+            self.assertIn(f"PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested{names} 은(는) 어휘 Commerce 에", out)
 
     def reference(self, line):
         work = tempfile.mkdtemp(prefix="goethe-c06-ref-")
@@ -167,7 +183,8 @@ class TicketTest(Domain):
 
     def assert_same_as_reference(self, line):
         code, out = self.run_goethe(line)
-        self.assertEqual((code, out), self.reference(line))
+        want_code, want = self.reference(line)
+        self.assertEqual((code, self.rest(out)), (want_code, self.rest(want)))
         return code, out
 
     def test_check_same_as_place_order(self):
@@ -185,7 +202,7 @@ class TicketTest(Domain):
         # 두 번 돌리지 않으려고 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
         code, out = self.run_goethe("questions place_order.goethe")
         want, want_code = read_expected(os.path.join(CONFORMANCE, "c01-demo-5-questions"))
-        self.assertEqual((code, out), (want_code, want))
+        self.assertEqual((code, self.rest(out)), (want_code, self.rest(want)))
 
     def test_monitor_same_as_place_order(self):
         # 기록 형식 2판(C-37 사)의 args 는 사건의 매개변수 이름을 열쇠로 쓴다. 이 기능의 사건은 매개변수가 ticket 이므로

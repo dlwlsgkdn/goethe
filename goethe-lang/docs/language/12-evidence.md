@@ -120,7 +120,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
 불일치 발견  (가장 짧은 반례, 사건 2개)
   시나리오          : Submit(b1) → PickupExpired(b1)
   진술이 요구하는 것: b1: Ready → Cancelled, rice.set_aside 2 → 0, beans.set_aside 1 → 0, emits ItemFreed(b1, beans, 1), ItemFreed(b1, rice, 2)  (lifecycle #6)
-  구현이 한 것      : emits nothing
+  구현이 한 것      : b1: Ready → Cancelled, emits nothing
 결과: 실패. 증거를 기록하지 않았습니다.
 ```
 

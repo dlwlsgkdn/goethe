@@ -1,0 +1,2 @@
+# C-66 오류 2: reactions Cup 에서 lifecycle Cup.state 로 바뀐 diff
+diff old/use.goethe new/use.goethe

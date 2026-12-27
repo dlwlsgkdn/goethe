@@ -416,11 +416,14 @@ def run_monitor(args):
                     # 2026-12-20 에 정함, 결정 281). 예시처럼 센다. 예전에는 handled by 칸의 r.st 를 버려 경보를 세지 않았다
                     st = r.st
                     expected.update(r.em)
-                    for em in r.em:
+                    # 기한의 기점은 내보낸 사건이거나, count of 가 세는 받은 사건(표가 처리했거나 ignored 가 받은 걸음)이다.
+                    # 예전에는 받은 사건에서 시작하는 기한을 재지 않아 늦은 로그도 '위반 없음'이었다(평가 반복 18바퀴의 오류 1, C-66)
+                    starts = [(evn, o)] if r.kind in ("transition", "ignored") else []
+                    for e, who in starts + [em[:2] for em in r.em]:
                         for w in feat.within:
-                            if em[0] == w["event"]:
+                            if e == w["event"]:
                                 need_time(t, no, lpath)
-                                deadlines.append({"w": w, "o": em[1], "start": t, "due": t + w["seconds"]})
+                                deadlines.append({"w": w, "o": who, "start": t, "due": t + w["seconds"]})
                 else:
                     n_out += 1
                     if now == "v2":     # 기대에 든 후보가 있으면 그것, 없으면 앞의 것('진술에 없는 출력'의 글)

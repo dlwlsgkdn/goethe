@@ -34,8 +34,9 @@ def fmt_trace(tr):
     return " → ".join(fmt_ev(e) for e in tr) if tr else "(시작 상태)"
 
 
-def describe(m, pre, r, o, also=()):
-    """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172)."""
+def describe(m, pre, r, o, also=(), alert=True):
+    """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172). alert 가
+    거짓이면 넘긴 칸의 경보를 적지 않는다(test 는 그 뒤에 경보를 따로 적는다. impl.compare_all 의 fail)."""
     if r.kind == "broken":
         return f"가정 {r.info} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
     # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12)
@@ -61,13 +62,25 @@ def describe(m, pre, r, o, also=()):
         return f"{o}: {', '.join(parts)}  ({table} #{r.row}{kept})"
     if r.kind == "transition":
         return (f"{o}: {m.ostate(pre, o)} → {m.ostate(r.st, o)}, emits {fmt_ems(r.em)}"
-                f"  (lifecycle #{r.row}{kept})")
+                f"  ({table} #{r.row}{kept})")
+    # drop 없는 가정이 깨진 사건이 전이가 아닌 칸에 닿으면 상태는 그대로이고 if broken 의 경보만 낸다(model._step). 두 진술이 경보만
+    # 다를 때 같은 두 줄이 되지 않게 적는다(평가 반복 18바퀴의 오류 7, C-66)
+    alerts = f", emits {fmt_ems(r.em)}" if r.em and alert else ""
     if r.kind == "handled":
-        return f"{r.info} 기능이 처리  ({table} #{r.row})"
+        return f"{r.info} 기능이 처리{alerts}  ({table} #{r.row})"
     if r.kind == "impossible" and r.em:     # drop 없는 가정이 깨진 사건이 닿았다: 상태는 그대로이고 경보만 낸다(C-63)
         return f"{o}: 상태와 필드는 그대로, emits {fmt_ems(r.em)}  ({table} #{r.row}, 일어날 수 없다고 진술한 칸{kept})"
     if r.kind == "impossible":
-        return f"일어날 수 없다고 진술한 칸  (lifecycle #{r.row})"
+        return f"일어날 수 없다고 진술한 칸  ({table} #{r.row})"
     if r.kind == "wd":
-        return f"값이 정해지지 않음: {r.info}"     # "정의"는 어휘의 define 에만 쓴다(평가 반복 2바퀴의 오류 9)
-    return f"{r.kind} {r.info}"
+        return f"값이 정해지지 않음: {r.info}{alerts}"     # "정의"는 어휘의 define 에만 쓴다(평가 반복 2바퀴의 오류 9)
+    # 표가 정하지 않는 걸음. diff 는 check 를 통과하지 못한 진술도 돌리므로 여기에 온다. 예전에는 내부의 이름 no-row 와
+    # guard-error 를 그대로 적었다(평가 반복 18바퀴의 오류 7, C-66). reactions 표에는 상태가 없다
+    state, event = r.info if r.kind == "no-row" else (m.ostate(pre, o), None)
+    where = "" if table == "reactions" else f"상태 {state} 에서 "
+    if r.kind == "no-row":
+        return f"{o}: {where}사건 {event} 에 맞는 행이 없음{alerts}"
+    if r.kind == "guard-error":
+        rows = f" ({table} " + ", ".join(f"#{i}" for i in r.info) + ")" if r.info else ""
+        return f"{o}: {where}조건이 정확히 하나만 성립해야 하는데 {len(r.info)}개가 성립{rows}{alerts}"
+    raise ValueError(r.kind)

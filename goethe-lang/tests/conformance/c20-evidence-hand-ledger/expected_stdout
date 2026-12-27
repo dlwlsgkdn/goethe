@@ -1,3 +1,5 @@
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 감사 보고: PlaceOrder   진술 해시 f4ff6adc3b8b   approved: human, 3 questions
   주의  checked 증거를 무효로 처리했습니다: 탐색의 실행 기록(상태 상한)이 장부에 없습니다.
   주의  tested 증거를 무효로 처리했습니다: 테스트의 실행 인자가 장부에 기록되어 있지 않습니다.

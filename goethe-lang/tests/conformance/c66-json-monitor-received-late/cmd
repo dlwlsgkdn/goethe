@@ -1,0 +1,2 @@
+# C-66 오류 1: c66-monitor-received-late 의 JSON 꼴
+monitor w/take_pill.goethe --world w/dose.world w/late.jsonl --json

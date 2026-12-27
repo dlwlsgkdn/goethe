@@ -47,7 +47,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "빈칸에 도달: 상태 (상태 없음) 에서 사건 Peek",
+      "message": "빈칸에 도달: 사건 Peek",
       "who": "reactions",
       "location": {
         "file": "w/tally_missing.goethe",
@@ -143,7 +143,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "빈칸에 도달: 상태 (상태 없음) 에서 사건 Peek",
+        "message": "빈칸에 도달: 사건 Peek",
         "who": "reactions",
         "location": {
           "file": "w/tally_missing.goethe",

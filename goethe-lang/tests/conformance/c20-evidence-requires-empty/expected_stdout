@@ -1,3 +1,5 @@
+주의: c20_no_requires.goethe:12: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 감사 보고: PlaceOrder   진술 해시 1e91216da1e4   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거

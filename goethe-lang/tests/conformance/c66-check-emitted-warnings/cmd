@@ -1,0 +1,2 @@
+# C-66 18-1(결정 361의 10), 221-3(결정 363): 주의만 내는 둘과 if broken 이 없는 opaque 가정
+check w/warned.goethe --world w/gate.world

@@ -1,0 +1,2 @@
+# C-66 오류 6: 표의 대상이 아닌 인스턴스에 바로 붙인 필드 s1.limit
+check w/use.goethe --world w/desk.world

@@ -223,7 +223,8 @@ class BrokenEmitsWithoutEntities(unittest.TestCase):
         """대상과 다른 엔티티를 함께 받는 사건, 대상을 가리키되 값을 싣는 사건, 탐색이 내보내지 않는 opaque 가정, 어휘에
         선언하지 않은 사건은 그대로 받는다(결정 233 이 남긴 것)."""
         for kw in ({"event": "event Alert(counter, alarm)"}, {"event": "event Alert(counter, level: Number)"},
-                   {"event": "event Alert()", "opaque": True}, {"event": "event Alert(level: Number)", "opaque": True}):
+                   {"event": "event Alert()", "opaque": True, "broken": "emit Alert"},     # opaque 의 drop 은 오류다(결정 363)
+                   {"event": "event Alert(level: Number)", "opaque": True, "broken": "emit Alert"}):
             with self.subTest(**kw):
                 alarm(self, **kw).load()
         f = (alarm(self, broken="drop, emit Alarmed", event="event Alert()")

@@ -1,0 +1,2 @@
+# C-66 오류 7: 조건이 하나도 성립하지 않는 걸음에서 경보만 갈리는 diff
+diff --world w/delivery.world w/gap.goethe w/gap_alert.goethe

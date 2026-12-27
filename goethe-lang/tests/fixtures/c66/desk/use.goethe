@@ -1,0 +1,27 @@
+feature Use                                   uses Desk  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+
+reactions Cup
+  | # | on   | when                    | does                             | emits   |
+  | 1 | Fill | cup.n less than 3 | cup.n increases by 1 since guard | nothing |
+  | 2 | Fill | not (cup.n less than 3) | nothing                    | nothing |
+  requires checked
+
+always
+  I1  for every cup in cups: cup.n at most s1.limit
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

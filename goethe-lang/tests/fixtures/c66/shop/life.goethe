@@ -1,0 +1,30 @@
+feature Use                                   uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+  state    : none
+
+lifecycle Cup.state                           resting: Empty, Full
+  | # | in    | on   | when             | next | does                         | emits   |
+  | 1 | Empty, Full | Fill | cup.n at most 2  | Full | cup.n increases by 1 since guard | nothing |
+  | 2 | Empty, Full | Fill | cup.n more than 2 | Full | nothing                     | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

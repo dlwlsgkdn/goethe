@@ -17,7 +17,7 @@ from .errors import GoetheError, WDViolation
 from .model import show_value
 from .registry import diag
 from .result import add
-from .syntax import parse_expr, parse_stmts
+from .syntax import check_twice, parse_expr, parse_stmts
 
 
 def read_examples(f, lines, errs):
@@ -29,6 +29,7 @@ def read_examples(f, lines, errs):
             m = re.match(r"^call:\s*(\S.*)$", s["text"])
             if m is None or set(s["clauses"]) != {"expect"} or not s["clauses"]["expect"]:
                 raise f.form_error(at, "example-form", id=s["id"], name=f.name)
+            check_twice(s, at, errs)
             if any(x["id"] == s["id"] for x in f.always + f.examples):
                 raise GoetheError("duplicate-statement-id", at, form=f.KIND, id=s["id"])
             args = read_call(f, m.group(1), s["id"], at)

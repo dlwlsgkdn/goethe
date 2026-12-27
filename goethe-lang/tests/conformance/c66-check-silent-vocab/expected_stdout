@@ -1,0 +1,3 @@
+오류: w/toll.goethe:1: vocabulary 줄의 글 'gate' 은(는) 읽지 않습니다. 이 줄에는 이름과 owner: human, grammar: 2 만 한 번씩 적습니다: vocabulary Toll gate                          owner: human  grammar: 2
+오류: w/toll.goethe:4: 어휘의 머리를 해석하지 못했습니다: one of 의 쉼표 앞이나 뒤에 값이 없습니다. 값을 하나 이상 쓰고, 여럿이면 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음): type Colour is one of Red,, Blue,
+오류: w/toll.goethe:9: 어휘의 줄을 해석하지 못했습니다: 필드 줄은 '<이름> : <타입>' 이나 '<이름> : <타입> (changes)' 꼴이고, 타입은 이름, yes or no, one of …, list of <이름> 입니다: passes : Count at most 1

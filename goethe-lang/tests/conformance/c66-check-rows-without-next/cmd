@@ -1,0 +1,2 @@
+# C-66 오류 3: 모든 행이 ignored 로 끝나는 lifecycle 표와 어휘의 effect
+check w/hand.goethe --world w/pack.world

@@ -1,0 +1,11 @@
+vocabulary Job   owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+
+entity Task
+  state : one of Idle, Open, Shut
+  n : Num (changes)
+
+event Move(task)
+event Go(task, k: Num)
+event Went(task, v: Num)

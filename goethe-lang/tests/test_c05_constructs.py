@@ -362,7 +362,9 @@ class QuestionsTest(Fixture):
         self.assertEqual(own, [["I8"], ["I8"]])
         self.assertEqual(sorted(d["who"] for d in res["inactive"]), ["I8"])
         # 그 문장을 바꾼 변이는 수에서도 뺀다. I8 은 자기 변이 둘을 빼고 49개다
-        self.assertIn("변이 49개 가운데 어느 것도", res["inactive"][0]["message"])
+        # 탐색을 일찍 멈춘 변이 하나도 뺀다(C-66). 예전에는 49개였다
+        self.assertEqual(sum(bool(x.get("partial")) for x in res["excluded"]), 1)
+        self.assertIn("변이 48개 가운데 어느 것도", res["inactive"][0]["message"])
         # I6 은 다른 변이(다음 상태를 Paid 로)를 기각했으므로 활성이다
         by_i6 = [x for x in self.res["excluded"] if "I6" in x["by"] and x["operator"] != "converse"
                  and x["operator"] != "iff"]

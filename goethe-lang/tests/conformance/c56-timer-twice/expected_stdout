@@ -1,3 +1,4 @@
+주의: timer_twice.goethe:16: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
 주의: timer_twice.goethe:18: 타이머 T1 의 콜론 앞에 PaymentTimeout 을(를) 3번 적었습니다. PaymentTimeout 은(는) 한 번 일어날 때마다 at most 1 in total 의 셈에 3번 들어갑니다. 그렇게 셀 뜻이 아니면 한 번만 적습니다
 
 기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)

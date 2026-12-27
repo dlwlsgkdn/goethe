@@ -62,7 +62,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 불일치 발견  (가장 짧은 반례, 사건 3개)
   시나리오          : Submit(o1) → Cancel(o1) → PaymentApproved(o1)
   진술이 요구하는 것: o1: Cancelled → Cancelled, emits RefundRequested(o1)  (lifecycle #11)
-  구현이 한 것      : emits nothing
+  구현이 한 것      : o1: Cancelled → Cancelled, emits nothing
 ```
 
 검사기의 명령은 여덟 개입니다.

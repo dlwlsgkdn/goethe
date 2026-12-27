@@ -1,3 +1,5 @@
+주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
 기능 PlaceOrder  (어휘 Commerce, 범위 small: 대상의 인스턴스 3개)
 
 [1/4] 닫힘 검사

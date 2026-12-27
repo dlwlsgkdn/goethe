@@ -364,7 +364,7 @@ class Implementation(unittest.TestCase):
         impl = IMPL.replace("REFUND", "True").replace('{"amount": total - PRICE}', '{"amount": float(total - PRICE)}')
         code, res = test_impl(files(VEND), impl)
         self.assertEqual(code, 1, res)
-        self.assertTrue(res["mismatch"]["params"]["actual"].startswith("emits "), res)
+        self.assertIn(", emits ChangeGiven(", res["mismatch"]["params"]["actual"])
         self.assertIn("amount: 0.0", res["mismatch"]["params"]["actual"])
 
     def test_bools_never_pass_for_numbers(self):
