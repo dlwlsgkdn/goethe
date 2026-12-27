@@ -11,7 +11,8 @@
 1단계의 사(C-37 사)에서 원고가 새 꼴(grammar: 2)이 되어, 옛 꼴의 글을 찾던 열두 사례(T01, T07, E01, E02, E03,
 E06, E12, W02, V06, V08, V11, C05)의 찾는 글과 바꾸는 글을 같은 뜻의 새 꼴로 고쳤다. robust_results.json 은 옛 꼴의 기록이다.
 2단계의 바(C-54 바)에서 원고의 맨 부름에 equals yes 와 equals no 가 붙고 policy 절이 빠져, 여덟 사례(S05, T07, E01, E02, E03,
-E12, W02, C05)의 글을 같은 방식으로 고쳤다. S05 는 없던 policy 절을 더한다."""
+E12, W02, C05)의 글을 같은 방식으로 고쳤다. S05 는 없던 policy 절을 더한다.
+C-65 에서 원고의 위임 D1 이 빠져(결정 341), 그 줄을 찾던 W09 가 남은 위임 D2 의 줄을 찾게 했다."""
 import json
 import os
 import re
@@ -249,7 +250,7 @@ def _(d): sub(d, "place_order.goethe", "feature PlaceOrder", "feature 주문접�
 def _(d): sub(d, "place_order.goethe", "  I3  for every order", "　　I3  for every order")
 
 @case("W09", "문장 안에 -- 가 들어감 (주석으로 잘림)", CHECK)
-def _(d): sub(d, "place_order.goethe", "D1  order of StockReserved events", "D1  order of StockReserved--events")
+def _(d): sub(d, "place_order.goethe", "D2  storage layout and retries", "D2  storage layout--and retries")
 
 # ── 어휘 파일 ──
 

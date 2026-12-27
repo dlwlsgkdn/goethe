@@ -43,7 +43,7 @@ always
       requires checked, tested
 
 delegated
-  D1  order of StockReserved events for the lines of one Submit: any order
+  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order
 
 outside
   O1  latency, throughput, cost, availability: SLO catalog and load tests
@@ -91,7 +91,7 @@ $ python3 goethe.py test place_order.goethe --impl order_service_buggy.py
 
 ### 사람에게 물을 것만 남깁니다
 
-진술의 변이 35개 중 25개는 사람이 검토하지 않은 문장(불변식, 기한, 표 자체)이 기각하고, 1개는 이전에 답한 예시가 기각하고, 1개는 이 범위에서 원본과 구별되지 않습니다. 사람에게는 8개를 묻습니다. 기각한 변이는 기각한 문장과 함께 보이고, 변이를 하나도 기각하지 못한 불변식(이 예시에서는 I1)은 "이 범위에서 비활성"으로 보고합니다.
+진술의 변이 41개 중 31개는 사람이 검토하지 않은 문장(불변식, 기한, 표 자체)이 기각하고, 1개는 이전에 답한 예시가 기각하고, 1개는 이 범위에서 원본과 구별되지 않습니다. 사람에게는 8개를 묻습니다. 기각한 변이는 기각한 문장과 함께 보이고, 변이를 하나도 기각하지 못한 불변식(이 예시에서는 I6~I10)은 "이 범위에서 비활성"으로 보고합니다.
 
 <!-- goethe-output -->
 ```
@@ -202,6 +202,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 
 | 경로 | 역할 |
 | --- | --- |
+| `docs/principles.md` | 언어의 원칙: 대원칙, 원칙 열, 부딪칠 때의 차례, 작업에 대는 법 |
 | `docs/design.md` | 설계 명세 요약 |
 | `docs/decisions.md` | 문서 지도와 결정 기록 |
 | `docs/research.md` | 선행 연구 조사 보고서 |
