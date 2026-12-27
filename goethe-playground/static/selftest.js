@@ -674,16 +674,15 @@ async function main() {
     const crash = async (why) => { await api.ready(); const p = api.print(); die(why); return (await p).error === "cut" ? note() : "끊기지 않음"; };
     const dead = [await crash("Uncaught RuntimeError: unreachable"), await crash("")];
     api.state().engine.fail("TypeError: Failed to fetch");
-    const late = api.print(), phase = api.state().engine.state;   // 다시 받는 중에 멈춘 때
-    die("");
-    await late;
-    const midway = note();
+    const late = async (end) => { const p = api.print(), was = api.state().engine.state; end(); await p; return `(${was}) ${note()}`; };   // [찍기]가 다시 받기를 기다리는 중에
+    const midway = await late(() => die("")), quit = await late(() => api.state().engine.stop());
     const kept2 = " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다.";
-    row("검사기를 받지 못했거나 멈췄을 때의 말: 받지 못했을 때는 우리말을 다 적은 뒤 브라우저의 말을 맨 끝에, 멈췄을 때는 괄호 안에 두고, 풀이가 없는 말을 쓰지 않는다",
+    const again = `[찍기]를 누르면 다시 받습니다. 원고는 그대로 있고 내려받을 수 있습니다.${kept2}`;
+    row("검사기를 받지 못했거나 멈췄거나 받기를 그만두었을 때의 말: 받지 못했을 때는 우리말을 다 적은 뒤 브라우저의 말을 맨 끝에, 멈췄을 때는 괄호 안에 두고, 풀이가 없는 말을 쓰지 않는다. 찍은 판이 있으면 판정 줄과 교정지가 그 판의 것이라고 말한다",
       shut === `조판자 주검사기를 받지 못했습니다. 인터넷 연결을 확인하고 [찍기]를 다시 누르십시오. 원고는 그대로 있고 내려받을 수 있습니다.${kept2} 브라우저의 말: TypeError: Failed to fetch`
       && dead[0] === `조판자 주검사기가 멈췄습니다 (Uncaught RuntimeError: unreachable).${kept2}` && dead[1] === `조판자 주검사기가 멈췄습니다.${kept2}`
-      && phase === "loading" && midway === "조판자 주검사기가 멈췄습니다. [찍기]를 누르면 다시 받습니다. 원고는 그대로 있고 내려받을 수 있습니다.",
-      [shut, ...dead, `(${phase}) ${midway}`].join("\n"));
+      && midway === `(loading) 조판자 주검사기가 멈췄습니다. ${again}` && quit === `(loading) 조판자 주받기를 그만두었습니다. ${again}`,
+      [shut, ...dead, midway, quit].join("\n"));
     await api.print();
   }
 

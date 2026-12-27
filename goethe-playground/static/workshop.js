@@ -1732,7 +1732,7 @@ function handleJobError(e, what) {
   }
   if (e && e.failed) {
     restoreVerdict("검사기를 띄우지 못했습니다");
-    S.extraNotes = [failedText(e.failed)];
+    S.extraNotes = [failedText(e.failed, keptText())];
     showNotes();
     return "failed";
   }
