@@ -54,7 +54,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `since guard` | 갈래나 행의 조건이 그 값의 근거라는 표시. 기능 표의 `does`와 `emits` 칸에서는 `when`이 근거입니다 | 15장 |
 | `call:`, `expect` | 예시에서 부르는 꼴과 사람이 답한 결과 | 15장 |
 
-입력의 이름으로 `result`, `now`, `yes`, `no`와 어휘의 열거 값은 쓰지 못합니다.
+입력의 이름으로 `result`, `now`, `yes`, `no`와 어휘의 `one of` 값은 쓰지 못합니다. `now`는 시각을 가리키도록 남겨 둔 낱말입니다.
 
 ## 4. 조건식
 
@@ -64,7 +64,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `whenever` | 한 방향 함의 | 6장 |
 | `exactly when` | 양방향 함의 | 6장 |
 | `and`, `not` | 그리고, 아니다 | 6장 |
-| `at least`, `at most`, `more than`, `less than`, `equals` | 비교 | 6장 |
+| `at least`, `at most`, `more than`, `less than`, `equals`, `is not` | 비교 | 6장 |
 | `between`, `and`, `inclusive` | 양 끝을 포함하는 구간 | 6장 |
 | `is one of` | 소속 | 6장 |
 | `count of` | 사건의 횟수 | 6장 |

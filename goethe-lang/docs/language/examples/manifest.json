@@ -1490,7 +1490,16 @@
         "snippet": {
           "base": "ch15",
           "file": "small.world",
-          "replace": "  values People: all",
+          "replace": "  values People: all\n  values Count: all\n  values Days: 0, 1, 7, 8, 365\n  shelf rice: on_hand 2, set_aside 0, given 0\n  shelf beans: on_hand 1, set_aside 0, given 0",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  shelf rice: on_hand 2",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  shelf rice: on_hand 2, set_aside 0, given 0",
           "check": "allowance.goethe"
         }
       },
@@ -1569,15 +1578,6 @@
         }
       },
       {
-        "starts": "  shelf rice: on_hand 2",
-        "snippet": {
-          "base": "ch15",
-          "file": "small.world",
-          "replace": "  shelf rice: on_hand 2, set_aside 0, given 0",
-          "check": "allowance.goethe"
-        }
-      },
-      {
         "starts": "function Left",
         "file": "ch15/left.goethe",
         "check": "left.goethe"
@@ -1605,7 +1605,7 @@
         "snippet": {
           "base": "ch15",
           "file": "pantry.goethe",
-          "replace": "-- 물건의 종류. 마른 것과 차게 두어야 하는 것.\ntype Kind is one of Dry, Cold\n\n-- 먹을 수 있는 날이 며칠 남았는가. 0이면 날이 다 되었다.\ntype Days is integer, between 0 and 365 inclusive\n\n-- 물건을 두는 자리. 앞 선반, 뒤 선반, 냉장고.\ntype Spot is one of Front, Back, Fridge"
+          "replace": "-- 물건의 종류. 마른 것과 차게 두어야 하는 것.\ntype Kind is one of Dry, Cold\n\n-- 먹을 수 있는 날이 며칠 남았는가. 0이면 날이 다 되었다.\ntype Days is integer, between 0 and 365 inclusive\n\n-- 물건을 놓는 자리. 앞자리, 뒷자리, 냉장고.\ntype Spot is one of Front, Back, Fridge"
         }
       },
       {

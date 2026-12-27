@@ -200,11 +200,11 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 
 검사: 실패합니다(종료 코드 1). `공허함: 함수 Allowance 의 갈래 4 에 맞는 입력이 열거한 입력 가운데 없습니다`
 
-식구가 열 이상인 집에 여섯을 주려면 먼저 타입 `People`의 한계를 넓혀야 합니다. 타입은 어휘에 있으므로 사람이 고칩니다. 그때는 갈래 3도 `people between 4 and 9 inclusive`로 고쳐야 두 갈래가 겹치지 않습니다.
+식구가 열 이상인 집에 6개를 주려면 먼저 타입 `People`의 한계를 넓혀야 합니다. 타입은 어휘에 있으므로 고친 문장을 사람이 확정합니다. 그때는 갈래 3도 `people between 4 and 9 inclusive`로 고쳐야 두 갈래가 겹치지 않습니다.
 
 ## 14. 해 볼 것 15-2
 
-살펴볼 식이 `waiting` 하나이고 갈래가 둘이므로 함수로 적습니다. 나누고 남는 것은 선반에 두므로 아래로 맞춥니다.
+살펴볼 식이 `waiting` 하나이고 갈래가 둘이므로 함수로 적습니다. 나머지는 선반에 두므로 몫을 아래로 맞춥니다.
 
 ```
 function Share(on_hand: Count, waiting: Count) : Count, refuses NoOneWaiting       uses Pantry  grammar: 2

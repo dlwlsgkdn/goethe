@@ -50,6 +50,7 @@ always
 | `a more than b` | `a > b` |
 | `a less than b` | `a < b` |
 | `a equals b` | `a = b`. 수끼리도, 이름끼리도 견줍니다 |
+| `a is not b` | a와 b가 같지 않습니다 |
 | `a between b and c inclusive` | `b ≤ a ≤ c` |
 | `a is one of X, Y` | a가 X나 Y 가운데 하나 |
 
@@ -300,7 +301,7 @@ always
 | 양방향 함의 | `<칸> exactly when <칸>` | 양쪽이 저마다 한 칸입니다. 이어 쓰지 않습니다 |
 | 곱 | `<묶음> and <묶음>` | 묶음은 괄호로 묶은 조건이나 `not <묶음>`입니다. 비교도 괄호로 묶어 잇습니다 |
 | 부정 | `not <묶음>` | 비교는 괄호로 묶습니다 |
-| 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `between … and … inclusive`, `is one of …` | 하나만 씁니다. `yes or no`를 내는 부름은 `equals yes`, `equals no`로 견줍니다 |
+| 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `is not`, `between … and … inclusive`, `is one of …` | 하나만 씁니다. `yes or no`를 내는 부름은 `equals yes`, `equals no`로 견줍니다 |
 | 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다 |
 | 항 | 정수, `( <식> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
 

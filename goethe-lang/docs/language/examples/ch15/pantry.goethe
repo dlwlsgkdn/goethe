@@ -11,7 +11,7 @@ type Kind is one of Dry, Cold
 -- 먹을 수 있는 날이 며칠 남았는가. 0이면 날이 다 되었다.
 type Days is integer, between 0 and 365 inclusive
 
--- 물건을 두는 자리. 앞 선반, 뒤 선반, 냉장고.
+-- 물건을 놓는 자리. 앞자리, 뒷자리, 냉장고.
 type Spot is one of Front, Back, Fridge
 
 -- 선반. 품목마다 하나다.
