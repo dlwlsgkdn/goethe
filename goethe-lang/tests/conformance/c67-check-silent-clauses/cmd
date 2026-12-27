@@ -1,0 +1,2 @@
+# C-67(결정 371의 6, 7): requires 의 빈 항목, 다음 줄로 이어 쓴 opaque 가정의 drop. 예전에는 말없이 통과했다
+check w/clauses.goethe --world w/gate.world

@@ -1,6 +1,4 @@
-주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
-
-감사 보고: PlaceOrder   진술 해시 f4ff6adc3b8b   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 3eb42ecf5e8f   approved: human, 3 questions
   주의  checked 증거를 무효로 처리했습니다: 탐색의 실행 기록(상태 상한)이 장부에 없습니다.
   주의  tested 증거를 무효로 처리했습니다: 테스트의 실행 인자가 장부에 기록되어 있지 않습니다.
   주의  monitored 증거를 무효로 처리했습니다: 로그 log_ok.jsonl 을(를) 어디서 읽었는지 장부에 기록이 없습니다.
@@ -44,6 +42,6 @@
             #4: 근거 I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
             #10: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
 
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 b1e6e0e305de)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 place_order.approval 의 해시 90c9b0c15f46, 지금 79ffdf623812)
 
 결과: 실패. 요구 증거 미달 13건. 승인 뒤에 진술이 바뀌었습니다.

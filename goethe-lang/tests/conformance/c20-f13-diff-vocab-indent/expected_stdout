@@ -1,3 +1,1 @@
-주의: place_order.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
-
 오류: new/commerce.goethe:62: 어휘의 머리를 해석하지 못했습니다: effect: 은(는) 어휘의 머리 낱말이 아닙니다. 머리는 vocabulary, type, entity, define, event 로 시작합니다: effect: stock of line.sku reserved increases by line.quantity

@@ -1,0 +1,2 @@
+오류: w/parcel_fee.goethe:16: always 절에 문장과 none 을 함께 적었습니다. none 은 문장이 하나도 없는 절에만 적습니다
+오류: w/parcel_fee.goethe:18: I1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다

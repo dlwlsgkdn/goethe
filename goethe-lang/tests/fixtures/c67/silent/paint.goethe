@@ -1,0 +1,28 @@
+feature Paint                                 uses Lane  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Paint
+
+reactions Car
+  | # | on    | when | does                | emits   |
+  | 1 | Paint | any  | car.coats becomes 1 | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

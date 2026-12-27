@@ -1237,6 +1237,38 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 새 규칙이 막는 꼴을 쓰거나 새 주의를 세지 않던 곳입니다. `test_c05_constructs.py`는 비활성의 수에서 뺀 변이를 세고, `test_c06_domains.py`, `test_c47_review_fixes.py`는 새 주의를 빼고 보고, `test_c18_adapter.py`, `test_c20_compare.py`는 구현이 바꾼 상태를, `test_diagnostics.py`는 어휘와 범위의 할 일을 봅니다. `test_c31_within.py`, `test_c37_answers3.py`, `test_c37_answers4.py`, `test_c37_log.py`, `test_c54_switch.py`는 자료에서 이제 오류인 줄을 뺐습니다. 이제 오류인 꼴을 예전에는 받는다고 보던 `test_c37_vocab_world.py`(`world` 줄이 없는 범위), `test_c63_review_fixes.py`(읽지 않는 `expect`), `test_c64_silent_lines.py`(두 번 적은 줄, `opaque`의 `drop`)는 새 규칙을 봅니다. `EraseTest`에 남은 어휘의 줄은 여섯에서 하나(쓰이지 않는 타입 `Money`)로 줄었습니다. 나머지 다섯은 지우면 새 주의가 나기 때문입니다.
 
+### 이미 정한 것의 반영과 남은 오류 (C-67)
+
+`cmd`의 주석이 `C-67`로 시작하는 사례 16개입니다. 소유자가 정한 결정 367과 371, 그 세부인 결정 382, 넘긴 칸(`handled by`)의 경보를 견주는 고침을 고정합니다. 고정 자료는 `fixtures/c67/`입니다. 고치기 전(`a5792daf`의 검사기)에는 16개가 모두 실패합니다. 거기서는 모두 종료 코드 0이었습니다.
+
+| 사례 | 무엇을 보는가 | 고치기 전 |
+| --- | --- | --- |
+| `c67-check-silent-none-beside`, `c67-json-check-silent-none-beside` | 결정 371의 1. 여섯 절에서 문장 곁에 적은 `none`. 2 | 통과(0) |
+| `c67-check-silent-two-heads` | 결정 371의 2. 두 번 적은 `feature` 줄, 함께 적은 `approved:`와 `unapproved`. 2 | 뒤의 줄만 남기고 통과(0) |
+| `c67-check-silent-no-colon`, `c67-json-check-silent-no-colon`, `c67-check-silent-no-colon-decision` | 결정 371의 3. 콜론을 빠뜨린 `approved human, …`(기능과 결정표). 2 | 승인으로 읽고 통과(0) |
+| `c67-check-silent-vocab` | 결정 371의 2와 4. 두 번 적은 `vocabulary` 줄, 쉼표를 빠뜨린 `type`의 `one of`. 2 | 어휘의 이름을 뒤의 것으로 적고 통과(0) |
+| `c67-check-silent-head-only` | 결정 371의 5. 머리만 둔 `assumes`, `always`, `within`, `examples`. 2 | 통과(0) |
+| `c67-check-silent-clauses`, `c67-json-check-silent-clauses` | 결정 371의 6과 7. `requires`의 빈 항목 셋, 다음 줄로 이어 쓴 `opaque` 가정의 `drop`. 2 | 통과(0) |
+| `c67-check-silent-decision` | 결정 382의 3. 결정표의 문장 곁의 `none`과 `requires`의 빈 항목. 2 | 통과(0) |
+| `c67-check-unused`, `c67-json-check-unused` | 결정 367. 기능과 범위가 쓰지 않는 어휘의 선언 여섯과, 그 가운데 어휘에 없는 것을 읽는 정의. 0 | 알리지 않음(0) |
+| `c67-diff-handled-alert-other`, `c67-json-diff-handled-alert-other`, `c67-diff-handled-alert-count` | 넘긴 칸의 걸음이 내는 `if broken`의 경보만 다른 두 진술(다른 경보, 같은 경보의 횟수). "동작의 차이"에 `Stop(a)`가 있다. 0 | "동작의 차이: 없음"(0) |
+
+기대 출력이 바뀐 기존 사례는 231개이고 종료 코드는 모두 그대로입니다. 까닭은 둘이고(겹치는 사례가 있습니다), 해시와 주의와 참고의 수 말고 다른 것은 바뀌지 않았습니다.
+
+- 183개에서 주문 접수의 `emitted-undeclared` 주의가 없어졌습니다. 어휘 `commerce.goethe`가 내보내는 사건 넷을 선언합니다(결정 380). 이 주의를 보는 `c66-check-emitted-warnings`와 그 JSON 꼴은 다른 어휘를 쓰므로 그대로입니다.
+- 101개의 `check`에 쓰이지 않는 어휘의 참고(`vocabulary-unused`)가 붙습니다(결정 367).
+
+주문 접수의 어휘와 한 군데만 다르게 만든 고정 자료(`fixtures/c20_f13/`의 어휘 다섯, `fixtures/fix_diff/commerce_onhand.goethe`)에도 같은 사건 넷을 더했습니다. 그러지 않으면 보려던 것에 어휘의 차이가 하나 더 섞입니다. 손으로 쓴 장부 다섯의 진술 해시도 맞췄습니다.
+
+`test_c67_decided_lines.py`가 단위 시험입니다. 주문 접수에 결정 371의 꼴을 하나씩 넣어 보고 받는 이웃도 봅니다(`DecidedLineTest`). 쓰이지 않는 선언은 예제와 고정 자료에서 알림이 있는 기능마다 그 선언을 모두 지우고 `check`의 답이 그대로인지 봅니다. 탐색이 계산하는 정의와 `received`에 빠뜨린 사건은 쓰는 것으로 셉니다(`UnusedTest`). 넘긴 칸의 경보는 `HandedAlertTest`입니다.
+
+`test_c67_sweeps.py`는 오류가 잇달아 나온 갈래를 통째로 훑습니다. 프로젝트 세션이 C-67의 지시에서 정했습니다.
+
+- `PairTest`(약 20초)는 진술 스물다섯에서 줄 하나를 지우거나 한 곳을 바꾼 짝을 기계로 만들어 `diff`를 돌립니다. 멈추지 않는지, 동작이나 펼친 꼴이 다른 짝에 "동치"나 "동작의 차이: 없음"으로만 답하지 않는지 봅니다. 고치기 전의 `questions.py`로 돌리면 `fixtures/c67/handled/run.goethe`의 짝 둘에서 실패합니다.
+- `BrokenInputTest`(약 12초)는 명령마다 깨진 입력(짝 없는 대리 문자, 깊은 겹침, 아주 긴 수, 없는 경로, 빈 파일, 읽지 못하는 어휘의 선언, 서로 맞지 않는 두 진술)을 넣어 Traceback이 없고 종료 코드가 정해진 값 안인지 봅니다. `test_c21_contract.py`의 `test_bad_inputs_97`과 `test_c63_review_fixes.py`는 정해진 자리를 보고, 이 시험은 명령과 파일의 짝을 모두 봅니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c66_review_loop_18.py`의 `test_what_is_still_silent`는 말없이 넘긴다고 보던 두 꼴이 이제 오류인지 보고 이름도 바꿨습니다. `test_c64_silent_lines.py`의 `EraseTest`에 남은 어휘의 줄 하나(`type Money`)는 이제 `check`가 알려, 지워도 드러나지 않는 줄이 없습니다. `test_c63_review_fixes.py`는 지침이 어겨도 알리지 않는다고 적은 넷 가운데 이제 오류인 `none`을 뺍니다. `test_c54_switch.py`는 콜론이 없던 승인 줄에 콜론을 적습니다. 주문 접수의 어휘가 사건 넷을 선언하지 않는다고 보던 `test_c06_domains.py`, `test_c20_compare.py`, `test_c37_core.py`, `test_c51_review_answers.py`, `test_fix_diff.py`는 새 어휘에 맞춥니다. `test_c49_review_fixes.py`는 새 참고를 빼고 보고, `test_c55_review_fixes.py`는 지침의 늘어난 한 줄을 셉니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

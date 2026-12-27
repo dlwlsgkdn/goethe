@@ -1,5 +1,4 @@
 주의: c03_lint.goethe:42: I3: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
-주의: c03_lint.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
 주의: c03_lint.goethe:42: I3: requires 의 'checked tested' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다
 주의: c03_lint.goethe:68: -- 앞에 빈칸이 없어 낱말 중간부터 주석으로 잘렸습니다: 'D1  order of StockReserved--events for the lines of one Submit: any order'
 
@@ -7,6 +6,7 @@
 
 [1/4] 닫힘 검사
   통과  상태 4 × 수신 사건 5 = 20칸이 모두 채워져 있습니다
+  참고  어휘 Commerce 에서 기능 PlaceOrder 과(와) 범위 small 이(가) 쓰지 않는 선언 13개: type Money, define line_within_limit, define all_lines_within_limit, define submittable, entity Refund, event RefundSubmitted, event RefundApproved, event RefundDeclined, event RefundTimeout, event RefundCompleted, event RefundCancelRequested, event Alert, event RefundAssumptionAlert. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
 
 [2/4] 유한 범위 탐색
   도달 가능한 상태 1232개, 전이 11022개를 모두 확인했습니다

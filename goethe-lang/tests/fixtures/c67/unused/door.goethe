@@ -1,0 +1,27 @@
+vocabulary Door                               owner: human  grammar: 2
+
+-- 기능 Knock 과 범위 small 이 쓰는 것: Count, Door 와 그 knocks, busy, Knock, Knocked. 나머지는 쓰지 않는다(결정 367)
+type Count is integer, between 0 and 3 inclusive
+type Colour is one of Red, Blue
+
+entity Door
+  knocks : Count (changes)
+  panes  : Count
+  serial : Serial
+
+entity Bell
+  rings : Count
+
+define busy(door) : yes or no
+  is door.knocks at least 2
+
+define loud(bell) : yes or no
+  is bell.rings more than 1
+
+-- 부르는 기능이 없어 말없이 넘어가던 글. 어휘에 없는 필드 하나와 정의 하나를 읽는다
+define tidy(door) : yes or no
+  is (door.handle equals yes) and (quiet(door: door) equals yes)
+
+event Knock(door)
+event Knocked(door)
+event Rang(bell)

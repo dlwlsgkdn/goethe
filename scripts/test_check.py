@@ -135,6 +135,33 @@ class PlanTest(unittest.TestCase):
             with mock.patch.object(check, "has_playwright", lambda p: False):
                 self.assertIn("건너뜀", listing("--full", "--only", "pg-selftest")[1])
 
+    def test_a_missing_interpreter_is_an_error_line(self):
+        """없는 경로나 Python 이 아닌 파일을 --selftest-python 이나 --python 으로 주면 Traceback 이 아니라 오류 한 줄과 2 로 끝난다
+        (goethe-lang 의 C-67). 도는 Python 에 Playwright 만 없으면 전처럼 그 검사를 건너뛴다."""
+        with tempfile.TemporaryDirectory() as d:
+            gone, junk = os.path.join(d, "없는", "python"), os.path.join(d, "junk")
+            with open(junk, "w", encoding="utf-8") as fh:
+                fh.write("x\n")
+            for option, path, why in (("--selftest-python", gone, "그 경로에 파일이 없습니다"),
+                                      ("--selftest-python", junk, "Python 으로 돌지 않는 파일입니다"),
+                                      ("--selftest-python", d, "Python 으로 돌지 않는 파일입니다"),
+                                      ("--python", gone, ""), ("--python", junk, "")):
+                for argv in (["--list"], ["--list", "--full", "--only", "pg-selftest"]):
+                    with self.subTest(option=option, path=path, argv=argv):
+                        err = io.StringIO()
+                        with mock.patch.object(check, "running_version", lambda: check.PYTHON), \
+                                contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                            check.main(argv + [option, path])
+                        self.assertEqual(cm.exception.code, 2)
+                        self.assertTrue(err.getvalue().startswith("오류: %s %s 를 실행하지 못했습니다" % (option, path)), err.getvalue())
+                        self.assertIn(why, err.getvalue())
+                        self.assertIn("Playwright" if option == "--selftest-python" else "", err.getvalue())
+        with mock.patch.object(check, "running_version", lambda: check.PYTHON), \
+                mock.patch.object(check, "has_playwright", lambda p: False):
+            code, out = listing("--full", "--only", "pg-selftest", "--selftest-python", sys.executable)
+        self.assertEqual(code, 0)
+        self.assertIn("건너뜀", out)
+
     def test_another_version_stops_before_any_check(self):
         """check.py 를 다른 판으로 바로 부르면 그 판으로 돌지 않고 2 로 멈춘다. --python 으로 일부러 준 판은 돌리고, 요약에
         "일부만"으로 적는다."""

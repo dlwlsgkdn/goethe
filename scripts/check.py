@@ -288,6 +288,12 @@ def plan(args):
             die("검사는 Python %s 로만 돌립니다(지금은 %s, %s). %s 를 찾아 주는 sh scripts/check.sh 로 돌리십시오"
                 % (PYTHON, running_version(), sys.executable, PYTHON))
         interps = [Interp(sys.executable, PYTHON)]
+    if args.selftest_python:
+        full = os.path.abspath(shutil.which(args.selftest_python) or args.selftest_python)
+        if probe(full) is None:     # 예전에는 Playwright 를 찾다가 FileNotFoundError 의 Traceback 으로 끝났다(goethe-lang 의 C-67)
+            die("--selftest-python %s 를 실행하지 못했습니다(%s). Playwright 가 깔린 Python 의 경로를 "
+                "주십시오. 판은 상관없습니다"
+                % (args.selftest_python, "Python 으로 돌지 않는 파일입니다" if os.path.exists(full) else "그 경로에 파일이 없습니다"))
 
     def interps_for(runs):
         if runs == "one":

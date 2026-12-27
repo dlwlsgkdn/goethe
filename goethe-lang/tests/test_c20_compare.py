@@ -114,9 +114,7 @@ class ImplementationApart(Base):
                                 "            print('취소', order_id)\n        return super().handle(event, order_id)\n")
         code, out, _ = run_goethe(self.dir, "test place_order.goethe --impl chatty.py --walks 1 --length 3")
         self.assertEqual(code, 0, out)
-        lines = out.splitlines()
-        self.assertIn("선언되어 있지 않습니다", lines[0])      # 진술을 읽을 때의 주의(결정 361, C-66)가 먼저다
-        lines = [ln for ln in lines[1:] if ln]
+        lines = [ln for ln in out.splitlines() if ln]
         self.assertEqual(lines[0], "불러옴")
         self.assertTrue(lines[1].startswith("구현 chatty.py 을(를)"))
         self.assertIn("취소 o1", lines)

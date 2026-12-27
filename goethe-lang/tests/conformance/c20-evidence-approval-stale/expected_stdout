@@ -1,6 +1,4 @@
-주의: c20_changed.goethe:14: observes 의 emitted 에 적은 PaymentRequested, OrderRejected, OrderConfirmed 은(는) 어휘 Commerce 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
-
-감사 보고: PlaceOrder   진술 해시 5ad34951ccab   approved: human, 3 questions
+감사 보고: PlaceOrder   진술 해시 704ed2b54b61   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
@@ -40,6 +38,6 @@
             #4: 근거 I4  for every order in orders in Draft: (count of PaymentRequested(order)) equals 0
             #10: 근거 A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total
 
-  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 6c821cead661)
+  오류  승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다 (기록 c20_changed.approval 의 해시 cb39515861ed, 지금 43590ff63b22)
 
 결과: 실패. 승인 뒤에 진술이 바뀌었습니다.

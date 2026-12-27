@@ -1,0 +1,33 @@
+feature Run                                   uses Job  grammar: 2
+unapproved
+
+assumes
+  A1  Stop: only after Start, at most 1 in total
+      if broken: emit Alarm
+
+observes
+  received : Start, Stop
+  emitted  : Alarm, Siren
+  state    : Task.state
+
+lifecycle Task.state                          resting: Open, Closed
+  | # | in     | on    | when | next   | does    | emits            |
+  | 1 | Open   | Start | any  | Closed | nothing | Alarm(), Siren() |
+  | 2 | Closed | Start | ignored |
+  | 3 | Open, Closed | Stop | handled by Halt |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

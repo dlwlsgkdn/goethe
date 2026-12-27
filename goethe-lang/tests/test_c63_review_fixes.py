@@ -802,16 +802,14 @@ class DocsTest(unittest.TestCase):
         self.assertEqual(c.check("cook.goethe", "--world", "stove.world")["exit"], 0)
 
     def test_the_rules_nobody_reports(self):
-        """지침이 어겨도 알리지 않는다고 적은 넷이 정말 그런지 본다."""
+        """지침이 어겨도 알리지 않는다고 적은 셋이 정말 그런지 본다."""
         text = read(os.path.join(DOCS, "guide-ai.md"))
         self.assertIn("다음처럼 어겨도 검사기가 알리지 않는 것이 있으므로", text)
         c = power(self)
         body = read(c.path("charge.goethe"))
-        # 읽지 않는 부속 절과 opaque 의 drop 은 이제 오류다(결정 336, 361, 363). 문장과 함께 적은 none 은 아직 말없이 버린다
-        assumed = "  none\n  A1  opaque: the plug is fine\n      requires assumed"
+        # 읽지 않는 부속 절, opaque 의 drop, 문장과 함께 적은 none 은 이제 오류다(결정 336, 361, 363, 371)
         for new in (body.replace("  I1  ", "  Z1  ").replace("since I1", "since Z1"),
                     body.replace("Charging: battery.level less than 100", "Charging: battery.level less than 100 -- 글"),
-                    body.replace("assumes\n  none", "assumes\n" + assumed),
                     body.replace("| Flat()  ", "| Flat(battery: battery)  ", 1)):
             self.assertNotEqual(new, body)
             res = c.write("charge.goethe", new).check("charge.goethe", "--world", "power.world")

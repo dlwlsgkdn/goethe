@@ -1,0 +1,2 @@
+# C-67(결정 371의 1): c67-check-silent-none-beside 의 JSON 꼴
+check w/beside.goethe --world w/gate.world --json

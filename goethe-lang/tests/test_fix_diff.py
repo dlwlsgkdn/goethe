@@ -387,7 +387,8 @@ class ReviewTest(FixDiff):
         self.write("c/old.goethe", old)
         nv = voc.replace(state, "", 1).replace("entity Basket\n", "entity Basket\n" + state, 1)
         for ev in ("StockReserved(order, line)", "StockReleased(order, line)", "Cancel(order)", "AssumptionAlert(order)",
-                   "Submit(order)", "PaymentApproved(order)", "PaymentDeclined(order)", "PaymentTimeout(order)"):
+                   "Submit(order)", "PaymentApproved(order)", "PaymentDeclined(order)", "PaymentTimeout(order)",
+                   "PaymentRequested(order)", "OrderRejected(order)", "OrderConfirmed(order)", "RefundRequested(order)"):
             self.assertIn("event " + ev, nv)
             nv = nv.replace("event " + ev, "event " + ev.replace("(order", "(basket"), 1)
         nv += ("\ndefine all_lines_fit_basket(basket) : yes or no\n"

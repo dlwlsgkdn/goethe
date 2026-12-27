@@ -1,0 +1,2 @@
+# C-67: 넘긴 칸(handled by)의 걸음이 내는 if broken 의 경보만 다른 두 진술(같은 경보의 횟수). 예전에는 "동작의 차이: 없음"이었다
+diff w/run.goethe w/twice.goethe --world w/job.world

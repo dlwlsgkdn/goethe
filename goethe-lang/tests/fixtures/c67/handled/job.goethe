@@ -1,0 +1,9 @@
+vocabulary Job                                owner: human  grammar: 2
+
+entity Task
+  state : one of Open, Closed
+
+event Start(task)
+event Stop(task)
+event Alarm(task)
+event Siren(task)

@@ -1,0 +1,276 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "requires-blank",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "broken-action",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A2: opaque 가정의 if broken 에는 drop 을 적지 않습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 사건이 없습니다. emit <사건> 만 적거나, 할 일이 없으면 if broken 줄을 뺍니다",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 11,
+        "section": "assumes",
+        "row": null,
+        "statement": "A2"
+      },
+      "trace": null,
+      "params": {
+        "id": "A2",
+        "text": "drop",
+        "form": "opaque-drop"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "requires-blank",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "reactions: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "reactions"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "requires-blank",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "I1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "requires-blank",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 8,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "broken-action",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A2: opaque 가정의 if broken 에는 drop 을 적지 않습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 사건이 없습니다. emit <사건> 만 적거나, 할 일이 없으면 if broken 줄을 뺍니다",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 11,
+        "section": "assumes",
+        "row": null,
+        "statement": "A2"
+      },
+      "trace": null,
+      "params": {
+        "id": "A2",
+        "text": "drop",
+        "form": "opaque-drop"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "requires-blank",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "reactions: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "reactions"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "requires-blank",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "I1: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 빈 항목을 지우거나 빠뜨린 이름을 적습니다(requires checked, tested)",
+      "who": null,
+      "location": {
+        "file": "w/clauses.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

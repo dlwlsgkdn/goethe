@@ -512,19 +512,16 @@ class DocsTest(unittest.TestCase):
             self.assertIn("누가: 사용자가 직접 정했다", part)
             self.assertRegex(text, rf"(?m)^\| \[{n}\]\(#d{n}\) \| .+ \| 채택 \| 2026-12-2[67] \|$")
 
-    def test_what_is_still_silent(self):
-        """치트북 12절이 말없이 넘긴다고 적은 것 가운데 이번에 남긴 둘이 정말 그런지 본다."""
-        text = read(os.path.join(DOCS, "cheatsheet.md")).split("## 12. ", 1)[1]
-        self.assertIn("문장이 있는 절에 함께 적은 `none`", text)
-        self.assertIn("머리만 둔 `assumes`, `always`, `within`, `examples`", text)
+    def test_what_is_no_longer_silent(self):
+        """이번에 남겼던 둘(문장이 있는 절의 none, 머리만 둔 절 넷)은 결정 371대로 C-67 이 오류로 올렸다. 까닭은 그 하나뿐이다."""
         bare = read(os.path.join(C66, "silent", "bare.goethe")).replace("\ndelegated\n", "\ndelegated\n  none\n").replace(
             "\noutside\n", "\noutside\n  none\n")
         for name in ("assumes", "always", "within", "examples"):
             with self.subTest(section=name):
                 c = folder(self, "silent").write("b.goethe", bare.replace(f"\n{name}\n  none\n", f"\n{name}\n"))
-                self.assertEqual(found(c.check("b.goethe", "--world", "gate.world")), [])
+                self.assertEqual(found(c.check("b.goethe", "--world", "gate.world")), [("section-empty", None)])
         c = Copy(self, ORDER).edit(ORDER[0], "\ndelegated\n", "\ndelegated\n  none\n")
-        self.assertEqual(c.check(ORDER[0], "--world", ORDER[2])["exit"], 0)
+        self.assertEqual(found(c.check(ORDER[0], "--world", ORDER[2])), [("section-none", None)])
 
 
 if __name__ == "__main__":

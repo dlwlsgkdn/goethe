@@ -138,9 +138,10 @@ class EraseTest(unittest.TestCase):
     해시는 어느 줄을 지워도 바뀌고 사본의 폴더는 사본마다 다르므로 가린다. 승인 기록은 두지 않는다. diff 는 어휘와 범위를 글로 견주어
     어느 줄이든 알리므로, 그 두 파일의 줄은 diff 를 빼고 본다. 어휘는 환불(refund_order.goethe)도 함께 쓴다."""
 
-    # diff 의 글 견줌으로만 드러나는 어휘의 줄. 어느 필드도 쓰지 않는 타입 하나다. 새로 생기면 이 시험이 알린다. 내보내기만 하고
-    # 효과도 값도 없는 사건의 선언 다섯도 그랬으나, C-66 부터 어휘에 없는 emitted 사건을 주의로 알려 드러난다(결정 361의 10)
-    UNUSED = {"type Money is integer KRW, between 0 and 1000000 inclusive, step 1"}
+    # 어느 명령의 출력도 바꾸지 않는 줄. C-67 부터 하나도 없다. 어느 필드도 쓰지 않는 타입 하나(type Money)가 diff 의 글 견줌으로만
+    # 드러났으나, 이제 check 가 쓰이지 않는 어휘의 선언을 참고로 알린다(결정 367). 새로 생기면 이 시험이 알린다. 내보내기만 하고
+    # 효과도 값도 없는 사건의 선언 다섯은 C-66 부터 어휘에 없는 emitted 사건을 주의로 알려 드러난다(결정 361의 10)
+    UNUSED = set()
     PLACE = [("expand", "place_order.goethe", "--world", "small.world"), ("check", "place_order.goethe", "--world", "small.world"),
              ("audit", "place_order.goethe", "--world", "small.world")]
     DIFF = [("diff", "old/place_order.goethe", "place_order.goethe", "--world", "old/small.world")]
@@ -188,11 +189,12 @@ class EraseTest(unittest.TestCase):
         self.assertGreater(seen, 130)
         self.assertEqual(set(silent), self.UNUSED)
 
-    def test_the_unused_lines_show_in_diff(self):
+    def test_a_line_of_the_vocabulary_shows_in_diff(self):
+        """diff 는 쓰이지 않는 선언도 글로 견주어 알린다. 위의 시험은 어휘의 줄에서 diff 를 빼고 본다."""
         text = read(os.path.join(conformance.PROTOTYPE, "commerce.goethe"))
-        before = self.same(self.DIFF)
-        for ln in self.UNUSED:
-            self.assertNotEqual(list(self.said("commerce.goethe", text.replace(ln + "\n", ""), self.DIFF)), before)
+        ln = "type Money is integer KRW, between 0 and 1000000 inclusive, step 1\n"
+        self.assertIn(ln, text)
+        self.assertNotEqual(list(self.said("commerce.goethe", text.replace(ln, ""), self.DIFF)), self.same(self.DIFF))
 
     def test_the_old_shapes_would_be_noticed(self):
         """이 시험이 (가)의 꼴을 정말 잡는지 본다. 더한 줄이 있는 글과 없는 글의 check 출력이 다르다."""

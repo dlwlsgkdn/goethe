@@ -1,0 +1,2 @@
+# C-67(결정 371의 3): c67-check-silent-no-colon 의 JSON 꼴
+check w/no_colon.goethe --world w/gate.world --json

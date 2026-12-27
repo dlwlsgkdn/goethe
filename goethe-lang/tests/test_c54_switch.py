@@ -356,7 +356,7 @@ class DiffTest(unittest.TestCase):
 
     def test_the_approval_line_of_the_function(self):
         """부른 함수의 승인 줄은 그 함수의 승인이라 기능의 승인 해시에 들지 않고(ledger.approval_hash), diff 도 적지 않는다."""
-        res = self.diff(("unapproved", "approved by desk on 2026-12-23"))
+        res = self.diff(("unapproved", "approved: desk, 2026-12-23"))
         self.assertEqual((res["behaviour"], res["guarantees"], res["changed"]), ([], [], False))
 
 

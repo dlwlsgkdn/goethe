@@ -1,0 +1,4 @@
+오류: w/heads.goethe:5: assumes 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다
+오류: w/heads.goethe:17: always 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다
+오류: w/heads.goethe:19: within 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다
+오류: w/heads.goethe:27: examples 절에 머리만 있습니다. 내용이 없으면 none 이라고 적습니다

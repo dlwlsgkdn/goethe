@@ -157,22 +157,26 @@ class BookingTest(Domain):
 class TicketTest(Domain):
     """엔티티 이름만 바꾼 주문 접수. 검사기의 출력이 prototype 의 주문 접수와 글자까지 같아야 한다.
 
-    이 도메인의 어휘는 AssumptionAlert 도 선언하지 않으므로, 어휘에 없는 emitted 사건을 대는 주의 한 줄(결정 361, C-66)은
-    이름이 하나 더 많다. 그 줄은 test_undeclared_events 가 보고, 나머지 줄을 글자까지 견준다."""
+    이 도메인의 어휘는 내보내는 사건 다섯을 선언하지 않으므로, 어휘에 없는 emitted 사건을 대는 주의 한 줄(결정 361, C-66)이
+    맨 앞에 더 있다(prototype 의 어휘는 C-67 이 모두 선언했다, 결정 380). 그 줄은 test_undeclared_events 가 보고, 나머지 줄을
+    글자까지 견준다. 쓰지 않는 어휘의 선언을 알리는 참고(결정 367)는 두 어휘의 줄이 달라서 뺀다."""
     domain = "ticket"
     UNDECLARED = "주의: place_order.goethe:14: observes 의 emitted 에 적은 "
 
     def rest(self, out):
-        """어휘에 없는 emitted 사건의 주의 한 줄을 뺀 출력. 그 줄은 늘 맨 앞이다."""
-        first, rest = out.split("\n", 1)
+        """어휘에 없는 emitted 사건의 주의 한 줄을 뺀 출력. 그 줄은 늘 맨 앞이고 빈 줄이 따른다."""
+        first, rest = out.split("\n\n", 1)
         self.assertTrue(first.startswith(self.UNDECLARED), out)
         self.assertNotIn(self.UNDECLARED, rest)
-        return rest
+        return self.without_unused(rest)
+
+    def without_unused(self, out):
+        return "\n".join(ln for ln in out.split("\n") if not ln.startswith("  참고  어휘 Commerce 에서 "))
 
     def test_undeclared_events(self):
-        for out, names in ((self.run_goethe("check place_order.goethe")[1], ", AssumptionAlert"),
-                           (self.reference("check place_order.goethe")[1], "")):
-            self.assertIn(f"PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested{names} 은(는) 어휘 Commerce 에", out)
+        names = "PaymentRequested, OrderRejected, OrderConfirmed, RefundRequested, AssumptionAlert 은(는) 어휘 Commerce 에"
+        self.assertIn(names, self.run_goethe("check place_order.goethe")[1])
+        self.assertNotIn("선언되어 있지 않습니다", self.reference("check place_order.goethe")[1])
 
     def reference(self, line):
         work = tempfile.mkdtemp(prefix="goethe-c06-ref-")
@@ -184,7 +188,7 @@ class TicketTest(Domain):
     def assert_same_as_reference(self, line):
         code, out = self.run_goethe(line)
         want_code, want = self.reference(line)
-        self.assertEqual((code, self.rest(out)), (want_code, self.rest(want)))
+        self.assertEqual((code, self.rest(out)), (want_code, self.without_unused(want)))
         return code, out
 
     def test_check_same_as_place_order(self):
@@ -202,7 +206,7 @@ class TicketTest(Domain):
         # 두 번 돌리지 않으려고 그 기대 출력과 견준다(C-20 비교에서 변이가 34개로 늘어 시험이 느려졌다)
         code, out = self.run_goethe("questions place_order.goethe")
         want, want_code = read_expected(os.path.join(CONFORMANCE, "c01-demo-5-questions"))
-        self.assertEqual((code, self.rest(out)), (want_code, self.rest(want)))
+        self.assertEqual((code, self.rest(out)), (want_code, self.without_unused(want)))
 
     def test_monitor_same_as_place_order(self):
         # 기록 형식 2판(C-37 사)의 args 는 사건의 매개변수 이름을 열쇠로 쓴다. 이 기능의 사건은 매개변수가 ticket 이므로
@@ -268,10 +272,8 @@ class EntityTest(Domain):
         # C-37 사: 새 꼴에서 효과가 바꾸는 필드에는 (changes) 를 적고, I6~I10 이 있어 문장 번호는 I11 이다.
         self.edit("commerce.goethe", "  reserved     : Count (changes)\n",
                   "  reserved     : Count (changes)\n  held         : Count (changes)\n")
-        self.edit("commerce.goethe", "  effect: stock of line.sku reserved increases by line.quantity",
-                  "  effect: stock of line.sku reserved increases by line.quantity\n\n"
-                  "event PaymentRequested(order)\n"
-                  "  effect: stock of A held increases by 1")
+        self.edit("commerce.goethe", "event PaymentRequested(order)\n",
+                  "event PaymentRequested(order)\n  effect: stock of A held increases by 1\n")
         self.edit("place_order.goethe", "      requires checked\n\nwithin",
                   "      requires checked\n  I11 for every stock in stocks: stock.held at most 3\n"
                   "      requires checked\n\nwithin")
