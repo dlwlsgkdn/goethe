@@ -1,0 +1,13 @@
+function Left(people: People, asked: Count) : Count, refuses TooMany       uses Pantry  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when asked at most Allowance(people: people): Allowance(people: people) - asked since guard
+  when asked more than Allowance(people: people): refused TooMany
+
+always
+  I1  (result + asked) equals Allowance(people: people)
+      requires checked

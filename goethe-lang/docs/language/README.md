@@ -29,6 +29,7 @@ Goethe를 처음 보는 분이 첫 장부터 읽어 나가면 Goethe 진술을 �
 | 12장 | `12-evidence.md` | `requires`, check, test, monitor, audit, 다섯 낱말 |
 | 13장 | `13-changes.md` | 진술을 고칠 때: diff, 약화, 승인 |
 | 14장 | `14-mistakes.md` | 흔한 실수와 오류 메시지 읽는 법 |
+| 15장 | `15-functions.md` | 함수 파일과 결정표 파일: 갈래와 행, 범위의 값, 거절, 기능에서 부르기 |
 | 부록 가 | `appendix-a-grammar.md` | 문법 요약 |
 | 부록 나 | `appendix-b-words.md` | 예약된 낱말 |
 | 부록 다 | `appendix-c-commands.md` | 명령, 선택, 종료 코드 |

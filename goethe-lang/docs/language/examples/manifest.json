@@ -48,6 +48,15 @@
     "ch13": {
       "feature": "share_basket.goethe",
       "exit": 0
+    },
+    "ch15": {
+      "feature": "share_basket.goethe",
+      "exit": 0,
+      "units": [
+        "allowance.goethe",
+        "left.goethe",
+        "place.goethe"
+      ]
     }
   },
   "chapters": {
@@ -1462,6 +1471,283 @@
         }
       }
     ],
+    "15-functions.md": [
+      {
+        "starts": "-- 한 집의 식구 수.",
+        "snippet": {
+          "base": "ch15",
+          "file": "pantry.goethe",
+          "replace": "-- 한 집의 식구 수.\ntype People is integer, between 1 and 9 inclusive"
+        }
+      },
+      {
+        "starts": "function Allowance",
+        "file": "ch15/allowance.goethe",
+        "check": "allowance.goethe"
+      },
+      {
+        "starts": "  values People: all",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  values People: all\n  values Count: all\n  values Days: 0, 1, 7, 8, 365\n  shelf rice: on_hand 2, set_aside 0, given 0\n  shelf beans: on_hand 1, set_aside 0, given 0",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  shelf rice: on_hand 2",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  shelf rice: on_hand 2, set_aside 0, given 0",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check allowance",
+        "session": {
+          "base": "ch15",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "  when people equals 1: shelf",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "replace": "  when people equals 1: 2",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  when people at least 5",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "replace": "  when people at least 4: 5",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  when people between 2 and 4",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "replace": "  when people between 2 and 3 inclusive: 3",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  otherwise",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "replace": "  when people at least 4: 5",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  values People: 1, 2, 4, 9",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  values People: all",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "  when people equals 2",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "replace": "  when people between 2 and 3 inclusive: 3",
+          "with_previous": true,
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE audit allowance",
+        "session": {
+          "base": "ch15",
+          "exits": [
+            1
+          ],
+          "after": "previous"
+        }
+      },
+      {
+        "starts": "function Left",
+        "file": "ch15/left.goethe",
+        "check": "left.goethe"
+      },
+      {
+        "starts": "  when asked at most",
+        "snippet": {
+          "base": "ch15",
+          "file": "left.goethe",
+          "replace": "  when asked at most Allowance(people: people): Allowance(people: people) - asked since guard",
+          "check": "left.goethe"
+        }
+      },
+      {
+        "starts": "function Left",
+        "snippet": {
+          "base": "ch15",
+          "file": "left.goethe",
+          "whole": true,
+          "check": "left.goethe"
+        }
+      },
+      {
+        "starts": "-- 물건의 종류.",
+        "snippet": {
+          "base": "ch15",
+          "file": "pantry.goethe",
+          "replace": "-- 물건의 종류. 마른 것과 차게 두어야 하는 것.\ntype Kind is one of Dry, Cold\n\n-- 먹을 수 있는 날이 며칠 남았는가. 0이면 날이 다 되었다.\ntype Days is integer, between 0 and 365 inclusive\n\n-- 물건을 놓는 자리. 앞자리, 뒷자리, 냉장고.\ntype Spot is one of Front, Back, Fridge"
+        }
+      },
+      {
+        "starts": "function Place",
+        "snippet": {
+          "base": "ch15",
+          "file": "place.goethe",
+          "whole": true,
+          "check": "place.goethe"
+        }
+      },
+      {
+        "starts": "decision Place",
+        "file": "ch15/place.goethe",
+        "check": "place.goethe"
+      },
+      {
+        "starts": "  | 4 | Dry",
+        "snippet": {
+          "base": "ch15",
+          "file": "place.goethe",
+          "replace": "  | 4 | Dry  | more than 7               | Back            |",
+          "check": "place.goethe"
+        }
+      },
+      {
+        "starts": "  | 1 |      |",
+        "snippet": {
+          "base": "ch15",
+          "file": "place.goethe",
+          "replace": "  | 1 | any  | 0                         | refused Expired |",
+          "check": "place.goethe"
+        }
+      },
+      {
+        "starts": "entity Basket",
+        "snippet": {
+          "base": "ch15",
+          "file": "pantry.goethe",
+          "replace": "entity Basket\n  people : People\n  left   : Count (changes)\n  lines  : list of Line\n  state  : one of Draft, Ready, Collected, Cancelled"
+        }
+      },
+      {
+        "starts": "  basket b1",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  basket b1: people 4, left 0, rice x 2, beans x 1\n  basket b2: people 1, left 0, rice x 1\n  basket b3: people 1, left 0, rice x 2, beans x 1"
+        }
+      },
+      {
+        "starts": "  | 1  | Draft",
+        "snippet": {
+          "base": "ch15",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) at most Allowance(people: basket.people)) | Ready     | basket.left becomes Left(people: basket.people, asked: (sum of line.quantity for line in basket.lines)) since guard | for every line in basket.lines: ItemHeld(line: line), PickupNotice() |\n  | 2  | Draft     | Submit                        | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |\n  | 3  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) more than Allowance(people: basket.people)) | Draft     | nothing | Refused() |"
+        }
+      },
+      {
+        "starts": "  I6  for every",
+        "snippet": {
+          "base": "ch15",
+          "file": "share_basket.goethe",
+          "replace": "  I6  for every basket in baskets in Ready, Collected:\n      (basket.left + (sum of line.quantity for line in basket.lines)) equals Allowance(people: basket.people)\n      requires checked"
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE check share_basket",
+        "session": {
+          "base": "ch15",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "  | 1  | Draft",
+        "snippet": {
+          "base": "ch15",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) at most Allowance(people: basket.people)) | Ready     | basket.left becomes Left(people: basket.people, asked: (sum of line.quantity for line in basket.lines)) since guard | for every line in basket.lines: ItemHeld(line: line), PickupNotice() |"
+        }
+      },
+      {
+        "starts": "  | 1  | Draft",
+        "snippet": {
+          "base": "ch15",
+          "file": "share_basket.goethe",
+          "replace": "  | 1  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) at most Allowance(people: basket.people)) | Ready     | basket.left becomes Left(people: basket.people, asked: (sum of line.quantity for line in basket.lines)) since guard | for every line in basket.lines: ItemHeld(line: line), PickupNotice() |\n  | 2  | Draft     | Submit                        | fits(basket: basket) equals no            | Draft     | nothing | Refused()                                                                                                    |\n  | 3  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) more than Allowance(people: basket.people)) | Draft     | nothing | Refused() |"
+        }
+      },
+      {
+        "starts": "  basket b3: people 4",
+        "snippet": {
+          "base": "ch15",
+          "file": "small.world",
+          "replace": "  basket b3: people 1, left 0, rice x 2, beans x 1",
+          "with_previous": true
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE questions allowance",
+        "session": {
+          "base": "ch15",
+          "exits": [
+            0
+          ]
+        }
+      },
+      {
+        "starts": "examples",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "append": true,
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "def Place",
+        "excerpt": "ch15/rules.py"
+      },
+      {
+        "starts": "$ python3 $GOETHE test place",
+        "session": {
+          "base": "ch15",
+          "exits": [
+            0,
+            1
+          ]
+        }
+      },
+      {
+        "starts": "$ python3 $GOETHE audit left",
+        "session": {
+          "base": "ch15",
+          "exits": [
+            1
+          ]
+        }
+      }
+    ],
     "appendix-a-grammar.md": [
       {
         "starts": "어휘 파일",
@@ -1473,6 +1759,10 @@
       },
       {
         "starts": "기능 파일",
+        "text": "문법 요약"
+      },
+      {
+        "starts": "함수 파일",
         "text": "문법 요약"
       },
       {
@@ -1690,6 +1980,35 @@
             1
           ],
           "after": "previous"
+        }
+      },
+      {
+        "starts": "  when people at least 4: 5",
+        "snippet": {
+          "base": "ch15",
+          "file": "allowance.goethe",
+          "replace": "  when people at least 4: 5",
+          "check": "allowance.goethe"
+        }
+      },
+      {
+        "starts": "function Share",
+        "snippet": {
+          "base": "ch15",
+          "file": "share.goethe",
+          "whole": true,
+          "new": true,
+          "check": "share.goethe"
+        }
+      },
+      {
+        "starts": "  when waiting at least 1",
+        "snippet": {
+          "base": "ch15",
+          "file": "share.goethe",
+          "replace": "  when waiting at least 1: on_hand divided by waiting rounded down to 1 since guard",
+          "with_previous": true,
+          "check": "share.goethe"
         }
       }
     ]

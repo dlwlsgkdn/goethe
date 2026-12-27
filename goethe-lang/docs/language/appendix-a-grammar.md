@@ -1,6 +1,6 @@
 # 부록 가. 문법 요약
 
-이 부록은 검사기가 받는 문법을 EBNF에 가까운 꼴로 모은 것입니다. 검사기의 파서(`goethe-lang/prototype/goethe_lang/syntax.py`와 `expr.py`)를 읽고 손으로 옮겼습니다. 문법 파일에서 만든 것이 아니므로 파서와 어긋날 수 있고, 어긋나면 파서가 맞습니다. 규칙마다 파서의 자리를 3절의 표에 댔습니다.
+이 부록은 검사기가 받는 문법을 EBNF에 가까운 꼴로 모은 것입니다. 검사기의 파서(`goethe-lang/prototype/goethe_lang/`의 `syntax.py`, `expr.py`, `function.py`, `decision.py`)를 읽고 손으로 옮겼습니다. 문법 파일에서 만든 것이 아니므로 파서와 어긋날 수 있고, 어긋나면 파서가 맞습니다. 규칙마다 파서의 자리를 3절의 표에 댔습니다.
 
 ## 1. 읽는 법
 
@@ -45,13 +45,15 @@
 효과 대상   = 엔티티의 소문자 이름 "of" 경로 이름 | 경로 "." 이름 ;
 ```
 
-범위 파일입니다. 인스턴스 줄의 낱말 사이는 빈칸 하나입니다.
+범위 파일입니다. 인스턴스 줄의 낱말 사이는 빈칸 하나입니다. `values` 줄은 15장 4절에서 봅니다. `bound` 줄은 `(changes)`를 붙인 수 필드의 위 한계를 범위에서 줄입니다(결정 109).
 
 ```
-범위 파일   = "world" 이름 ⏎ { 인스턴스 ⏎ } ;
+범위 파일   = "world" 이름 ⏎ { ( 인스턴스 | 여는 값 | 줄인 한계 ) ⏎ } ;
 인스턴스    = 이름 " " 이름 ":" [ "-" | 항목 { "," 항목 } ] ;
 항목        = 이름 " " ( 수 | 이름 )
             | 이름 " x " 수 ;
+여는 값     = "values" 이름 ":" ( "all" | ( 수 | 이름 ) { "," ( 수 | 이름 ) } ) ;
+줄인 한계   = "bound" 이름 "." 이름 ":" "up to" 수 ;
 ```
 
 기능 파일입니다. 첫 줄은 파일의 맨 첫 줄이어야 합니다. 절의 머리는 줄의 맨 앞에서, 절의 내용은 들여 써서 적습니다.
@@ -104,6 +106,34 @@
 받은 사건   = 이름 "(" 이름 { "," 이름 ":" ( 수 | 이름 ) } ")" ;
 ```
 
+함수 파일(`function`)과 결정표 파일(`decision`)입니다(15장). 머리줄은 파일의 맨 첫 줄이고, 빈 줄을 빼면 그다음 줄이 승인 줄입니다. 절은 적은 차례로 하나씩 둡니다. 값과 표 머리의 `식` 자리에는 예·아니오가 되는 조건도 적습니다.
+
+```
+함수 파일   = "function" 단위 머리 ⏎ 승인 ⏎
+              "requires" ⏎ ( 없음 | 들여쓰기 조건 ⏎ { 들여쓰기 조건의 이어짐 ⏎ } )
+              "gives" ⏎ ( 들여쓰기 식 { ⏎ 들여쓰기 식의 이어짐 } [ 값의 근거 ] ⏎ | 갈래 { 갈래 } )
+              명제 절 [ 부름 예시 절 ] ;
+결정표 파일 = "decision" 단위 머리 ⏎ 승인 ⏎
+              "table" ⏎ 표 머리 표 행 { 표 행 }
+              명제 절 [ 부름 예시 절 ] ;
+단위 머리   = 이름 "(" 입력 { "," 입력 } ")" ":" 단위 타입 [ "," "refuses" 이름 ] "uses" 이름 "grammar:" "2" ;
+입력        = 이름 ":" 단위 타입 ;
+단위 타입   = 이름 | "yes or no" ;
+갈래        = 들여쓰기 "when" 조건 ":" 값 ⏎ ;
+값          = 식 [ 값의 근거 ] | "refused" 이름 ;
+값의 근거   = "since" ( "guard" | 이름 "." 문장 번호 ) { "," ( "guard" | 이름 "." 문장 번호 ) } ;
+표 머리     = "|" "#" "|" 식 "|" { 식 "|" } "result" "|" ⏎ ;
+표 행       = "|" 수 "|" 표 칸 "|" { 표 칸 "|" } 값 "|" ⏎ ;               (번호는 1 이상이고 겹치지 않음)
+표 칸       = "any" | 수 | 이름 | "yes" | "no"                             (이름은 one of 값)
+            | ( "at least" | "at most" | "more than" | "less than" | "equals" | "is not" ) 항
+            | "between" 항 "and" 항 "inclusive"
+            | "is one of" ( 수 | 이름 ) { "," ( 수 | 이름 ) } ;
+명제 절     = "always" ⏎ ( 없음 | 명제 { 명제 } ) ;
+명제        = 문장 번호 조건 ⏎ { 들여쓰기 조건의 이어짐 ⏎ } 들여쓰기 "requires" [ ":" ] "checked" ⏎ ;
+부름 예시 절 = "examples" ⏎ 부름 예시 { 부름 예시 } ;
+부름 예시   = 문장 번호 "call:" 부름 ⏎ 들여쓰기 "expect" [ ":" ] ( 조건 | "refused" 이름 ) ⏎ ;   (부름의 인자는 값 하나씩)
+```
+
 조건식입니다. 연산 사이에 우선순위가 없어서, 다른 연산을 섞으면 괄호로 묶습니다. `and`, `not`, `either`로 잇는 것은 괄호로 묶은 조건이거나 `not`이고, `whenever`와 `exactly when`의 양쪽은 저마다 한 칸이며, 비교의 양쪽은 항입니다. 상자에 없는 `times`, `divided by`, `remainder of`는 6장 4절에 있습니다.
 
 ```
@@ -151,6 +181,7 @@
 | 결과 타입 | `syntax.py`의 `result_kind` | `yes or no`는 낱말 사이의 빈칸 수를 가리지 않습니다 |
 | 사건, 효과 | `syntax.py`의 `parse_vocab`, `bind_subject`, `target_kind` | 효과의 대상은 `expr.py`의 `Parser.term`으로, 양은 `Parser2.expr`로 읽습니다 |
 | 범위 파일, 인스턴스, 항목 | `syntax.py`의 `parse_world`, `check_world` | 인스턴스 줄은 낱말, 빈칸 하나, 낱말, 콜론입니다. 항목은 쉼표로 나누고, 빈칸 하나를 사이에 둔 두 낱말이거나 `x`를 사이에 둔 이름과 수입니다 |
+| `values` 줄, `bound` 줄 | `syntax.py`의 `world_values`, `world_bound` | 타입이나 필드마다 한 줄입니다. `all`은 값이 1000개 이하인 타입에만 씁니다 |
 | 기능 파일, 절 | `syntax.py`의 `parse_feature` | 절 이름은 `ir.py`의 `SECTIONS` |
 | 첫 줄 | `syntax.py`의 `load`, `parse_feature` | `load`가 첫 줄에서 `uses <이름>`을 찾습니다 |
 | 승인 | `syntax.py`의 `parse_feature` | 줄의 첫 낱말에서 끝의 콜론을 뗀 것이 `approved`나 `unapproved`인 줄입니다. 그래서 콜론과 글이 없는 `approved`도 승인 줄로 읽습니다 |
@@ -163,6 +194,11 @@
 | 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
 | 없앤 절 `policy` | `syntax.py`의 `parse_feature` | 절이 있으면 `none`만 적었어도 오류입니다 |
 | 예시, 사건열 | `syntax.py`의 `parse_feature`, `trace_items`, `table.py`의 `parse_trace_item` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. 사건열은 괄호 밖의 쉼표로 나누고, 항목마다 `이름(이름)`이나 `이름(이름, 이름: 값)` 꼴이 아니면 오류입니다 |
+| 함수 파일, 단위 머리, 절 | `function.py`의 `read`, `read_header`, `sections`, `read_body` | 머리줄은 글 전체가 그 꼴이어야 합니다. `refuses`는 하나만 받습니다. 결정표도 머리줄과 절을 같은 함수로 읽습니다 |
+| 갈래, 값의 근거 | `function.py`의 `read_gives`, `sinces` | 갈래 하나는 한 줄입니다. 갈래 없는 식은 여러 줄에 이어 쓰지만 `guard`를 적지 못합니다 |
+| 명제 | `function.py`의 `read_always` | 증거는 `checked`만 받습니다 |
+| 결정표 파일, 표 머리, 표 행, 표 칸 | `decision.py`의 `read`, `read_table`, `read_row`, `read_cell` | 머리의 식이 조건이면 칸은 `yes`, `no`, `any`뿐입니다. 모두 `any`인 행에는 `guard`를 적지 못합니다 |
+| 부름 예시 | `fn_examples.py`의 `read_examples`, `read_call` | 인자는 입력 타입의 값이어야 합니다 |
 | 조건 | `expr.py`의 `Parser2.prop`, `Parser2.either` | `whenever`, `exactly when`, `either`, `and` |
 | 칸, 묶음 | `expr.py`의 `Parser2.pitem`, `Parser2.quant`, `Parser2.unit`, `Parser2.term3` | `not`은 `unit`이, 괄호는 `term3`이 읽습니다 |
 | 비교 | `expr.py`의 `Parser2.unit` | 비교는 하나만 읽습니다 |
@@ -170,7 +206,7 @@
 | 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 검사는 한 번만 받고 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 받습니다(6장 2절) |
 | 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태가 생애 주기 대상의 상태가 아니면 오류입니다(기능의 식은 `syntax.py`의 `check_state_filters`) |
 | 이름, 수, 기호 | `expr.py`의 `tokenize2`, `Parser.__init__` | 영문자가 아닌 글자(한글 따위)는 오류입니다 |
-| 쓸 수 있는 자리 | `syntax.py`의 `check_place`, `CONSTRUCTS` | `whenever`, `exactly when`, `between`을 정의, 효과에서 막고, `when` 칸에서는 `whenever`, `exactly when`만 막습니다(결정 300) |
+| 쓸 수 있는 자리 | `syntax.py`의 `check_place`, `CONSTRUCTS` | `whenever`, `exactly when`, `between`을 정의, 효과에서 막고, `when` 칸에서는 `whenever`, `exactly when`만 막습니다(결정 300). 함수의 `when` 갈래도 같고, 함수와 결정표의 값(결정 286)과 표 머리에서는 셋 다 막습니다 |
 
 ## 4. 문법이 말하지 않는 것
 

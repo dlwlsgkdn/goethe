@@ -12,12 +12,15 @@
   snippet   상자를 폴더(base) 파일 하나에 넣고 그 폴더의 기능을 check 한다. 넣는 법은 whole(파일 전부를 상자로),
             replace(적은 글을 상자로), before(적은 글 바로 앞에), append(파일 끝에) 가운데 하나다. 상자 뒤에 '검사:' 문단이
             꼭 있어야 한다. with_previous 가 참이면 바로 앞 snippet(과 그것이 함께 넣은 것)을 먼저 넣는다(두 파일을 함께
-            고치는 예)
+            고치는 예). whole 에 new 가 참이면 폴더에 없는 파일을 새로 둔다
   session   '$ ' 로 시작하는 줄은 폴더(base)의 사본에서 돌릴 명령이고, 나머지 줄은 바로 앞 명령의 출력에 같은 차례로
             나와야 한다(사이의 줄은 생략할 수 있다. tests/doc_outputs.py 와 같은 규칙). 명령마다의 종료 코드는 exits 에 적는다.
             after 가 previous 이면 바로 앞 snippet(과 그것이 함께 넣은 것)을 넣은 폴더에서 돌린다
   excerpt   상자가 예시 파일 하나의 한 토막과 글자까지 같다(파일 안에 그대로 있다). 뒤에 '검사:' 문단을 둘 수 없다
   text      검사기에 넣지 않는 상자(문법 요약, 꼴). why 에 까닭을 적는다. 뒤에 '검사:' 문단을 둘 수 없다
+
+file 항목과 snippet 에 check 를 적으면 폴더의 기능 대신 그 파일(같은 폴더의 함수나 결정표)을 check 한다. 기능의 check 는 부른
+함수와 결정표의 명제를 다시 보지 않으므로 그 파일의 상자에는 따로 적는다.
 
 '검사:' 문단의 꼴은 '검사: 통과합니다(종료 코드 0).', '검사: 실패합니다(종료 코드 1).', '검사: 읽지 못합니다(종료 코드 2).'
 뒤에 인용(`…`)을 빈칸으로 나눠 몇 개든 붙일 수 있다. 인용마다 check 의 출력 가운데 한 줄 안에 그대로 있어야 한다.
@@ -26,10 +29,11 @@
 돌린다. 세션의 명령에서 $GOETHE 는 복사한 goethe.py 이고, python3 은 이 시험을 돌리는 인터프리터다. 그래서 장부는
 docs/language/examples/ 에 남지 않는다.
 
-그 밖에 다섯을 본다. folders 의 예시 폴더마다 check 의 종료 코드가 적은 대로다. 예시 파일은 모두 어느 폴더나 file 항목에
-든다. goethe-playground/press/markdown.py 가 있으면 장마다 그 넓힌 구문(document(text, extended=True))으로 읽힌다.
-부록 나(예약된 낱말)와 부록 다(명령)가 검사기 쪽의 목록(절 이름, 증거의 낱말, 명령, 명령의 선택)을 빠짐없이 싣는다.
-채택되지 않은 문법 제안의 구문(PROPOSED)이 든 상자는 검사기가 읽지 못한다는(종료 코드 2) '검사:' 문단을 단다.
+그 밖에 다섯을 본다. folders 의 예시 폴더마다 기능의 check 의 종료 코드가 적은 대로이고, units 에 적은 함수와 결정표의
+check 는 통과한다. 예시 파일은 모두 어느 폴더나 file 항목에 든다. goethe-playground/press/markdown.py 가 있으면 장마다 그
+넓힌 구문(document(text, extended=True))으로 읽힌다. 부록 나(예약된 낱말)와 부록 다(명령)가 검사기 쪽의 목록(기능과 함수와
+결정표의 첫 낱말과 절 이름, 증거의 낱말, 명령, 명령의 선택)을 빠짐없이 싣는다. 채택되지 않은 문법 제안의 구문(PROPOSED)이 든
+상자는 검사기가 읽지 못한다는(종료 코드 2) '검사:' 문단을 단다.
 """
 import importlib.util
 import json
@@ -54,12 +58,12 @@ KINDS = ("file", "snippet", "session", "excerpt", "text")
 OPS = ("whole", "replace", "before", "append")
 # 채택되지 않은 문법 제안의 구문. 2026-11-28의 제안 가운데 미룬 둘(next 칸의 same, handled by <기능> as <사건>.
 # docs/reviews/2026-11-28-proposals-grammar-2-5.md, 결정 89. within 의 시간 단위는 결정 88로, either A or B 는 결정 97로 채택)과 어휘 문법 제안(docs/proposals/vocabulary-grammar.md)의
-# 꼴: 찾기 낱말과 복수형, 역방향 개수, fixed·starts at·changed by, 이름·열거 타입, effect: none, 타입을 단 사건의 인자,
-# constraint, 경계 없음.
+# 꼴: 찾기 낱말과 복수형, 역방향 개수, fixed·starts at·changed by, 이름 타입, effect: none, 타입을 단 사건의 인자,
+# constraint, 경계 없음. 이름 붙은 열거 타입(type <이름> is one of …)은 2단계가 들여 목록에 없다.
 PROPOSED = [re.compile(p, re.M) for p in (
     r"\|\s*same\s*\|", r"\bhandled by \w+ as\b",
     r"\(singular:", r"\bplural:", r"\beach \w+:", r",\s*fixed\s*$", r"\bstarts at\b", r"\bchanged by\b",
-    r"^type \w+ is (name|one of)\b", r"\beffect: none\b", r"^event \w+\(\w+ :", r"^constraint \w+",
+    r"^type \w+ is name\b", r"\beffect: none\b", r"^event \w+\(\w+ :", r"^constraint \w+",
     r"\bno (upper|lower) bound\b")]
 
 
@@ -146,8 +150,9 @@ class Work:
                            stderr=subprocess.STDOUT, timeout=TIMEOUT)
         return p.returncode, p.stdout.decode("utf-8")
 
-    def check(self, folder):
-        cmd = "python3 \"$GOETHE\" check " + folder["feature"]
+    def check(self, folder, target=None):
+        """폴더의 기능(target 을 주면 그 파일)을 check 한 (종료 코드, 출력)."""
+        cmd = "python3 \"$GOETHE\" check " + (target or folder["feature"])
         if folder.get("world"):
             cmd += " --world " + folder["world"]
         return self.shell(cmd)
@@ -158,23 +163,25 @@ def place(work, snippet, box_text):
     ops = [k for k in OPS if k in snippet]
     if len(ops) != 1:
         return "넣는 법(%s)을 하나만 적어야 합니다" % ", ".join(OPS)
-    target = work.path(snippet["file"])
-    if not os.path.isfile(target):
-        return "넣을 파일 %s 이(가) 폴더 %s 에 없습니다" % (snippet["file"], snippet["base"])
-    text = read(target)
-    op = ops[0]
+    target, op, new = work.path(snippet["file"]), ops[0], snippet.get("new")
+    if new and op != "whole":
+        return "new 는 whole 과 함께만 적습니다"
+    if os.path.isfile(target) == bool(new):
+        return ("새로 둘 파일 %s 이(가) 폴더 %s 에 이미 있습니다" if new else
+                "넣을 파일 %s 이(가) 폴더 %s 에 없습니다") % (snippet["file"], snippet["base"])
+    text = "" if new else read(target)
     if op == "whole":
-        new = box_text + "\n"
+        out = box_text + "\n"
     elif op == "append":
-        new = text.rstrip("\n") + "\n\n" + box_text + "\n"
+        out = text.rstrip("\n") + "\n\n" + box_text + "\n"
     else:
         old = snippet[op]
         n = text.count(old)
         if n != 1:
             return "%s 의 글이 %s 에 %d번 나옵니다 (한 번이어야 합니다): %r" % (op, snippet["file"], n, old[:60])
-        new = text.replace(old, box_text if op == "replace" else box_text + "\n" + old)
+        out = text.replace(old, box_text if op == "replace" else box_text + "\n" + old)
     with open(target, "w", encoding="utf-8") as fh:
-        fh.write(new)
+        fh.write(out)
     return None
 
 
@@ -281,7 +288,7 @@ def check_chapter(name, entries, manifest, text=None):
                     continue
                 work = Work(base)
                 try:
-                    bad = compare_claim(claim, *work.check(folder))
+                    bad = compare_claim(claim, *work.check(folder, entry.get("check")))
                 finally:
                     work.close()
                 if bad:
@@ -302,7 +309,7 @@ def check_chapter(name, entries, manifest, text=None):
                 continue
             work = Work(sn["base"])
             try:
-                bad = place_all(work, chain) or compare_claim(claim, *work.check(folder))
+                bad = place_all(work, chain) or compare_claim(claim, *work.check(folder, sn.get("check")))
             finally:
                 work.close()
             if bad:
@@ -345,13 +352,15 @@ def check_folders(manifest):
             continue
         work = Work(base)
         try:
-            code, out = work.check(folder)
+            for target in [None] + folder.get("units", []):     # None 은 기능이다. 단위는 모두 통과해야 한다
+                want = 0 if target else folder.get("exit", 0)
+                code, out = work.check(folder, target)
+                if code != want:
+                    last = [ln for ln in out.splitlines() if ln.strip()][-1:] or ["(빈 출력)"]
+                    problems.append("folders: %s 의 check 종료 코드가 %d 입니다 (적은 것은 %d). %s"
+                                    % ("/".join([base] + ([target] if target else [])), code, want, last[0].strip()))
         finally:
             work.close()
-        if code != folder.get("exit", 0):
-            last = [ln for ln in out.splitlines() if ln.strip()][-1:] or ["(빈 출력)"]
-            problems.append("folders: %s 의 check 종료 코드가 %d 입니다 (적은 것은 %d). %s"
-                            % (base, code, folder.get("exit", 0), last[0].strip()))
     return problems
 
 
@@ -379,6 +388,7 @@ def check_lists():
     """부록 나, 다가 검사기의 목록을 빠짐없이 싣는지. 낱말은 인라인 코드(`…`)로 있어야 한다."""
     sys.path.insert(0, PROTOTYPE)
     try:
+        from goethe_lang import decision, function
         from goethe_lang.cli import arg_parser
         from goethe_lang.ir import SECTIONS
         from goethe_lang.lint import EVIDENCE
@@ -388,7 +398,8 @@ def check_lists():
     commands = read(os.path.join(GUIDE, "appendix-c-commands.md"))
     codes = lambda text: set(re.findall(r"`([^`]+)`", text))
     problems = []
-    for w in list(SECTIONS) + list(EVIDENCE):
+    units = [w for kind, mod in (("function", function), ("decision", decision)) for w in (kind,) + mod.SECTIONS]
+    for w in ["feature"] + list(SECTIONS) + units + list(EVIDENCE):
         if w not in codes(words):
             problems.append("appendix-b-words.md: 검사기의 낱말 %s 이(가) 없습니다" % w)
     sub = arg_parser()._subparsers._group_actions[0].choices

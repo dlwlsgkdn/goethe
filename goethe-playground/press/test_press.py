@@ -2635,7 +2635,7 @@ class LanguageTest(unittest.TestCase):
     def test_builds_a_page_per_manuscript_file_and_matches_the_committed_site(self):
         """원고 파일마다 쪽이 하나다(완료 조건 6). 커밋된 site/ 와 같고, 두 번 찍어 같은 바이트다(완료 조건 7)."""
         self.assertEqual(sorted(self.out), sorted(self.site_name(fn) for fn in LANGUAGE_MD))
-        self.assertEqual(len(self.out), 21)
+        self.assertEqual(len(self.out), 22)
         for name, data in self.out.items():
             self.assertEqual(build.read_bytes(os.path.join(build.SITE, *name.split("/"))), data, name)
         self.assertEqual(build.build_language(), self.out)
@@ -2697,8 +2697,8 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 203)
-        self.assertEqual(total["cell"], 1012)
+        self.assertEqual(total["fence"], 240)
+        self.assertEqual(total["cell"], 1160)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2728,7 +2728,7 @@ class LanguageTest(unittest.TestCase):
             got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
             self.assertEqual(got, want, fn)
             n += len(got)
-        self.assertEqual(n, 156)
+        self.assertEqual(n, 185)
         self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
 
     def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):

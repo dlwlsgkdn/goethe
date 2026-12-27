@@ -116,7 +116,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 
 ## 6. 실수 모음
 
-앞의 장들에서 본 실수를 모읍니다. 메시지의 앞부분으로 찾고, 그 장으로 가서 다시 읽으십시오.
+앞의 장들에서 본 실수를 모읍니다. 메시지의 앞부분으로 찾고, 그 장으로 가서 다시 읽으십시오. 함수와 결정표의 메시지는 15장에 있습니다.
 
 | 메시지의 앞부분 | 흔한 원인 | 장 |
 | --- | --- | --- |
@@ -154,7 +154,3 @@ $ python3 $GOETHE check share_basket.goethe --json
 - `--json`은 진단마다 코드, 허용되는 수리, 금지되는 수리, 사람에게 물을지를 줍니다.
 - 기호, `if`, 맨 `or`, `True`는 없습니다. 절의 머리는 들여 쓰지 않습니다.
 - 오류를 없애려고 보증을 약하게 하지 않습니다. 금지된 수리가 옳아 보이면 사람에게 제안합니다.
-
-## 9. 다 배운 뒤에 읽을 것
-
-이 안내서의 진술을 다 따라왔다면, 저장소의 주문 접수 예시를 읽어 보십시오. `goethe-lang/prototype/commerce.goethe`(어휘), `small.world`(범위), `place_order.goethe`(기능), `order_service.py`(구현)입니다. 나눔 창고와 뼈대가 같고, 결제사라는 바깥과 주고받는 사건, 결제된 주문의 취소를 환불 기능에 넘기는 칸(`handled by RefundOrder`), 다른 기능의 문장에 기대는 불변식(`given Inventory.I2`)이 더 있습니다. 도서 대출(`lend_book.goethe`)과 환불(`refund_order.goethe`)도 같은 폴더에 있습니다. 다른 사람이 쓴 진술을 검토하는 순서는 `goethe-lang/docs/guide-human.md`가 다룹니다.

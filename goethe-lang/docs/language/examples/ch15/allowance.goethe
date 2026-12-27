@@ -1,0 +1,14 @@
+function Allowance(people: People) : Count       uses Pantry  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when people equals 1: 2
+  when people between 2 and 3 inclusive: 3
+  when people at least 4: 5
+
+always
+  I1  result at most (people + 1)
+      requires checked
