@@ -1,0 +1,2 @@
+# C-73(결정 403): 같은 오류들의 JSON(꼴 path 와 instance)
+check w/silent_path.goethe --world w/depot.world --json

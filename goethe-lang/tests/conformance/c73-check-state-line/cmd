@@ -1,0 +1,2 @@
+# C-73(결정 400): observes 에 state 줄이 없으면 읽을 때의 오류이고, 적을 줄을 그대로 보인다
+check w/no_state.goethe --world w/depot.world

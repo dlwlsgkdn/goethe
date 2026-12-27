@@ -6,6 +6,7 @@ assumes
 
 observes
   received : Fill
+  state    : Cup.n
 
 reactions Cup
   | # | on   | when                    | does                             | emits   |

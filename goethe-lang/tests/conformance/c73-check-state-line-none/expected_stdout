@@ -1,0 +1,1 @@
+오류: w/no_state_none.goethe:9: observes 에 state 줄이 없습니다. 'state : none' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 모두 적고, 없으면 none 을 적습니다

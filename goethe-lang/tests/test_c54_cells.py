@@ -156,7 +156,7 @@ class PairedCellTest(unittest.TestCase):
             "| Issued(number: kiosk.upcoming) |\n")
     PUSH = ("feature PushBox                               uses Box  grammar: 2\nunapproved\n\nassumes\n"
             "  A1  opaque: the box never miscounts\n      requires monitored\n\nobserves\n  received : Push\n"
-            "  emitted  : Pushed\n\nreactions Box\n"
+            "  emitted  : Pushed\n  state    : none\n\nreactions Box\n"
             "  | # | on   | when                               | does    | emits              |\n"
             "  | 1 | Push | (count of Pushed(box)) equals 3    | nothing | Pushed(), Pushed() |\n"
             "  | 2 | Push | (count of Pushed(box)) less than 4 | nothing | Pushed(), Pushed() |\n"

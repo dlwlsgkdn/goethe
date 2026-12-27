@@ -1,0 +1,2 @@
+# C-73(결정 401): 펼친 꼴이 그 갱신을 적은 대로 보인다
+expand w/yesno_call.goethe --world w/depot.world

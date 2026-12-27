@@ -78,17 +78,5 @@
       "ask_human": "conditional"
     }
   ],
-  "warnings": [],
-  "feature": "PlaceOrder",
-  "vocabulary": "Commerce",
-  "world": {
-    "name": "small",
-    "orders": 3,
-    "stocks": 2
-  },
-  "closure": {
-    "states": 4,
-    "received": 5,
-    "problems": []
-  }
+  "warnings": []
 }

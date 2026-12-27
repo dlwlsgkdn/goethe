@@ -37,7 +37,3 @@ event Pay(booking)
 event Extend(booking)
 event Release(booking)
 event Paid(booking)
-
--- 기능 PathTarget 만 내보낸다. 효과의 대상(갱신의 대상)은 결정 262 가 다루지 않는다
-event Tallied(booking)
-  effect: booking.room.wing.tally increases by 1

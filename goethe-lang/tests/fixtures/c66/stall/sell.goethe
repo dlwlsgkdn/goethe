@@ -7,6 +7,7 @@ assumes
 observes
   received : Sell
   emitted  : Sold, Short
+  state    : Item.left
 
 reactions Item
   | # | on   | when                  | does                             | emits   |

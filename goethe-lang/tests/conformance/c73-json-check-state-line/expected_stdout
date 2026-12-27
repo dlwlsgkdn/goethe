@@ -1,0 +1,82 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "state-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 에 state 줄이 없습니다. 'state : Box.state, Shelf.used' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 모두 적고, 없으면 none 을 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/no_state.goethe",
+        "role": "feature",
+        "line": 9,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "form": "line",
+        "state": "Box.state, Shelf.used"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "state-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 에 state 줄이 없습니다. 'state : Box.state, Shelf.used' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 모두 적고, 없으면 none 을 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/no_state.goethe",
+        "role": "feature",
+        "line": 9,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "form": "line",
+        "state": "Box.state, Shelf.used"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

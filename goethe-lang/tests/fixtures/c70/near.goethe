@@ -21,6 +21,7 @@ assumes
 observes
   received : Enter, Leave
   emitted  : Entered, Alarm
+  state    : none
 
 reactions Car
   | # | on    | when | does    | emits     |

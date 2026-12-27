@@ -7,6 +7,7 @@ assumes
 observes
   received : Ask
   emitted  : Priced
+  state    : none
 
 reactions Quote
   | # | on  | when                        | does    | emits                                                                                                                                                                                                                                          |

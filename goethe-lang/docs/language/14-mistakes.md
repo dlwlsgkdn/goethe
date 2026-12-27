@@ -128,6 +128,7 @@ $ python3 $GOETHE check share_basket.goethe --json
 | `impossible 이라고 했지만 도달할 수 있습니다` | 근거가 그 칸을 막지 못함 | 5장, 9장 |
 | `observes 에 없는 …` | `received`나 `emitted`에 사건을 빠뜨림, 사건 이름의 오타 | 5장 |
 | `observes 의 state 에 이 기능이 바꾸는 …` | `state` 줄에 바꾸는 필드를 빠뜨림 | 5장 |
+| `observes 에 state 줄이 없습니다` | `state` 줄을 통째로 빠뜨림. 바꾸는 필드가 없어도 `state : none`을 적습니다 | 5장 |
 | `… 에 붙인 since … 은(는) 검사기가 보지 않습니다` | `since`를 식의 안쪽이나 조건, 수가 아닌 값에 적음 | 7장 |
 | `이름 line 은(는) 이 행에서 묶이지 않습니다` | `emits`에서 `for every line in basket.lines:`를 빠뜨림 | 5장 |
 | `알 수 없는 이름: shelves` | 모음에 영어의 복수형을 씀. `s`만 붙입니다 | 6장 |

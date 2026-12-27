@@ -1,0 +1,2 @@
+# C-73(결정 403): 탐색이 계산하지 않는 식이 정의에 넘겨야만 읽는 필드를 읽어도 읽을 때의 오류다
+check w/silent_path.goethe --world w/depot.world

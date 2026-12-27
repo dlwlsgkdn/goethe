@@ -1,0 +1,33 @@
+feature NoStateNone                     uses Depot  grammar: 2
+unapproved
+
+-- 결정 400: 바꾸는 필드가 없는 기능도 state : none 을 적는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | box.n at least 1       | Open | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not (box.n at least 1) | Open | nothing | Told(n: 1)   |
+  | 3 | Shut | Go | impossible since I2 |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+  I2  for every box in boxs: box.state equals Open
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

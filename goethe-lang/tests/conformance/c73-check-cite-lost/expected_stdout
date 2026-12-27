@@ -1,0 +1,24 @@
+기능 CiteLost  (어휘 Depot, 범위 depot: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  오류  lifecycle #1: 근거 Half.I9: 함수 Half 에 명제 I9 이(가) 없습니다(Half 의 명제: I1)
+  오류  lifecycle #2: 근거 Half.I9: 함수 Half 에 명제 I9 이(가) 없습니다(Half 의 명제: I1)
+  오류  always I1: 근거 Half.I9: 함수 Half 에 명제 I9 이(가) 없습니다(Half 의 명제: I1)
+  참고  어휘 Depot 에서 기능 CiteLost 과(와) 범위 depot 이(가) 쓰지 않는 선언 1개: define roomy. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 8개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Go(b1)
+       ⇒ b1: Open → Shut, emits Told(b1, n: 0)  (lifecycle #1)
+  #2  Go(b2)
+       ⇒ b2: Open → Shut, emits Stored(b2, n: 0)  (lifecycle #2)
+  #3  Go(b1) → Go(b1)
+       ⇒ 무시  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

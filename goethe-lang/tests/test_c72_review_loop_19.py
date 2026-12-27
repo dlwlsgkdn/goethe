@@ -137,11 +137,11 @@ class EnumCallTest(Kit):
 
     def test_what_stays_an_error(self):
         self.function("tone", "Tone(n: Small) : Level", "  Low")
-        self.function("lit", "Lit(n: Small) : yes or no, refuses Empty", "  when n at least 1: yes\n  when n less than 1: refused Empty")
+        self.function("lit", "Lit(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
         self.c.edit("kit.goethe", "  shelf : Shelf\n", "  shelf : Shelf\n  lit   : yes or no (changes)\n")
         self.c.write("kit.world", read(self.c.path("kit.world")).replace(", shelf s1", ", shelf s1, lit no"))
         for does in ("box.level becomes Low since guard", "box.level becomes Tone(n: box.n) since guard",
-                     "box.lit becomes Lit(n: box.n) since guard"):       # 예·아니오 필드는 정한 말에 들지 않는다(PR 의 남은 질문)
+                     "box.lit becomes Lit(n: box.n) since guard"):       # 거절할 수 있는 부름은 예·아니오 필드도 받는다(결정 401, C-73)
             with self.subTest(does=does):
                 code, codes, text = self.kit(does, state="Box.state, Box.level, Box.lit")
                 self.assertEqual((code, codes), (2, ["row-update"]), text)
@@ -247,8 +247,8 @@ class StateLineTest(Kit):
         self.assertNotIn("state-missing", got[1])
 
     def test_no_state_line_at_all(self):
-        """정한 말에 들지 않아 그대로 받는다(PR 의 남은 질문)."""
-        self.assertEqual(self.kit(edits=(("  state    : Box.state, Box.best, Box.level, Shelf.used\n", ""),))[:2], (0, []))
+        """그때는 정한 말에 들지 않아 받았고, 결정 400이 오류로 정했다(C-73)."""
+        self.assertEqual(self.kit(edits=(("  state    : Box.state, Box.best, Box.level, Shelf.used\n", ""),))[:2], (2, ["state-missing"]))
 
 
 class NeverComputedTest(Box):

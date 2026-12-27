@@ -1,19 +1,11 @@
 vocabulary Counter                            owner: human  grammar: 2
 
 -- 평가 반복 7바퀴의 반영(C-48)의 독립 검토가 찾은 것. 예시 counter 의 어휘에 상태 Frozen 을 더했다.
--- box 와 bin 은 두 단계 건너의 필드(평가할 때만 나는 오류)를 적으려고 더했다(C-72).
 type Number is integer, between 0 and 5 inclusive
 
 entity Counter
   state : one of Active, Frozen
   value : Number (changes)
-  box   : Box
-
-entity Box
-  bin : Bin
-
-entity Bin
-  full : yes or no
 
 event Increment(counter)
 event Decrement(counter)

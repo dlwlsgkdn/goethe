@@ -6,6 +6,7 @@ assumes
 
 observes
   received : Paint
+  state    : Car.coats
 
 reactions Car
   | # | on    | when | does                | emits   |

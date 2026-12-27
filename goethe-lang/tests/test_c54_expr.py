@@ -35,8 +35,13 @@ FB = "for every booking in bookings: "
 
 
 def lodge(test, name):
-    """어휘 Lodge 와 범위 lodge 와 기능 name 의 사본."""
-    return Copy(test, LODGE + (name,), EXPR)
+    """어휘 Lodge 와 범위 lodge 와 기능 name 의 사본. PathTarget 의 어휘에는 효과의 대상이 한 겹인 사건 Tallied 가 더 있다(어느
+    기능이든 그 어휘를 읽으면 오류라 따로 둔다. 결정 403, C-73)."""
+    c = Copy(test, LODGE + (name,), EXPR)
+    if name == "path_target.goethe":
+        with open(os.path.join(EXPR, "tally", "lodge.goethe"), encoding="utf-8") as fh:
+            c.write("lodge.goethe", fh.read())
+    return c
 
 
 def run(test, name, edit=None):

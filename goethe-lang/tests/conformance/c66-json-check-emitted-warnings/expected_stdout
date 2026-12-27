@@ -98,7 +98,7 @@
       "location": {
         "file": "w/warned.goethe",
         "role": "feature",
-        "line": 17,
+        "line": 18,
         "section": "lifecycle",
         "row": null,
         "statement": null
@@ -248,7 +248,7 @@
   "rows": [
     {
       "row": "1",
-      "line": 19,
+      "line": 20,
       "trace": [
         [
           "Enter",
@@ -263,7 +263,7 @@
     },
     {
       "row": "2",
-      "line": 20,
+      "line": 21,
       "trace": [
         [
           "Enter",

@@ -1094,7 +1094,10 @@ entry("state-undeclared", "error", "오류",
 # 바꾸는 곳을 붙인 글이다. 이름의 잘못(state-undeclared)이 아니라 줄을 덜 적은 것이라 '4절의 형식'의 행에 둔다
 entry("state-missing", "error", "오류",
       "observes 의 state 에 이 기능이 바꾸는 {fields} 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다",
-      "form", "syntax")
+      "form", "syntax",
+      # 결정 400(C-73): state 줄이 아예 없는 기능. 예전에는 받았다
+      forms={"line": "observes 에 state 줄이 없습니다. 'state : {state}' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 "
+                     "모두 적고, 없으면 none 을 적습니다"})
 # 평가 반복 11바퀴의 설계 변경 11-1의 답 (가)(결정 264, C-55): 가정과 타이머가 제약하는 사건(콜론 앞)은 observes 의 received
 # 에, only after 뒤의 사건은 received 나 emitted 에 있어야 한다. 콜론 앞의 빈 항목도 같은 코드다. 예전에는 말없이 받았다(모르는
 # 사건의 횟수는 늘 0 이라 그 가정은 늘 지켜지거나 늘 깨졌다). 글은 옆 자리의 state-undeclared(결정 251)와 observes-empty
