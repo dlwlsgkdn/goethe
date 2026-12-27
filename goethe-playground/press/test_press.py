@@ -1254,6 +1254,9 @@ class BookTest(unittest.TestCase):
             self.assertIn(f'<a href="{o["href"]}">{o["title"]}</a>', h)
         self.assertIn("Goethe 진술을 읽고, 승인하고, 변경을 검토하는 분을 위한 문서입니다.", self.pages["index.html"].texts["contents"])
         self.assertNotIn("아직 책은 없습니다", h)
+        # 지은 차례의 이름(작업실 0)과 이미 끝난 고르기를 지금의 일처럼 적지 않는다(PG-23, 결정 355)
+        self.assertNotIn("작업실 0", h)
+        self.assertIn("5장의 한 쪽을 손으로 짠 조판 견본입니다. 2026년 11월에 활자와 맞춤을 고를 때 썼습니다. 활자도 문법도 그때의 것이라 지금의 책과 다릅니다.", h)
 
     def test_contents_opens_with_where_to_start(self):
         """처음 온 사람이 무엇을 보는 곳인지와 어디로 갈지를 첫 화면에서 안다(PG-22): 한 문장과 문 셋이 책의 차례보다 앞에 있다. 다른
@@ -1263,6 +1266,7 @@ class BookTest(unittest.TestCase):
         self.assertLess(start.start(), h.index('<nav class="toc book-toc"'))
         doors = re.findall(r'<li><a href="([^"]+)">([^<]+)</a><span>([^<]+)</span></li>', start.group(1))
         self.assertEqual(doors, [(o["href"], o["title"], o["about"]) for o in ct["start"]["items"]])
+        self.assertIn(" Goethe로 쓴 글을 진술이라고 부릅니다.</p>", start.group(1))   # 문의 글이 쓰는 말의 뜻(PG-23, 결정 355)
         known = {o["href"]: o["title"] for o in ct["others"]}
         for href, title, _about in doors:   # 문의 이름은 아래 목록의 이름이거나 그 끝이다("코어 문법 치트북"의 "치트북")
             self.assertTrue(known[href].endswith(title), (href, title))
@@ -1684,6 +1688,26 @@ class PageStyleTest(unittest.TestCase):
                 self.assertIn("clip-path: none !important", printed)
         book = re.sub(r"/\*.*?\*/", "", self.css, flags=re.S)
         wsb = re.sub(r"/\*.*?\*/", "", ws, flags=re.S)
+        # 연습의 고르는 칸은 고르지 않은 때 안에 꺼진 등을 둔다(결정 347): 칸 둘레에는 선이 없고, 등의 테(--edge)가 모든 면에서
+        # 3:1 이상이다(위의 대비 시험). 종이와 강제 색 모드에서는 칸이 두 겹이 되지 않게 같은 선택자로 끈다(:not(:checked) 를 빼면 우선순위에서 진다)
+        lamp = ".quiz label.opt input:not(:checked)::before"
+        at = [m.start() for m in re.finditer(re.escape(lamp) + r" \{", book)]
+        self.assertEqual(len(at), 3)
+        self.assertRegex(book[at[0]:], re.escape(lamp) + r" \{ content: \"\"; position: absolute; inset: 3px; [^}]*background: var\(--key-low\); box-shadow: 0 0 0 1px var\(--edge\); \}")
+        for k, media in ((1, "@media (forced-colors: active)"), (2, "@media print")):
+            self.assertTrue(book[at[k]:].startswith(lamp + " { content: none; }"), media)
+            head = book[book.rindex("\n@media", 0, at[k]):at[k]]
+            self.assertEqual(head.count("{") - head.count("}"), 1, media)   # 그 덩이 안이다
+            self.assertTrue(head[1:].startswith(media), head[:60])
+        self.assertIn('.quiz label.opt input[type="checkbox"]:not(:checked)::before { border-radius: 2px; }', book)   # 등의 꼴이 고른 때와 같다: 단추는 동그라미, 칸은 네모
+        # 옆으로 이어진다는 그늘(결정 349): 오른쪽 그늘을 덮개와 같은 자리에 두면, 상자의 끝이 화소의 가운데에 걸리는 창에서 덮이지 않은
+        # 마지막 화소가 세로줄로 남는다. 덮개는 끝에, 그늘은 1px 안쪽에 둔다
+        for name, css in (("book.css", book), ("workshop.css", wsb)):
+            with self.subTest(sheet=name):
+                self.assertIn("linear-gradient(to left, var(--face) 18px, transparent) 100% 0 / 34px 100% no-repeat local", css)
+                shades = re.findall(r"linear-gradient\(to left, var\(--cut\), transparent\) (.+?) / 18px 100% no-repeat scroll", css)
+                self.assertTrue(shades)
+                self.assertEqual(set(shades), {"calc(100% - 1px) 0"})
         # 쪽의 제목(h1 과 그 안, 장 번호, 작업실의 틀 카드와 그 머리)을 고르는 규칙은 면(배경, 테, 그림자, 윤곽)을 두지 않는다.
         # 영역과 문단의 머리(h2~h6, 표의 머리 칸, 캡션, 범례, 영수증의 머리 줄, 자리 줄의 머리)는 제 바탕을 칠하지 않는다(그
         # 영역의 면 위에 있다. 테는 괘선이라 둔다). 선택자는 괄호 밖의 쉼표로 나누고, 그 안에 h1 이 있고 뒤에 형제 결합자(+ ~)가
@@ -2368,6 +2392,25 @@ class ExtendedMarkdownTest(unittest.TestCase):
         self.assertIn("diff <옛 것> <새 것> --json", text_of(h))
         css = build.read_text(os.path.join(build.STATIC, "book.css"))
         self.assertIn(".sheet .tb code .nb { white-space: nowrap; }", css)   # 접은 표의 .nb(PG-21)와 다른 규칙이다
+        # 장의 표(labels 없음)는 휴대 전화 폭에서 쌓지 않고 좁힌다(PG-23, 결정 348): 자리와 옵션에 더해 첫 칸의 열한 칸 안쪽 코드도 싼다
+        b = markdown.document(one_doc("| 단어 | 뜻 |\n| --- | --- |\n| `more than 3` | `more than 3` |\n| `at most 1 now` | `--walks 0` |\n| `x < y` | `for every <이름>.<칸> <수>` |"))[1]
+        h = markdown.render(b)
+        self.assertEqual(re.findall(r'<th scope="row">(.*?)</th>', h),
+                         ['<code lang="en" translate="no"><span class="nb">more than 3</span></code>', '<code lang="en" translate="no">at most 1 now</code>',
+                          '<code lang="en" translate="no"><span class="nb">x &lt; y</span></code>'])
+        self.assertEqual(re.findall(r'<td>(.*?)</td>', h)[:2],
+                         ['<code lang="en" translate="no">more than 3</code>', '<code lang="en" translate="no"><span class="nb">--walks</span> 0</code>'])
+        self.assertEqual(re.findall(r'<span class="nb">(.*?)</span>', re.findall(r'<td>(.*?)</td>', h)[2]), ["&lt;이름&gt;.&lt;칸&gt;", "&lt;수&gt;"])   # 점으로 이은 자리는 한 이름이다
+        self.assertEqual(text_of(h), "단어뜻more than 3more than 3at most 1 now--walks 0x < yfor every <이름>.<칸> <수>")   # 글은 그대로다
+        for part in ("more than 3</span>", "&lt;이름&gt;.&lt;칸&gt;"):
+            self.assertNotIn(part, markdown.render(b, labels=True))   # 문서 한 벌은 그대로다: 좁은 화면에서 행을 쌓는다
+        chapter = build.read_text(os.path.join(build.SITE, "ch04.html"))
+        names = re.findall(r'<th scope="row"><code[^>]*><span class="nb">([^<]*)</span></code></th>', chapter)
+        self.assertEqual(names, ["at least 3", "more than 3", "at most 3", "since guard"])
+        narrow = css[css.index("@media (max-width: 639px) {\n  .prose:not(.sheet) > .scroll > .tb"):]
+        narrow = narrow[:narrow.index("\n}")]
+        for rule in (":is(th, td):not(:last-child) { padding-right: 10px; }", "code { white-space: normal; overflow-wrap: break-word; }", "code .nb { white-space: nowrap; }"):
+            self.assertIn(".prose:not(.sheet) > .scroll > .tb:not(.imprint) " + rule, narrow)
         # 생애 주기 표의 칸은 코드가 접히게 두지만, 표 안의 한국어 글(결과, 이름 풀이, 읽으면서 물을 것)은 본문처럼 어절에서 접는다
         rule = 'table.lc td[lang="ko"] { word-break: keep-all; }'
         self.assertIn(rule, css)
@@ -2621,7 +2664,8 @@ class LanguageTest(unittest.TestCase):
                 else:
                     self.assertIn(f"<title>{html.escape(title, quote=False)} · Goethe 언어 안내서 · Goethe 가제본</title>", h)
                     self.assertIn(f'<span class="book">Goethe 언어 안내서 · </span><a class="ch" href="#language">{html.escape(title, quote=False)}</a>', h)
-                    self.assertIn('<a href="./">차례</a>', h)    # 장의 차례는 안내서의 첫 쪽
+                    self.assertIn('<a href="./">안내서 차례</a>', h)    # 장에서는 안내서의 첫 쪽이다. 책의 차례와 이름이 다르다(PG-23)
+                self.assertEqual(h.count(">차례</a>"), 1 if fn == "README.md" else 0)
 
     def test_every_block_is_on_its_page_word_for_word_and_in_order(self):
         """원문의 문단, 목록의 항목, 표의 칸, 코드 블록이 모두 그 쪽에 낱말까지 같게, 원고의 차례로 있다(완료 조건 6).
@@ -2672,7 +2716,7 @@ class LanguageTest(unittest.TestCase):
             nxt = re.findall(r'rel="next" href="([^"]+)"', nav)
             self.assertEqual(prev, [self.site_name(chain[k - 1])[len("language/"):]] if k else [], fn)
             self.assertEqual(nxt, [self.site_name(chain[k + 1])[len("language/"):]] if k + 1 < len(chain) else [], fn)
-        self.assertIn('<span class="dir">앞 쪽</span> 차례</a>', self.html["language/00-preface.html"])
+        self.assertIn('<span class="dir">앞 쪽</span> 안내서 차례</a>', self.html["language/00-preface.html"])
 
     def test_check_lines_after_boxes_are_set_as_verdicts(self):
         """상자 바로 뒤의 '검사:' 문단만 판정 줄의 꼴(p.verdict)이다. 낱말은 원고 그대로다."""
@@ -4509,7 +4553,6 @@ class LivePlateTest(unittest.TestCase):
             self.assertFalse(field in js, field)
         self.assertEqual(re.findall(r"\bsummary\b", re.sub(r"//.*", "", js)), [])
         self.assertIn("아래는 고치기 전의 결과입니다", js)
-        self.assertIn("이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.", js)
 
     def test_plate_html_without_slots_has_an_empty_parse_error_place(self):
         """5-1 의 견본은 3단계의 조각 그대로이고, 해석 오류의 자리(perror)만 빈 글로 더해졌다(PG-07a)."""
@@ -5002,9 +5045,9 @@ class FontTest(unittest.TestCase):
         pages, frags, scripts = build.glyph_inputs(chapters, live, js)
         self.assertEqual(sorted(pages), sorted(BOOK_PAGES))   # 책의 쪽 모두(PG-06a)
         # 도판 5-1 의 견본 넷과 연습의 도판(PG-07b)의 견본 열다섯(4-1 둘, 11-2 셋, 11-3 셋, 11-4 넷, 11-6 셋), 감사 열(PG-07c)의 열 넷,
-        # 원문 입력의 연습(PG-07e)의 견본 서른여덟(11-7 열셋, 11-8 열넷, 11-9 열하나. 자리와 문항의 답이 같은 견본은 하나만 싣고,
+        # 원문 입력의 연습(PG-07e)의 견본 서른아홉(11-7 열셋, 11-8 열다섯, 11-9 열하나. 자리와 문항의 답이 같은 견본은 하나만 싣고,
         # 작업 전체에 30초를 걸던 때 끊기던 견본 하나는 cut 에 따로 싣는다. PG-18)
-        self.assertEqual(len(frags), 4 + 15 + 4 + 38)
+        self.assertEqual(len(frags), 4 + 15 + 4 + 39)
         bad = dict(chapters, **{"ch05.html": chapters["ch05.html"].replace("차례".encode("utf-8"), "차례뷁".encode("utf-8"))})
         with self.assertRaises(build.BuildError) as cm:
             build.book_fonts(bad, live, js)
@@ -5067,7 +5110,8 @@ class DocumentPagesTest(unittest.TestCase):
                 self.assertIn(build.READING_BOOT, h)
                 self.assertEqual([t for t, _ in p.order if t in ("button", "input", "select", "textarea")], [])
                 self.assertIn(f'<link rel="icon" href="{up}static/icon.svg" type="image/svg+xml">', h)
-                self.assertRegex(h, r'<div class="r" data-reading="theme justify"><a href="(?:\./|\.\./)">차례</a> · <span class="ws"><a href="' + re.escape(up)
+                toc = r'\./">안내서 차례' if "/" in name and not name.endswith("/index.html") else r'(?:\./|\.\./)">차례'
+                self.assertRegex(h, r'<div class="r" data-reading="theme justify"><a href="' + toc + r'</a> · <span class="ws"><a href="' + re.escape(up)
                                  + r'workshop\.html">작업실</a> · </span><a href="#colophon">판</a></div>')
                 article = next(a for t, a in p.order if t == "article")
                 self.assertIn(f'<a class="ch" href="#{article["id"]}">', h)
@@ -5123,7 +5167,7 @@ class DocumentPagesTest(unittest.TestCase):
         doc = build.read_text(os.path.join(build.SITE, "language", "14-mistakes.html"))
         sections = {m.group(1): m.group(0) for m in re.finditer(r'<h2 id="(s\d+)">.*?(?=<h2 |</main>)', doc, re.S)}
         m = re.search(r'([가-힣, ]+)의 뜻은 [^<]*<a href="language/14-mistakes\.html#(s\d+)">[^<]*</a>에, '
-                      r'메시지의 뜻은 [^<]*<a href="language/14-mistakes\.html#(s\d+)">([^<]*)</a>에 있습니다\.', hint)
+                      r'자주 나오는 메시지의 까닭은 같은 장의 <a href="language/14-mistakes\.html#(s\d+)">([^<]*)</a>에 있습니다\.', hint)
         self.assertIsNotNone(m, hint)
         words, labels, messages, name = m.groups()
         words = [w.strip() for w in words.split(",")]
@@ -5131,6 +5175,8 @@ class DocumentPagesTest(unittest.TestCase):
         for w in words:
             self.assertRegex(sections[labels], rf"<code[^>]*>{w}(:[^<]*)?</code>", w)
         self.assertIn(name, text_of(re.search(r"<h2 .*?</h2>", sections[messages], re.S).group(0)))
+        # 그 절의 표는 메시지마다의 뜻이 아니라 흔한 원인을 적고, 검사기의 메시지를 다 싣지는 않는다(PG-23)
+        self.assertRegex(sections[messages], r'<th[^>]*>흔한 원인</th>')
 
     def test_the_workshop_is_shut_until_it_opens(self):
         """자료를 받는 동안 누른 단추가 헛돌거나 친 글이 사라지지 않게, 찍힌 쪽의 단추와 틀의 탭은 꺼져 있고 칸은 읽기 전용이며 여는 중이라고 적는다.
@@ -5269,9 +5315,10 @@ WRITING_NAMES = ["ex07-fix-a-bad-world", "ex08-record-the-answer", "ex09-loosene
 # 한 문장("11행의 쓰임 보기를 펴면" → "5장 도판 5-1의 교정지에서 행별 시나리오의 #11을 보면")을 바꾸게 정했다(결정 75의 2).
 # C-44(평가 반복 4바퀴의 오류 3)가 questions 를 원본에서 어긋나는 예시가 있으면 충돌로 끝내게 고쳐, 연습 4 의 힌트 4-2 가 가리키던
 # 출력("질문 0개", "이미 답한 변이 10개")이 없어졌다. 그 PR(PR #175)이 4-2 의 조건을 고치고 끝의 두 문장 앞의 네 문장을 새
-# 두 문장으로 바꾼 초안을 넣었고, 소유자가 2026-12-09 에 그 초안대로 승인했다(결정 203. 그 PR 의 남은 질문 1의 (가)). 이 값은
-# 그 승인된 글의 것이다(전 값 72107bca0595)
-APPROVED_LESSON_SHA = "d923bc329b67"
+# 두 문장으로 바꾼 초안을 넣었고, 소유자가 2026-12-09 에 그 초안대로 승인했다(결정 203. 그 PR 의 남은 질문 1의 (가)). 값은
+# 72107bca0595 에서 d923bc329b67 로 바뀌었다. 소유자가 2026-12-27 에 연습 1 의 풀이 1-Q4 와 연습 4 의 힌트 4-1 의 한 토막씩을 지금의
+# 표와 검사기에 맞춘 글로 다시 승인했다(결정 345). 이 값은 그 글의 것이다
+APPROVED_LESSON_SHA = "82277cea8658"
 
 
 def lesson_of(name):
@@ -5464,6 +5511,24 @@ class LessonTest(unittest.TestCase):
         # 연습 5 의 diff 는 답을 낸 뒤에 보인다(스크립트가 없으면 인쇄 상태로 보인다)
         self.assertIn('<div class="after" data-after="answer">', h)
 
+    def test_the_hints_of_exercise_one_name_their_question(self):
+        """연습 1 은 문항이 다섯이고 힌트는 그 아래에 하나만 나온다. 이름표가 되짚을 문항을 말한다(PG-23, 결정 346). 조건이 고르는
+        꼴의 문항 하나만 보는 힌트에만 번호가 붙는다. 둘 가운데 하나를 고르는 연습 5 의 힌트에 붙이면 번호가 곧 답이고, 문항이 하나이거나
+        힌트의 글이 문항을 나눠 말하는 연습(7, 9)은 그대로다."""
+        labels = dict(re.findall(r'<p class="hint" data-hint="([^"]+)"><span class="lab">([^<]*)</span>', self.html["ch11.html"]))
+        self.assertEqual({k: v for k, v in labels.items() if v != "힌트"}, {f"1-{n}": f"힌트 · {n}번 문항" for n in range(1, 6)})
+        self.assertEqual(sorted(labels), sorted(h["id"] for n in LESSON_NAMES + WRITING_NAMES for h in lesson_of(n)["hints"] if h["say"] is not None))
+        # 쪽에 찍힌 번호와 같은 문항이다
+        e1 = lesson_of(LESSON_NAMES[0])
+        for no, it in enumerate(e1["quiz"]["items"], 1):
+            self.assertEqual(build.hint_question(e1, next(h for h in e1["hints"] if h["id"] == f"1-{no}")), no)
+            self.assertIn(f'"quiz": "{it["id"]}"', json.dumps(e1["hints"][no - 1]["when"]))
+        # 두 문항을 함께 보는 조건, 문항이 아닌 것을 함께 보는 조건에는 번호가 없다
+        when = lambda c: build.hint_question(e1, {"id": "x", "when": c})  # noqa: E731
+        self.assertEqual(when({"not": {"quiz": "q2", "eq": "④"}}), 2)
+        self.assertIsNone(when({"any": [{"quiz": "q1", "eq": "①"}, {"quiz": "q2", "eq": "①"}]}))
+        self.assertIsNone(when({"all": [{"quiz": "q1", "eq": "①"}, {"run": 0, "path": "exit", "eq": 0}]}))
+
     def test_plate_four_one_uses_lesson_three_without_hints(self):
         h = self.html["ch04.html"]
         self.assertIn('data-plate="4-1"', h)
@@ -5477,6 +5542,9 @@ class LessonTest(unittest.TestCase):
             h = self.html[name]
             k = h.index("</p>", h.index(before)) + len("</p>")
             self.assertTrue(re.match(r'\s*<p class="tnote" id="note-1-\d" data-note="주-1"><span class="lab">조판자 주</span> ', h[k:]), name)
+            # 스크립트가 꺼져 있으면 도판을 고칠 수 없으므로 고치라는 말의 끝에 그렇다고 적는다. 켜져 있으면 브라우저가 그리지 않는다(PG-23)
+            self.assertTrue(h[k:].split("</p>", 1)[0].endswith("인쇄된 상태로 돌아옵니다.<noscript> 지금은 스크립트가 꺼져 있어 고칠 수 없습니다.</noscript>"), name)
+        self.assertEqual(sorted(n for n, h in self.html.items() if "<noscript>" in h), ["ch11.html", "index.html"])
 
     def test_the_worker_path_grades_lessons_like_the_build(self):
         """워커가 쓰는 함수(slots.plate_job)가 연습의 도판에서 판정(lesson)을 내고, 그것이 증명의 판정과 같다."""
@@ -5490,9 +5558,10 @@ class LessonTest(unittest.TestCase):
 
 # 연습 7~9 의 새 글(본문 셋, 힌트 열여덟, 정답 대조 문항 셋의 물음과 보기와 풀이, 모범 답안 셋)은 프로젝트 세션이 초안을 쓰고 소유자가
 # 2026-11-29 에 "초안대로 승인"한 글이다(새 글 (다). 결정 78의 1). 연습 8 본문의 질문 블록의 `현재 진술:` 한 줄은 C-37 사의 PR
-# (PR #180)이 questions 출력에 맞춘 대로 소유자가 2026-12-14 에 다시 승인했다(goethe-lang 결정 243. 전 값 08ba7addbeab). 아래 writing_texts 의 차례로
-# 모은 글의 해시다. 글을 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
-APPROVED_WRITING_SHA = "9e90f6290bfa"
+# (PR #180)이 questions 출력에 맞춘 대로 소유자가 2026-12-14 에 다시 승인했다(goethe-lang 결정 243. 08ba7addbeab → 9e90f6290bfa).
+# 힌트 7-1, 8-1, 8-2, 8-3, 9-1 과 연습 7 의 풀이는 지금의 표와 검사기에 맞춘 글을 소유자가 2026-12-27 에 다시 승인했다(결정 345). 아래
+# writing_texts 의 차례로 모은 글의 해시다. 글을 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
+APPROVED_WRITING_SHA = "aa2378d28345"
 
 
 def writing_bodies(text=None):
@@ -5523,7 +5592,7 @@ def writing_texts():
 
 
 class WritingLessonTest(unittest.TestCase):
-    """연습 7~9 (5단계 PG-07e. 설계 6.4절): 원문 입력으로 쓰는 연습 셋. 레슨 데이터, 승인된 글, 빌드의 증명(견본 서른아홉), 11장의
+    """연습 7~9 (5단계 PG-07e. 설계 6.4절): 원문 입력으로 쓰는 연습 셋. 레슨 데이터, 승인된 글, 빌드의 증명(견본 마흔), 11장의
     도판과 그 아래의 문항, 원고에 증보한 본문과 그 코드 블록."""
 
     @classmethod
@@ -5550,7 +5619,7 @@ class WritingLessonTest(unittest.TestCase):
 
     def test_each_is_proved_with_its_samples(self):
         self.assertEqual([self.proofs[n]["states"] for n in WRITING_NAMES], [8, 2, 32])
-        self.assertEqual([len(self.proofs[n]["samples"]) for n in WRITING_NAMES], [13, 14, 12])
+        self.assertEqual([len(self.proofs[n]["samples"]) for n in WRITING_NAMES], [13, 15, 12])
         for n in WRITING_NAMES:
             p = self.proofs[n]
             samples = {s["name"]: s for s in p["samples"]}
@@ -5564,8 +5633,60 @@ class WritingLessonTest(unittest.TestCase):
         self.assertEqual(self.proofs[WRITING_NAMES[2]]["hints"], [f"9-{k}" for k in range(1, 8)])
         # 읽지 못하는 원문(종료 코드 2)도 견본이다
         self.assertEqual(next(s for s in self.proofs[WRITING_NAMES[1]]["samples"] if s["name"] == "expect 줄이 없는 E3")["exits"], [2, 2])
+        # 들여쓰지 않은 예시는 답이 맞아도 읽지 못한다. 두 힌트가 그 말을 한다(PG-23, 결정 345)
+        self.assertEqual(next(s for s in self.proofs[WRITING_NAMES[1]]["samples"] if s["name"] == "맨 앞을 들여쓰지 않은 두 줄")["is"], "8-1")
+        says = {h["id"]: h["say"] for h in lesson_of(WRITING_NAMES[1])["hints"]}
+        self.assertEqual([k for k in says if "두 줄 모두 맨 앞을 한 칸 이상 들여씁니다" in says[k]], ["8-1", "8-3"])
         # 차례만 바꾼 A1: diff 는 달라졌다고 하면서 종료 0 이다(종료 코드로는 동치를 가리지 못한다)
         self.assertEqual(next(s for s in self.proofs[WRITING_NAMES[2]]["samples"] if s["name"] == "사건의 차례를 바꿈")["exits"], [0, 0])
+
+    def test_what_the_texts_say_about_the_checker_holds(self):
+        """견본과 인용이 묶지 못하는 말(결정 345). 빌드는 따옴표로 인용한 말이 그 견본의 출력에 있는지만 보므로, 표의 글을 옮긴 풀이와
+        "꼴이 틀리면 …, 이름이 틀리면 …"처럼 때를 나눈 힌트는 검사기에 바로 물어 지킨다."""
+        files = {n: example(n) for n in ("place_order.goethe", "commerce.goethe", "small.world")}
+
+        def said(cmd, name="place_order.goethe", old="", new=""):
+            self.assertEqual(files[name].count(old) if old else 1, 1, old)
+            r = build.cli_run(build.engine_tree(), {**files, name: files[name].replace(old, new) if old else files[name]}, [[cmd, "place_order.goethe"]])[0]
+            return r["exit"], r["stdout"]
+
+        say = lambda n, h: next(x["say"] for x in lesson_of(n)["hints"] if x["id"] == h)  # noqa: E731
+        why = lambda n, q: next(x["explain"] for x in lesson_of(n)["quiz"]["items"] if x["id"] == q)  # noqa: E731
+        cells = {r[1].strip(): [c.strip() for c in r] for r in (ln.split("|") for ln in files["place_order.goethe"].split("\n") if ln.startswith("  | "))}
+        # 연습 1 의 4번 문항: 2행의 when 칸의 글 그대로다
+        when = re.search(r"`(all_lines_fit[^`]*)`가 성립해 2행에 걸립니다", why(LESSON_NAMES[0], "q4")).group(1)
+        self.assertEqual(when, cells["2"][4])
+        # 연습 7 의 풀이: 1행과 6행의 emits 칸은 줄마다 그 사건을 내보낸다
+        got = re.search(r"줄마다 일어나는 일\(1행의 `(\w+)`, 6행의 `(\w+)`\)", why(WRITING_NAMES[0], "q1")).groups()
+        for row, ev in zip("16", got):
+            self.assertIn(f"for every line in order.lines: {ev}(line: line)", cells[row][7])
+        # 힌트 4-1: at least → more than 의 변이 둘 가운데 line_fits 의 것만 "이미 답한 변이"다
+        self.assertIn("`line_fits`의 `at least`를 `more than`으로 바꾼 변이는", say(LESSON_NAMES[3], "4-1"))
+        out = said("questions")[1]
+        done = out[out.index("\n이미 답한 변이 1개"):out.index("\n사람이 답해야 하는 질문 8개")]
+        moved = [ln for ln in out.split("\n") if "at least → more than" in ln]
+        self.assertEqual(sorted(re.search(r"정의 (\w+) 의", ln).group(1) for ln in moved), ["line_fits", "line_reserved"])
+        self.assertEqual([ln for ln in moved if ln in done], [ln for ln in moved if "line_fits" in ln])
+        # 힌트 7-1: 대개는 범위 파일의 줄을, 예시가 쓰는 o1 을 지웠으면 예시의 줄을 가리킨다
+        self.assertIn("범위 파일이 아니라 예시 E1과 E2의 줄을 가리키면", say(WRITING_NAMES[0], "7-1"))
+        o1 = next(ln for ln in files["small.world"].split("\n") if ln.strip().startswith("order o1:"))
+        code, out = said("check", "small.world", o1 + "\n", "")
+        self.assertEqual(code, 2)
+        self.assertRegex(out, r"place_order\.goethe:\d+: E1: .*\bo1\b")
+        self.assertNotIn("세계 파일을 해석하지 못했습니다", out)
+        # 힌트 9-1: 꼴이 틀렸을 때와 사건 이름이 틀렸을 때의 말이 다르다
+        self.assertIn("꼴이 틀리면 검사기는 \"가정의 형식을 해석하지 못했습니다\"라고 하고, 사건 이름이 틀리면 그 이름이 `observes`에 없다고 합니다.", say(WRITING_NAMES[2], "9-1"))
+        a1 = next(ln for ln in files["place_order.goethe"].split("\n") if ln.startswith("  A1  "))
+        code, out = said("check", old=a1, new=a1.replace("only after", "after"))
+        self.assertEqual((code, "가정의 형식을 해석하지 못했습니다" in out), (2, True), out)
+        code, out = said("check", old=a1, new=a1.replace("PaymentApproved,", "PaymentAproved,"))
+        self.assertEqual((code, "가정의 형식을 해석하지 못했습니다" in out), (2, False), out)
+        self.assertRegex(out, r"PaymentAproved 은\(는\) observes 의 \w+ 에 없는 사건입니다")
+        # 힌트 8-2 는 읽힌 예시의 충돌에만 뜬다. 이름의 철자가 틀리면 읽지 못한다(8-1)
+        self.assertNotIn("철자", say(WRITING_NAMES[1], "8-2"))
+        e1 = next(ln for ln in files["place_order.goethe"].split("\n") if ln.startswith("  E1  "))
+        code, out = said("check", old=e1, new=e1.replace("Submit(", "Submitt(", 1))
+        self.assertEqual((code, "충돌" in out), (2, False), out)
 
     def test_text_slots_are_the_approved_places(self):
         w = self.plates["11-7"]["slots"]
@@ -5611,7 +5732,7 @@ class WritingLessonTest(unittest.TestCase):
         self.assertEqual(len(g["samples"]), 13)
         self.assertEqual(by["world small 아래에 customer c1 한 줄"]["expected"]["exits"], [2, 2])
         self.assertIsNone(by["world small 아래에 customer c1 한 줄"]["expected"]["html"]["table"])
-        self.assertEqual(len(self.groups["11-8"]["samples"]), 14)
+        self.assertEqual(len(self.groups["11-8"]["samples"]), 15)
         self.assertEqual(len(self.groups["11-9"]["samples"]), 11)
         # 작업 전체에 30초를 걸던 때 끊기던 견본은 cut 에 따로 싣는다. 자체 검사는 문항에 정답을 낸 뒤에 찍으므로 그 답으로 채점한다
         key = {"q1": "①", "q2": "①"}
@@ -5707,10 +5828,26 @@ class WritingLessonTest(unittest.TestCase):
         self.assertNotIn("30초를 넘어", js)
         self.assertEqual(len(re.findall(r'"[^"\n]*끊었습니다[^"\n]*"', js)), 1)
         self.assertIn("cur.sinceProgressMs > jobLimitMs", js)
-        self.assertIn("this.resetControls(!r.failed)", js)
+        self.assertIn("kept = this.resetControls(true)", js)
         self.assertIn("quiz: entry.request.quiz || null", js)
         worker = build.read_text(os.path.join(build.STATIC, "worker.js"))
         self.assertIn('quiz: req.quiz || null }),\n    "/run", onProgress)', worker)
+
+    def test_a_failed_load_keeps_the_plate_open_and_says_what_failed(self):
+        """검사기나 찍어 둔 결과를 받지 못한 때의 알림과, 책이 검사기를 부르는 이름(PG-23, 결정 352와 353). 받지 못한 것은 이 기기가 못
+        하는 것이 아니므로 자리를 닫지 않는다(닫는 갈래가 스크립트에 없다). 기기는 작업실과 같은 셈으로 가른다(단축키의 이름)."""
+        js = build.read_text(os.path.join(build.STATIC, "book.js"))
+        for line in ('  engine: "검사기를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다.",', '  result: "결과를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다.",',
+                     '  advice: "인터넷 연결을 확인하고 다시 누르십시오.",'):
+            self.assertEqual(js.count(line), 1, line)
+        self.assertNotIn("이 기기에서는", js)
+        self.assertNotIn("this.disabled", js)
+        # 독자가 고칠 때 돌아가는 것은 검사기다(작업실과 판정의 글도 그렇게 부른다). 조판기는 이 책을 찍은 도구의 이름으로 판권에 남는다
+        self.assertNotIn("조판기를", js)
+        self.assertEqual(js.count('"검사기를 받는 중입니다 (약 6MB, 처음 한 번)"'), 3)   # 도판의 알림, 면주의 적재 표시, 그 주석
+        self.assertEqual(js.count('"검사기를 다시 띄우는 중입니다"'), 1)
+        mac = re.compile(r"^const IS_MAC = (.*?;)", re.M)
+        self.assertEqual(mac.search(js).group(1), mac.search(build.read_text(os.path.join(build.STATIC, "workshop.js"))).group(1))
 
     def test_shell_commands_make_the_start_files_from_the_originals(self):
         for name, change, msg in (

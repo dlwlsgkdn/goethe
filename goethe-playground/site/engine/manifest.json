@@ -290,7 +290,7 @@
       {
         "file": "press/typeset.py.txt",
         "name": "typeset.py",
-        "sha256": "c9f6b84b50db9a1bee55a8c08be3dd6d773040b255f525fc0126373e5ae593c9"
+        "sha256": "5718417726654478afcf346845ac4d6a982b029c09de3e9cda4601b82aaa8619"
       },
       {
         "file": "press/grade.py.txt",
@@ -302,7 +302,7 @@
   },
   "proofs": {
     "file": "proofs.json",
-    "sha256": "8e51c1d129ad8c8c9f97011db5b2741dcb98408385b7ab7eb7982977ff446f03"
+    "sha256": "f94800ecb29f8faa3f70d4f51e9606d28c4927999ecaa4f687d11e3d74d42250"
   },
   "pyodide": {
     "indexURL": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",

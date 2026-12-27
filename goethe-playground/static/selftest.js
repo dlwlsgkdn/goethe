@@ -105,6 +105,9 @@ function inView(w, e) {
   return r.height > 0 && r.top >= w.document.querySelector(".runhead").getBoundingClientRect().bottom - 1 && r.bottom <= w.innerHeight + 1;
 }
 
+// 보증이 약해졌을 때의 별색 주. 교정 내역과 [직전 판과 견주기]가 같은 글을 쓴다: 고친 쪽은 직전 쇄나 직전 판이 아니라 지금 원고다(PG-23)
+const WEAKER = "조판자 주지금 원고에서 진술의 보증이 약해졌습니다(별색의 약화 줄). 검사를 통과하려고 진술을 약하게 고친 것이 아닌지 보십시오. 사람의 재승인이 필요합니다.";
+
 // 작업실의 자체 검사 열쇠에서 쇄를 지운다. 쇄가 남아 있으면 그 뒤의 [찍기]마다 교정 내역의 diff 가 더 돌기 때문이다(PG-08a).
 function clearImpressions(w) {
   const k = "goethe-workshop:v1:selftest";
@@ -638,7 +641,7 @@ async function main() {
     const left = (await cut).error === "cut" && v.textContent === said && !v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 결과는")
       && at("notes").textContent.includes("그만두었습니다") && !at("notes").textContent.includes("찍은 판의 것");
     put(other + "\n");
-    const moved = v.classList.contains("is-stale") && at("stale").textContent.startsWith("견준 뒤에");
+    const moved = v.classList.contains("is-stale") && at("stale").textContent === "견준 뒤에 원고를 더 고쳤습니다. 아래의 판정은 견준 원고의 것이고, 검사 결과는 찍은 판의 것입니다.";
     put(first);
     const back = v.textContent === printed && at("stale").hidden && !v.classList.contains("is-stale") && !w.document.querySelector('#runs figure[data-kind="diff"]');
     row("견준 뒤의 원고: 찍다가 그만두면 견준 판정이 남고, 더 고치면 누구의 판정인지 말하고, 찍은 판으로 되돌리면 그 판의 판정으로 돌아간다", left && moved && back,
@@ -659,6 +662,28 @@ async function main() {
     row("찍은 판을 견준 뒤에 찍다가 그만두어도 견준 판정이 판정 줄에 남는다", kept, `그만둔 뒤 "${v.textContent}"`);
     row("읽지 못한 판은 직전 판으로 삼지 않는다", Boolean(e.run) && e.run.exit === 2 && same && Boolean(c.run) && c.run.exit < 2 && judged.includes("판정:"),
       `오타의 종료 ${e.run ? e.run.exit : "없음"} · 오타를 고쳐 되돌아온 판에서 단추가 꺼짐 ${same} · 다른 판과 견준 판정 "${judged}"`);
+    // 검사기를 받지 못했거나 검사기가 멈췄을 때의 조판자 주(PG-23): 브라우저의 말(영어)은 마침표가 없어서, 받지 못했을 때는 우리말을 다 적은 뒤 맨 끝에, 멈췄을 때는 괄호 안에 둔다
+    const note = () => at("notes").lastElementChild.textContent;
+    put(first);
+    await api.print();
+    await api.ready();
+    api.state().engine.fail("TypeError: Failed to fetch");
+    const shut = note();
+    await api.ready();
+    const die = (why) => api.state().engine.worker.dispatchEvent(new w.ErrorEvent("error", { message: why }));
+    const crash = async (why) => { await api.ready(); const p = api.print(); die(why); return (await p).error === "cut" ? note() : "끊기지 않음"; };
+    const dead = [await crash("Uncaught RuntimeError: unreachable"), await crash("")];
+    api.state().engine.fail("TypeError: Failed to fetch");
+    const late = async (end) => { const p = api.print(), was = api.state().engine.state; end(); await p; return `(${was}) ${note()}`; };   // [찍기]가 다시 받기를 기다리는 중에
+    const midway = await late(() => die("")), quit = await late(() => api.state().engine.stop());
+    const kept2 = " 판정 줄과 교정지는 마지막으로 찍은 판의 것입니다.";
+    const again = `[찍기]를 누르면 다시 받습니다. 원고는 그대로 있고 내려받을 수 있습니다.${kept2}`;
+    row("검사기를 받지 못했거나 멈췄거나 받기를 그만두었을 때의 말: 받지 못했을 때는 우리말을 다 적은 뒤 브라우저의 말을 맨 끝에, 멈췄을 때는 괄호 안에 두고, 풀이가 없는 말을 쓰지 않는다. 찍은 판이 있으면 판정 줄과 교정지가 그 판의 것이라고 말한다",
+      shut === `조판자 주검사기를 받지 못했습니다. 인터넷 연결을 확인하고 [찍기]를 다시 누르십시오. 원고는 그대로 있고 내려받을 수 있습니다.${kept2} 브라우저의 말: TypeError: Failed to fetch`
+      && dead[0] === `조판자 주검사기가 멈췄습니다 (Uncaught RuntimeError: unreachable).${kept2}` && dead[1] === `조판자 주검사기가 멈췄습니다.${kept2}`
+      && midway === `(loading) 조판자 주검사기가 멈췄습니다. ${again}` && quit === `(loading) 조판자 주받기를 그만두었습니다. ${again}`,
+      [shut, ...dead, midway, quit].join("\n"));
+    await api.print();
   }
 
   // 판정 줄의 낱말은 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다(설계 3.4절의 1, 3.5절. PG-22). [달라진 줄만]이 감춘 줄이면
@@ -678,7 +703,7 @@ async function main() {
       const lab = to && to.closest("#runs") && to.querySelector(".lab");
       return Boolean(lab) && a.textContent.startsWith(lab.textContent);
     });
-    const place = [...doc.querySelectorAll("#runs a.at")].find((a) => /^기능 \d+줄$/.test(a.dataset.at));
+    const place = [...doc.querySelectorAll("#runs a.at")].find((a) => /^기능 \d+번째 줄$/.test(a.dataset.at) && a.getAttribute("aria-label") === `${a.dataset.at}로`);
     const want = place ? Number(/\d+/.exec(place.dataset.at)[0]) : 0;
     if (place) place.click();
     const got = shown(at("f-feature"));
@@ -705,7 +730,7 @@ async function main() {
     const aim = doc.querySelector("#verdict a"), hit = aim && doc.getElementById(aim.getAttribute("href").slice(1));
     const no = hit && /:(\d+): /.exec(hit.textContent);
     row("멈춘 판의 교정지: 먼저 찍힌 오류 줄에도 자리가 붙고, 판정은 멈춘 오류의 줄로 간다",
-      Boolean(stop.run) && stop.run.exit === 2 && spots.length === 3 && spots.every((t) => /^기능 \d+줄$/.test(t)) && Boolean(no) && spots[2] === `기능 ${no[1]}줄`
+      Boolean(stop.run) && stop.run.exit === 2 && spots.length === 3 && spots.every((t) => /^기능 \d+번째 줄$/.test(t)) && Boolean(no) && spots[2] === `기능 ${no[1]}번째 줄`
         && at("verdict").textContent === `${hit.textContent.trim()} · 오류 모두 3곳`,
       `종료 ${stop.run ? stop.run.exit : "없음"} · 자리 ${spots.join(", ") || "없음"} · 판정 "${at("verdict").textContent}"`);
     // 예시가 어긋나고 그 걸음을 건너뛴 판: 검사기는 걸음의 주의를 먼저 싣고 예시의 충돌을 먼저 찍는다
@@ -713,21 +738,23 @@ async function main() {
     slip.feature.text = slip.feature.text.replace("StockReserved(line: line)", "StockReleased(line: line)");
     api.loadFiles(slip);
     const off = await api.print(), src = slip.feature.text.split("\n");
-    const homes = ["E1", "E2"].map((id) => `기능 ${src.findIndex((l) => l.trim().startsWith(id + " ")) + 1}줄`);
+    const homes = ["E1", "E2"].map((id) => `기능 ${src.findIndex((l) => l.trim().startsWith(id + " ")) + 1}번째 줄`);
     const clash = spotsOf(/^ *충돌  /), warned = spotsOf(/^ *주의  E\d+: /);
     row("실린 차례와 찍힌 차례가 다른 줄: 예시의 충돌과 건너뛴 걸음의 주의가 저마다 그 예시의 줄로 간다",
       Boolean(off.run) && off.run.exit === 1 && clash.join() === homes.join() && warned.join() === homes.join(),
       `종료 ${off.run ? off.run.exit : "없음"} · 예시 ${homes.join(", ")} · 충돌 ${clash.join(", ") || "없음"} · 주의 ${warned.join(", ") || "없음"}`);
     const bad = api.sampleFiles("order", "place-order");
     bad.vocab.text = bad.vocab.text.replace("vocabulary", "vocabulry");
+    api.selectFrame("order", "place-order");   // 앞에서 찍은 판을 잊는다: 읽힌 판이 하나도 없는 때다
     api.loadFiles(bad);
     const r = await api.print();
-    const notes = at("notes").textContent;
+    const notes = at("notes").textContent, unread = at("btn-diff").disabled && at("btn-diff").textContent;
     const lit = doc.querySelectorAll("textarea.src.lit").length;
     const good = api.sampleFiles("order", "place-order").vocab;
     await api.importFiles([new File([new TextEncoder().encode(good.text)], good.name)]);
     row("파일을 들이면 앞 원고의 줄에 그은 띠를 거둔다", lit === 1 && !doc.querySelector("textarea.src.lit") && at("f-vocab").value === good.text,
       `찍은 뒤의 띠 ${lit} · 들인 뒤 ${doc.querySelectorAll("textarea.src.lit").length}`);
+    row("읽지 못한 원고만 찍었으면 [직전 판과 견주기]가 꺼져 있고, 오류를 고쳐 찍으라고 적는다", unread === "직전 판과 견주기 · 오류를 고쳐 찍은 뒤에", `단추 "${unread}"`);
     row("어휘의 첫 줄이 틀린 원고: 조판자 주가 어휘 칸의 첫 줄을 보게 한다", Boolean(r.run) && r.run.exit === 2 && notes.includes("어휘 칸의 첫 줄이 vocabulary <이름> 으로 시작하는지"),
       `${r.run ? r.run.stdout.split("\n")[0] : JSON.stringify(r).slice(0, 80)} · 조판자 주 "${notes.slice(0, 120)}"`);
   }
@@ -1010,6 +1037,8 @@ async function main() {
     const r = await api.compare();
     const spot = w.document.getElementById("spot");
     const errs = r.run ? r.run.result.diagnostics.filter((d) => d.severity === "error") : null;
+    const red = [...w.document.querySelectorAll("#notes p.spot")].map((e) => e.textContent);
+    row("직전 판과 견주기: 보증이 약해졌으면 지금 원고에서 약해졌다고 별색으로 알린다", red.length === 1 && red[0] === WEAKER, red.join("\n") || "별색의 주가 없음");
     row("틀린 줄: 보증만 약해진 diff 에서는 자리를 가리키지 않는다", fits && Boolean(r.run) && r.run.exit === 1 && errs.length === 0
       && r.run.stdout.includes("판정: 보증이 약해졌습니다") && spot.hidden && w.document.activeElement.id === "request",
       `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 오류 ${errs ? errs.length : "?"}개 · 자리 줄 ${spot.hidden ? "감춤" : spot.textContent} · 초점 ${w.document.activeElement && w.document.activeElement.id}`);
@@ -1065,7 +1094,7 @@ async function main() {
     await api.print();
     const box = w.document.getElementById("revisions");
     const noneBefore = box.hidden;
-    const first = api.impress();
+    const first = api.impress(), said = w.document.getElementById("toast").textContent;
     const again = api.impress();
     const ff = w.document.getElementById("f-feature");
     const cuts = [
@@ -1084,13 +1113,15 @@ async function main() {
     const red = weak.length ? w.getComputedStyle(box.querySelector("pre.out .l.weak")).color : "";
     const ink = w.getComputedStyle(box.querySelector("pre.out .l:not(.weak)") || box).color;
     row("쇄: [쇄 남기기]가 1쇄를 남기고, 같은 원고는 다시 남기지 않는다", noneBefore && Boolean(first.added) && first.added.n === 1 && Boolean(again.same) && again.same.n === 1
-      && api.impressions().length === 1 && w.document.querySelectorAll("#impression-list li").length === 1 && !w.document.getElementById("impressions").hidden,
-      `처음 ${JSON.stringify(first.added ? first.added.n : first)} · 다시 ${JSON.stringify(again.same ? again.same.n : again)} · 쇄 ${api.impressions().length}벌`);
+      && api.impressions().length === 1 && w.document.querySelectorAll("#impression-list li").length === 1 && !w.document.getElementById("impressions").hidden
+      && said === "지금 원고를 1쇄로 남겼습니다. 원고를 고쳐 [찍기]를 누르면 이 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다.",
+      `처음 ${JSON.stringify(first.added ? first.added.n : first)} · 다시 ${JSON.stringify(again.same ? again.same.n : again)} · 쇄 ${api.impressions().length}벌 · 알림 "${said}"`);
     row("교정 내역(조건 3): I5를 지운 쇄의 약화가 별색으로, resting 확대와 예시의 변경이 조판자 주로 뜬다", fits && !box.hidden && Boolean(rv.run)
       && rv.run.argv.join(" ") === "diff 1쇄/place_order.goethe place_order.goethe --max-states " + frames.maxStates
       && weak.length === 1 && weak[0].startsWith("  약화  I5 이(가) 삭제되었습니다") && red !== ink
-      && notes.includes("머물 수 있는 상태(resting)를 넓혔습니다") && spotNotes.some((t) => t.includes("이 쇄는 예시를 바꿨습니다 (E1)"))
-      && spotNotes.some((t) => t.includes("진술의 보증을 약하게 고쳤습니다")) && box.querySelector(".rev-head").textContent.startsWith("1쇄("),
+      && notes.includes("머물 수 있는 상태(resting)를 넓혔습니다") && notes.includes("검사기는 이것을 약화가 아니라 '변경'으로 적습니다.")
+      && spotNotes.includes("조판자 주지금 원고에서 예시가 바뀌었습니다 (E1). 예시는 사람이 답한 것입니다. AI가 돌려준 원고라면 예시를 고치지 말라고 다시 청하십시오.")
+      && spotNotes.includes(WEAKER) && box.querySelector(".rev-head").textContent.startsWith("1쇄("),
       rv.run ? `diff 종료 ${rv.run.exit} · 약화 줄 ${JSON.stringify(weak).slice(0, 120)} · 색 ${red} / ${ink} · 조판자 주 "${notes.slice(0, 300)}"` : JSON.stringify(r).slice(0, 200));
     // 교정 내역은 면주 아래에 실려 단추를 누른 자리에서는 보이지 않는다. 판정 줄의 끝에 그리로 가는 고리와 거기서 볼 것의 수가 붙고, 교정 내역에
     // 실린 교정지의 자리도 원문 칸의 그 줄로 간다(PG-22)
@@ -1104,7 +1135,7 @@ async function main() {
     if (place) place.click();
     const got = shown(ff);
     row("교정 내역: 판정 줄의 고리로 가고, 거기 실린 교정지의 자리는 원문 칸의 그 줄로 간다",
-      tells && lands && want > 0 && place.dataset.at === `기능 ${want}줄` && got.focused && got.line === want && got.picked.trim().startsWith("E1 "),
+      tells && lands && want > 0 && place.dataset.at === `기능 ${want}번째 줄` && got.focused && got.line === want && got.picked.trim().startsWith("E1 "),
       `판정 "${w.document.getElementById("verdict").textContent}" · 교정 내역이 보임 ${lands} · 자리 ${place ? place.dataset.at : "없음"} · 고른 글 ${JSON.stringify(got.picked).slice(0, 60)}`);
     // 찍은 뒤 원고를 고치면 교정 내역이 찍은 판의 것임을 밝힌다.
     ff.value += "-- 고침\n";
@@ -1122,13 +1153,14 @@ async function main() {
     const name = order.names.feature;
     const text = order.files[name].replace("      requires checked, monitored\n", "      requires checked\n");
     const res = await api.importFiles([new File([new TextEncoder().encode(text)], name)]);
-    const list = api.impressions();
+    const list = api.impressions(), heard = w.document.getElementById("toast").textContent;
     const r = await api.print();
     const rv = r.revision || {};
     const weak = [...w.document.querySelectorAll("#revisions pre.out .l.weak")].map((e) => e.textContent);
     row("쇄: 같은 이름의 파일을 다시 들이면 새 쇄로 받고, 교정 내역이 들이기 전의 원고와 견준다", text !== order.files[name] && res.impression === 2
       && list.length === 2 && list[0].why === "파일을 다시 들이기 전의 원고" && list[1].why === "다시 들인 파일" && Boolean(rv.run) && rv.base.n === 1
-      && weak.length === 1 && weak[0].includes("L1: 요구 증거에서 monitored 이(가) 빠졌습니다"),
+      && weak.length === 1 && weak[0].includes("L1: 요구 증거에서 monitored 이(가) 빠졌습니다")
+      && heard.includes("다시 들인 파일을 2쇄로 받았습니다. [찍기]를 누르면 직전 쇄와 견준 교정 내역이 이 쪽의 맨 위에 실립니다."),
       `쇄 ${JSON.stringify(list.map((e) => [e.n, e.why]))} · 교정 내역 ${rv.run ? rv.run.argv.join(" ") : JSON.stringify(rv).slice(0, 80)} · 약화 ${JSON.stringify(weak)}`);
     // 검사를 통과해도 교정 내역에는 볼 것이 있을 수 있다. 보증과 예시를 함께 고치면 사람이 전에 답한 예시와의 충돌과 바뀐 예시가, 범위를 좁히면
     // 직전 쇄의 범위에서만 나는 오류가, 머물 수 있는 상태를 늘리면 그것이 거기에만 실린다. 판정 줄의 끝이 그 수를 적는다(PG-22)
@@ -1367,6 +1399,7 @@ async function main() {
   await versionChecks(await getJSON("engine/proofs.json"));
   await dialogueChecks(fidelity);
   await writingChecks(fidelity, await getJSON("engine/proofs.json"));
+  await narrowTableChecks();
   // 서장 도판과 진행 표시는 5장의 첫 그리기를 재는 bookChecks 뒤에 둔다(앞서 다른 쪽을 열면 캐시가 데워져 그 측정이 흔들린다)
   await roundChecks(api, w, fidelity);
   await printedChecks(api, examples, await getJSON("engine/proofs.json"));
@@ -1636,9 +1669,9 @@ async function progressChecks(proofsData) {
     const mark = w.document.querySelector('nav.book-toc li[data-exercise="1"] > span.done');
     const box = w.document.getElementById("reading-log");
     const btns = box ? [...box.querySelectorAll("button")] : [];
-    row("책: 차례에서 마친 연습 1 과 3 에만 표시가 붙고(이름 \"마침\", 크기가 있음), 독해 기록의 단추가 켜진다",
+    row("책: 차례에서 마친 연습 1 과 3 에만 표시가 붙고(이름 \"마침\", 크기가 있음), 독해 기록의 수와 단추가 보인다",
       JSON.stringify(marks) === JSON.stringify(["1", "3"]) && mark && mark.getAttribute("aria-label") === "마침" && mark.getBoundingClientRect().width > 0
-      && Boolean(box) && box.textContent.includes("적어 둔 기록 2개") && btns.length === 2 && btns.every((x) => !x.disabled),
+      && Boolean(box) && box.textContent.includes("적어 둔 기록 2개") && btns.length === 2 && [box.querySelector(".count"), ...btns].every((x) => x.getClientRects().length > 0),
       `표시 ${marks.join(",") || "없음"} · ${box ? box.querySelector(".count").textContent : "기록 상자 없음"}`);
     // [지우기]는 한 번 더 묻는다: 거절하면 그대로, 받아들이면 기록만 지우고 초점이 상자의 머리로 간다
     const asked = [];
@@ -1647,10 +1680,19 @@ async function progressChecks(proofsData) {
     const kept = w.book.log().length;
     w.confirm = (m) => { asked.push(m); return true; };
     btns[1] && btns[1].click();
+    const bar = box.querySelector(".logbar");
+    const seen = (e) => e.getClientRects().length > 0;
     row("책: 독해 기록의 [지우기]는 한 번 더 물은 뒤 기록만 지우고 마친 연습은 둔다",
       kept === 2 && asked.length === 2 && asked[0].includes("2개") && w.book.log().length === 0 && Boolean(w.book.done()["1"]) && Boolean(w.book.done()["3"])
-      && box.textContent.includes("적어 둔 기록 0개") && btns[0].disabled && w.document.activeElement && w.document.activeElement.id === "reading-log-h",
+      && !seen(bar) && w.document.activeElement && w.document.activeElement.id === "reading-log-h",
       `물음 ${asked.length}번 · 거절 뒤 ${kept}개 · 지운 뒤 ${w.book.log().length}개 · 초점 ${w.document.activeElement && w.document.activeElement.id}`);
+    // 적어 둔 기록이 없는 쪽에는 할 수 없는 단추와 0 이 적힌 창을 두지 않는다. 무엇을 적는지는 알린다(PG-23)
+    w = await openBook("", "index.html");
+    const none = w.document.getElementById("reading-log");
+    const parts = [...none.children].map((e) => [e.localName, seen(e)]);
+    row("책: 적어 둔 독해 기록이 없으면 제목과 안내만 보이고 수와 단추의 줄은 없다",
+      JSON.stringify(parts) === JSON.stringify([["h2", true], ["p", true], ["p", false]]) && ![...none.querySelectorAll("button, .count")].some(seen),
+      parts.map(([k, on]) => `${k} ${on ? "보임" : "감춤"}`).join(" · "));
     row("책: 자체 검사가 독자의 마친 연습과 독해 기록(따로 된 열쇠)을 건드리지 않는다", JSON.stringify(read(real)) === realBefore, `전 ${realBefore} · 뒤 ${JSON.stringify(read(real))}`);
   } finally {
     clear();
@@ -1721,11 +1763,20 @@ async function openBook(query, page) {
 
 // 요소 e 를 창 w 의 아래 끝에 놓는다. scrollIntoView 는 붙은 줄만큼 비켜 서므로(scroll-margin) 쓰지 않는다
 function toEdge(w, e) { w.scrollBy({ top: e.getBoundingClientRect().bottom - w.innerHeight + 4, behavior: "instant" }); }
+// 요소 e 를 창 w 의 위에서 200px 에 놓는다. 아래에 여러 줄의 힌트가 올 자리가 있다
+function toTop(w, e) { w.scrollBy({ top: e.getBoundingClientRect().top - 200, behavior: "instant" }); }
 // 도판의 판정 줄이 요소 e 를 덮지 않는가
 function uncovered(w, fig, e) {
   const a = e.getBoundingClientRect(), b = fig.querySelector("p.verdict").getBoundingClientRect();
   return { ok: inView(w, e) && (a.bottom <= b.top || a.top >= b.bottom),
     note: `누른 것 y ${Math.round(a.top)}–${Math.round(a.bottom)} · 판정 줄 y ${Math.round(b.top)}–${Math.round(b.bottom)} (창 ${w.innerHeight})` };
+}
+
+// 도판의 알림이 요소 e 를 덮지 않는가. 알림은 도판이 보이는 동안 창의 아래에 붙는다
+function unnoted(w, fig, e) {
+  const n = fig.querySelector(":scope > .engnote"), a = e.getBoundingClientRect(), b = n.getBoundingClientRect();
+  return { ok: !n.hidden && w.getComputedStyle(n).position === "sticky" && inView(w, e) && a.bottom <= b.top,
+    note: `누른 것 y ${Math.round(a.top)}–${Math.round(a.bottom)} · 알림 y ${Math.round(b.top)}–${Math.round(b.bottom)} (창 ${w.innerWidth}×${w.innerHeight})` };
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1869,7 +1920,7 @@ async function bookChecks(fidelity) {
     const loading = api.engineState() === "loading" && fig.dataset.state === "loading";
     row("책: 받는 중에는 교정지에 \"고치기 전의 결과\" 띠가 있다", loading && Boolean(band) && band.textContent.includes("고치기 전의 결과")
       && proof().getAttribute("aria-busy") === "true" && r11.classList.contains("struck")
-      && fig.querySelector(".engnote span").textContent.includes("조판기를 받는 중입니다"),
+      && fig.querySelector(".engnote span").textContent === "검사기를 받는 중입니다 (약 6MB, 처음 한 번)",
       `엔진 ${api.engineState()} · 도판 ${fig.dataset.state} · 띠 ${band ? band.textContent : "없음"} · aria-busy ${proof().getAttribute("aria-busy")} · 삭제선 ${r11.classList.contains("struck")}`);
     await p;
     const want = sample.row11.expected.stdout;
@@ -1881,7 +1932,8 @@ async function bookChecks(fidelity) {
       firstDiff(proof().textContent, want) || `점선 빈 행 ${Boolean(empty)} · 삭제선 친 11행 ${Boolean(struck)} · ${fig.querySelector("p.verdict").textContent}`);
   }
 
-  // (5) 엔진을 막은 상태: 받기가 실패하면 삭제선이 되돌려지고 인쇄된 결과는 정확하다고 알린다(조건 5의 뒷부분).
+  // (5) 엔진을 막은 상태: 받기가 실패하면 삭제선이 되돌려지고 받지 못했다고 알린다(조건 5의 뒷부분). 자리는 닫지 않고, 다시 누르면 다시
+  //     받는다(PG-23).
   w = await openBook("manual=1&block=1");
   api = w.book;
   {
@@ -1891,12 +1943,17 @@ async function bookChecks(fidelity) {
     const r11 = fig.querySelector("tr#fig-5-1-r11");
     const btn = r11 && r11.querySelector("button.slot");
     const note = fig.querySelector(".engnote span").textContent;
-    row("책: 누르던 단추가 꺼지면 초점이 그 까닭을 적은 알림으로 간다", w.document.activeElement === fig.querySelector(".engnote") && inView(w, fig.querySelector(".engnote")),
-      `초점 ${w.document.activeElement.className || w.document.activeElement.tagName}`);
     row("책: 엔진을 막은 상태에서는 삭제선이 되돌려진다", Boolean(r.failed) && Boolean(r11) && !r11.classList.contains("struck") && btn.getAttribute("aria-pressed") === "false"
-      && btn.disabled && fig.querySelector(".slotnote").hidden && w.getComputedStyle(btn).textDecorationLine === "none"
-      && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
+      && fig.querySelector("pre.out").textContent === printed.stdout && !fig.querySelector(".band") && note === "검사기를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다. 인터넷 연결을 확인하고 다시 누르십시오.",
       `받기 ${r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 삭제선 ${r11 && r11.classList.contains("struck")} · 알림 "${note}"`);
+    row("책: 검사기를 받지 못해도 자리를 닫지 않고, 초점은 누르던 단추에 있고 알림이 보인다", !btn.disabled && w.document.activeElement === btn && inView(w, fig.querySelector(".engnote"))
+      && !fig.querySelector(".slotnote").hidden && w.getComputedStyle(btn).textDecorationLine === "underline",
+      `단추 ${btn.disabled ? "꺼짐" : "켜짐"} · 초점 ${w.document.activeElement.className || w.document.activeElement.tagName}`);
+    btn.click();
+    const again = api.engineState();
+    const r2 = await api.settled("5-1");
+    row("책: 받지 못한 뒤 다시 누르면 다시 받는다", again === "loading" && Boolean(r2 && r2.failed) && fig.querySelector(".engnote span").textContent === note,
+      `다시 누른 뒤의 엔진 ${again} · 그 받기 ${r2 && r2.failed ? "실패(막은 상태)" : JSON.stringify(r2).slice(0, 80)}`);
   }
   bookFrame.remove();
   bookFrame = null;
@@ -2079,22 +2136,32 @@ async function specimenChecks(fidelity) {
       `Enter ${nl} · Ctrl+Enter ${fired} · [찍기]로 되돌림 ${back()}`);
   }
 
-  // (7) 엔진을 막은 상태: 낱말을 고르면 받기가 실패하고, 조작이 원문으로 돌아가 닫힌다.
-  w = await openBook("manual=1&block=1");
+  // (7) 검사기를 받지 못한 때(PG-23): 고른 낱말은 원문으로 돌아가지만 원문 칸에 쓴 글은 남고 자리는 열려 있다. 받을 수 있게 되어 다시 찍으면
+  //     그 글의 결과가 나온다. 받지 못한 까닭은 검사기의 목록(manifest.json)을 막은 것이다: 책과 같은 길로 실패하고, 막은 것을 풀면 받는다.
+  w = await openBook("manual=1");
   api = w.book;
   adopt();
   {
     const f = w.document.getElementById("fig-s-1");
     const sel = f.querySelector('select[data-slot="word-bound"]');
-    const ta = f.querySelector('textarea[data-slot="text-world"]');
+    const ta = f.querySelector('textarea[data-slot="text-e2"]');
+    const real = w.fetch;
+    w.fetch = () => Promise.reject(new TypeError("Failed to fetch"));
+    const draft = ta.value = sample["text-e2"].slots["text-e2"].text;
     sel.value = "more than";
     sel.dispatchEvent(new Event("change", { bubbles: true }));
     const r = await api.settled("s-1");
     const note = f.querySelector(".engnote span").textContent;
-    row("책: 엔진을 막은 상태에서는 자리 줄의 조작이 원문으로 돌아가 닫힌다",
-      Boolean(r && r.failed) && sel.value === "at least" && sel.disabled && ta.disabled && f.querySelector("pre.out").textContent === sample.printed.expected.stdout
-      && note === "이 기기에서는 예제를 고쳐 볼 수 없습니다. 인쇄된 결과는 정확합니다.",
-      `받기 ${r && r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 낱말 ${sel.value} · 닫힘 ${sel.disabled}/${ta.disabled} · 알림 "${note}"`);
+    row("책: 검사기를 받지 못하면 고른 낱말은 원문으로 돌아가고, 원문 칸에 쓴 글은 남고, 자리는 닫히지 않는다",
+      Boolean(r && r.failed) && sel.value === "at least" && !sel.disabled && !ta.disabled && ta.value === draft && f.querySelector("pre.out").textContent === sample.printed.expected.stdout
+      && note === "검사기를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다. 쓰신 원문은 칸에 그대로 두었습니다. 인터넷 연결을 확인하고 다시 누르십시오." && note === api.failedNote("engine", true),
+      `받기 ${r && r.failed ? "실패" : JSON.stringify(r).slice(0, 80)} · 낱말 ${sel.value} · 쓴 글 ${ta.value === draft ? "남음" : "바뀜"} · 닫힘 ${sel.disabled}/${ta.disabled} · 알림 "${note}"`);
+    w.fetch = real;
+    ta.nextElementSibling.click();
+    const r2 = await api.settled("s-1");
+    row("책: 받지 못한 뒤 남은 글을 그대로 다시 찍으면 다시 받아 그 글의 결과가 나온다", Boolean(r2 && r2.result) && ta.value === draft
+      && f.querySelector("pre.out").textContent === sample["text-e2"].expected.stdout && f.querySelector(".engnote").hidden,
+      firstDiff(f.querySelector("pre.out").textContent, sample["text-e2"].expected.stdout) || `엔진 ${api.engineState()} · 도판 ${api.state("s-1").state}`);
   }
   bookFrame.remove();
   bookFrame = null;
@@ -2304,6 +2371,16 @@ async function columnChecks(fidelity) {
       out().textContent === last.expected.stdout && later() === 0 && nowStage.stage === g.samples.length - 1 && nowStage.state === "print"
       && fig.querySelector("p.verdict").outerHTML === last.expected.html.verdict,
       firstDiff(out().textContent, last.expected.stdout) || `열 ${nowStage.stage + 1} · 감춘 칸 ${later()} · ${fig.querySelector("p.verdict").textContent}`);
+    // 빌드가 찍어 둔 결과를 받지 못하면 인쇄 상태로 되돌리고 그렇다고 알린다. 막은 것을 풀고 다시 누르면 받는다(아래의 견본. PG-23)
+    const real = w.fetch, first = fig.querySelector("th[data-stage] button");
+    w.fetch = () => Promise.reject(new TypeError("자체 검사가 막았습니다"));
+    toEdge(w, first);
+    const missed = await api.stage(g.plate, 0);
+    w.fetch = real;
+    const note = fig.querySelector(".engnote").textContent, bare = unnoted(w, fig, first);
+    row(`책: 도판 ${g.plate} 의 결과를 받지 못하면 인쇄 상태로 되돌리고 그렇다고 알린다. 알림은 방금 누른 열 머리를 덮지 않는다`, Boolean(missed && missed.failed) && later() === 0
+      && out().textContent === last.expected.stdout && note === "결과를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다. 인터넷 연결을 확인하고 다시 누르십시오." && bare.ok,
+      `감춘 칸 ${later()} · 알림 "${note}" · ${bare.note}`);
     const seen = [];
     for (const s of g.samples) {
       const r = await api.stage(g.plate, s.stage);
@@ -2344,6 +2421,23 @@ async function columnChecks(fidelity) {
     row(`책: 도판 ${g.plate} 에서 열 머리를 차례로 누르면 미달이 ${want.join(" → ")} 으로 준다(워커에 묻지 않음)`,
       JSON.stringify(seen) === JSON.stringify(want) && api.engineState() === "idle",
       `미달 ${seen.join(" → ")} · 엔진 ${api.engineState()}`);
+  }
+  // 연습 6 의 도판도 빌드가 찍어 둔 결과를 받는다: 받지 못한 것은 검사기가 아니라 결과다(PG-23)
+  for (const g of (fidelity.plates || []).filter((x) => x.plate === "11-6")) {
+    const w = await openBook("manual=1", g.chapter);
+    const api = w.book;
+    const fig = w.document.getElementById("fig-" + g.plate);
+    const s = g.samples.find((x) => Object.keys(x.slots).length);
+    const real = w.fetch;
+    w.fetch = () => Promise.reject(new TypeError("자체 검사가 막았습니다"));
+    const r = await api.choose(g.plate, s.slots);
+    w.fetch = real;
+    const note = fig.querySelector(".engnote span").textContent;
+    const back = api.state(g.plate).state === "print";
+    await api.choose(g.plate, s.slots);
+    row(`책: 도판 ${g.plate} 의 결과를 받지 못하면 그렇다고 알리고, 다시 고르면 받아 놓는다`, Boolean(r && r.failed) && back
+      && note === "결과를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다. 인터넷 연결을 확인하고 다시 누르십시오." && fig.querySelector("pre.out").textContent === s.expected.stdout,
+      `알림 "${note}" · ` + (firstDiff(fig.querySelector("pre.out").textContent, s.expected.stdout) || `다시 고른 도판 ${api.state(g.plate).state}`));
   }
   if (bookFrame) bookFrame.remove();
   bookFrame = null;
@@ -2400,6 +2494,42 @@ async function versionChecks(proofsData) {
   row("책: 연습 5 에 답을 낸 뒤에야 달라진 줄에 세로줄이 그어진다(원본 30, 31, 48행 · v2 30, 47행)",
     before && st.answered && same && bar.includes("inset") && api.quizHint("fig-11-5") === "pass",
     `답하기 전 세로줄 없음 ${before} · 그은 줄 ${st.chg.map((a) => uniq(a).join(",")).join(" / ")} (기대 ${want.map((a) => a.join(",")).join(" / ")}) · 11행 ${bar}`);
+  if (bookFrame) bookFrame.remove();
+  bookFrame = null;
+}
+
+// ───────────────────────── 책: 휴대 전화 폭의 장의 표 (PG-23) ─────────────────────────
+//
+// 장의 괘선 표는 좁은 화면에서도 표 그대로다(결정 270의 12). 640px 미만에서는 칸 사이를 좁히고 코드를 접어, 360px 창에서도 옆으로 밀지
+// 않고 모든 열이 보인다(결정 348). 글자는 줄이지 않는다. 표가 있는 장은 찍힌 쪽에서 찾는다.
+
+async function narrowTableChecks() {
+  const TABLE = ".prose:not(.sheet) > .scroll > table.tb:not(.imprint)";
+  const seen = [], bad = [];
+  for (const page of await bookPages()) {
+    if (!(await fetchDoc(page)).querySelector(TABLE)) continue;
+    const w = await openBook("", page);
+    const de = w.document.documentElement;
+    // 굴림 막대가 자리를 차지하는 브라우저에서도 글이 놓이는 폭이 width 가 되게 한다
+    const size = async (width) => {
+      bookFrame.style.width = width + "px";
+      await until(() => w.innerWidth === width, 2000);
+      const bar = w.innerWidth - de.clientWidth;
+      if (bar) { bookFrame.style.width = width + bar + "px"; await until(() => de.clientWidth === width, 2000); }
+    };
+    await w.document.fonts.ready;
+    const letter = (t) => w.getComputedStyle(t.querySelector("tbody td")).fontSize;
+    for (const t of w.document.querySelectorAll(TABLE)) {
+      await size(900);
+      const wide = letter(t);
+      await size(360);
+      const name = t.caption ? t.caption.textContent : page, over = t.parentElement.scrollWidth - t.parentElement.clientWidth;
+      seen.push(`${name} ${t.parentElement.scrollWidth}/${t.parentElement.clientWidth}px`);
+      if (over > 0 || de.clientWidth !== 360 || letter(t) !== wide) bad.push(`${name}: ${over}px 넘침, 글자 ${wide} → ${letter(t)}, 창 ${de.clientWidth}px`);
+    }
+  }
+  row("책: 360px 창에서도 장의 괘선 표는 글자를 줄이지 않은 채 옆으로 밀지 않고 모든 열이 보인다", seen.length === 6 && !bad.length,
+    `${bad.length ? bad.join(" · ") + " | " : ""}${seen.join(" · ")}`);
   if (bookFrame) bookFrame.remove();
   bookFrame = null;
 }
@@ -2506,6 +2636,11 @@ async function writingChecks(fidelity, proofsData) {
       `앞선 교정지 ${prior.length}개 (명령 ${start.expected.exits.length}개)`);
     const m = api.marks(id)[0];
     const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
+    // 안내는 이 도판에 있는 조작만, 쓰는 기기의 단축키 하나로 말한다(PG-23)
+    const combo = !m.multiline ? "Enter" : /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "Command+Enter" : "Ctrl+Enter";
+    const says = fig.querySelector(".slotnote").textContent;
+    row(`책: 도판 ${id} 의 안내가 원문을 고쳐 찍는 법만 한 문장으로 말한다`, says === `▸ 아래 자리 줄에서 원문을 고치고 [찍기]나 ${combo}로 찍어 볼 수 있습니다.`
+      && [...fig.querySelectorAll(".slots :is(select, button.step, textarea)")].length === 1, says);
     const orig = ta.value;
     ta.scrollIntoView({ block: "center" });
     ta.focus();
@@ -2576,24 +2711,31 @@ async function writingChecks(fidelity, proofsData) {
       await api.settled(id);
     }
   }
-  // 끊겼을 때 원문 칸의 글을 남긴다(PG-18): 도판 11-7 에 오래 도는 범위를 써서 찍고, 감시 장치의 한도를 잠깐 줄여 끊는다
+  // 끊겼을 때 원문 칸의 글을 남긴다(PG-18): 도판 11-7 에 오래 도는 범위를 써서 찍고, 감시 장치의 한도를 잠깐 줄여 끊는다. 창의 아래 끝에서
+  // 두 번 누르고, 두 번 다 끊었다는 알림이 [찍기]를 덮지 않는지도 본다(PG-23, 결정 353). 30초에 끊길 때는 짧은 진행 알림이 떠 있다가 이 긴 알림으로
+  // 바뀐다. 한도를 줄이면 첫 누름은 진행 알림이 뜨기 전에 끊기고, 앞의 알림이 떠 있는 채로 다시 누르는 둘째가 그 길을 지난다
   {
     const id = "11-7";
     const fig = w.document.getElementById("fig-" + id);
     const m = api.marks(id)[0];
-    const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`);
+    const ta = fig.querySelector(`textarea[data-slot="${m.id}"]`), btn = ta.nextElementSibling;
     const orig = ta.value;
     const draft = orig.replace("  stock A: on_hand 3", "  stock A: on_hand 4");
     api.limit(1);
     ta.value = draft;
-    key(ta, { ctrlKey: true });
-    const r = await api.settled(id);
+    const cuts = [];
+    for (let k = 0; k < 2; k++) {
+      toEdge(w, btn);
+      btn.click();
+      const r = await api.settled(id);
+      cuts.push({ cut: r && r.cut, ...unnoted(w, fig, btn) });
+    }
     api.limit(null);
     const note = fig.querySelector(".engnote span").textContent;
-    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며 알림이 뜬다",
-      Boolean(r && r.cut === "timeout") && api.state(id).state === "print" && ta.value === draft && note === api.cutNote(true)
+    row("책: 감시 장치가 끊으면 인쇄 상태로 돌아가고 원문 칸의 글은 남으며, 알림이 뜨고 방금 누른 [찍기]를 덮지 않는다(다시 눌러도)",
+      cuts.every((c) => c.cut === "timeout" && c.ok) && api.state(id).state === "print" && ta.value === draft && note === api.cutNote(true)
         && fig.querySelector("pre.out").textContent === groups[id].samples.find((s) => s.id === "시작 상태").expected.stdout,
-      `끊김 ${r && r.cut} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}"`);
+      `끊김 ${cuts.map((c) => c.cut).join(", ")} · 도판 ${api.state(id).state} · 칸의 글 ${ta.value === draft ? "남음" : "바뀜"} · 알림 "${note}" · ${cuts.map((c) => c.note).join(" · ")}`);
     ta.value = orig;
     await api.settled(id);
   }
@@ -2626,8 +2768,144 @@ async function writingChecks(fidelity, proofsData) {
     row("책: 찍고 나서 딴 곳으로 굴려 갔으면 결과가 와도 읽던 자리를 빼앗지 않는다", off >= w.innerHeight && read.isConnected && Math.abs(pulled) <= 1
       && said.textContent.includes("too"), `단추 y ${off}, 창 ${w.innerHeight}px · 읽던 자리(${read.tagName.toLowerCase()})가 움직인 거리 ${pulled}px`);
   }
+  await regradeChecks(w, groups["11-7"], proofsData);
+  await glanceChecks(w, groups["11-9"], proofsData);
+  await refetchChecks(groups["11-7"], proofsData);
   bookFrame.remove();
   bookFrame = null;
+}
+
+// 합격을 본 뒤 틀린 답으로 다시 [답 내기]를 누르면, 단추 아래의 합격 한 줄이 여러 줄의 힌트로 바뀐다. 창의 아래 끝에서 눌러도 그 힌트가 다 보인다(PG-23)
+async function regradeChecks(w, g, proofsData) {
+  const id = g.plate, api = w.book, q = w.document.getElementById("fig-" + id + "-q");
+  const ta = w.document.querySelector(`#fig-${id} textarea.src-in`), send = q.querySelector("button.submit"), echo = q.querySelector(".echo");
+  Object.assign(bookFrame.style, { width: "390px", height: "" });
+  await until(() => w.innerWidth === 390, 2000);
+  ta.value = g.samples.find((s) => s.id === "모범 답안").slots[api.marks(id)[0].id].text;
+  ta.nextElementSibling.click();
+  await api.settled(id);
+  const seen = [];
+  for (const answers of [proofsData.lessons.find((x) => x.plate === id).key, { q1: "④" }]) {
+    api.pick(q.id, answers);
+    toEdge(w, send);
+    send.click();
+    await api.settled(id);
+    seen.push([api.hint(id), echo.offsetHeight]);
+  }
+  const y = (e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.top)}–${Math.round(r.bottom)}`; };
+  row("책: 합격한 뒤 창의 아래 끝에서 틀린 답으로 [답 내기]를 눌러도 그 단추와, 한 줄에서 여러 줄로 늘어난 힌트가 창 안에 다 보인다",
+    seen[0][0] === "pass" && seen[1][0] === "7-6" && seen[1][1] > seen[0][1] + 60 && inView(w, send) && inView(w, echo),
+    `보인 문단 ${seen.map((s) => `${s[0]} ${s[1]}px`).join(", ")} · 단추 y ${y(send)} · 힌트 y ${y(echo)} (창 ${w.innerWidth}×${w.innerHeight})`);
+}
+
+// 답을 낸 뒤 도판으로 굴려 올라가 있으면 [답 내기]는 창 밖이다. 결과가 와서 위의 진술이 바뀌어도 창은 보고 있던 [찍기]에 맞춘다(PG-23)
+async function glanceChecks(w, g, proofsData) {
+  const id = g.plate, api = w.book, q = w.document.getElementById("fig-" + id + "-q");
+  const ta = w.document.querySelector(`#fig-${id} textarea.src-in`), btn = ta.nextElementSibling;
+  const at = () => { const y = btn.getBoundingClientRect().top; return [Math.round(y), Math.round(y + w.scrollY)]; };
+  await api.choose(id, {});   // 인쇄 상태에서 시작한다
+  ta.value = g.samples.find((s) => s.id === "모범 답안").slots[api.marks(id)[0].id].text;
+  btn.click();
+  api.stop(id);   // 검사기를 다시 띄우게 한다. 그동안 찍고 답을 낸 뒤 굴려 올라간다
+  await api.settled(id);
+  btn.click();
+  api.pick(q.id, proofsData.lessons.find((x) => x.plate === id).key);
+  await api.submit(q.id);
+  toTop(w, btn);
+  const was = at(), waits = api.state(id).state;
+  await api.settled(id);
+  const is = at();
+  row("책: 답을 내고 도판으로 굴려 올라가 있으면, 결과가 와서 위의 진술이 바뀌어도 보고 있던 [찍기]가 창의 그 자리에 있다",
+    waits === "loading" && api.hint(id) === "pass" && Math.abs(is[1] - was[1]) > 20 && Math.abs(is[0] - was[0]) <= 1,
+    `굴려 올라간 때 ${waits} · 창에서 y ${was[0]} → ${is[0]}, 쪽에서 ${was[1]} → ${is[1]} · 보인 문단 ${api.hint(id)}`);
+}
+
+// 연습 7 에서 검사기를 받지 못하거나 받기를 그만둔 뒤(PG-23, 결정 353): 칸의 글은 남고, [찍기]뿐 아니라 [답 내기]도 검사기를 다시 받는다. [답 내기]는
+// 칸에 지금 있는 글을 묻는다: 찍은 뒤에 고쳤으면 고친 글이고, 원문 그대로면 묻지 않는다. 결과가 올 때까지 단추 아래에는 인쇄된 원문의 힌트가 아니라
+// 도판의 알림이 온다. 창의 아래 끝에서 누른 [찍기]는 알림이 덮지 않고, 거기서 누른 [답 내기]와 뒤에 온 힌트는 창 안에 남는다. Safari 에는 스크롤
+// 앵커가 없으므로 끄고 본다: 도판의 높이가 바뀌어도 누른 단추를 붙드는 일은 책의 스크립트가 해야 한다
+async function refetchChecks(g, proofsData) {
+  const id = g.plate, w = await openBook("manual=1", "ch11.html"), api = w.book;
+  w.document.documentElement.style.overflowAnchor = "none";
+  const fig = w.document.getElementById("fig-" + id), q = w.document.getElementById("fig-" + id + "-q");
+  const ta = fig.querySelector("textarea.src-in"), btn = ta.nextElementSibling, send = q.querySelector("button.submit");
+  const slot = api.marks(id)[0].id, sample = (name) => g.samples.find((s) => s.id === name), printed = ta.value;
+  const draft = sample("모범 답안").slots[slot].text, edited = sample("재고 B 0개").slots[slot].text, is = sample("재고 B 0개").expected.lesson.hint;
+  const echo = q.querySelector(".echo");
+  const near = () => { const said = q.querySelector(".engnote"); return (echo.hidden ? "" : "힌트 ") + (said ? said.textContent : ""); };
+  const real = w.fetch;
+  w.fetch = (u, ...rest) => (/engine\/manifest\.json/.test(String(u)) ? Promise.reject(new TypeError("자체 검사가 막았습니다")) : real.call(w, u, ...rest));
+  ta.value = draft;
+  const bare = [];
+  for (const width of ["390px", ""]) {   // 좁은 창에서는 알림이 세 줄이다
+    bookFrame.style.width = width;
+    await until(() => (w.innerWidth === 390) === Boolean(width), 2000);
+    toEdge(w, btn);
+    btn.click();
+    await api.settled(id);
+    bare.push(unnoted(w, fig, btn));
+  }
+  row("책: 검사기를 받지 못했다는 알림이 방금 누른 [찍기]를 덮지 않는다(좁은 창과 넓은 창)", bare.every((x) => x.ok), bare.map((x) => x.note).join(" · "));
+  await api.answer(q.id, proofsData.lessons.find((x) => x.plate === id).key);
+  await api.settled(id);
+  const missed = near(), quits = [], again = [];
+  w.fetch = real;
+  for (const b of [send, btn]) {   // 받지 못한 뒤의 [답 내기]와, 그것을 그만둔 뒤의 [찍기]
+    b.click();
+    again.push(`${api.state(id).state} ${near()}`);
+    api.stop(id);
+    await api.settled(id);
+    quits.push(near());
+  }
+  bookFrame.style.width = "390px";   // 힌트가 다섯 줄이다
+  await until(() => w.innerWidth === 390, 2000);
+  ta.value = edited;   // 찍지 않고 [답 내기]를 누른다
+  toEdge(w, send);
+  send.click();
+  const asked = api.state(id).chosen[slot].text;
+  again.push(`${api.state(id).state} ${near()}`);
+  const early = [], watch = new w.MutationObserver(() => { if (api.state(id).state !== "proofed") early.push(near()); });   // 받는 중에서 검사 중으로 바뀔 때도 본다
+  watch.observe(q, { childList: true, subtree: true, attributes: true, characterData: true });
+  await api.settled(id);
+  watch.disconnect();
+  const loading = "loading 검사기를 받는 중입니다 (약 6MB, 처음 한 번)", quit = "받기를 그만두었습니다. 다시 누르면 다시 받습니다.";
+  row("책: 연습 7 에서 검사기를 받지 못했거나 받기를 그만둔 뒤 [답 내기]를 누르면 다시 받아 칸에 있는 글로 채점하고, 결과가 올 때까지 단추 아래에 인쇄된 원문의 힌트를 보이지 않는다",
+    missed === api.failedNote("engine", true) && quits.every((s) => s === quit) && again.every((s) => s === loading)
+    && early.length > 0 && !early.some((s) => s.startsWith("힌트")) && asked === edited && ta.value === edited && api.state(id).state === "proofed" && api.hint(id) === is && !q.querySelector(".engnote") && !echo.hidden,
+    `받지 못한 뒤 "${missed}" · 그만둔 뒤 "${quits.join('", "')}" · 누른 뒤 "${again.join('", "')}" · 기다리는 동안 "${[...new Set(early)].join('", "')}" · 물은 글 ${asked === edited ? "칸의 글" : "앞서 찍은 글"} · 도판 ${api.state(id).state}, 보인 문단 ${api.hint(id)} (기대 ${is})`);
+  const y = (e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.top)}–${Math.round(r.bottom)}`; };
+  row("책: 창의 아래 끝에서 누른 [답 내기]로 다시 받으면 그 단추와 뒤에 온 힌트가 창 안에 다 보인다", inView(w, send) && inView(w, echo) && echo.offsetHeight > 60,
+    `단추 y ${y(send)} · 힌트 y ${y(echo)} (창 ${w.innerWidth}×${w.innerHeight})`);
+  // 검사 중에 그만두면 검사기를 다시 띄운다. 그동안 다시 찍고 그만둔 글도 묻지 못한 글이다
+  const quitTwice = async () => {
+    const seen = [];
+    for (let i = 0; i < 2; i++) { btn.click(); seen.push(api.state(id).state); api.stop(id); await api.settled(id); }
+    return seen.join(", ") === "checking, loading";
+  };
+  const left = await quitTwice(), stopped = near();
+  bookFrame.style.width = "353px";   // 그만둔 알림이 꼭 한 줄이고, 표시등이 켜지면 두 줄이 되는 폭이다
+  await until(() => w.innerWidth === 353, 2000);
+  toTop(w, send);
+  const top = () => send.getBoundingClientRect().top, tops = [top()];
+  send.click();
+  tops.push(top());
+  row("책: 연습 7 에서 검사기를 다시 띄우는 중에 그만둔 뒤에도 [답 내기]를 누르면 칸에 있는 글을 묻고, 단추 아래에 인쇄된 원문의 힌트를 보이지 않는다",
+    left && stopped === "검사를 그만두었습니다. 인쇄된 결과로 되돌렸습니다."
+    && api.state(id).state === "loading" && api.state(id).chosen[slot].text === edited && near() === "검사기를 다시 띄우는 중입니다",
+    `그만둔 뒤 "${stopped}" · 누른 뒤 "${api.state(id).state} ${near()}"`);
+  await api.settled(id);
+  tops.push(top());
+  row("책: 다시 받는 [답 내기]를 누르면 도판에 알림과 띠가 생기고 결과가 와도 그 단추가 창의 그 자리에 있다", api.state(id).state === "proofed" && Math.max(...tops) - Math.min(...tops) <= 1,
+    `단추 y ${tops.map((t) => Math.round(t * 10) / 10).join(" → ")} (창 ${w.innerWidth}×${w.innerHeight}, 스크롤 앵커 없이)`);
+  const ready = await quitTwice();
+  send.click();
+  const before = api.state(id).state;
+  ta.value = printed;
+  send.click();
+  const now = api.state(id), start = sample("시작 상태").expected.lesson.hint;
+  row("책: 다시 받는 중에 칸을 원문으로 되돌리고 [답 내기]를 누르면 앞서 찍은 글을 묻던 것을 거두고 인쇄 상태로 돌아간다",
+    ready && before === "loading" && now.state === "print" && now.chosen[slot].text === printed && !now.note && near() === "힌트 " && api.hint(id) === start,
+    `${before} → ${now.state} · 물은 글 ${now.chosen[slot].text === printed ? "원문" : "앞서 찍은 글"} · 단추 아래 "${near()}" · 보인 문단 ${api.hint(id)} (기대 ${start})`);
 }
 
 main().catch((e) => {
