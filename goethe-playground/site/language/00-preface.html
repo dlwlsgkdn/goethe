@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>머리말 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/00-preface.md 의 1–60행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/00-preface.md 의 1–62행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/00-preface.md:1-60">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/00-preface.md:1-62">
 <h1>머리말</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. Goethe는 무엇인가</a></li><li><a href="#s2">2. Goethe가 아닌 것</a></li><li><a href="#s3">3. 누가 쓰고 누가 읽는가</a></li><li><a href="#s4">4. 닫힌 세계</a></li><li><a href="#s5">5. 문장의 뜻은 적힌 그대로</a></li><li><a href="#s6">6. 지금의 Goethe</a></li><li><a href="#s7">7. 이 장의 요약</a></li></ol></nav>
 <p>이 장에는 상자가 없습니다. Goethe가 어떤 언어이고, 왜 이런 모양인지, 이 안내서를 어떤 마음으로 읽으면 좋은지를 먼저 적습니다. 바로 손을 움직이고 싶으면 1장으로 건너뛰어도 됩니다.</p>
@@ -49,11 +49,12 @@
 <h2 id="s5"><span class="no">5.</span> 문장의 뜻은 적힌 그대로</h2>
 <p>결정 29는 닫힌 세계와 함께 읽기의 규칙 하나를 정합니다. 문장의 뜻은 적힌 그대로이고, 귀결은 기계가 끌어내서 보여 줍니다.</p>
 <p>적힌 그대로라는 말은, 읽는 사람이 적히지 않은 뜻을 채워 넣지 않는다는 뜻입니다. 표의 칸이 비어 있으면 아무 일도 일어나지 않는다고 짐작하지 않습니다. Goethe에서는 빈칸이 오류이고, 아무것도 하지 않을 때는 <code lang="en" translate="no">ignored</code>, 아무것도 내보내지 않을 때는 <code lang="en" translate="no">nothing</code>, 절에 쓸 것이 없을 때는 <code lang="en" translate="no">none</code>(<code lang="en" translate="no">observes</code>에서는 <code lang="en" translate="no">state : none</code>)이라고 적습니다. 설계 문서는 이것을 기본값 없음이라는 읽기 규칙으로 적어 두었고(설계 문서 6절의 규칙 1), 말없이 빠진 경우를 오류로 보는 것을 설계의 목표 "닫힘"으로 적어 두었습니다(설계 문서 2절).</p>
+<p>어느 진술에서나 똑같아서 문장마다 적지 않는 규칙이 몇 가지 있습니다. 내보내는 사건들의 차례에 뜻이 없다는 것이 그 하나입니다. 짐작하지 않아도 되도록 부록 바에 모두 모아 두었습니다.</p>
 <p>귀결은 기계가 보여 준다는 말은, 적힌 문장들이 함께 무엇을 뜻하는지는 사람이 머릿속으로 따라가지 않아도 된다는 뜻입니다. 검사기는 표의 행마다 그 행이 실제로 쓰이는 가장 짧은 사건열을 보여 주고, 조건이 깨지는 곳에서는 그곳에 이르는 사건열을 보여 줍니다. 사람은 그 사건열을 보고 그것이 원한 동작인지 판정합니다.</p>
 <p>이 안내서를 읽는 동안에도 같은 규칙을 지켜 주십시오. 진술을 읽을 때는 적힌 낱말만 읽고, 그 낱말이 다르게 읽힐 여지가 있다고 느끼면 검사기에 물어보십시오. 이 안내서의 모든 예는 실제로 검사기에 넣어 돌린 것이고, 그 결과를 상자 아래에 적어 두었습니다.</p>
 <h2 id="s6"><span class="no">6.</span> 지금의 Goethe</h2>
 <p>이 안내서가 다루는 것은 지금 <code lang="en" translate="no">main</code>의 검사기가 받는 문법입니다. 검사기는 작은 규모의 프로토타입이고, 설계에 적혀 있지만 아직 구현되지 않은 것(증명 <code lang="en" translate="no">proved</code>, 기능 사이의 검사 따위)이 있습니다. 그런 것은 부록 라에 모았습니다. 어휘의 문법을 넓히는 제안도 몇 가지 나와 있지만 아직 채택되지 않았으므로 이 안내서에 싣지 않았습니다.</p>
-<p>검사기를 돌리려면 Python 3.9 이상이 필요합니다. 다른 것은 설치하지 않아도 됩니다. 검사기는 Python 표준 라이브러리만 씁니다.</p>
+<p>검사기를 돌리려면 Python 3.14가 필요합니다. 확인하는 판은 Python 3.14 하나이고, 다른 판에서 도는지는 확인하지 않습니다. 다른 것은 설치하지 않아도 됩니다. 검사기는 Python 표준 라이브러리만 씁니다.</p>
 <h2 id="s7"><span class="no">7.</span> 이 장의 요약</h2>
 <ul>
 <li>Goethe는 소프트웨어가 해야 하는 일을 적는 명세 언어이고, 진술의 바탕은 어휘, 범위, 기능의 세 파일입니다.</li>
@@ -63,7 +64,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="index.html"><span class="dir">앞 쪽</span> 안내서 차례</a><a class="next" rel="next" href="01-getting-started.html"><span class="dir">다음 쪽</span> 1장. 시작하기</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/00-preface.md</code> 1–60행 (파일의 sha256 <code lang="en" translate="no">bf395d537ca7</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/00-preface.md</code> 1–62행 (파일의 sha256 <code lang="en" translate="no">ca4d677f5daf</code>)</p>
 </footer>
 </article>
 </main>

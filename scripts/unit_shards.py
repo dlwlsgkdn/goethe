@@ -1,7 +1,7 @@
 """goethe-lang 의 단위 시험(unittest discover -s tests -t .)을 조각으로 나눠 돌리고, 빠짐없이 한 번씩 돌았는지 본다.
 
 scripts/check.py --full 이 부른다. 조각들을 프로세스 여럿으로 동시에 돌려 로컬 검사의 벽시계 시간을 줄이려는
-것이다. 한 번에 돌리면 Python 3.9 에서 8분 가까이 걸린다. goethe-lang/ 에서 돌린다.
+것이다. 한 번에 돌리면 오래 걸린다(2026-11-23 에 Python 3.9 에서 8분 가까이). goethe-lang/ 에서 돌린다.
 PR #28 이 CI 의 행렬로 나누려고 .github/scripts/ 에 둔 것을, Actions 의 자동 검사를 끄면서 이리 옮겼다.
 
   python3 ../scripts/unit_shards.py plan
@@ -12,7 +12,7 @@ PR #28 이 CI 의 행렬로 나누려고 .github/scripts/ 에 둔 것을, Action
       전체의 id 를 적고(--expected-out), 시험마다 걸린 시간을 적는다(--times-out). setUpClass 나
       setUpModule 이 실패하거나 SkipTest 를 내어 unittest 가 시작하지 않은 시험도 돌린 것으로 적는다.
       그 성패(오류나 건너뜀)는 unittest 의 결과가 알린다.
-  python3 ../scripts/unit_shards.py check <폴더> --versions "3.9 3.13 3.14"
+  python3 ../scripts/unit_shards.py check <폴더> --versions "3.14"
       <폴더>/<판>/<조각>.ids 와 <조각>.expected 를 읽어, 적은 판이 모두 있고, 판마다 모든 조각이 있고,
       판마다 조각들이 돌린 id 를 합치면 그 판에서 발견한 시험과 (같은 id 가 여러 번 발견되면 그 횟수까지)
       같은지 본다.
@@ -22,7 +22,7 @@ PR #28 이 CI 의 행렬로 나누려고 .github/scripts/ 에 둔 것을, Action
 나눈 기준과 잰 시간은 goethe-lang/tests/README.md 의 "단위 시험을 조각으로 나눠 돌림"에 있다.
 check.py 는 조각의 이름을 이 파일의 SHARDS 에서 읽으므로, 조각을 바꿔도 다른 곳을 고칠 것은 없다.
 
-Python 3.9 에서 돈다(검사기의 하한). 표준 라이브러리만 쓴다.
+Python 3.14 로 돈다. 표준 라이브러리만 쓴다.
 """
 
 import argparse

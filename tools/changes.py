@@ -17,7 +17,7 @@
       PR 하나를 새 규칙으로 본다(scripts/check.sh 의 PR 규칙 검사). 브랜치가 bundle/ 로 시작하면 묶음 PR로 보고,
       그 PR의 내용과 파일의 모드가 묶음 전의 트리에서 이 스크립트를 다시 돌린 결과와 같은지 본다.
 
-Python 3.9 의 표준 라이브러리만 쓴다.
+Python 3.14 의 표준 라이브러리만 쓴다.
 """
 import argparse
 import datetime

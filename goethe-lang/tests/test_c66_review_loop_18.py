@@ -346,7 +346,7 @@ class SilentLineTest(unittest.TestCase):
 
     I3 = "  I3  for every order in orders: (count of PaymentRequested(order)) at most 1\n"
     L1 = "  L1  within 35 seconds of PaymentRequested(order): order.state is one of Paid, Cancelled\n"
-    D1 = "  D1  order of StockReserved events for the lines of one Submit: any order\n"
+    D2 = "  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n"
     O1 = "  O1  latency, throughput, cost, availability: SLO catalog and load tests\n"
     E1 = "      expect: o1.state equals AwaitingPayment\n"
     A2 = "  A2  opaque: PaymentGateway charges at most once per idempotency key\n"
@@ -364,7 +364,7 @@ class SilentLineTest(unittest.TestCase):
     def test_clauses_nobody_reads(self):
         for section, line, names in (("assumes", self.A2, ("expect", "since")), ("always", self.I3, ("if-broken", "expect")),
                                      ("within", self.L1, ("if-broken", "expect", "since")),
-                                     ("delegated", self.D1, ("if-broken", "expect", "given", "since")),
+                                     ("delegated", self.D2, ("if-broken", "expect", "given", "since")),
                                      ("outside", self.O1, ("if-broken", "expect", "given", "since")),
                                      ("examples", self.E1, ("if-broken", "given", "since"))):
             for name in names:

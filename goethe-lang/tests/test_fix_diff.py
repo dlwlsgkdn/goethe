@@ -212,14 +212,14 @@ class ReviewTest(FixDiff):
                                    "      requires checked, tested",
                                    "      (count of RefundRequested(order)) at most (count of PaymentApproved(order))\n"
                                    "      requires checked"), base="c2.goethe")
-        self.assert_duplicate_id("c2.goethe", "c3.goethe", "I5", 77)
+        self.assert_duplicate_id("c2.goethe", "c3.goethe", "I5", 76)
 
     def test_example_id_does_not_hide_a_delegated_statement(self):
         # 옛 꼴에서는 '변경'으로 보였다. 새 꼴에서는 예시 D2 와 delegated D2 의 겹침이 오류다
         self.variant("d0.goethe", ("  E2  trace", "  D2  trace"))
         self.variant("d1.goethe", ("D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order",
                                    "D2  anything at all"), base="d0.goethe")
-        self.assert_duplicate_id("d0.goethe", "d1.goethe", "D2", 77)
+        self.assert_duplicate_id("d0.goethe", "d1.goethe", "D2", 76)
 
     def test_two_examples_with_one_id(self):
         # 옛 꼴에서는 같은 번호의 예시 둘 가운데 하나를 지우면 '약화'였다. 새 꼴에서는 같은 번호의 예시 둘이 오류라
@@ -230,7 +230,7 @@ class ReviewTest(FixDiff):
         self.write("e3.goethe", s[:cut])
         code, out = self.run_goethe("check e3.goethe")
         self.assertEqual(code, 0, out)
-        self.assert_duplicate_id("e3.goethe", "e1.goethe", "E1", 77)
+        self.assert_duplicate_id("e3.goethe", "e1.goethe", "E1", 76)
 
     def test_impossible_to_unreachable_transition(self):
         # impossible 이던 칸(Paid 의 PaymentApproved)을, 다른 도달 가능한 칸과 함께 쓴 transition 행으로 옮긴다.
@@ -338,20 +338,20 @@ class ReviewTest(FixDiff):
 
     def test_delegated_to_outside_is_a_change(self):
         s = self.read("place_order.goethe")
-        line = "  D1  order of StockReserved events for the lines of one Submit: any order\n"
-        self.write("d2o.goethe", s.replace(line, "", 1).replace("  O1  latency", line.replace("D1", "D1") + "  O1  latency", 1))
+        line = "  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n"
+        self.write("d2o.goethe", s.replace(line, "  none\n", 1).replace("  O1  latency", line + "  O1  latency", 1))
         code, out, verdict = self.diff("place_order.goethe", "d2o.goethe")
-        self.assertIn("  변경  D1: delegated 에서 outside 로 옮겼습니다", out)
+        self.assertIn("  변경  D2: delegated 에서 outside 로 옮겼습니다", out)
         self.assertEqual(code, 0, out)
 
     def test_example_does_not_pair_with_a_deleted_statement(self):
-        # delegated D1 을 지우고 예시 D1 을 더함. 둘째 검토 전에는 둘을 한 문장으로 짝지어 '변경', 종료 코드 0
+        # delegated D2 를 지우고 예시 D2 를 더함. 둘째 검토 전에는 둘을 한 문장으로 짝지어 '변경', 종료 코드 0
         s = self.read("place_order.goethe")
-        s = s.replace("  D1  order of StockReserved events for the lines of one Submit: any order\n", "", 1)
-        self.write("d1x.goethe", s.rstrip("\n") + "\n  D1  trace: Submit(o1), Cancel(o1)\n      expect: o1.state equals Cancelled\n")
+        s = s.replace("  D2  storage layout and retries toward PaymentGateway: free, using one idempotency key per order\n", "  none\n", 1)
+        self.write("d1x.goethe", s.rstrip("\n") + "\n  D2  trace: Submit(o1), Cancel(o1)\n      expect: o1.state equals Cancelled\n")
         code, out, verdict = self.diff("place_order.goethe", "d1x.goethe")
-        self.assertIn("  약화  D1 이(가) 삭제되었습니다: order of StockReserved events", out)
-        self.assertIn("  추가  D1: trace: Submit(o1), Cancel(o1)", out)
+        self.assertIn("  약화  D2 이(가) 삭제되었습니다: storage layout and retries", out)
+        self.assertIn("  추가  D2: trace: Submit(o1), Cancel(o1)", out)
         self.assertEqual(code, 1, out)
 
     def test_skip_is_by_content_not_by_id(self):

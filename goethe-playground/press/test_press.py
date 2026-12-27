@@ -1519,7 +1519,7 @@ class NewWritingTest(unittest.TestCase):
         fig = re.search(r'<figure class="plate sheet" id="fig-3-1".*?</figure>', h, re.S)
         self.assertEqual(fig.start(), h.index("\n", at) + 1)
         f = fig.group(0)
-        self.assertIn('<figcaption>도판 3-1 · <code lang="en" translate="no">place_order.goethe</code> 1–78행</figcaption>', f)
+        self.assertIn('<figcaption>도판 3-1 · <code lang="en" translate="no">place_order.goethe</code> 1–77행</figcaption>', f)
         self.assertNotIn('class="verdict"', f)   # 검사기를 돌리지 않는다
         src = build.read_text(os.path.join(build.PROTOTYPE, "place_order.goethe"))
         self.assertEqual(self.pages["ch03.html"].texts["fig-3-1-src"], src)
@@ -2635,7 +2635,7 @@ class LanguageTest(unittest.TestCase):
     def test_builds_a_page_per_manuscript_file_and_matches_the_committed_site(self):
         """원고 파일마다 쪽이 하나다(완료 조건 6). 커밋된 site/ 와 같고, 두 번 찍어 같은 바이트다(완료 조건 7)."""
         self.assertEqual(sorted(self.out), sorted(self.site_name(fn) for fn in LANGUAGE_MD))
-        self.assertEqual(len(self.out), 22)
+        self.assertEqual(len(self.out), 23)
         for name, data in self.out.items():
             self.assertEqual(build.read_bytes(os.path.join(build.SITE, *name.split("/"))), data, name)
         self.assertEqual(build.build_language(), self.out)
@@ -2698,7 +2698,7 @@ class LanguageTest(unittest.TestCase):
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
         self.assertEqual(total["fence"], 240)
-        self.assertEqual(total["cell"], 1160)
+        self.assertEqual(total["cell"], 1205)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2707,7 +2707,7 @@ class LanguageTest(unittest.TestCase):
         links = re.findall(r'<th scope="row" data-label="장"><a href="([^"]+)">([^<]+)</a></th>', h)
         self.assertEqual([f for f, _l in links], [self.site_name(fn)[len("language/"):] for fn in self.order])
         self.assertEqual(links[0], ("00-preface.html", "머리말"))
-        self.assertEqual(links[-1], ("appendix-e-answers.html", "부록 마"))
+        self.assertEqual(links[-1], ("appendix-f-laws.html", "부록 바"))
         self.assertEqual(sorted(self.order), sorted(fn for fn in LANGUAGE_MD if fn != "README.md"))
         chain = ["README.md"] + self.order
         for k, fn in enumerate(chain):
@@ -4646,9 +4646,10 @@ class SlotKindsTest(unittest.TestCase):
     def test_text_replaces_its_lines(self):
         got = self.apply({"text-e2": {"text": "  E2  trace: Submit(o1)\n      expect: o1.state equals AwaitingPayment\n  -- 덧붙인 줄"}})
         lines = self.files["place_order.goethe"].split("\n")
+        at = self.by["text-e2"]["line"] - 1
         self.assertEqual(got["place_order.goethe"].split("\n"),
-                         lines[:76] + ["  E2  trace: Submit(o1)", "      expect: o1.state equals AwaitingPayment", "  -- 덧붙인 줄"] + lines[78:])
-        self.assertEqual(self.apply({"text-e2": {"text": "\n".join(lines[76:78])}}), self.files)
+                         lines[:at] + ["  E2  trace: Submit(o1)", "      expect: o1.state equals AwaitingPayment", "  -- 덧붙인 줄"] + lines[at + 2:])
+        self.assertEqual(self.apply({"text-e2": {"text": "\n".join(lines[at:at + 2])}}), self.files)
         self.assertEqual(self.apply({"text-world": {"text": "  stock A: on_hand 4, max_per_line 2"}})["small.world"],
                          self.files["small.world"].replace("stock A: on_hand 3", "stock A: on_hand 4"))
         for sid, bad in (("text-world", {"text": "a\nb"}), ("text-e2", {"text": "a\r\nb"}), ("text-world", {"text": 3})):
@@ -4678,7 +4679,7 @@ class SlotKindsTest(unittest.TestCase):
             [dict(self.by["compose-row11"], template="  | {when} | {when} | {next} | {emits} |")],
             [dict(self.by["text-world"], lines=["a", "b"])],               # 한 줄 칸인데 두 줄
             [w, dict(w)],                                                  # id 가 겹침
-            [self.by["text-e2"], dict(self.by["row11"], line=78, text="x")],   # 원문 입력의 줄에 다른 자리
+            [self.by["text-e2"], dict(self.by["row11"], line=self.by["text-e2"]["line"] + 1, text="x")],   # 원문 입력의 줄에 다른 자리
             [w, dict(w, id="w2", at=w["at"] + 3, old="least", choices=["least", "most"])],   # 같은 줄의 자리가 겹침
         ]
         for specs in bad:
@@ -5215,9 +5216,9 @@ class BuildTest(unittest.TestCase):
 
     빌드는 같은 프로세스에서 한 번만 돌리고(앞 시험들이 돌린 검사기의 결과를 다시 쓴다) 세 시험이 그 산출물을 함께 쓴다. 예전에는
     별도 프로세스의 build.py --check 를 한 번 더 돌렸으나(3.9 에서 그 시험 하나가 약 170초), 같은 명령을 scripts/check.py 의 검사
-    pg-site(커밋된 site/ 와 원본의 일치)가 두 판(3.9, 3.14)의 별도 프로세스로 돌리므로 여기서는 돌리지 않는다(PG-07c. 빌드의 테스트가
+    pg-site(커밋된 site/ 와 원본의 일치)가 별도 프로세스로 돌리므로 여기서는 돌리지 않는다(PG-07c. 빌드의 테스트가
     check.sh 의 검사마다의 제한 20분에 가까워져서다). 남은 파일은 진짜 site/ 에 파일을 만들지 않고 산출물에서 한 파일을 빼서 본다
-    (같은 때에 다른 판의 build.py --check 가 돌아도 거짓으로 실패하지 않는다)."""
+    (같은 때에 다른 build.py --check 가 돌아도 거짓으로 실패하지 않는다)."""
 
     @classmethod
     def setUpClass(cls):
@@ -5704,8 +5705,8 @@ class WritingLessonTest(unittest.TestCase):
         self.assertEqual([(s["kind"], s["file"], s["line"], len(s["lines"]), s["multiline"]) for s in w], [("text", "small.world", 3, 10, True)])
         self.assertEqual(w[0]["lines"][1], "  stock B: on_hand 2, max_per_line 1")
         e3 = self.plates["11-8"]["slots"]
-        self.assertEqual([(s["file"], s["line"], s["lines"], s["multiline"]) for s in e3], [("ex8.goethe", 79, [""], True)])
-        self.assertEqual(self.plates["11-8"]["files"]["ex8.goethe"].split("\n")[77], "      expect: (count of RefundRequested(o1)) equals 1")
+        self.assertEqual([(s["file"], s["line"], s["lines"], s["multiline"]) for s in e3], [("ex8.goethe", 78, [""], True)])
+        self.assertEqual(self.plates["11-8"]["files"]["ex8.goethe"].split("\n")[76], "      expect: (count of RefundRequested(o1)) equals 1")
         a1 = self.plates["11-9"]["slots"]
         self.assertEqual([(s["file"], s["line"], s["multiline"]) for s in a1], [("ex9.goethe", 5, False)])
         self.assertEqual(a1[0]["lines"], ["  A1  PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 2 in total"])

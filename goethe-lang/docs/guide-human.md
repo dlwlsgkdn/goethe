@@ -101,7 +101,7 @@ reactions Dispenser
   | 2 | Take | dispenser.upcoming equals 3    | dispenser.upcoming becomes 1                  | Issued(number: dispenser.upcoming) |
 ```
 
-`in` 칸과 `next` 칸이 없을 뿐이고 읽는 법은 같습니다. 받는 사건마다 행이 있어야 하고, 같은 사건의 조건은 도달한 값마다 정확히 하나만 성립해야 합니다. 한 행의 식은 모두 행이 시작될 때의 값을 읽습니다. 그래서 1행의 `emits` 칸에 있는 `Issued(number: dispenser.upcoming)`은 1을 더하기 전의 번호를 내보냅니다.
+`in` 칸과 `next` 칸이 없을 뿐이고 읽는 법은 같습니다. 받는 사건마다 행이 있어야 하고, 같은 사건의 조건은 도달한 값마다 정확히 하나만 성립해야 합니다. 한 행의 식은 모두 사건이 오기 전의 값을 읽습니다. 그래서 1행의 `emits` 칸에 있는 `Issued(number: dispenser.upcoming)`은 1을 더하기 전의 번호를 내보냅니다.
 
 함수와 결정표도 있습니다. 배송비나 할인액처럼 입력에서 값 하나를 정하는 규칙은 기능과 따로 둔 파일에 있고, 기능이 이름으로 부릅니다. 살펴볼 식이 하나이고 갈래가 다섯까지면 함수(`function`)이고, 식이 둘 이상이거나 갈래가 다섯을 넘으면 결정표(`decision`)입니다. 아래는 `docs/proposals/goethe-2-examples/market/`의 배송비 함수 `delivery.goethe`와 할인 결정표 `discount.goethe`에서 값을 정하는 부분입니다.
 
@@ -143,7 +143,7 @@ table
 $ python3 goethe.py check place_order.goethe
 $ python3 goethe.py test place_order.goethe --impl order_service.py
 $ python3 goethe.py audit place_order.goethe
-  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8d35ea2a6a23]
+  I5        checked, tested     충족  [checked up to small; tested 135835 cases, order_service.py@8c695798e1c4]
 ```
 
 I5는 두 가지 증거를 요구했고 둘 다 갖췄습니다. `checked up to small`은 `small.world`의 범위에서 검사했다는 뜻입니다. `@` 뒤는 검사한 구현의 해시입니다. 구현이나 진술이 바뀌면 이 증거는 무효가 됩니다. 감사는 장부에 적힌 것을 믿지 않고, 장부에 적힌 실행으로 `check`, `test`, `monitor`를 다시 돌려 같은 증거가 나오는지 봅니다. 손으로 고친 장부의 증거는 다시 돌려 같은 증거가 나오지 않으면 무효가 됩니다. 장부에서 실행의 기록을 지우는 것은 감사가 알아채지 못합니다. 장부(`.goethe-evidence.json`)는 기능, 함수, 결정표의 이름마다 하나씩 기록하므로, 같은 폴더에서 같은 이름의 사본에 명령을 돌리면 원본의 기록이 덮어써집니다. 함수와 결정표의 감사는 `check`를 그 자리에서 다시 돌리므로, 장부가 비어 있어도 `checked`는 충족으로 나옵니다.
@@ -172,7 +172,7 @@ $ python3 goethe.py questions place_order.goethe
 - **변이**: 거절 사건은 필요 없습니다. 진술을 고쳐야 합니다.
 - **둘 다 아님**: 둘 다 내 의도가 아닙니다. 이 답이 가장 중요합니다. 진술이나 어휘에 빠진 것이 있다는 신호이므로 승인을 멈춥니다.
 
-답은 `examples` 절에 사건열과 기대 결과로 기록합니다. 이후 진술이 바뀔 때마다 이 예시가 다시 검사됩니다.
+답은 `examples` 절에 사건열과 기대 결과로 기록합니다. 이후 진술이 바뀔 때마다 이 예시가 다시 검사됩니다. 두 선택지가 내보낸 사건의 값만 다르면 `expect`가 그 값을 읽지 않으므로 답을 예시로 남길 수 없습니다. 그 값을 내는 식을 함수로 옮기면 그 함수의 예시로 남길 수 있습니다. 질문에도 그렇게 적혀 나옵니다.
 
 ```
 examples

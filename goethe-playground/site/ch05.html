@@ -93,7 +93,7 @@
   | 1 | Take | dispenser.upcoming less than 3 | dispenser.upcoming increases by 1 since guard | Issued(number: dispenser.upcoming) |
   | 2 | Take | dispenser.upcoming equals 3    | dispenser.upcoming becomes 1                  | Issued(number: dispenser.upcoming) |
 </code></pre></div>
-<p><code lang="en" translate="no">in</code> 칸과 <code lang="en" translate="no">next</code> 칸이 없을 뿐이고 읽는 법은 같습니다. 받는 사건마다 행이 있어야 하고, 같은 사건의 조건은 도달한 값마다 정확히 하나만 성립해야 합니다. 한 행의 식은 모두 행이 시작될 때의 값을 읽습니다. 그래서 1행의 <code lang="en" translate="no">emits</code> 칸에 있는 <code lang="en" translate="no">Issued(number: dispenser.upcoming)</code>은 1을 더하기 전의 번호를 내보냅니다.</p>
+<p><code lang="en" translate="no">in</code> 칸과 <code lang="en" translate="no">next</code> 칸이 없을 뿐이고 읽는 법은 같습니다. 받는 사건마다 행이 있어야 하고, 같은 사건의 조건은 도달한 값마다 정확히 하나만 성립해야 합니다. 한 행의 식은 모두 사건이 오기 전의 값을 읽습니다. 그래서 1행의 <code lang="en" translate="no">emits</code> 칸에 있는 <code lang="en" translate="no">Issued(number: dispenser.upcoming)</code>은 1을 더하기 전의 번호를 내보냅니다.</p>
 <p>함수와 결정표도 있습니다. 배송비나 할인액처럼 입력에서 값 하나를 정하는 규칙은 기능과 따로 둔 파일에 있고, 기능이 이름으로 부릅니다. 살펴볼 식이 하나이고 갈래가 다섯까지면 함수(<code lang="en" translate="no">function</code>)이고, 식이 둘 이상이거나 갈래가 다섯을 넘으면 결정표(<code lang="en" translate="no">decision</code>)입니다. 아래는 <code lang="en" translate="no">docs/proposals/goethe-2-examples/market/</code>의 배송비 함수 <code lang="en" translate="no">delivery.goethe</code>와 할인 결정표 <code lang="en" translate="no">discount.goethe</code>에서 값을 정하는 부분입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>gives
   when net less than 10000: 3000
@@ -109,8 +109,8 @@
 <p>경계의 값(10000원)이 어느 쪽에 드는지, 빠지거나 겹치는 입력이 없는지 묻습니다. 결과 자리에 <code translate="no">refused &lt;사유&gt;</code>가 있으면 그 입력을 거절한다는 뜻입니다. <code lang="en" translate="no">check</code>는 수의 빠짐과 겹침을 범위 파일의 <code lang="en" translate="no">values</code> 줄이 적은 값으로만 판정합니다. 그래서 그 줄에 경계의 양쪽 값(9900과 10000. 이 어휘의 금액은 100원 단위입니다)이 들어 있는지도 함께 봅니다. 빠진 값은 <code lang="en" translate="no">audit</code>의 "경계" 줄이 알려 줍니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="brief.html"><span class="dir">앞 쪽</span> 의뢰서: 주문 접수</a><a class="next" rel="next" href="ch06.html"><span class="dir">다음 쪽</span> 6장 증거 읽기</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 74–123행 (파일의 sha256 <code lang="en" translate="no">355c9713bb1c</code>)</p>
-<p>도판 5-1의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">a8d2594db8e7</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 74–123행 (파일의 sha256 <code lang="en" translate="no">651e614994a2</code>)</p>
+<p>도판 5-1의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">0a44b9086248</code>)</p>
 </footer>
 </article>
 </main>

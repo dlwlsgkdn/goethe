@@ -35,6 +35,7 @@ Goethe를 처음 보는 분이 첫 장부터 읽어 나가면 Goethe 진술을 �
 | 부록 다 | `appendix-c-commands.md` | 명령, 선택, 종료 코드 |
 | 부록 라 | `appendix-d-limits.md` | 지금 없는 것과 검사기가 보지 않는 것 |
 | 부록 마 | `appendix-e-answers.md` | 해 볼 것의 답 |
+| 부록 바 | `appendix-f-laws.md` | 문장마다 적지 않는 언어의 법칙 |
 
 ## 3. 함께 읽을 문서
 

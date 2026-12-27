@@ -10,9 +10,13 @@
 
 빠른 검사: 검사기 회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, 언어 안내서의 예, §8 표의
 일치, 두 모듈의 VERSION 과 CHANGELOG 의 일치, 커밋된 site/ 와 원본의 일치, 변경 조각의 스크립트 시험과 꼴, PR 규칙(pr-check).
-전체 검사: 빠른 검사에 더해 goethe-lang 단위 시험(조각으로 나눠 동시에), playground 빌드의 시험,
-브라우저 selftest, 그리고 CI 의 Python 판 행렬(goethe-lang 3.9·3.13·3.14, press 3.9·3.14, 변경 조각 3.9)을
-찾을 수 있는 만큼 돌린다. 찾지 못한 판과 Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
+전체 검사: 빠른 검사에 더해 goethe-lang 단위 시험(조각으로 나눠 동시에), playground 빌드의 시험, 브라우저 selftest 를
+돌린다. Playwright 가 없어 돌지 못한 selftest 는 "건너뜀"으로 요약에 남는다.
+
+모두 Python 3.14 하나로 돈다(goethe-lang 의 결정 373. 예전에는 --full 이 3.9, 3.13, 3.14 에서 되풀이했다). 3.14 는
+check.sh 가 찾고, 찾지 못하면 아무것도 돌리지 않고 2 로 멈춘다. selftest 를 띄우는 Python 만 다른 판이어도 된다(3.14 에
+Playwright 가 없으면 PATH 의 python3 와 python 을 보고, --selftest-python 으로 줄 수도 있다). 그 Python 은 브라우저를
+부리기만 하고, 검사기는 브라우저 안의 Pyodide 에서 돈다.
 
 검사마다 작업 트리(커밋하지 않은 변경과 추적하지 않는 새 파일을 포함하고, .gitignore 가 빼는 것과 저장소 안에
 놓인 다른 작업 트리는 뺀다)의 사본을 따로 만들어 그 안에서 돌린다. 검사기가 진술 옆에 .goethe-evidence.json 을
@@ -22,7 +26,7 @@
 실패가 하나라도 있으면 1, 명령줄이나 환경의 문제는 2, 모두 통과하면(건너뜀이 있어도) 0 으로 끝난다.
 --strict 를 주면 건너뜀, 커밋하지 않은 변경, 기준(origin/main)을 포함하지 않는 HEAD 도 실패로 센다.
 
-Python 3.9 이상의 표준 라이브러리만 쓴다.
+Python 3.14 의 표준 라이브러리만 쓴다.
 """
 import argparse
 import concurrent.futures
@@ -39,13 +43,9 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODULES = ("goethe-lang", "goethe-playground", "repo")
 
-# CI 의 행렬(2026-11-23 의 ci.yml, changes.yml). --full 에서 이 판들을 찾아 돌린다.
-VERSIONS = {
-    "lang": ("3.9", "3.13", "3.14"),   # 검사기의 하한, README 의 판, 브라우저 Pyodide 의 판
-    "press": ("3.9", "3.14"),          # build.py --check 가 두 판에서 바이트까지 같아야 한다(설계 8.4 press)
-    "tools": ("3.9",),                 # changes.py 도 검사기와 같은 하한
-    "selftest": (None,),               # Playwright 가 있는 판 하나
-}
+# 검사가 도는 판 하나(goethe-lang 의 결정 373). 브라우저의 Pyodide 도 3.14 다. 바꾸면 check.sh 의 want, .github/workflows/ 의
+# python-version, 판을 약속하는 글을 함께 바꾼다(test_check.py 의 test_the_version_is_the_same_everywhere 가 본다).
+PYTHON = "3.14"
 
 # 바뀐 파일의 자리 → 검사할 모듈. playground 의 빌드는 goethe-lang 의 prototype 과 guide-ai.md 를 싣고,
 # 검사 스크립트 자신이 바뀌면 모두 돌린다.
@@ -75,7 +75,7 @@ def die(msg):
 class Check(object):
     """검사 하나. argv 의 {py} 는 그 판의 인터프리터로 바뀐다."""
 
-    def __init__(self, cid, module, title, argv=None, cwd=".", tier="fast", versions="lang",
+    def __init__(self, cid, module, title, argv=None, cwd=".", tier="fast", runs="each",
                  func=None, cost=10, in_repo=False, warn_only=False, after=None, min_timeout=None):
         self.cid = cid
         self.module = module
@@ -83,7 +83,7 @@ class Check(object):
         self.argv = argv
         self.cwd = cwd
         self.tier = tier
-        self.versions = versions
+        self.runs = runs          # "each": 돌릴 인터프리터마다, "one": 판과 상관없이 한 번, "selftest": Playwright 가 있는 것 하나
         self.func = func
         self.cost = cost          # 대략의 초. 오래 걸리는 것부터 띄워 벽시계 시간을 줄인다
         self.in_repo = in_repo
@@ -120,7 +120,7 @@ class Interp(object):
         return "%s(%s)" % (self.version, self.path)
 
 
-# ---------------------------------------------------------------- 판 찾기
+# ---------------------------------------------------------------- 판 보기
 
 
 def probe(path):
@@ -134,12 +134,8 @@ def probe(path):
     return out.stdout.decode().strip() or None
 
 
-def find_interp(version):
-    for name in ("python%s" % version, "python3"):
-        path = shutil.which(name)
-        if path and probe(path) == version:
-            return Interp(path, version)
-    return None
+def running_version():
+    return "%d.%d" % sys.version_info[:2]
 
 
 def has_playwright(path):
@@ -203,34 +199,35 @@ def checks():
         Check("lang-unit", "goethe-lang", "단위 시험(적합성 묶음, 문서 출력 검사, 진단 레지스트리 따위)",
               None, cwd="goethe-lang", tier="full", func="shards", min_timeout=40),
         Check("lang-version", "goethe-lang", "VERSION과 CHANGELOG의 일치", func="version",
-              versions="one", cost=1, in_repo=True),
+              runs="one", cost=1, in_repo=True),
         # goethe-playground: ci.yml 의 goethe-playground 작업
+        # (아래의 제한은 3.9 판이 돌던 때에 그 판의 시간으로 정했다. 3.9 를 돌리지 않게 된 뒤에도(결정 373) 다시 재지 않고 그대로 둔다)
         Check("pg-version", "goethe-playground", "VERSION과 CHANGELOG의 일치", func="version",
-              versions="one", cost=1, in_repo=True),
+              runs="one", cost=1, in_repo=True),
         # 3.9 판이 --full 안에서 1491초(2026-12-18)에서 2384초(2026-12-25, PR #214)까지 늘었고, PR #213 의 한 실행은 40분을
         # 넘겼다. 60분까지 기다린다(사용자가 2026-12-25 에 정함, 결정 324. 그 전에는 40분, 결정 282)
         Check("pg-site", "goethe-playground", "커밋된 site/ 와 원본의 일치",
-              ["{py}", "goethe-playground/press/build.py", "--check"], versions="press", cost=60, min_timeout=60),
+              ["{py}", "goethe-playground/press/build.py", "--check"], cost=60, min_timeout=60),
         Check("pg-press", "goethe-playground", "빌드의 테스트",
               ["{py}", "-m", "unittest", "test_press"], cwd="goethe-playground/press",
               # 연습 7~9(PG-07e)의 증명이 questions 를 서른 번 남짓 돌려, 3.9 판이 --full 안에서 20분을 넘는다(2026-11-29.
               # 그 전에도 1172초로 제한에 가까웠다). 40분까지 기다리다가, 3.9 판이 --full 안에서 3568초(2026-12-20, PR #199)까지
               # 걸려 기본 설정으로 --full 이 통과하게 90분으로 늘렸다(199-0 의 답 (가), goethe-lang 의 결정 282)
-              tier="full", versions="press", cost=180, min_timeout=90),
+              tier="full", cost=180, min_timeout=90),
         Check("pg-selftest", "goethe-playground", "브라우저의 Pyodide 로 작업실 자체 검사",
-              None, tier="full", versions="selftest", func="selftest", cost=150, min_timeout=60),
+              None, tier="full", runs="selftest", func="selftest", cost=150, min_timeout=60),
         # repo: changes.yml
         Check("repo-tools", "repo", "변경 조각 스크립트의 테스트",
-              ["{py}", "-m", "unittest", "discover", "-s", "tools", "-t", "."], versions="tools",
+              ["{py}", "-m", "unittest", "discover", "-s", "tools", "-t", "."],
               cost=20, in_repo=True),
         Check("repo-scripts", "repo", "검사 스크립트의 테스트",
-              ["{py}", "-m", "unittest", "discover", "-s", "scripts", "-t", "."], versions="tools",
+              ["{py}", "-m", "unittest", "discover", "-s", "scripts", "-t", "."],
               cost=5, in_repo=True),
         Check("repo-fragments", "repo", "쌓인 조각의 꼴",
-              ["{py}", "tools/changes.py", "check"], versions="tools", cost=2, in_repo=True),
+              ["{py}", "tools/changes.py", "check"], cost=2, in_repo=True),
         Check("repo-pending", "repo", "쌓인 조각과 매겨질 버전",
-              ["{py}", "tools/changes.py", "pending"], versions="tools", cost=2, in_repo=True),
-        Check("repo-pr", "repo", "PR의 규칙(pr-check)", None, versions="tools", func="pr",
+              ["{py}", "tools/changes.py", "pending"], cost=2, in_repo=True),
+        Check("repo-pr", "repo", "PR의 규칙(pr-check)", None, func="pr",
               cost=5, in_repo=True),
     ]
 
@@ -286,40 +283,25 @@ def plan(args):
             if any(i.version == v for i in interps):
                 die("--python 에 같은 판(%s)이 둘입니다" % v)
             interps.append(Interp(full, v))
-        matrix = False
     else:
-        here = Interp(sys.executable, "%d.%d" % sys.version_info[:2])
-        interps = [here]
-        matrix = args.full
-    found = {}
+        if running_version() != PYTHON:
+            die("검사는 Python %s 로만 돌립니다(지금은 %s, %s). %s 를 찾아 주는 sh scripts/check.sh 로 돌리십시오"
+                % (PYTHON, running_version(), sys.executable, PYTHON))
+        interps = [Interp(sys.executable, PYTHON)]
 
-    def interps_for(key):
-        """(돌릴 인터프리터들, 찾지 못한 판들)."""
-        if key == "one":
-            return interps[:1], []
-        if key == "selftest":
+    def interps_for(runs):
+        if runs == "one":
+            return interps[:1]
+        if runs == "selftest":
             cands = [args.selftest_python] if args.selftest_python else [i.path for i in interps]
-            if not args.selftest_python and matrix:
-                for v in VERSIONS["lang"]:
-                    i = find_interp(v)
-                    if i:
-                        cands.append(i.path)
+            if not args.selftest_python and not args.python:
+                cands += [p for p in (shutil.which("python3"), shutil.which("python")) if p]
             for path in cands:
                 full = os.path.abspath(shutil.which(path) or path)
                 if has_playwright(full):
-                    return [Interp(full, probe(full) or "?")], []
-            return [], ["Playwright"]
-        if not matrix:
-            return interps, []
-        got, missing = [], []
-        for v in VERSIONS[key]:
-            if v not in found:
-                found[v] = find_interp(v)
-            if found[v] is None:
-                missing.append(v)
-            else:
-                got.append(found[v])
-        return got, missing
+                    return [Interp(full, probe(full) or "?")]
+            return []
+        return interps
 
     mods = set(args.module) if args.module else set(ALL)
     if args.changed is not None:
@@ -341,12 +323,10 @@ def plan(args):
             continue
         if c.cid in args.skip:
             continue
-        got, missing = interps_for(c.versions)
-        for m in missing:
-            label = "%s: %s (%s)" % (c.module, c.title, m)
-            why = ("Python %s 을 찾지 못했습니다" % m) if m != "Playwright" else \
-                "Playwright 가 있는 Python 을 찾지 못했습니다(--selftest-python)"
-            tasks.append(Task(c, None, label, skip=why))
+        got = interps_for(c.runs)
+        if not got:
+            tasks.append(Task(c, None, "%s: %s (Playwright)" % (c.module, c.title),
+                              skip="Playwright 가 있는 Python 을 찾지 못했습니다(--selftest-python)"))
         for py in got:
             if c.func == "shards":
                 tasks.extend(shard_tasks(c, py))
@@ -359,7 +339,7 @@ def plan(args):
                         t.note = "Chromium 밖의 브라우저는 기록만 한다(설계 8.4)"
                     tasks.append(t)
             else:
-                label = c.title if c.versions == "one" else "%s (Python %s)" % (c.title, py.version)
+                label = c.title if c.runs == "one" else "%s (Python %s)" % (c.title, py.version)
                 tasks.append(Task(c, py, "%s: %s" % (c.module, label)))
     return tasks
 
@@ -630,15 +610,15 @@ def write_summary_md(path, lines, rows):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="scripts/check.sh", description=__doc__.split("\n")[0])
-    p.add_argument("--full", action="store_true", help="전체 검사(단위 시험, 빌드 시험, selftest, 판 행렬)")
+    p.add_argument("--full", action="store_true", help="전체 검사(단위 시험, 빌드 시험, selftest 를 더함)")
     p.add_argument("--changed", nargs="?", const="origin/main", default=None, metavar="기준",
                    help="바뀐 모듈만. 기준(기본 origin/main)과의 병합 기준부터의 커밋과 작업 트리의 변경을 본다")
     p.add_argument("--module", action="append", choices=MODULES, help="이 모듈만(여러 번 줄 수 있음)")
     p.add_argument("--only", action="append", default=[], metavar="ID", help="이 검사만(--list 의 ID)")
     p.add_argument("--skip", action="append", default=[], metavar="ID", help="이 검사를 뺀다")
     p.add_argument("--python", action="append", metavar="경로",
-                   help="이 인터프리터로만 돌린다(판 행렬을 찾지 않는다). 여러 번 줄 수 있음")
-    p.add_argument("--selftest-python", metavar="경로", help="Playwright 가 깔린 인터프리터")
+                   help="%s 대신 이 인터프리터로 돌린다. 여러 번 줄 수 있음. PR 본문에 붙일 요약에는 쓰지 않는다" % PYTHON)
+    p.add_argument("--selftest-python", metavar="경로", help="Playwright 가 깔린 인터프리터(판은 상관없음)")
     p.add_argument("--browser", action="append", choices=["chromium", "firefox", "webkit"],
                    help="selftest 의 브라우저(기본 chromium). Chromium 밖은 실패해도 경고로만 센다")
     p.add_argument("--base", default="origin/main", help="PR 규칙을 볼 기준(기본 origin/main)")

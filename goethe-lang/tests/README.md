@@ -1237,6 +1237,17 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 새 규칙이 막는 꼴을 쓰거나 새 주의를 세지 않던 곳입니다. `test_c05_constructs.py`는 비활성의 수에서 뺀 변이를 세고, `test_c06_domains.py`, `test_c47_review_fixes.py`는 새 주의를 빼고 보고, `test_c18_adapter.py`, `test_c20_compare.py`는 구현이 바꾼 상태를, `test_diagnostics.py`는 어휘와 범위의 할 일을 봅니다. `test_c31_within.py`, `test_c37_answers3.py`, `test_c37_answers4.py`, `test_c37_log.py`, `test_c54_switch.py`는 자료에서 이제 오류인 줄을 뺐습니다. 이제 오류인 꼴을 예전에는 받는다고 보던 `test_c37_vocab_world.py`(`world` 줄이 없는 범위), `test_c63_review_fixes.py`(읽지 않는 `expect`), `test_c64_silent_lines.py`(두 번 적은 줄, `opaque`의 `drop`)는 새 규칙을 봅니다. `EraseTest`에 남은 어휘의 줄은 여섯에서 하나(쓰이지 않는 타입 `Money`)로 줄었습니다. 나머지 다섯은 지우면 새 주의가 나기 때문입니다.
 
+### 언어의 원칙과 법칙의 글 (C-65)
+
+새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
+
+`prototype/place_order.goethe`에서 위임 D1을 지워(결정 341) 기존 사례 54개가 바뀝니다. 종료 코드는 모두 그대로입니다.
+
+- 27개는 기대 출력이 바뀝니다. 진술과 구현의 해시, 위임의 목록(`D1, D2`에서 `D2`), D1 아래의 줄 번호만 다릅니다.
+- 27개는 기대 출력이 그대로이고 `inputs`가 바뀝니다. 고정 자료가 D1이 있던 진술과 한 군데만 다르거나 그 진술의 해시에 묶인 장부라서, 그 진술의 사본(`fixtures/c20_approved.goethe`)을 `place_order.goethe` 자리에 놓습니다. 손으로 쓴 장부의 두 사례(`c20-evidence-hand-ledger`와 그 JSON 꼴)는 그때의 구현 `fixtures/c65/order_service.py`도 놓습니다. 그러지 않으면 보려던 것 대신 D1이 지워진 것이나 장부가 낡은 것만 나옵니다.
+
+`test_c46_review_fixes.py`의 손으로 쓴 장부의 시험도 같은 두 파일을 씁니다. `test_c64_silent_lines.py`, `test_c66_review_loop_18.py`, `test_fix_diff.py`는 D1 대신 D2의 줄로 같은 것을 봅니다.
+
 ## 문서 출력 검사
 
 `README.md`와 `docs/guide-*.md`에서 도구 출력을 옮긴 코드 블록은 바로 앞 줄에 표지를 답니다.
@@ -1256,7 +1267,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 ## 단위 시험을 조각으로 나눠 돌림
 
-`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 Python 3.9에서 8분 가까이 걸립니다. 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 넷으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌리고, 이것을 `PATH`에서 찾은 판(3.9, 3.13, 3.14)마다 합니다. 판마다 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.
+`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 넷으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.
 
 조각의 규칙과 빠짐·겹침의 검사는 PR #28이 CI의 행렬로 나누려고 만든 것(`.github/scripts/unit_shards.py`와 `ci.yml`의 `goethe-lang-unit`, `goethe-lang-unit-coverage`)을, Actions의 자동 검사를 끄면서 로컬 실행으로 옮긴 것입니다.
 

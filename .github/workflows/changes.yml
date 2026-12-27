@@ -41,8 +41,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.ref }}
       - uses: actions/setup-python@v5
         with:
-          # 스크립트도 검사기와 같은 하한(3.9)에서 돈다.
-          python-version: "3.9"
+          # 스크립트도 검사기와 같은 판 하나(3.14)로 돈다(goethe-lang 의 결정 373).
+          python-version: "3.14"
       - name: 스크립트의 테스트
         run: python3 -m unittest discover -s tools -t .
       - name: 쌓인 조각의 꼴

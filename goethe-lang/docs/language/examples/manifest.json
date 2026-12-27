@@ -1008,7 +1008,7 @@
         "snippet": {
           "base": "ch10",
           "file": "share_basket.goethe",
-          "replace": "delegated\n  D1  order of ItemHeld events for the lines of one Submit: any order\n  D2  how baskets and shelves are stored: free"
+          "replace": "delegated\n  D2  how baskets and shelves are stored: free"
         }
       },
       {
@@ -1850,7 +1850,7 @@
         "snippet": {
           "base": "ch12",
           "file": "share_basket.goethe",
-          "replace": "delegated\n  D1  order of ItemHeld events for the lines of one Submit: any order\n  D2  how baskets and shelves are stored: free"
+          "replace": "delegated\n  D2  how baskets and shelves are stored: free"
         }
       },
       {
@@ -2011,6 +2011,7 @@
           "check": "share.goethe"
         }
       }
-    ]
+    ],
+    "appendix-f-laws.md": []
   }
 }

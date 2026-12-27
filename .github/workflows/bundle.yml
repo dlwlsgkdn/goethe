@@ -50,7 +50,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: 쌓인 조각
         run: python3 tools/changes.py pending
       - name: 묶기
