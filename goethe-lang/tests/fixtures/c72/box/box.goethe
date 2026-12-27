@@ -1,0 +1,11 @@
+vocabulary Box                          owner: human  grammar: 2
+
+type N is integer, between 0 and 4 inclusive
+
+entity Box
+  n     : N (changes)
+  m     : N (changes)
+  state : one of Open, Shut
+
+event Take(box)
+event Done(box)

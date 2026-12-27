@@ -5558,9 +5558,10 @@ class LessonTest(unittest.TestCase):
 # 2026-11-29 에 "초안대로 승인"한 글이다(새 글 (다). 결정 78의 1). 연습 8 본문의 질문 블록의 `현재 진술:` 한 줄은 C-37 사의 PR
 # (PR #180)이 questions 출력에 맞춘 대로 소유자가 2026-12-14 에 다시 승인했다(goethe-lang 결정 243. 08ba7addbeab → 9e90f6290bfa).
 # 힌트 7-1, 8-1, 8-2, 8-3, 9-1 과 연습 7 의 풀이는 지금의 표와 검사기에 맞춘 글을 소유자가 2026-12-27 에 다시 승인했다(결정 345).
-# 새 힌트 9-8 과 문항 9-Q2 의 풀이의 ③ 은 같은 날 소유자가 정한 글이다(결정 381. aa2378d28345 → 77d8ed670a14). 아래
+# 새 힌트 9-8 과 문항 9-Q2 의 풀이의 ③ 은 같은 날 소유자가 정한 글이다(결정 381. aa2378d28345 → 77d8ed670a14). 힌트 9-9 의 글도
+# 소유자가 정했다(결정 394. 77d8ed670a14 → af6bff73ad19). 아래
 # writing_texts 의 차례로 모은 글의 해시다. 글을 바꾸면 이 값이 어긋나 시험이 실패한다. 바꾸려면 문장의 승인을 다시 받고 이 값을 고친다
-APPROVED_WRITING_SHA = "77d8ed670a14"
+APPROVED_WRITING_SHA = "af6bff73ad19"
 
 
 def writing_bodies(text=None):
@@ -5582,7 +5583,7 @@ def writing_texts():
     """승인된 글을 정해진 차례로 모은다: 본문 셋, 연습마다 힌트, 문항마다 물음과 보기 넷과 풀이, 모범 답안 셋."""
     out = writing_bodies()
     for n in WRITING_NAMES:
-        out += [h["say"] for h in lesson_of(n)["hints"] if h["say"] is not None]      # 9-9 는 글이 없다(goethe-lang C-70)
+        out += [h["say"] for h in lesson_of(n)["hints"]]
     for n in WRITING_NAMES:
         for it in (lesson_of(n).get("quiz") or {}).get("items", []):
             out += [it["ask"]] + [o["text"] for o in it["options"]] + [it["explain"]]
@@ -5603,7 +5604,7 @@ class WritingLessonTest(unittest.TestCase):
 
     def test_the_approved_text_is_unchanged(self):
         texts = writing_texts()
-        self.assertEqual(len(texts), 3 + 19 + 3 * 6 + 3)
+        self.assertEqual(len(texts), 3 + 20 + 3 * 6 + 3)
         self.assertEqual(build.sha256(json.dumps(texts, ensure_ascii=False).encode("utf-8"))[:12], APPROVED_WRITING_SHA)
 
     def test_approved_text_is_printed_word_for_word(self):

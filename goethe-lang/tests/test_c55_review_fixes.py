@@ -373,8 +373,8 @@ class AssumptionEventTest(unittest.TestCase):
 
 # ───────────────────────────── 11-3의 답 (가): state 줄의 none ─────────────────────────────
 
-NONE = ("observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 읽는 필드가 없으면 줄 전체를 'state : none' "
-        "으로 쓰고, 읽는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다")
+NONE = ("observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 바꾸는 필드가 없으면 줄 전체를 'state : none' "
+        "으로 쓰고, 바꾸는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다")
 
 
 class StateNoneTest(unittest.TestCase):

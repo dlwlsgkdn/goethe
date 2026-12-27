@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "function-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "함수 파일을 해석하지 못했습니다: gives 절에 머리만 있습니다. 값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적습니다. gives 에는 none 을 적지 못합니다",
+      "who": null,
+      "location": {
+        "file": "w/empty_gives.goethe",
+        "role": "function",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "gives 절에 머리만 있습니다. 값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적습니다. gives 에는 none 을 적지 못합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "function-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "함수 파일을 해석하지 못했습니다: gives 절에 머리만 있습니다. 값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적습니다. gives 에는 none 을 적지 못합니다",
+      "who": null,
+      "location": {
+        "file": "w/empty_gives.goethe",
+        "role": "function",
+        "line": 6,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "gives 절에 머리만 있습니다. 값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적습니다. gives 에는 none 을 적지 못합니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

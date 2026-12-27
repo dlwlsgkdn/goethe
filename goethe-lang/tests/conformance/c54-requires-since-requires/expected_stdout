@@ -4,7 +4,7 @@
   통과  열거한 입력 4가지가 저마다 갈래 하나에 맞습니다 (갈래 1개)
 
 [2/3] 담는 자리와 근거 (선언된 전체)
-  오류  함수 UseReq 의 requires: 함수 Half 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(6절), 함수의 requires 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 적습니다
+  오류  함수 UseReq 의 requires: 함수 Half 은(는) requires 가 있어 부르는 쪽이 since 로 그 근거를 보여야 하는데(언어 안내서 15장), 함수의 requires 에는 since 를 적지 못해 아직 부르지 못합니다. since 는 when 갈래의 값 끝에만 적습니다
   통과  gives 의 값: 타입으로 확인 (식의 범위 0~9, Small 에 담김)
 
 [3/3] 명제 (값을 내는 열거한 입력)

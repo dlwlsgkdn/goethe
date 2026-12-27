@@ -1,0 +1,6 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"basket": "b2"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "ItemHeld", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 2, "t": 0, "dir": "out", "event": "PickupNotice", "args": {"basket": "b2"}}
+{"v": 2, "seq": 3, "t": 3600, "dir": "in", "event": "Collect", "args": {"basket": "b2"}}
+{"v": 2, "seq": 4, "t": 3600, "dir": "out", "event": "ItemFreed", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}
+{"v": 2, "seq": 5, "t": 3600, "dir": "out", "event": "ItemGiven", "args": {"basket": "b2", "line": {"item": "rice", "quantity": 1}}}

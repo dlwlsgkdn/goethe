@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "발견",
       "kind": null,
-      "message": "기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)",
+      "message": "기한 L1 위반: o1 의 PaymentRequested(t=0s)에서 35초 뒤인 t=35s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 AwaitingPayment)",
       "who": null,
       "location": {
         "file": "log_late.jsonl",
@@ -103,7 +103,7 @@
       "severity": "error",
       "label": "발견",
       "kind": null,
-      "message": "기한 L1 위반: o1 가 0s 의 PaymentRequested 이후 35초 안에 조건을 만족하지 못했습니다 (t=35s 시점 상태 AwaitingPayment)",
+      "message": "기한 L1 위반: o1 의 PaymentRequested(t=0s)에서 35초 뒤인 t=35s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 AwaitingPayment)",
       "who": null,
       "location": {
         "file": "log_late.jsonl",

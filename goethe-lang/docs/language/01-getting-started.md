@@ -72,7 +72,7 @@ $ python3 $GOETHE check share_basket.goethe
 기능 ShareBasket  (어휘 Pantry, 범위 pantry_small: 대상의 인스턴스 1개)
 [1/4] 닫힘 검사
   오류  절 'assumes' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.
-  오류  절 'observes' 이(가) 없습니다. 읽는 필드가 없으면 'state : none' 이라고 적어야 합니다.
+  오류  절 'observes' 이(가) 없습니다. 바꾸는 필드가 없으면 'state : none' 이라고 적어야 합니다.
   오류  절 'lifecycle' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.
 결과: 실패. 위 오류를 해결해야 합니다.
 ```

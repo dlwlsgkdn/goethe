@@ -1,0 +1,2 @@
+# C-72(오류 5): 기점 사건은 있으나 기한이 끝나기 전에 로그가 끝났다. 예전에는 시험할 문장이 없었던 것처럼 적었다
+monitor w/share_basket.goethe w/early.jsonl --world w/small.world --json

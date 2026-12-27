@@ -1,0 +1,5 @@
+world box
+  values N: all
+  box b1: n 3, m 0, state Shut
+  box b2: n 0, m 0, state Shut
+  box b3: n 1, m 0, state Shut

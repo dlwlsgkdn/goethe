@@ -1,0 +1,2 @@
+# C-72(오류 3): 부르는 인자의 식에 바로 적은 since guard. 예전에는 근거가 없다고 실패했다(종료 코드 1)
+check w/arg_since.goethe --world w/box.world

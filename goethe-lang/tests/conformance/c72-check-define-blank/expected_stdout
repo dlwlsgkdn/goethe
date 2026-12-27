@@ -1,0 +1,1 @@
+오류: w/box.goethe:13: 어휘의 머리를 해석하지 못했습니다: one of 의 쉼표 앞이나 뒤에 값이 없습니다. 값을 하나 이상 쓰고, 여럿이면 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음): define pick(box) : one of Open, , Shut

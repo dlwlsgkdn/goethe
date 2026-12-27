@@ -38,7 +38,7 @@ from .model import View, ev, show_value
 from .numeric import (ANY, ENUM, VALUE_OF, Units, arguments_without_basis, callee, divisors_without_basis, fits,
                       grid, has_since, interval, is_member, may_be_zero, members_text, multiple, places, resolve_calls, show,
                       value_kind, value_set, zero_divisors)
-from .registry import diag, part
+from .registry import ENTRIES, diag, part
 from .fn_cited import basis_entry, check_refs, cited_refs, outer_since, reached
 from .fn_examples import conflict, example_holds, example_item, print_examples, read_examples
 
@@ -99,8 +99,8 @@ NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 SECTIONS = ("requires", "gives", "always", "examples")
 OPTIONAL = ("examples",)    # 적지 않아도 되는 절(부록의 [ examples ]). 적었으면 비우지 않는다
 # 함수에 아직 받지 않는 절(6절의 ensures, 7절의 결정표)
-LATER = {"ensures": ("ensures 절(성질로 정의, 6절)", "4단계, 제안 문서 17.5"),
-         "table": ("table 절(결정표, 7절)", "결정표는 머리줄이 decision 인 결정표 파일에 씁니다(7절)")}
+LATER = {"ensures": ("ensures 절(성질로 정의)", "4단계, 제안 문서 goethe-2-core-grammar.md 17.5절"),
+         "table": ("table 절(결정표)", "결정표는 머리줄이 decision 인 결정표 파일에 씁니다(언어 안내서 15장)")}
 ENUMERATED_MAX = 200000     # 열거한 입력의 상한. 넘으면 범위를 줄이라고 알린다
 DECLARED_MAX = 200000       # since guard 를 볼 선언된 전체의 입력의 상한
 # 단순한 비교(196-9 의 답의 가장 좁은 꼴): 수 입력과 정수 리터럴을 견주는 다섯 비교. 열거와 예·아니오의 입력은 값 하나와
@@ -425,6 +425,8 @@ def spelled(e):
         return f"{inner(e[1])} divided by {inner(e[2])} rounded {e[3]} to {e[4]}"
     if k == "as":
         return f"{inner(e[1])} as {e[2]}"
+    if k == "since":
+        return f"{inner(e[1])} since {', '.join(e[2])}"
     if k == "cmp":
         return f"{inner(e[2])} {e[1]} {inner(e[3])}"
     if k == "oneof":
@@ -571,7 +573,11 @@ def sections(f, lines, errs, names, later):
         if s in OPTIONAL and s not in present:
             continue
         if s not in present or not buf[s]:
-            errs.errors.append(f.form_error(f.at(sec_line.get(s)), "section-missing", name=s))
+            # 머리만 둔 절과 없는 절을 가르고, 절마다 적을 것이 다르면 그 절의 글을 쓴다(C-72, 평가 반복 19바퀴의 오류 6. 예전에는
+            # gives 에도 none 을 적으라고 했다)
+            piece = "section-blank" if s in present else "section-missing"
+            own = f"{piece}-{s}"
+            errs.errors.append(f.form_error(f.at(sec_line.get(s)), own if own in ENTRIES[f"{f.KIND}-form"].parts else piece, name=s))
     f.section_lines = sec_line
     return buf
 
@@ -917,7 +923,7 @@ def load(path, world_path=None):
     world = None
     try:
         need_file("world", world_path)
-        world = in_file("world", world_path, parse_world, world_path, f.vocab)
+        world = in_file("world", world_path, parse_world, world_path, f.vocab, True)   # True: 상태 필드를 적었든 적지 않았든 받음(check_world)
         world.path = world_path
     except GoetheError as e:
         errors.append(e)
@@ -1049,6 +1055,19 @@ def since_form(f, b, use, cover):
     return pre + ("inner" if has_since(b["value"]) and cover != "other" else "guard")
 
 
+def divisor_reason(d):
+    """since 근거 없이 0 일 수 있는 나누는 수 d 의 글. 나누는 수는 원문의 꼴로 적는다(예전에는 경로와 수가 아니면 '식' 이라는 낱말이
+    찍혔다. 평가 반복 19바퀴의 오류 3의 곁의 글, C-72). 나누는 수에 바로 적은 since 는 나눗셈의 근거가 아니므로 옮길 자리를
+    알린다."""
+    bare = d
+    while bare[0] in ("since", "as"):
+        bare = bare[1]
+    if has_since(d):
+        refs = next(n[2] for n in walk(d) if n[0] == "since")
+        return part("no-basis", "divisor-since", text=spelled(bare), refs=", ".join(refs))
+    return part("no-basis", "divisor", text=spelled(d))
+
+
 def divisor_place(noun, d, place, piece="divisor-place"):
     """since 를 적지 못하는 자리의 나누는 수 d 의 글(평가 반복 14바퀴의 오류 4). 조건, requires, always, 머리, 칸과, 근거가 될
     조건이 없는 값(갈래 없는 gives, 칸이 모두 any 인 행의 result 칸. sinces 가 since guard 를 받지 않음)이다. 고칠 길의 식은
@@ -1080,7 +1099,7 @@ def basis(f):
             found.append(diag("requires-since", at, form=form, where=where, name=nm, **more))
         for d in divisors_without_basis(e, env, v):     # 0 일 수 있는 수로 나눔(결정 111)
             if use == "value" and b["cond"] is not None:
-                reason = part("no-basis", "divisor", text=show(d))
+                reason = divisor_reason(d)
             else:   # since 를 적지 못하는 자리(평가 반복 14바퀴의 오류 4. 예전에는 값의 자리처럼 since 근거가 없다고만 적었다)
                 reason = divisor_place(f.NOUN, d, f.BARE if use == "value" else f.use_name(use))
             found.append(diag("no-basis", at, where=where, reason=reason))
@@ -1459,7 +1478,7 @@ def narrowed(f, b, probs):
             if r is None:
                 unknown = True
             elif may_be_zero(n[2], r, env, v):
-                return fail("interval-zero", text=show(n[2]), range=f"{r[0]}~{r[1]}")
+                return fail("interval-zero", text=spelled(n[2]), range=f"{r[0]}~{r[1]}")
     if unknown:
         return None
     ty = v.types.get(f.result)

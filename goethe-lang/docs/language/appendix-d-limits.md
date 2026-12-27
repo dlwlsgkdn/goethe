@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 기능 파일 안의 결정표 `policy` | 설계 문서 4절, 8절 | 없앤 절입니다. 결정표는 결정표 파일(`decision`)에 적습니다(15장) |
 | 증명 `proved` | 설계 문서 7절 | 요구하면 감사가 영원히 미달입니다(12장 7절) |
-| 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 하나는 `either … or`(6장 5절), 곱셈은 `times`, 나눗셈은 `divided by … rounded … to …`, 나머지는 `remainder of … by …`로 적고, 음수는 `-300`처럼 적습니다(6장 2절, 4절) |
+| 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 적어도 하나(둘 다여도 참)는 `either … or`(6장 5절), 곱셈은 `times`, 나눗셈은 `divided by … rounded … to …`, 나머지는 `remainder of … by …`로 적고, 음수는 `-300`처럼 적습니다(6장 2절, 4절) |
 | 0이 될 수 있는 나눗셈의 `since` | 설계 문서 6절의 규칙 4 | 이제 있습니다. 0이 될 수 있는 수로 나누는 식은 `since` 근거가 없으면 검사가 실패합니다(6장 4절) |
 | 기한의 다른 단위(달, 해) | | `seconds`, `minutes`, `hours`, `days`, `weeks` 다섯뿐입니다(8장 4절) |
 | 기능 사이의 검사 | 설계 문서 13절 | `handled by`와 `given`의 꼴만 봅니다. 넘겨받는 기능과 기댄 문장이 있는지는 보지 않습니다(7장 4절, 10장 4절) |
@@ -71,7 +71,7 @@ entitiy Room
 
 검사: 읽지 못합니다(종료 코드 2). `Shelf beans 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다`
 
-`observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄은 읽지 못합니다. 줄에 `none`만 적은 것도 같습니다. 읽는 필드가 없으면 `state : none`으로 적습니다.
+`observes`에서 `received`, `emitted`, `state`, `timer`가 아닌 줄은 읽지 못합니다. 줄에 `none`만 적은 것도 같습니다. `state`에는 이 기능이 바꾸는 필드를 적고, 없으면 `state : none`으로 적습니다.
 
 ```
   received : Submit, Cancel, Collect, PickupExpired
@@ -136,9 +136,9 @@ delegated
 
 문장의 갈래가 읽지 않는 부속 절도 읽지 못합니다(종료 코드 2). `if broken`은 가정에만, `given`은 불변식에만, `expect`는 예시에만, `requires`는 가정과 불변식과 기한에만 적고, `since`는 어느 문장 아래에도 따로 적지 않습니다(4장 4절). 위임 D1 아래에 `requires tested`를 적으면 오류는 `D1: 위임에 적은 requires 는 읽지 않습니다`로 시작합니다.
 
-빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`와 `if broken`의 쉼표 곁의 빈자리(`requires checked,`), 타입이나 정의의 결과의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)입니다.
+빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`와 `if broken`의 쉼표 곁의 빈자리(`requires checked,`), 타입이나 정의의 결과의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)과 쉼표 곁의 빈 항목(`one of Draft, , Paid`)입니다.
 
-적을 것을 적지 않은 줄도 같습니다(종료 코드 2). 승인 줄이 없는 기능, 글이 없는 `approved:`, 이름이 없는 `requires`입니다. `unapproved` 뒤에 글을 덧붙여도 읽지 못합니다. 이 기능이 부르지 않는 정의라도 본문이 어휘에 없는 필드나 정의를 읽으면 읽지 못합니다.
+적을 것을 적지 않은 줄도 같습니다(종료 코드 2). 승인 줄이 없는 기능, 글이 없는 `approved:`, 이름이 없는 `requires`입니다. `unapproved` 뒤에 글을 덧붙여도 읽지 못합니다. 어휘에 없는 필드나 정의를 읽는 식은 탐색이 그 식을 한 번도 계산하지 않아도 읽지 못합니다. 앞의 조건이 늘 거짓인 `whenever`의 뒤도, 이 기능이 부르지 않는 정의의 본문도 같습니다.
 
 근거로 든 문장(`impossible since`, 어휘의 `since`)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.
 

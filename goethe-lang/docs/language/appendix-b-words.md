@@ -78,7 +78,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 
 | 없는 것 | 대신 쓰는 것 |
 | --- | --- |
-| 앞에 `either`가 없는 `or` | `either (A) or (B)`, 상태는 `is one of` |
+| 앞에 `either`가 없는 `or` | `either (A) or (B)`(적어도 하나. 둘 다여도 참), 상태는 `is one of` |
 | `if` | `whenever A: B` |
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | `less than`, `at most`, `more than`, `at least`, `equals`, `is not` |
 | `*`, `/` | `times`, `divided by … rounded <방향> to <단위>` |
