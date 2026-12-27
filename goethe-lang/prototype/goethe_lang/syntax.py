@@ -2367,7 +2367,7 @@ def check_observed_state(vocab, feat):
         # 섞이거나 none 을 두 번 적은 줄은 줄마다 한 번 오류다. 예전에는 섞인 none 을 말없이 버렸다
         out.append(GoetheError("state-undeclared", at, name="none", vocab=vocab.name, form="none"))
     for name in dict.fromkeys(feat.observed_state):
-        if name == "none":      # 읽는 필드가 없다는 낱말로 받던 것은 예전처럼 둔다(가장 좁은 꼴, C-51 의 PR 의 남은 질문)
+        if name == "none":      # 바꾸는 필드가 없다는 낱말이다. 정말 없는지는 아래(state-missing)가 본다
             continue
         ename, dot, field = name.partition(".")
         ent = vocab.entities.get(ename)
@@ -2379,6 +2379,36 @@ def check_observed_state(vocab, feat):
         elif ent.spec(field) is None:
             out.append(GoetheError("state-undeclared", at, name=name, entity=ename, field=field, vocab=vocab.name,
                                    fields=", ".join(nm for nm, _ in ent.fields), form="field"))
+    # 바꾸는 필드를 빠뜨린 줄(결정 398, C-72. 예전에는 말없이 받았다). 줄에 다른 잘못(빈 항목은 check_observes_blank 가 알림)이
+    # 있으면 그것만 알린다: 오타 하나에 오류 둘을 내지 않는다. 바꾸지 않는 필드를 더 적은 것은 받는다. state 줄이 아예 없는
+    # 기능은 정한 말에 들지 않아 보지 않는다(C-72 의 PR 의 남은 질문)
+    blank = any(key == "state" and empties for key, empties, _, _ in getattr(feat, "observes_blank", ()))
+    if not out and not blank and feat.observed_state:
+        gone = {k: v for k, v in changed_fields(vocab, feat).items() if k not in feat.observed_state}
+        if gone:
+            out.append(GoetheError("state-missing", at, names=list(gone),
+                                   fields=", ".join(f"{k}({v})" for k, v in gone.items())))
+    return out
+
+
+def changed_fields(vocab, feat):
+    """이 기능이 바꾸는 필드 {'<엔티티>.<필드>': 바꾸는 곳의 글}(결정 398). 표의 대상의 상태 필드(in 과 다른 next 를 적은 행이
+    있을 때), 행의 does 가 바꾸는 필드, 행이 내보내는 사건의 효과가 바꾸는 필드다. if broken 의 emit 은 효과를 주지
+    않으므로(model.Model._step) 보지 않는다. 틀린 갱신과 효과는 그 자리의 오류가 따로 알린다."""
+    table, out = feat.table, {}
+    for r in feat.rows:
+        if r.get("form") != 2 or r["kind"] != "transition":
+            continue
+        who = f"{table} #{r['id']}"
+        if vocab.state_field and any(s != r["next"] for s in r["in"]):
+            out.setdefault(f"{vocab.subject}.{vocab.state_field}", f"{who} 의 next")
+        for u in r["does"]:
+            if (vocab.subject, u["field"]) in vocab.changes:
+                out.setdefault(f"{vocab.subject}.{u['field']}", f"{who} 의 does")
+        for s in r["sends"]:
+            eff = (vocab.events.get(s["event"]) or {}).get("effect")
+            if eff and eff.get("kind"):
+                out.setdefault(f"{eff['kind']}.{eff['field']}", f"{who} 가 내보내는 {s['event']} 의 효과")
     return out
 
 

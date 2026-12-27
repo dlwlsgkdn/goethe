@@ -130,7 +130,8 @@ class TextTest(FixDiff):
 
     def test_observes_state(self):
         self.changed("observes_state.goethe",
-                     "  변경  observes: state 이(가) 바뀌었습니다: Order.state, Stock.reserved → Order.state")
+                     "  변경  observes: state 이(가) 바뀌었습니다: Order.state, Stock.reserved → "
+                     "Order.state, Stock.on_hand, Stock.reserved")
 
     def test_observes_received(self):
         # 새 꼴의 unreceived_example 도 Recall 을 받으므로(위의 VerdictTest), received 를 바꾼 짝은 예시 진술과 refund_received 다

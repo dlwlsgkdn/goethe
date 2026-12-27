@@ -6,7 +6,7 @@ assumes
 
 observes
   received : Drop
-  state    : none
+  state    : Jar.n
 
 reactions Jar
   | # | on   | when             | does                         | emits   |

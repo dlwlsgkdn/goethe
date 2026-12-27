@@ -334,7 +334,8 @@ class ReviewFixTest(ReviewHelpers, Workdir):
                 .replace("  effect: order total increases by 10",
                          "  effect: order qty_total increases by sum of l.quantity for l in order.lines "
                          "where l.quantity at least 2"))
-        take = fix("take.goethe").replace("o1.total-10 equals 0", "o1.qty_total equals 2")
+        take = (fix("take.goethe").replace("o1.total-10 equals 0", "o1.qty_total equals 2")
+                .replace("\n  state    : ", "\n  state    : Order.qty_total, "))
         self.files(shop__goethe=shop, take__goethe=take)
         code, rep = run_json(self.src, "--out", self.out)
         row = next(ln for ln in read(os.path.join(self.out, "take.goethe")).split("\n") if ln.startswith("  | 5 "))

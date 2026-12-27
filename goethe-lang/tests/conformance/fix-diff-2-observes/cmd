@@ -1,2 +1,2 @@
-# 구멍 2: observes 의 state 에서 Stock.reserved 를 뺌. '변경', 종료 코드 0(예전에는 동치)
+# 구멍 2: observes 의 state 에 Stock.on_hand 를 더함(예전에는 Stock.reserved 를 뺐는데, 바꾸는 필드를 빼면 결정 398 의 오류다). '변경', 종료 코드 0(예전에는 동치)
 diff place_order.goethe observes_state.goethe

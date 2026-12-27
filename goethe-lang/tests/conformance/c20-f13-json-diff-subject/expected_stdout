@@ -262,7 +262,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "observes 의 state 에 적은 Order.state 의 state 은(는) Order 에 없는 필드입니다. state 에는 Order 의 필드(checkout, lines) 가운데 읽는 것을 'Order.<필드>' 로 씁니다",
+      "message": "observes 의 state 에 적은 Order.state 의 state 은(는) Order 에 없는 필드입니다. state 에는 Order 의 필드(checkout, lines) 가운데 이 기능이 바꾸는 것을 'Order.<필드>' 로 씁니다",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",
@@ -791,7 +791,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "observes 의 state 에 적은 Order.state 의 state 은(는) Order 에 없는 필드입니다. state 에는 Order 의 필드(checkout, lines) 가운데 읽는 것을 'Order.<필드>' 로 씁니다",
+      "message": "observes 의 state 에 적은 Order.state 의 state 은(는) Order 에 없는 필드입니다. state 에는 Order 의 필드(checkout, lines) 가운데 이 기능이 바꾸는 것을 'Order.<필드>' 로 씁니다",
       "who": null,
       "location": {
         "file": "new/place_order.goethe",

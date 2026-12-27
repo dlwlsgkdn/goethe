@@ -1,0 +1,30 @@
+feature SinceUnread                     uses Kit  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits                                                          |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(level: Low since guard, n: ((box.n - 1) since guard) + 1) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing                                                        |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: ((box.n - 1) since I1) at most 3
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

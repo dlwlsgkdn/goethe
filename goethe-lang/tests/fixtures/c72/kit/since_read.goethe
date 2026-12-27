@@ -1,0 +1,30 @@
+feature SinceRead                       uses Kit  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                                     | emits                                                                        |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.best becomes (box.n - 1) since guard | Told(level: Pick(n: box.n) since guard, n: Half(n: (box.n - 1) since guard)) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                                  | nothing                                                                      |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: ((box.k divided by (larger of box.n and 1) rounded down to 1) since I1) at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

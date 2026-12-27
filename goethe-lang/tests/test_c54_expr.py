@@ -381,6 +381,7 @@ class PathTest(unittest.TestCase):
         c.edit("lodge.goethe", "  rate  : Won\n", "  rate  : Won\n  owed  : Won (changes)\n")
         c.edit("lodge.goethe", "  effect: booking.room.wing.tally increases by 1",
                "  effect: room of booking.room owed increases by booking.room.rate")
+        c.edit("path_target.goethe", "\n  state    : ", "\n  state    : Room.owed, ")
         res = c.check("path_target.goethe", "--world", "lodge.world")
         self.assertEqual(res["exit"], 1, res["diagnostics"])
         self.assertNotIn("unknown-field", codes(res))

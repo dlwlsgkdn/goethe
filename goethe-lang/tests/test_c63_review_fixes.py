@@ -731,6 +731,9 @@ class WorldItemTest(unittest.TestCase):
 class WhenSinceTest(unittest.TestCase):
     """214-4(결정 332): 표의 when 칸의 since 가 바뀐 것도 diff 가 변경으로 적는다. 종료 코드는 그대로다."""
     CELL = "battery.level more than 10 "
+    # when 에서 since 를 읽는 자리는 0 일 수 있는 수로 나누는 나눗셈과 부름뿐이다(결정 397, C-72). 예전에는 뺄셈에 붙인 것으로 보았다
+    TENS = "((battery.level divided by (larger of 10 and 1) rounded down to 1) since {})"
+    more, eight = (TENS + " more than 1").format, (TENS + " equals 1").format
 
     def diff(self, old, new, *more):
         c = power(self)
@@ -748,37 +751,32 @@ class WhenSinceTest(unittest.TestCase):
                 for d in res["diagnostics"] if d["code"] == "clause-changed"]
 
     def test_changed(self):
-        more = "((battery.level - 10) since {}) more than 0".format
-        for old, new, want in ((more("I1"), more("I2"), ("I1", "I2")), (more("I1"), more("I1, I2"), ("I1", "I1, I2")),
-                               ("battery.level more than 10", more("I1"), ("(없음)", "I1"))):
+        for old, new, want in ((self.more("I1"), self.more("I2"), ("I1", "I2")), (self.more("I1"), self.more("I1, I2"), ("I1", "I1, I2")),
+                               ("battery.level more than 10", self.more("I1"), ("(없음)", "I1"))):
             with self.subTest(old=old, new=new):
                 res = self.diff(old, new)
                 self.assertEqual(self.changes(res), [("lifecycle #7", "when 의 since", *want)])
                 self.assertTrue(res["changed"])
 
     def test_not_changed(self):
-        more = "((battery.level - 10) since {}) more than 0".format
-        for old, new in ((more("I1, I2"), more("I2, I1")), (more("I1"), more("I1")), ("battery.level more than 10", "battery.level at least 20")):
+        for old, new in ((self.more("I1, I2"), self.more("I2, I1")), (self.more("I1"), self.more("I1")), ("battery.level more than 10", "battery.level at least 20")):
             with self.subTest(old=old, new=new):
                 res = self.diff(old, new)
                 self.assertEqual((self.changes(res), res["changed"]), ([], False))
 
     def test_two_rows_of_a_cell_swap_their_bases(self):
         """한 칸의 두 행이 근거를 맞바꾼 것. 조건을 근거 없이 견주어 짝을 지어야 보인다."""
-        eight = "((battery.level - 10) since {}) equals 0".format
-        more = "((battery.level - 10) since {}) more than 0".format
         c = power(self)
         text = read(c.path("charge.goethe"))
         self.assertIn("battery.level equals 10 ", text)
         for name, a, b in (("old.goethe", "I1", "I2"), ("new.goethe", "I2", "I1")):
-            c.write(name, text.replace(self.CELL, more(a) + " ").replace("battery.level equals 10 ", eight(b) + " "))
+            c.write(name, text.replace(self.CELL, self.more(a) + " ").replace("battery.level equals 10 ", self.eight(b) + " "))
         res = c.run("diff", "old.goethe", c.path("new.goethe"), "--world", "power.world")
         self.assertEqual(self.changes(res), [("lifecycle #7", "when 의 since", "I1", "I2"), ("lifecycle #8", "when 의 since", "I2", "I1")])
 
     def test_the_basis_of_does_changes_too(self):
         """when 의 근거와 does 의 근거가 함께 바뀌면 둘 다 그 행의 변경으로 나온다."""
-        more = "((battery.level - 10) since {}) more than 0".format
-        res = self.diff(more("I1"), more("I2"), ("decreases by 10 since guard", "decreases by 10 since guard, I1"))
+        res = self.diff(self.more("I1"), self.more("I2"), ("decreases by 10 since guard", "decreases by 10 since guard, I1"))
         self.assertEqual([c[1] for c in self.changes(res)], ["battery.level 의 since", "when 의 since"])
 
 
@@ -810,7 +808,7 @@ class DocsTest(unittest.TestCase):
         # 읽지 않는 부속 절, opaque 의 drop, 문장과 함께 적은 none 은 이제 오류다(결정 336, 361, 363, 371)
         for new in (body.replace("  I1  ", "  Z1  ").replace("since I1", "since Z1"),
                     body.replace("Charging: battery.level less than 100", "Charging: battery.level less than 100 -- 글"),
-                    body.replace("| Flat()  ", "| Flat(battery: battery)  ", 1)):
+                    re.sub(r"\n  state    : .*", "", body)):       # 다시 적은 행의 대상은 C-72 부터 오류다(결정 396)
             self.assertNotEqual(new, body)
             res = c.write("charge.goethe", new).check("charge.goethe", "--world", "power.world")
             self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"] if d["code"] != "saturated"]), (0, []))

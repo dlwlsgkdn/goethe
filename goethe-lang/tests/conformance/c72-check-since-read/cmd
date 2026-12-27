@@ -1,0 +1,2 @@
+# C-72(결정 397): 검사기가 근거로 읽는 자리의 since 는 받는다: 담는 값, 거절할 수 있는 부름, 인자, 불변식의 나눗셈
+check w/since_read.goethe --world w/kit.world

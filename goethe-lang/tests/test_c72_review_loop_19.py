@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C-72 의 시험. 평가 반복 19바퀴의 오류 2~13 과 소유자가 정한 것을 반영한 것이다(결정 392~395).
+"""C-72 의 시험. 평가 반복 19바퀴의 오류 1~13 과 소유자가 정한 것을 반영한 것이다(결정 392~399).
 
   cd goethe-lang
   python3 -m unittest tests.test_c72_review_loop_19
@@ -88,15 +88,167 @@ class ArgumentSinceTest(Box):
         self.assertEqual([x for x, _ in found(self.plain(self.CALL, "Half(n: box.n - 1)"))], ["no-basis"])
 
     def test_the_divisor_is_written_as_it_is(self):
-        """나누는 수에 바로 적은 since 는 근거가 아니다. 글은 나누는 수의 원문과 옮길 자리를 말한다('식' 이라고만 적지 않는다)."""
-        for div, words in (("(box.n - 1)", ["box.n - 1"]), ("((box.n - 1) since guard)", ["box.n - 1", "since guard"])):
+        """근거가 없다는 글은 나누는 수의 원문을 적는다('식' 이라고만 적지 않는다). 나누는 수에 바로 적은 since 는 근거가 아니라
+        읽을 때의 오류이고(결정 397), 그 글도 원문을 적는다."""
+        for div, code, exit_ in (("(box.n - 1)", "no-basis", 1), ("((box.n - 1) since guard)", "since-unread", 2)):
             with self.subTest(div=div):
                 res = self.plain(self.CALL, f"4 divided by {div} rounded down to 1")
-                text = [d["message"] for d in res["diagnostics"] if d["code"] == "no-basis"][0]
-                self.assertEqual(res["exit"], 1)
+                text = [d["message"] for d in res["diagnostics"] if d["code"] == code][0]
+                self.assertEqual(res["exit"], exit_)
                 self.assertNotIn("나누는 수 식", text)
-                for w in words:
-                    self.assertIn(w, text)
+                self.assertIn("box.n - 1", text)
+
+
+class Kit(unittest.TestCase):
+    """규칙 넷의 작은 예(fixtures/c72/kit). state_more.goethe 의 행 하나와 불변식과 state 줄을 바꿔 본다."""
+
+    ROW = "| box.n at least 1       | Shut | nothing | Told(level: Low, n: 0) |"
+
+    def setUp(self):
+        self.c = Copy(self, ("kit.goethe", "kit.world", "half.goethe", "pick.goethe", "rank.goethe", "state_more.goethe"),
+                      os.path.join(C72, "kit"))
+
+    def function(self, name, head, gives, requires="none"):
+        self.c.write(name + ".goethe", f"function {head}  uses Kit  grammar: 2\nunapproved\n\nrequires\n  {requires}\n"
+                                       f"gives\n{gives}\nalways\n  none\n")
+
+    def kit(self, does="nothing", emits="Told(level: Low, n: 0)", inv="box.n at most 4", when="box.n at least 1",
+            state="Box.state, Box.best, Box.level, Shelf.used", edits=()):
+        text = read(os.path.join(C72, "kit", "state_more.goethe"))
+        for old, new in ((self.ROW, f"| {when} | Shut | {does} | {emits} |"), ("not (box.n at least 1)", f"not ({when})"),
+                         ("box.n at most 4", inv), ("Box.state, Box.best, Shelf.used", state), *edits):
+            self.assertEqual(text.count(old), 1, old)
+            text = text.replace(old, new)
+        res = self.c.write("kit_use.goethe", text).check("kit_use.goethe", "--world", "kit.world")
+        return res["exit"], [x for x, _ in found(res)], messages(res)
+
+
+class EnumCallTest(Kit):
+    """결정 395: 거절할 수 있거나 requires 가 있는 단위를 바로 불러 열거 필드를 바꾸면 부름 바로 뒤의 since 를 받는다."""
+
+    def test_a_unit_with_requires_too(self):
+        self.function("need", "Need(n: Small) : Level", "  Low", "n at least 1")
+        for call, bare in (("Pick(n: box.n)", (2, ["function-call"])), ("Need(n: box.n)", (1, ["requires-since"]))):
+            with self.subTest(call=call):
+                self.assertEqual(self.kit(f"box.level becomes {call} since guard")[:2], (0, []))
+                self.assertEqual(self.kit(f"box.level becomes {call}")[:2], bare)
+        # 인자의 근거를 함께 적어도 된다
+        self.assertEqual(self.kit("box.level becomes Need(n: (box.n - 0) since guard) since guard")[:2], (0, []))
+
+    def test_what_stays_an_error(self):
+        self.function("tone", "Tone(n: Small) : Level", "  Low")
+        self.function("lit", "Lit(n: Small) : yes or no, refuses Empty", "  when n at least 1: yes\n  when n less than 1: refused Empty")
+        self.c.edit("kit.goethe", "  shelf : Shelf\n", "  shelf : Shelf\n  lit   : yes or no (changes)\n")
+        self.c.write("kit.world", read(self.c.path("kit.world")).replace(", shelf s1", ", shelf s1, lit no"))
+        for does in ("box.level becomes Low since guard", "box.level becomes Tone(n: box.n) since guard",
+                     "box.lit becomes Lit(n: box.n) since guard"):       # 예·아니오 필드는 정한 말에 들지 않는다(PR 의 남은 질문)
+            with self.subTest(does=does):
+                code, codes, text = self.kit(does, state="Box.state, Box.level, Box.lit")
+                self.assertEqual((code, codes), (2, ["row-update"]), text)
+                self.assertIn("수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다", text[0])
+        # 늘 답하는 단위에 준 수의 근거는 인자에 적는다
+        self.assertEqual(self.kit("box.level becomes Tone(n: (box.n - 1) since guard)")[:2], (0, []))
+
+
+class EmitSubjectTest(Kit):
+    """결정 396: emits 에 행의 대상을 다시 적으면 오류다."""
+
+    def test_another_instance_is_kept(self):
+        self.assertEqual(self.kit(emits="Told(box: box, level: Low, n: 0)")[:2], (2, ["row-emit"]))
+        self.assertEqual(self.kit(emits="for every other in boxs: Told(box: other, level: Low, n: 0)")[:2], (0, []))
+
+
+class UnreadSinceTest(Kit):
+    """결정 397: 검사기가 근거로 읽지 않는 자리의 since 는 오류다. 읽는 자리 다섯은 numeric.unread_sinces 가 적는다."""
+
+    TOLD = "Told(level: Low, n: {})".format
+
+    def test_the_places_it_reads(self):
+        self.function("need", "Need(n: Small) : Level", "  Low", "n at least 1")
+        self.c.edit("kit.goethe", "type Level", "type Won is integer KRW, between 0 and 4 inclusive\ntype Level")
+        self.c.edit("kit.goethe", "event Go(box)\n", "event Go(box)\nevent Paid(box, won: Won)\n")
+        for what, kw in (
+                ("담는 값", {"does": "box.best becomes (box.n - 1) since guard"}),
+                ("as 를 지난 담는 값", {"emits": "Paid(won: ((box.n - 1) since guard) as KRW)", "edits": (("emitted  : Told", "emitted  : Paid"),)}),
+                ("인자", {"emits": self.TOLD("Half(n: (box.n - 1) since guard)")}),
+                ("거절할 수 있는 부름", {"emits": "Told(level: Pick(n: box.n) since guard, n: 0)"}),
+                ("requires 가 있는 부름", {"emits": "Told(level: Need(n: box.n) since guard, n: 0)"}),
+                ("인자들을 감싼 자리", {"emits": self.TOLD("larger of (Half(n: box.n - 1) since guard) and 0")}),
+                ("나눗셈", {"emits": self.TOLD("larger of ((box.k divided by box.n rounded down to 1) since guard) and 0")}),
+                ("불변식의 나머지", {"inv": "((remainder of box.k by (larger of box.n and 1)) since I1) at most 4"}),
+                ("인용", {"emits": self.TOLD("smaller of (Rank(level: box.level) since Rank.I1) and 4")})):
+            with self.subTest(what):
+                code, codes, text = self.kit(**kw)
+                self.assertEqual((code, codes), (0, []), text)
+
+    def test_the_places_it_does_not_read(self):
+        inner, word, cond = "식 안쪽의 since 는", "열거 값과 예·아니오 값과 엔티티에는", "조건과 문장은 값을 담지 않으므로"
+        for what, says, kw in (
+                ("식의 안쪽", inner, {"emits": self.TOLD("((box.n - 1) since guard) + 1")}),
+                ("겹친 근거의 안쪽", inner, {"emits": self.TOLD("((box.n - 1) since guard) since guard")}),
+                ("리터럴로 나누는 안쪽", inner, {"emits": self.TOLD("larger of ((box.n divided by 2 rounded down to 1) since guard) and 0")}),
+                ("나누는 수", inner, {"emits": self.TOLD("(box.k divided by (box.n since guard) rounded down to 1) since guard")}),
+                ("부르는 단위가 아닌 인용", inner, {"emits": self.TOLD("smaller of (Rank(level: Low) since guard) and 4")}),
+                ("사건의 열거 값", word, {"emits": "Told(level: Low since guard, n: 0)"}),
+                ("열거 인자", word, {"emits": self.TOLD("Rank(level: Low since guard)")}),
+                ("행의 when", cond, {"when": "(box.n since I1) at least 1"}),
+                ("불변식", cond, {"inv": "((box.n - 1) since I1) at most 3"}),
+                ("불변식의 인용", cond, {"inv": "(Rank(level: box.level) since Rank.I1) at most 1"})):
+            with self.subTest(what):
+                code, codes, text = self.kit(**kw)
+                self.assertEqual((code, set(codes)), (2, {"since-unread"}), text)
+                self.assertIn(says, text[0])
+
+    def test_a_definition(self):
+        """정의의 결과는 수를 담는 자리지만 그 안쪽은 아니다. 열거 값을 내는 정의에는 근거를 붙일 것이 없다."""
+        for line, want in (("Small\n  is (box.n - box.n) since KitUse.I1", (0, [])),
+                           ("Small\n  is larger of ((box.n - 1) since KitUse.I1) and 0", (2, ["since-unread"])),
+                           ("Level\n  is Low since KitUse.I1", (2, ["since-unread"]))):
+            with self.subTest(line=line):
+                self.c.write("kit.goethe", read(os.path.join(C72, "kit", "kit.goethe")) + f"\ndefine it(box) : {line}\n")
+                code, codes, text = self.kit(inv="it(box: box) equals it(box: box)")
+                self.assertEqual((code, codes), want, text)
+
+
+class StateLineTest(Kit):
+    """결정 398: 이 기능이 바꾸는 필드가 state 줄에 빠지면 오류다."""
+
+    def missing(self, state, **kw):
+        code, codes, text = self.kit(state=state, **kw)
+        return (code, codes, re.findall(r"(\w+\.\w+)\(", text[0]) if text else [])
+
+    def test_each_way_of_changing(self):
+        stored = {"emits": "Stored()", "edits": (("emitted  : Told", "emitted  : Stored"),)}
+        for what, state, kw, gone in (
+                ("next", "Box.best", {}, ["Box.state"]),
+                ("does", "Box.state", {"does": "box.best becomes 1"}, ["Box.best"]),
+                ("효과", "Box.state", stored, ["Shelf.used"]),
+                ("none", "none", {"does": "box.best becomes 1"}, ["Box.state", "Box.best"])):
+            with self.subTest(what):
+                self.assertEqual(self.missing(state, **kw), (2, ["state-missing"], gone))
+        self.assertEqual(self.missing("Box.state, Shelf.used", **stored), (0, [], []))
+
+    def test_a_state_that_never_moves(self):
+        """in 과 next 가 늘 같으면 상태 필드는 바뀌지 않는다."""
+        stay = (("| Go | box.n at least 1 | Shut |", "| Go | box.n at least 1 | Open |"),
+                ("| not (box.n at least 1) | Shut |", "| not (box.n at least 1) | Open |"),
+                ("  | 3 | Shut | Go | ignored |", "  | 3 | Shut | Go | impossible since I1 |"))
+        self.assertEqual(self.missing("none", edits=stay), (0, [], []))
+
+    def test_a_mistyped_name_is_told_alone(self):
+        for state, code in (("Box.stat", "state-undeclared"), ("Box.best, ", "observes-empty"), ("none, Box.best", "state-undeclared")):
+            with self.subTest(state=state):
+                self.assertEqual(self.kit(state=state)[:2], (2, [code]))
+
+    def test_what_a_broken_assumption_emits_changes_nothing(self):
+        """if broken 이 내보내는 사건은 효과를 주지 않는다."""
+        broken = "  A1  Go: only after Told, at most 3 in total\n      if broken: emit Stored\n      requires monitored\n"
+        got = self.kit(state="Box.state", edits=(("assumes\n  none\n", "assumes\n" + broken), ("emitted  : Told", "emitted  : Told, Stored")))
+        self.assertNotIn("state-missing", got[1])
+
+    def test_no_state_line_at_all(self):
+        """정한 말에 들지 않아 그대로 받는다(PR 의 남은 질문)."""
+        self.assertEqual(self.kit(edits=(("  state    : Box.state, Box.best, Box.level, Shelf.used\n", ""),))[:2], (0, []))
 
 
 class NeverComputedTest(Box):

@@ -1,0 +1,2 @@
+# C-72(결정 395): 거절할 수 있는 함수를 바로 불러 열거 필드를 바꾼다. 예전에는 since 를 붙여도 빼도 읽지 못했다
+check w/enum_call.goethe --world w/kit.world

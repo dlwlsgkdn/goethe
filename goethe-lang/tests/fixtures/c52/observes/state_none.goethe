@@ -6,15 +6,13 @@ assumes
 
 observes
   received : Increment, Decrement
-  emitted  : Incremented, IncrementRefused, Decremented, DecrementRefused
+  emitted  : IncrementRefused, DecrementRefused
   state    : none
 
 lifecycle Counter.state                       resting: Active
-  | # | in     | on        | when                            | next   | does                                     | emits              |
-  | 1 | Active | Increment | counter.value less than 5       | Active | counter.value increases by 1 since guard | Incremented()      |
-  | 2 | Active | Increment | not (counter.value less than 5) | Active | nothing                                  | IncrementRefused() |
-  | 3 | Active | Decrement | counter.value at least 1        | Active | counter.value decreases by 1 since guard | Decremented()      |
-  | 4 | Active | Decrement | not (counter.value at least 1)  | Active | nothing                                  | DecrementRefused() |
+  | # | in     | on        | when | next   | does    | emits              |
+  | 1 | Active | Increment | any  | Active | nothing | IncrementRefused() |
+  | 2 | Active | Decrement | any  | Active | nothing | DecrementRefused() |
   requires checked
 
 always

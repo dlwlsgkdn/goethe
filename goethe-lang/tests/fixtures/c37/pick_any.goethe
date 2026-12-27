@@ -7,7 +7,7 @@ assumes
 observes
   received : Place, Reset
   emitted  : Reserved, OrderPlaced
-  state    : Order.state, Order.picked
+  state    : Order.state, Order.picked, Stock.reserved
 
 lifecycle Order.state                         resting: Draft, Placed
   | # | in     | on    | when                                                                          | next   | does                                                                               | emits                                                                                                  |

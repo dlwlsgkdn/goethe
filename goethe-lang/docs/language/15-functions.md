@@ -342,7 +342,7 @@ entity Basket
 
 검사: 통과합니다(종료 코드 0).
 
-12장의 표에서 `Draft`가 `Submit`을 받는 두 행을 세 행으로 고칩니다. 물건을 떼어 둘 수 있고 몫 안이면 받습니다. 떼어 둘 수 없거나 몫을 넘으면 거절합니다. 신청한 수는 꾸러미의 줄마다 적힌 수를 모두 더한 것이라 `(sum of line.quantity for line in basket.lines)`로 적습니다(6장 11절). 받을 때는 `does` 칸에서 `left`를 바꿉니다. 지금까지 `nothing`만 적은 칸입니다. `basket.left becomes <식>`은 그 필드를 식의 값으로 바꾼다는 뜻입니다. 그 뒤 행의 번호는 하나씩 밀립니다.
+12장의 표에서 `Draft`가 `Submit`을 받는 두 행을 세 행으로 고칩니다. 물건을 떼어 둘 수 있고 몫 안이면 받습니다. 떼어 둘 수 없거나 몫을 넘으면 거절합니다. 신청한 수는 꾸러미의 줄마다 적힌 수를 모두 더한 것이라 `(sum of line.quantity for line in basket.lines)`로 적습니다(6장 11절). 받을 때는 `does` 칸에서 `left`를 바꿉니다. 지금까지 `nothing`만 적은 칸입니다. `basket.left becomes <식>`은 그 필드를 식의 값으로 바꾼다는 뜻입니다. 이 기능이 바꾸는 필드가 하나 늘었으므로 `observes`의 `state` 줄에 `Basket.left`를 더합니다(5장 4절). 그 뒤 행의 번호는 하나씩 밀립니다.
 
 ```
   | 1  | Draft     | Submit                        | (fits(basket: basket) equals yes) and ((sum of line.quantity for line in basket.lines) at most Allowance(people: basket.people)) | Ready     | basket.left becomes Left(people: basket.people, asked: (sum of line.quantity for line in basket.lines)) since guard | for every line in basket.lines: ItemHeld(line: line), PickupNotice() |
@@ -354,9 +354,9 @@ entity Basket
 
 기능에서도 인자마다 입력의 이름을 붙여 부릅니다. `Allowance(people: basket.people)`은 이 꾸러미의 식구 수를 넘겨 몫을 얻습니다.
 
-`Left`는 거절할 수 있는 함수라서, 부르는 쪽이 `refused TooMany` 갈래에 닿지 않는다는 근거를 부름 바로 뒤에 적습니다. 여기의 `since guard`는 이 행의 `when`이 그 근거라는 뜻입니다. `requires`가 있는 함수를 부를 때도 그 조건을 지킨다는 근거를 이렇게 적습니다.
+`Left`는 거절할 수 있는 함수라서, 부르는 쪽이 `refused TooMany` 갈래에 닿지 않는다는 근거를 부름 바로 뒤에 적습니다. 여기의 `since guard`는 이 행의 `when`이 그 근거라는 뜻입니다. `requires`가 있는 함수를 부를 때도 그 조건을 지킨다는 근거를 이렇게 적습니다. 결과가 수가 아니라 열거 값이어도 같습니다.
 
-`observes`의 `state` 줄에 `Basket.left`를 더하고, 남은 몫이 맞는지를 불변식으로 적습니다.
+남은 몫이 맞는지를 불변식으로 적습니다.
 
 ```
   I6  for every basket in baskets in Ready, Collected:

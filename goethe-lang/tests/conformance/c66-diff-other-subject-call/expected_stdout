@@ -6,6 +6,7 @@
 보증의 변화
   변경  reactions: subject 이(가) 바뀌었습니다: Cup → Jar
   변경  observes: received 이(가) 바뀌었습니다: Fill → Drop
+  변경  observes: state 이(가) 바뀌었습니다: Cup.n → Jar.n
   변경  범위 파일의 내용이 바뀌었습니다: old/small.world → new/small.world (줄 1개)
 
 두 진술의 자체 검사 (각자의 어휘와 범위로)

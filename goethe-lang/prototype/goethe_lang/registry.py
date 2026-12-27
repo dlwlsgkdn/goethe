@@ -957,6 +957,17 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
 # C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303): 결과가 yes or no 인 함수의 값과 결정표의 result 칸의 yes, no 를 값으로
 # 받아, 그것을 알리던 조각 fn-yesno(C-57, 결정 279)와 dc-yesno(C-58, 결정 299 의 3)를 지웠다
 entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니다({op})", "expr", "syntax")
+# 결정 397(C-72): 검사기가 근거로 읽지 않는 자리의 since(numeric.unread_sinces). 예전에는 말없이 받았다. 함수와 결정표의 파일은
+# function-form 의 since-place 와 since-inner 가 이미 막는다
+entry("since-unread", "error", "오류",
+      "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 담는 값의 근거이면 식 전체를 괄호로 묶고 그 뒤에 "
+      "적습니다. 식 안쪽의 since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
+      "함수·결정표의 부름에만 붙입니다", "expr", "syntax",
+      forms={"condition": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 조건과 문장은 값을 담지 않으므로 "
+                          "since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
+                          "함수·결정표의 부름에만 붙입니다. 그런 근거가 아니면 since 를 지웁니다",
+             "word": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 열거 값과 예·아니오 값과 엔티티에는 넘을 "
+                     "한계가 없습니다. since 를 지웁니다"})
 
 
 # C-37 다(goethe 2 1단계): 어휘와 범위의 새 꼴. 머리는 낱말로 가르고, 사건의 값, 정의의 매개변수와 읽는 것(결정 103),
@@ -1072,13 +1083,18 @@ entry("state-undeclared", "error", "오류",
       "observes 의 state 에 적은 {name} 의 {entity} 은(는) 어휘 {vocab} 에 없는 엔티티입니다. state 에는 어휘의 "
       "엔티티({entities})의 필드를 '<엔티티>.<필드>' 로 씁니다", "names", "syntax",
       forms={"field": "observes 의 state 에 적은 {name} 의 {field} 은(는) {entity} 에 없는 필드입니다. state 에는 "
-                      "{entity} 의 필드({fields}) 가운데 읽는 것을 '{entity}.<필드>' 로 씁니다",
+                      "{entity} 의 필드({fields}) 가운데 이 기능이 바꾸는 것을 '{entity}.<필드>' 로 씁니다",
              "path": "observes 의 state 에 적은 {name!r} 은(는) '<엔티티>.<필드>' 꼴이 아닙니다. state 에는 어휘 {vocab} 의 "
                      "필드를 '<엔티티>.<필드>' 로 씁니다",
              # 평가 반복 11바퀴의 설계 변경 11-3의 답 (가)(결정 266, C-55): none 은 줄 전체가 none 일 때만 받는다. 예전에는
              # 다른 이름과 섞인 none 을 말없이 버렸다
              "none": "observes 의 state 에 적은 none 은(는) 줄 전체가 none 하나일 때만 씁니다. 바꾸는 필드가 없으면 줄 전체를 "
                      "'state : none' 으로 쓰고, 바꾸는 필드가 있으면 none 을 빼고 '<엔티티>.<필드>' 만 씁니다"})
+# 결정 398(C-72): 이 기능이 바꾸는 필드가 state 줄에 빠졌다(syntax.changed_fields). 예전에는 말없이 받았다. fields 는 빠진 필드마다
+# 바꾸는 곳을 붙인 글이다. 이름의 잘못(state-undeclared)이 아니라 줄을 덜 적은 것이라 '4절의 형식'의 행에 둔다
+entry("state-missing", "error", "오류",
+      "observes 의 state 에 이 기능이 바꾸는 {fields} 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다",
+      "form", "syntax")
 # 평가 반복 11바퀴의 설계 변경 11-1의 답 (가)(결정 264, C-55): 가정과 타이머가 제약하는 사건(콜론 앞)은 observes 의 received
 # 에, only after 뒤의 사건은 received 나 emitted 에 있어야 한다. 콜론 앞의 빈 항목도 같은 코드다. 예전에는 말없이 받았다(모르는
 # 사건의 횟수는 늘 0 이라 그 가정은 늘 지켜지거나 늘 깨졌다). 글은 옆 자리의 state-undeclared(결정 251)와 observes-empty
@@ -1142,6 +1158,7 @@ entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "fo
                        "받습니다",
              # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신
              "becomes": "{entity}.{field} 은(는) 수 필드가 아닙니다. 열거 필드와 예·아니오 필드는 becomes 로만 갱신합니다",
+             # 결정 395(C-72): 거절할 수 있거나 requires 가 있는 단위를 바로 불러 열거 필드를 바꾸는 갱신은 이 오류가 아니다
              "word-since": "{entity}.{field} 은(는) 수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다. since 는 담는 "
                            "수의 근거입니다(결정 109, 169)",
              "twice": "필드 {field} 을(를) 한 행에서 두 번 갱신합니다. 같은 필드는 한 행에서 한 번만 갱신합니다(언어 안내서 5장)",
@@ -1153,6 +1170,9 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              "unknown": "{name} 은(는) 이 사건의 인자가 아닙니다. 인자는 {allowed} 입니다",
              "entity": "엔티티 인자 {name} 은(는) 행의 대상 {subject} 이(가) 아니라 {entity} 을(를) 가리키므로 이름으로 "
                        "적습니다(결정 113)",
+             # 결정 396(C-72). 예전에는 말없이 받았다
+             "subject": "{name} 은(는) 행의 대상 {subject} 입니다. 행의 대상은 emits 에 적지 않습니다(결정 113). {name} 을(를) "
+                        "지웁니다",
              "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(언어 안내서 5장)",
              # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes.
              # what 은 vocab-head 의 clash-enum 이나 clash-yesno(예·아니오 값 yes, no. 남은 질문 69, 결정 234)다

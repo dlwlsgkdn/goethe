@@ -1,0 +1,2 @@
+# C-72(결정 395): 같은 갱신이 거절하는 갈래에 닿으면 탐색에서 실패한다
+check w/enum_call_refused.goethe --world w/kit.world

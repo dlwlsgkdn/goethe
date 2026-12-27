@@ -1,0 +1,2 @@
+# C-72(결정 398): 바꾸지 않는 필드를 더 적은 것은 받는다
+check w/state_more.goethe --world w/kit.world

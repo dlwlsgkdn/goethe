@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다",
+      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 이 기능이 바꾸는 것을 'Turnstile.<필드>' 로 씁니다",
       "who": null,
       "location": {
         "file": "pass_turnstile.goethe",
@@ -90,7 +90,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 읽는 것을 'Turnstile.<필드>' 로 씁니다",
+      "message": "observes 의 state 에 적은 Turnstile.bogus 의 bogus 은(는) Turnstile 에 없는 필드입니다. state 에는 Turnstile 의 필드(state, held) 가운데 이 기능이 바꾸는 것을 'Turnstile.<필드>' 로 씁니다",
       "who": null,
       "location": {
         "file": "pass_turnstile.goethe",

@@ -1,0 +1,90 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "state-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 에 이 기능이 바꾸는 Box.state(lifecycle #1 의 next), Box.level(lifecycle #1 의 does), Shelf.used(lifecycle #1 가 내보내는 Stored 의 효과) 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/state_missing.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "names": [
+          "Box.state",
+          "Box.level",
+          "Shelf.used"
+        ],
+        "fields": "Box.state(lifecycle #1 의 next), Box.level(lifecycle #1 의 does), Shelf.used(lifecycle #1 가 내보내는 Stored 의 효과)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "state-missing",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "observes 의 state 에 이 기능이 바꾸는 Box.state(lifecycle #1 의 next), Box.level(lifecycle #1 의 does), Shelf.used(lifecycle #1 가 내보내는 Stored 의 효과) 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/state_missing.goethe",
+        "role": "feature",
+        "line": 10,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "names": [
+          "Box.state",
+          "Box.level",
+          "Shelf.used"
+        ],
+        "fields": "Box.state(lifecycle #1 의 next), Box.level(lifecycle #1 의 does), Shelf.used(lifecycle #1 가 내보내는 Stored 의 효과)"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

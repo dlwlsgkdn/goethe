@@ -80,7 +80,7 @@ entitiy Room
 
 검사: 읽지 못합니다(종료 코드 2). `observes 의 줄 'sent     : Thanks' 은(는) 읽지 않습니다`
 
-`observes`의 `state` 목록에서 이름은 어휘의 `<엔티티>.<필드>`여야 하고(아니면 읽지 못합니다), 쉼표 앞이나 뒤의 빈 항목도 읽지 못합니다. `received`와 `emitted` 목록의 빈 항목도 같습니다. 다만 `received`나 `emitted` 뒤가 통째로 빈 줄은 받습니다.
+`observes`의 `state` 목록에서 이름은 어휘의 `<엔티티>.<필드>`여야 하고(아니면 읽지 못합니다), 쉼표 앞이나 뒤의 빈 항목도 읽지 못합니다. 이 기능이 바꾸는 필드를 빠뜨려도 읽지 못합니다. 다만 `state` 줄을 통째로 빼면 받습니다. `received`와 `emitted` 목록의 빈 항목도 같습니다. 다만 `received`나 `emitted` 뒤가 통째로 빈 줄은 받습니다.
 
 ```
   state    : Basket.state, , Shelf.given
