@@ -100,7 +100,7 @@ python3 goethe-playground/press/build.py --report
 cd goethe-playground/press && python3 -m unittest test_press
 ```
 
-빌드는 Python 3.9 이상의 표준 라이브러리만 씁니다. 고정폭 글꼴을 다시 만들거나 본문 글꼴(IBM Plex Sans KR)과 픽셀 글꼴(Galmuri11)을 다시 받는 일과 헤드리스 브라우저로 자체 검사를 돌리는 일만 따로 설치가 필요합니다([`tools/README.md`](tools/README.md)).
+빌드는 Python 3.14의 표준 라이브러리만 씁니다. 확인하는 판은 Python 3.14 하나이고, 다른 판에서 도는지는 확인하지 않습니다. 고정폭 글꼴을 다시 만들거나 본문 글꼴(IBM Plex Sans KR)과 픽셀 글꼴(Galmuri11)을 다시 받는 일과 헤드리스 브라우저로 자체 검사를 돌리는 일만 따로 설치가 필요합니다([`tools/README.md`](tools/README.md)).
 
 ## 배포
 

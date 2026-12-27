@@ -1,5 +1,5 @@
 #!/bin/sh
-# Goethe 프로토타입의 모든 명령을 순서대로 실행한다. Python 3.9 이상, 추가 설치 없음.
+# Goethe 프로토타입의 모든 명령을 순서대로 실행한다. Python 3.14, 추가 설치 없음.
 cd "$(dirname "$0")" || exit 1
 rm -f .goethe-evidence.json
 

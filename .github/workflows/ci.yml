@@ -6,8 +6,9 @@ name: 검사
 # - check: 손으로 시작할 때(workflow_dispatch)만 돈다. PR과 main 푸시의 트리거는 껐다. 같은 검사를 작업자가
 #   로컬에서 sh scripts/check.sh --full 로 돌리고, 그 요약을 PR 본문의 "확인" 칸에 붙인다. 예전에 이 파일의
 #   단계로 적던 검사(회귀 테스트, 시연 재현, 적합성 묶음, 문서 출력 검사, §8 표의 일치, 단위 시험의 조각과 빠짐
-#   검사, VERSION 과 CHANGELOG 의 일치, press 의 시험과 site/ 의 일치, 판 행렬)는 이제 scripts/check.py 의 목록에
-#   있고, 이 작업도 같은 스크립트를 부른다. bundle.yml 이 묶음 브랜치에서 이 워크플로를 부를 때도 이 작업이 돈다.
+#   검사, VERSION 과 CHANGELOG 의 일치, press 의 시험과 site/ 의 일치)는 이제 scripts/check.py 의 목록에 있고, 이
+#   작업도 같은 스크립트를 부른다. bundle.yml 이 묶음 브랜치에서 이 워크플로를 부를 때도 이 작업이 돈다. 판 행렬
+#   (3.9, 3.13, 3.14)은 2026-12-27 에 소유자가 3.14 하나로 정해 없앴다(goethe-lang 의 결정 373).
 # - goethe-playground-selftest: 주 1회 schedule(chromium, firefox, webkit)과 손으로 시작할 때 돈다. PR마다는 돌지
 #   않는다. 커밋 없이 바뀌는 Pyodide, CDN, 브라우저를 잡는 것이 이것뿐이고(설계 8.4), 클라우드의 Claude Code
 #   세션은 cdn.jsdelivr.net 이 막혀 로컬에서 돌리지 못한다.
@@ -18,10 +19,6 @@ on:
     - cron: "0 21 * * 0"
   workflow_dispatch:
     inputs:
-      python-versions:
-        description: 'check 작업의 Python 판(JSON 목록). 옛 행렬은 ["3.9", "3.13", "3.14"]'
-        required: false
-        default: '["3.9", "3.13", "3.14"]'
       browsers:
         description: 'selftest 의 브라우저(JSON 목록). 예: ["chromium", "firefox", "webkit"]. 빈 목록 []이면 selftest 를 건너뜀'
         required: false
@@ -35,22 +32,18 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
-# runs-on 을 ubuntu-24.04 로 고정한다. ubuntu-latest 는 이미 ubuntu-26.04 로 돌고
-# (2026-11-22 main 의 실행 기록), actions/python-versions 에는 Python 3.9 의
-# ubuntu-26.04 빌드가 없어 setup-python 이 3.9 를 찾지 못한다.
+# runs-on 은 ubuntu-24.04 로 고정해 둔다. 처음 고정한 까닭은 ubuntu-latest 가 이미 ubuntu-26.04 로 도는데
+# (2026-11-22 main 의 실행 기록) actions/python-versions 에 Python 3.9 의 ubuntu-26.04 빌드가 없던 것이다. 이제
+# 3.14 하나만 쓰므로 그 까닭은 없어졌고, selftest 를 돌려 본 러너가 이것이라(설계 8.4) 그대로 둔다.
 
 jobs:
   check:
-    name: scripts/check.sh --full (Python ${{ matrix.python-version }})
+    name: scripts/check.sh --full (Python 3.14)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     # 러너는 2코어다. 단위 시험을 조각으로 둘씩 동시에 돌려 한 판이 6~8분쯤 걸릴 것으로 본다(Actions 에서
     # 재지 않았다). 예전에는 한 작업에서 단위 시험을 한 번에 돌려 10분 제한에 걸려 취소되었다.
     timeout-minutes: 12
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ${{ fromJSON(inputs.python-versions || '["3.9", "3.13", "3.14"]') }}
     env:
       PYTHONUTF8: "1"
     steps:
@@ -60,11 +53,11 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.14"
       - name: 전체 검사
         # selftest 는 아래 작업이, PR 규칙은 changes.yml 이 본다.
         run: |
-          sh scripts/check.sh --full --python python --skip pg-selftest --skip repo-pr \
+          sh scripts/check.sh --full --skip pg-selftest --skip repo-pr \
             --jobs 2 --timeout 10 --summary-md "$RUNNER_TEMP/summary.md"
       - name: 요약
         if: always()
@@ -89,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Playwright 설치 (CI 에서만 쓴다)
         run: |
           python3 -m pip install playwright==1.59.0

@@ -1256,7 +1256,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 ## 단위 시험을 조각으로 나눠 돌림
 
-`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 Python 3.9에서 8분 가까이 걸립니다. 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 넷으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌리고, 이것을 `PATH`에서 찾은 판(3.9, 3.13, 3.14)마다 합니다. 판마다 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.
+`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 넷으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.
 
 조각의 규칙과 빠짐·겹침의 검사는 PR #28이 CI의 행렬로 나누려고 만든 것(`.github/scripts/unit_shards.py`와 `ci.yml`의 `goethe-lang-unit`, `goethe-lang-unit-coverage`)을, Actions의 자동 검사를 끄면서 로컬 실행으로 옮긴 것입니다.
 

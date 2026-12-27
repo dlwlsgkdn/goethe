@@ -6,6 +6,8 @@
 import contextlib
 import io
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -106,20 +108,145 @@ class PlanTest(unittest.TestCase):
                 check.main(["--list", "--python", sys.executable, "--python", sys.executable])
         self.assertEqual(cm.exception.code, 2)
 
-    def test_missing_version_is_listed_as_skip(self):
-        orig = check.find_interp
-        check.find_interp = lambda v: None
-        try:
-            _, out = listing("--full")
-        finally:
-            check.find_interp = orig
-        self.assertIn("Python 3.9 을 찾지 못했습니다", out)
+    def test_every_check_runs_on_the_one_version(self):
+        """--python 없이 돌리면 검사마다 한 번씩, 지금의 3.14 로만 돈다(goethe-lang 의 결정 373). 판마다 되풀이하지 않고,
+        판을 찾지 못해 건너뛰는 검사도 없다. 요약과 --list 의 이름에 돌린 판이 보인다."""
+        with mock.patch.object(check, "running_version", lambda: check.PYTHON):
+            for argv in ((), ("--full",), ("--full", "--changed", "HEAD")):
+                code, out = listing(*argv)
+                self.assertEqual(code, 0)
+                lines = [l for l in out.splitlines() if not l.startswith("pg-selftest")]
+                self.assertEqual(len(lines), len(set(lines)), argv)
+                ids = [l.split()[0] for l in lines if not l.startswith("lang-unit")]
+                self.assertEqual(len(ids), len(set(ids)), argv)
+                self.assertEqual({v for l in lines for v in re.findall(r"Python ([0-9.]+)\)", l)}, {check.PYTHON}, argv)
+                self.assertNotIn("건너뜀", "\n".join(lines), argv)
 
-    def test_cli_version_matrix_matches_ci(self):
-        # 옛 ci.yml 의 행렬. 판을 바꾸면 이 시험과 CONVENTIONS.md 를 함께 고친다.
-        self.assertEqual(check.VERSIONS["lang"], ("3.9", "3.13", "3.14"))
-        self.assertEqual(check.VERSIONS["press"], ("3.9", "3.14"))
-        self.assertEqual(check.VERSIONS["tools"], ("3.9",))
+    def test_selftest_driver_may_be_another_version(self):
+        """selftest 의 브라우저를 띄우는 Python 만은 다른 판이어도 된다. 3.14 에 Playwright 가 없으면 PATH 의 python3 를 보고,
+        어디에도 없을 때만 건너뛴다."""
+        with mock.patch.object(check, "running_version", lambda: check.PYTHON), \
+                mock.patch.object(check.shutil, "which", lambda p: {"python3": "/x/python3"}.get(p)), \
+                mock.patch.object(check, "probe", lambda p: "3.9"):
+            with mock.patch.object(check, "has_playwright", lambda p: p == "/x/python3"):
+                out = listing("--full", "--only", "pg-selftest")[1]
+                self.assertIn("(chromium, Python 3.9)", out)
+                self.assertNotIn("건너뜀", out)
+            with mock.patch.object(check, "has_playwright", lambda p: False):
+                self.assertIn("건너뜀", listing("--full", "--only", "pg-selftest")[1])
+
+    def test_another_version_stops_before_any_check(self):
+        """check.py 를 다른 판으로 바로 부르면 그 판으로 돌지 않고 2 로 멈춘다. --python 으로 일부러 준 판은 돌리고, 요약에
+        "일부만"으로 적는다."""
+        err = io.StringIO()
+        with mock.patch.object(check, "running_version", lambda: "3.9"):
+            with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                check.main(["--list"])
+            self.assertEqual(cm.exception.code, 2)
+            self.assertIn("sh scripts/check.sh", err.getvalue())
+            self.assertEqual(listing("--python", sys.executable)[0], 0)
+        args = mock.Mock(only=[], skip=[], module=None, changed=None, python=[sys.executable])
+        self.assertTrue(check.filtered(args))
+
+    def test_the_version_is_the_same_everywhere(self):
+        """검사가 도는 판과 글이 약속하는 판이 같다. 판을 바꾸면 아래의 파일을 함께 고친다."""
+        def text(rel):
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+                return f.read()
+        self.assertIn("\nwant=%s\n" % check.PYTHON, text("scripts/check.sh"))
+        for name in ("bundle", "changes", "ci"):
+            found = re.findall(r"^ *python-version: *(.+)$", text(".github/workflows/%s.yml" % name), re.M)
+            self.assertTrue(found, name)
+            self.assertEqual(set(found), {'"%s"' % check.PYTHON}, name)
+        for rel in ("README.md", "goethe-lang/README.md", "goethe-lang/docs/language/00-preface.md",
+                    "goethe-lang/docs/language/01-getting-started.md", "goethe-lang/prototype/run_demo.sh",
+                    "goethe-playground/README.md"):
+            self.assertEqual(set(re.findall(r"Python (3\.\d+)", text(rel))), {check.PYTHON}, rel)
+        for rel in ("CONVENTIONS.md", "goethe-lang/docs/work/claude-code.md"):     # 지난 판을 적은 기록도 든 글
+            self.assertTrue("Python " + check.PYTHON in text(rel), rel)
+            self.assertEqual(re.findall(r"Python 3\.\d+ 이상", text(rel)), [], rel)
+
+
+class LauncherTest(unittest.TestCase):
+    """scripts/check.sh 가 고르는 인터프리터. 진짜 Python 대신 판을 묻는 말에만 답하고 나머지는 받은 인자를 찍는 대역을
+    두어, 이 시험을 돌리는 기기에 어떤 판이 있든 같은 것을 본다."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.bin, self.home = os.path.join(tmp.name, "bin"), os.path.join(tmp.name, "home")
+        os.makedirs(self.bin)
+        os.makedirs(os.path.join(self.home, ".local", "bin"))
+        for tool in ("sh", "dirname", "cat", "git"):
+            os.symlink(shutil.which(tool), os.path.join(self.bin, tool))
+
+    def fake(self, path, version):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('#!/bin/sh\nif [ "$1" = -c ]; then echo %s; exit; fi\nprintf "%%s\\n" "%s:" "$@"\n' % (version, path))
+        os.chmod(path, 0o755)
+        return path
+
+    def run_sh(self, *argv, script="scripts/check.sh", **env):
+        env = dict({"PATH": self.bin, "HOME": self.home}, **env)
+        r = subprocess.run([os.path.join(self.bin, "sh"), os.path.join(ROOT, script)] + list(argv), cwd=ROOT, env=env,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return r.returncode, r.stdout.decode("utf-8"), r.stderr.decode("utf-8")
+
+    def assertRan(self, got, path, *argv):
+        self.assertEqual(got, (0, "\n".join((path + ":", os.path.join(ROOT, "scripts", "check.py")) + argv) + "\n", ""))
+
+    def test_an_older_python3_does_not_matter(self):
+        self.fake(os.path.join(self.bin, "python3"), "3.9")
+        with self.subTest("PATH 에 없고 uv 가 두는 자리에 있음"):
+            py = self.fake(os.path.join(self.home, ".local", "bin", "python3.14"), "3.14")
+            self.assertRan(self.run_sh("--full", "--pr-body", "빈칸 든 이름.md"), py, "--full", "--pr-body", "빈칸 든 이름.md")
+        with self.subTest("PATH 에 있음"):
+            py = self.fake(os.path.join(self.bin, "python3.14"), "3.14")
+            self.assertRan(self.run_sh(), py)
+
+    def test_python3_itself_may_be_the_one(self):
+        py = self.fake(os.path.join(self.bin, "python3"), "3.14")
+        self.assertRan(self.run_sh(), py)
+
+    def test_uv_knows_another_place(self):
+        self.fake(os.path.join(self.bin, "python3"), "3.9")
+        py = self.fake(os.path.join(self.home, "elsewhere"), "3.14")
+        with open(os.path.join(self.bin, "uv"), "w", encoding="utf-8") as f:
+            f.write('#!/bin/sh\n[ "$*" = "python find 3.14" ] && echo "%s"\n' % py)
+        os.chmod(os.path.join(self.bin, "uv"), 0o755)
+        self.assertRan(self.run_sh(), py)
+
+    def test_not_found_stops_with_2(self):
+        """3.14 가 없으면 아무 검사도 돌리지 않고 2 로 멈추며, 들이는 명령을 알린다. 낮은 판이나 더 높은 판으로 대신하지
+        않고, 이름만 python3.14 이고 돌지 않는 것(pyenv 의 껍데기 따위)에도 속지 않는다."""
+        for version in (None, "3.9", "3.15"):
+            with self.subTest(version):
+                if version:
+                    self.fake(os.path.join(self.bin, "python3"), version)
+                    self.fake(os.path.join(self.bin, "python3.14"), "")
+                for argv in ((), ("--full",), ("--changed",), ("--list",)):
+                    code, out, err = self.run_sh(*argv)
+                    self.assertEqual((code, out), (2, ""), argv)
+                    self.assertIn("Python 3.14 를 찾지 못했습니다(지금의 python3 는 %s)" % (version or "없음"), err)
+                    self.assertIn("검사를 하나도 돌리지 않았습니다", err)
+                    self.assertIn("\n  uv python install 3.14\n", err)
+
+    def test_given_path_must_be_the_one(self):
+        self.fake(os.path.join(self.bin, "python3.14"), "3.14")
+        given = os.path.join(self.home, "given")
+        self.assertRan(self.run_sh(GOETHE_CHECK_PYTHON=self.fake(given, "3.14")), given)
+        code, out, err = self.run_sh(GOETHE_CHECK_PYTHON=self.fake(given, "3.13"))
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("Python 3.14 가 아닙니다(3.13)", err)
+        self.assertIn("\n  uv python install 3.14\n", err)
+
+    def test_pre_push_hook_runs_the_same_way(self):
+        hook = os.path.join(".githooks", "pre-push")
+        py = self.fake(os.path.join(self.bin, "python3.14"), "3.14")
+        code, out, _ = self.run_sh(script=hook)
+        self.assertEqual((code, out), (0, "%s:\n%s\n--skip\nrepo-pr\n" % (py, os.path.join(ROOT, "scripts", "check.py"))))
+        os.remove(py)
+        self.assertEqual(self.run_sh(script=hook)[:2], (2, ""))
 
 
 class ShardTasksTest(unittest.TestCase):

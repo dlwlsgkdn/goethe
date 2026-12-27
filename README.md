@@ -47,7 +47,7 @@ always
 
 ## 5분 안에 돌려 보기
 
-Python 3.9 이상만 있으면 됩니다. 설치할 것이 없고 표준 라이브러리만 씁니다.
+Python 3.14만 있으면 됩니다. 따로 설치할 것이 없고 표준 라이브러리만 씁니다. 확인하는 판은 Python 3.14 하나이고, 다른 판에서 도는지는 확인하지 않습니다. `python3 --version`이 3.14가 아니면 3.14를 들인 뒤(예: `uv python install 3.14`) `PATH="$HOME/.local/bin:$PATH" python3.14 -m venv ~/.venvs/goethe && . ~/.venvs/goethe/bin/activate`를 돌리십시오(uv는 `python3.14`를 `~/.local/bin`에 둡니다). 그 셸에서는 `python3`가 3.14입니다.
 
 ```sh
 git clone https://github.com/dlwlsgkdn/goethe.git
@@ -125,13 +125,13 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d goethe-playground/site
 
 ## 검사
 
-검사는 작업자가 로컬에서 돌립니다. GitHub Actions가 PR마다 저절로 돌리는 것은 변경 조각의 PR 규칙 검사뿐이고, 브라우저 selftest는 주 1회 돕니다. 표준 셸과 Python 3.9 이상만 있으면 됩니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
+검사는 작업자가 로컬에서 돌립니다. GitHub Actions가 PR마다 저절로 돌리는 것은 변경 조각의 PR 규칙 검사뿐이고, 브라우저 selftest는 주 1회 돕니다. 표준 셸과 Python 3.14만 있으면 됩니다. 기본 `python3`가 다른 판이어도 스크립트가 `python3.14`를 `PATH`와 `~/.local/bin`에서 찾아 돌리고, 찾지 못하면 검사를 하나도 돌리지 않은 채 종료 코드 2로 멈춰 들이는 명령을 알려 줍니다. 저장소 최상위에서 다음을 돌리면 빠른 검사가 몇 분 안에 끝납니다. 실패가 있으면 0이 아닌 코드로 끝납니다.
 
 ```sh
 sh scripts/check.sh
 ```
 
-PR을 올리기 전에는 전체 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 전체 검사는 단위 시험, playground 빌드의 시험, 브라우저 selftest를 더하고, `PATH`에서 찾은 Python 판마다(goethe-lang은 3.9, 3.13, 3.14, playground 빌드는 3.9와 3.14) 돌립니다. 찾지 못한 판은 요약에 "건너뜀"으로 남습니다. 붙이는 요약은 커밋하지 않은 변경 없이 PR의 머리 커밋에서 돌린 것이어야 합니다.
+PR을 올리기 전에는 전체 검사를 돌리고, 끝에 찍히는 요약을 PR 본문의 "확인" 칸에 붙입니다. Claude Code 세션도 이 규칙을 따릅니다. 전체 검사는 단위 시험, playground 빌드의 시험, 브라우저 selftest를 더합니다. Playwright가 있는 Python이 없어 돌지 못한 selftest는 요약에 "건너뜀"으로 남습니다. 붙이는 요약은 커밋하지 않은 변경 없이 PR의 머리 커밋에서 돌린 것이어야 합니다.
 
 ```sh
 sh scripts/check.sh --full

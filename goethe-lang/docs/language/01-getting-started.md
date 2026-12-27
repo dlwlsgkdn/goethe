@@ -4,7 +4,7 @@
 
 ## 1. 준비
 
-검사기는 저장소의 `goethe-lang/prototype/goethe.py` 하나입니다. Python 3.9 이상만 있으면 돌아가고, 따로 설치할 것은 없습니다. 이 안내서에서는 검사기의 자리를 셸 변수 `GOETHE`에 적어 두고 씁니다. 저장소를 받은 자리에 맞게 고쳐 적으십시오.
+검사기는 저장소의 `goethe-lang/prototype/goethe.py` 하나입니다. Python 3.14만 있으면 돌아가고, 따로 설치할 것은 없습니다. 확인하는 판은 Python 3.14 하나이고, 다른 판에서 도는지는 확인하지 않습니다. `python3 --version`이 3.14가 아니면 3.14를 들인 뒤(예: `uv python install 3.14`) `PATH="$HOME/.local/bin:$PATH" python3.14 -m venv ~/.venvs/goethe && . ~/.venvs/goethe/bin/activate`를 돌리십시오(uv는 `python3.14`를 `~/.local/bin`에 둡니다). 그 셸에서는 `python3`가 3.14입니다. 이 안내서에서는 검사기의 자리를 셸 변수 `GOETHE`에 적어 두고 씁니다. 저장소를 받은 자리에 맞게 고쳐 적으십시오.
 
 ```
 export GOETHE=~/goethe/goethe-lang/prototype/goethe.py

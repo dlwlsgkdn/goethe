@@ -69,7 +69,7 @@ at most, 0 이 아닌 at least, 1 이 아닌 step, between, one of. 타입의 �
 
 종료 코드: 0 은 모두 옮겼고 사람에게 남은 것이 없음, 1 은 사람이 정할 값, 넘긴 곳, 뜻이 바뀔 수 있는 곳, 옮기지 않은 파일이나
 검증의 오류가 있음, 2 는 쓰는 법의 오류(원본과 겹치는 --out 따위)나 --out 에 다 쓰지 못함(쓴 파일과 쓰지 않은 파일을 적음)이다.
-Python 3.9 표준 라이브러리만 쓴다.
+Python 3.14 의 표준 라이브러리만 쓴다.
 """
 import argparse
 import contextlib
