@@ -1,0 +1,2 @@
+# C-73(결정 402): when 과 불변식이 다른 단위에 없는 명제를 인용하면 실패다
+check w/cite_lost.goethe --world w/depot.world

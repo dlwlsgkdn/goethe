@@ -7,6 +7,7 @@ assumes
 observes
   received : Push
   emitted  : Pushed
+  state    : none
 
 reactions Box
   | # | on   | when                                                                 | does    | emits              |

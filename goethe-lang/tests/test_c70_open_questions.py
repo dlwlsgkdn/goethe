@@ -290,12 +290,12 @@ class NeighbourTest(Order):
                 self.assertEqual(self.put(head, new, VOCAB), (want, [("vocab-head", None)] if want else []))
 
     def test_what_was_left_then(self):
-        """그때 고르지 않은 꼴 둘은 결정 392와 393이 오류로 정했다. 계산하지 않는 식의 모르는 맨 이름은 아직 넘긴다(치트북 12절)."""
+        """그때 고르지 않은 꼴 둘은 결정 392와 393이, 계산하지 않는 식의 모르는 맨 이름은 결정 403이 오류로 정했다."""
         head = "define all_lines_fit(order)"
         self.assertEqual(self.put(head, f"define phase(order) : one of Draft, , Paid\n  is order.state\n\n{head}", VOCAB), (2, [("vocab-head", None)]))
         never = "always\n  I77 for every order in orders: whenever (count of Submit(order)) more than 9: order.weight equals 1\n      requires checked\n"
         self.assertEqual(self.put("always\n", never), (2, [("unknown-field", None)]))
-        self.assertEqual(self.put("always\n", never.replace("order.weight equals 1", "order.state equals Paidd")), (0, []))
+        self.assertEqual(self.put("always\n", never.replace("order.weight equals 1", "order.state equals Paidd")), (2, [("unknown-name", None)]))
 
     def test_an_action_in_all_four_places(self):
         """opaque 가정에 따로 적은 동작의 줄: 문장 바로 다음(if broken 의 앞), if broken 없이, if broken 의 다음, requires 의 다음. 앞의 것은

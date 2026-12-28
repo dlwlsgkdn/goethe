@@ -1,0 +1,2 @@
+# C-73(결정 400): 바꾸는 필드가 없는 기능에는 state : none 을 보인다
+check w/no_state_none.goethe --world w/depot.world

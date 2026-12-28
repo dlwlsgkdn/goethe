@@ -1,0 +1,31 @@
+feature NoState                         uses Depot  grammar: 2
+unapproved
+
+-- 결정 400: observes 에 state 줄이 없다. 이 기능은 Box.state 와 Shelf.used 를 바꾼다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Stored
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

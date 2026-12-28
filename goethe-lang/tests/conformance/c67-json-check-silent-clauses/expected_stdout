@@ -85,7 +85,7 @@
       "location": {
         "file": "w/clauses.goethe",
         "role": "feature",
-        "line": 22,
+        "line": 23,
         "section": "reactions",
         "row": null,
         "statement": null
@@ -117,7 +117,7 @@
       "location": {
         "file": "w/clauses.goethe",
         "role": "feature",
-        "line": 26,
+        "line": 27,
         "section": "always",
         "row": null,
         "statement": "I1"
@@ -217,7 +217,7 @@
       "location": {
         "file": "w/clauses.goethe",
         "role": "feature",
-        "line": 22,
+        "line": 23,
         "section": "reactions",
         "row": null,
         "statement": null
@@ -249,7 +249,7 @@
       "location": {
         "file": "w/clauses.goethe",
         "role": "feature",
-        "line": 26,
+        "line": 27,
         "section": "always",
         "row": null,
         "statement": "I1"

@@ -16,7 +16,7 @@ from operator import itemgetter
 from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
-from .numeric import ROUND, is_member, members_text, show
+from .numeric import ROUND, instance_error, is_member, members_text, path_error, show
 from .syntax import declared_whole, rel
 
 
@@ -511,8 +511,7 @@ class Model:
         오류 6, C-66. 판정은 그대로다). 인스턴스의 이름이 아니면(열거 값) 아무것도 내지 않는다."""
         kinds = [k for k, recs in self.world.ents.items() if iid in recs]
         if kinds:
-            raise GoetheError("unknown-field", name=name, form="instance", instance=iid, subject=self.subject,
-                              entity=kinds[0], lookup=kinds[0].lower())
+            raise instance_error(name, iid, self.subject, kinds[0])
 
     def chained(self, owner, path, name):
         """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
@@ -521,8 +520,7 @@ class Model:
         (through, 결정 262) 이 글은 두 겹과 갱신의 대상과 어휘의 정의의 본문에서만 난다."""
         ref = self.ref_kind(owner, path[2])
         if ref is not None:
-            raise GoetheError("unknown-field", name=name, form="path", path=show(path), entity=ref,
-                              lookup=ref.lower())
+            raise path_error(name, path, ref)
 
     def coll(self, st, c, env, v):
         if c[0] == "ents":
@@ -850,7 +848,8 @@ class Model:
             for u in (u for u in t.updates if u.via is None):
                 i = self.didx[(self.subject, me[1], u.field)]
                 if u.op == "=":
-                    set_to[i] = ev(u.amount, env, v)
+                    got = ev(u.amount, env, v)      # 예·아니오를 내는 부름(결정 401)의 값은 참과 거짓이라 필드의 값으로 맞춘다
+                    set_to[i] = ("yes" if got else "no") if isinstance(got, bool) else got
                 else:
                     sign = 1 if u.op == "+" else -1
                     rs[i] += sum(sign * ev(u.amount, e2, v) for e2 in each(u.foreach, env))

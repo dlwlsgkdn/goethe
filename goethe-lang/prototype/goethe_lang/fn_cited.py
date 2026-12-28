@@ -19,7 +19,7 @@
 guard 와 섞은 목록에서 requires 가 있거나 거절할 수 있는 단위의 부름은 since guard 만 적었을 때와 같이 선언된 전체에서 보이지
 못하면 오류다(obliged). 명제를 하나 더 적었다고 그 부름의 근거가 탐색으로 물러나지 않게 한다."""
 from .boundary import swap
-from .errors import WDViolation
+from .errors import GoetheError, WDViolation
 from .ir import walk
 from .model import show_value
 from .numeric import callee
@@ -220,6 +220,28 @@ def row_ref(e, ref, functions, names):
         return None
     g = d["function"]
     return {"form": "unit-statement", "noun": g.NOUN, "unit": unit, "id": sid, "ids": ", ".join(ids) or "없음"}
+
+
+def lost_ref(ref, functions, entries, vocab):
+    """행의 does 와 emits 밖(when, 불변식, 정의의 본문 따위)의 since 에 적은 근거 ref('<이름>.<명제>')의 문제(결정 402, C-73): 이름이
+    같은 폴더의 함수나 결정표인데 그 단위에 그 명제가 없으면 since-unknown 의 값들이다. 예전에는 말없이 받았다. 명제가 있으면 그 식이
+    그 단위를 부르는지와 그 명제가 그 값에서 참인지는 여기서 보지 않는다(정한 말은 없는 명제만이다). entries 는 폴더의 단위의 이름과
+    파일들({이름: [(경로, 어휘)…]}, function.folder_index)을 내는 함수다. 부르지 않은 단위는 그 파일을 읽어 본다. 읽지 못하는 파일의
+    잘못은 그 파일을 검사할 때 알리므로 넘긴다."""
+    from .function import read_unit
+    unit, _, sid = ref.partition(".")
+    d = functions.get(unit)
+    units = [d["function"]] if d is not None else []
+    for path, uses in entries().get(unit, []) if d is None else []:
+        try:
+            units.append(read_unit(path, vocab if uses == vocab.name else None))
+        except GoetheError:
+            return None
+    if not units or any(s["id"] == sid for g in units for s in g.always):
+        return None
+    g = units[0]
+    return {"form": "unit-statement", "noun": g.NOUN, "unit": unit, "id": sid,
+            "ids": ", ".join(s["id"] for s in g.always) or "없음"}
 
 
 def reached(f, values):

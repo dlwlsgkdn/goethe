@@ -51,7 +51,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 25,
+        "line": 26,
         "section": "always",
         "row": null,
         "statement": null
@@ -83,7 +83,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 31,
+        "line": 32,
         "section": "within",
         "row": null,
         "statement": null
@@ -115,7 +115,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 34,
+        "line": 35,
         "section": "delegated",
         "row": null,
         "statement": null
@@ -147,7 +147,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 38,
+        "line": 39,
         "section": "outside",
         "row": null,
         "statement": null
@@ -179,7 +179,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 44,
+        "line": 45,
         "section": "examples",
         "row": null,
         "statement": null
@@ -245,7 +245,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 25,
+        "line": 26,
         "section": "always",
         "row": null,
         "statement": null
@@ -277,7 +277,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 31,
+        "line": 32,
         "section": "within",
         "row": null,
         "statement": null
@@ -309,7 +309,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 34,
+        "line": 35,
         "section": "delegated",
         "row": null,
         "statement": null
@@ -341,7 +341,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 38,
+        "line": 39,
         "section": "outside",
         "row": null,
         "statement": null
@@ -373,7 +373,7 @@
       "location": {
         "file": "w/beside.goethe",
         "role": "feature",
-        "line": 44,
+        "line": 45,
         "section": "examples",
         "row": null,
         "statement": null

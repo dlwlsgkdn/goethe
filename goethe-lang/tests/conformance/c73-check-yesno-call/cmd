@@ -1,0 +1,2 @@
+# C-73(결정 401): 거절할 수 있는 함수의 부름 뒤에 since 를 적어 예·아니오 필드를 바꾼다
+check w/yesno_call.goethe --world w/depot.world

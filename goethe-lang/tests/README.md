@@ -1337,6 +1337,32 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 규칙 넷(결정 395~398)에 걸린 기존 시험은 보려던 것을 지키며 글만 규칙에 맞췄습니다. 고정 자료 18개와 `test_c06_domains.py`, `test_c37_answers.py`, `test_c37_answers2.py`, `test_c37_expr.py`, `test_c37_migrate.py`, `test_c37_switch.py`, `test_c54_expr.py`, `test_c61_review_fixes.py`의 사본에는 빠진 `state` 줄의 필드를 채웠습니다. `test_c63_review_fixes.py`의 `WhenSinceTest`와 `fixtures/c63/charge/`는 `when` 칸의 뺄셈 대신 나눗셈에 근거를 붙입니다. 검사기가 `when`에서 읽는 자리가 나눗셈과 부름뿐이기 때문입니다. `test_c43_review_fixes.py`, `test_c51_review_answers.py`, `test_c37_expr.py`의 셋은 예전에 받던 꼴이 이제 오류인지 봅니다. `test_c63_review_fixes.py`가 보는 "어겨도 알리지 않는 것" 셋의 마지막은 다시 적은 행의 대상에서 통째로 뺀 `state` 줄로 바뀌었습니다. 이전 도구(`tools/migrate_stage1.py`)는 `state` 줄을 채우지 않습니다. 빠진 필드는 옮긴 뒤의 `check`가 알립니다.
 
+### PR #235의 남은 질문 넷의 답 (C-73)
+
+`cmd`의 주석이 `C-73`으로 시작하는 사례 13개입니다. 소유자가 정한 결정 400~403을 고정합니다. 고정 자료는 `fixtures/c73/`입니다. 고치기 전(`edaaac4e`의 검사기)에는 `c73-check-cite-kept` 말고 12개가 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c73-check-state-line`, `c73-json-check-state-line` | 결정 400. `observes`에 `state` 줄이 없음. 적을 줄을 보임. 2 | 통과(0) |
+| `c73-check-state-line-none` | 결정 400. 바꾸는 필드가 없는 기능에는 `state : none`을 보임. 2 | 통과(0) |
+| `c73-check-yesno-call`, `c73-expand-yesno-call` | 결정 401. 거절할 수 있는 함수를 바로 불러 예·아니오 필드를 바꾸고 부름 뒤에 `since guard`를 적음. 0 | 새 값에 `since`를 붙였다고 읽지 못함(2) |
+| `c73-check-yesno-call-refused` | 결정 401. 같은 갱신이 거절하는 갈래에 닿음. 1 | 같음(2) |
+| `c73-check-cite-lost`, `c73-json-check-cite-lost` | 결정 402. `when`과 불변식이 다른 단위에 없는 명제를 인용함. 1 | 통과(0) |
+| `c73-check-cite-kept` | 결정 402. 있는 명제를 인용한 것은 받음. 0 | 같음(0) |
+| `c73-check-silent-name` | 결정 403. 탐색이 계산하지 않는 식의 열거 값의 오타와 모음의 오타. 2 | 통과(0) |
+| `c73-questions-silent-name` | 결정 403. `questions`도 두 이름을 모두 알림. 2 | 변이를 돌리다 하나만 알리고 멈춤(2) |
+| `c73-check-silent-path`, `c73-json-check-silent-path` | 결정 403. 같은 자리에서 정의에 넘겨야만 읽는 두 겹의 필드와 다른 인스턴스의 필드. 2 | 통과(0) |
+
+기대 출력이 바뀐 기존 사례는 26개이고 종료 코드는 모두 그대로입니다.
+
+- 15개(`c50-guard-saturated`, `c66-*` 넷, `c67-*` 여섯, `c70-*` 넷)는 고정 자료에 `state` 줄을 더해 뒤의 줄 번호가 하나씩 밀립니다(결정 400). 그 가운데 `c66-check-instance-field`는 오류도 읽을 때 알립니다.
+- 6개(`c03-json-unknown-name`, `c20-f13-line-eval`, `c48-collection-name`, `c54-expr-path-deep`, `c54-expr-path-target`, `fix-vocab-x2-prelude-stock`)는 탐색에서 알리던 이름을 읽을 때 알려, 앞에 찍던 검사의 글이 없습니다(결정 403).
+- 5개(`c54-count-over-cap-mixed`, `c54-expr-either`, `c54-expr-hold`, `c54-expr-path-expect`, `c59-ref-argument`)는 쓰지 않는 선언의 참고에서 사건 `Tallied`가 빠집니다. 효과의 대상이 두 겹인 그 사건은 이제 어느 기능에서든 읽을 때의 오류라, 그것을 보는 `c54-expr-path-target`만의 어휘(`fixtures/c54/expr/tally/`)로 옮겼습니다.
+
+`test_c73_answers_of_235.py`가 단위 시험입니다. 보인 줄을 그대로 넣으면 그 오류가 없어지는지와 이웃 꼴(`StateLineTest`), 필드에 담기는 값과 `requires`와 결정표와 그대로 막는 꼴(`YesNoCallTest`), 인용하는 자리마다와 어느 파일을 읽는지(`CitedElsewhereTest`), 같은 식을 탐색이 계산하는 자리와 계산하지 않는 자리에 두면 코드와 글이 같은지(`NeverComputedTest`)를 봅니다. PR의 남은 질문에 적은 꼴이 지금 어떻게 읽히는지도 고정합니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c70_open_questions.py`와 `test_c72_review_loop_19.py`는 그때 받던 둘(모르는 맨 이름, 없는 `state` 줄)이 이제 오류인지 봅니다. `test_c72_review_loop_19.py`의 예·아니오 필드에 붙인 `since`는 거절하지 않는 함수로 바꿔 여전히 오류인지 봅니다. `test_c49_review_fixes.py`의 평가에서 멈추는 길은 두 단계 건너의 필드 대신 이미 개체인 변수를 다시 찾는 조회로 바꿨습니다(`fixtures/c49/offpath-halt/`). `test_c63_review_fixes.py`가 보는 "어겨도 알리지 않는 것" 셋의 마지막은 통째로 뺀 `state` 줄에서 다른 기능의 문장을 든 `given`으로 바뀌었습니다. `test_c43_review_fixes.py`, `test_c54_cells.py`, `test_fix_vocab.py`의 사본에는 `state` 줄을 채우거나 없는 모음을 있는 모음으로 바꿨습니다. `test_c54_switch.py`는 견주지 않은 부름을 적은 자료에 `fixtures/c73/`의 둘을 더합니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

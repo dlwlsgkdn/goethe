@@ -1,0 +1,2 @@
+# C-73(결정 402): 같은 실패의 JSON(꼴 unit-statement)
+check w/cite_lost.goethe --world w/depot.world --json

@@ -1,0 +1,43 @@
+vocabulary Lodge                              owner: human  grammar: 2
+
+-- C-54 라의 시험 자료(제안 문서 17.3 의 라). 예약(Booking)은 방(Room)을, 방은 동(Wing)을 가리킨다.
+-- 결정 262: 읽는 자리에서 booking.room.taken 처럼 엔티티 타입의 필드를 한 겹 거치는 경로를 읽는다.
+-- 결정 260의 1: 결과 타입이 yes or no 인 정의의 부름에 equals yes, equals no 를 붙여 조건으로 쓴다.
+-- 5-3 의 (가): count of 는 더하고 빼고 견줄 때 리터럴처럼 상대의 단위를 받는다(nights 와 견줌).
+type Won    is integer KRW, between 0 and 3000 inclusive, step 100
+type Nights is integer nights, between 0 and 3 inclusive
+
+entity Wing
+  open  : yes or no
+  tally : Nights (changes)
+
+entity Room
+  taken : yes or no
+  rate  : Won
+  wing  : Wing
+
+entity Booking
+  paid   : Won (changes)
+  nights : Nights (changes)
+  room   : Room
+  state  : one of Open, Held
+
+define held(booking) : yes or no
+  is booking.state equals Held
+
+-- 정의는 인자로 받은 개체의 필드만 읽으므로(결정 103) 방은 부르는 쪽이 room of booking.room 으로 넘긴다
+define free(room) : yes or no
+  is room.taken equals no
+
+define settled(booking, room) : yes or no
+  is either (booking.paid equals 0) or (booking.paid equals room.rate)
+
+event Hold(booking)
+event Pay(booking)
+event Extend(booking)
+event Release(booking)
+event Paid(booking)
+
+-- 기능 PathTarget 만 내보낸다. 효과의 대상(갱신의 대상)은 결정 262 가 다루지 않는다
+event Tallied(booking)
+  effect: booking.room.wing.tally increases by 1

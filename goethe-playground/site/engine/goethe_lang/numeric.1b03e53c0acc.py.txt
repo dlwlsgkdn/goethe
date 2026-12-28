@@ -763,11 +763,16 @@ class Units:
 
     def store_word(self, e, env, key):
         """does 의 becomes 가 열거 필드나 예·아니오 필드에 담는 새 값(결정 177): 그 필드의 타입의 값이다. 예·아니오
-        필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 열거 필드에는 같은 열거의 값을 담는다."""
+        필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 다만 거절할 수 있거나 requires 가 있는 단위의 부름에
+        since 를 붙인 것은 담는다(결정 401). 그 부름은 when 에 적을 길이 없어 두 행으로 나누지 못한다. 열거 필드에는 같은 열거의
+        값을 담는다."""
         got = self.u(e, env)
         if key in self.v.bool_fields:
+            said = outermost(e)
             if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
                 got = YESLIT
+            elif got == BOOL and said[0] == "since" and basis_call(said[1], self.v):
+                got = YESNO
             word = self.v.field_words.get(key)
             ok, ty = got in (ANY, YESNO, YESLIT), word if word in self.v.bool_types else "yes or no"
         else:
@@ -1323,17 +1328,30 @@ def show(e):
     return "식"
 
 
+def path_error(name, path, ref):
+    """다른 엔티티 ref 를 가리키는 경로 path 에 바로 붙인 .name 의 unknown-field(꼴 path). 탐색이 계산할 때(model.chained)와 읽을
+    때(unused.broken_reads, 결정 403)가 같은 글을 낸다."""
+    return GoetheError("unknown-field", name=name, form="path", path=show(path), entity=ref, lookup=ref.lower())
+
+
+def instance_error(name, iid, subject, kind):
+    """표의 대상 subject 가 아닌 엔티티 kind 의 인스턴스 iid 에 바로 붙인 .name 의 unknown-field(꼴 instance). 내는 두 곳은
+    path_error 와 같다(model.other_instance)."""
+    return GoetheError("unknown-field", name=name, form="instance", instance=iid, subject=subject, entity=kind,
+                       lookup=kind.lower())
+
+
 def basis_problems(feat, vocab, ids, core=None):
     """새 꼴의 근거의 문제(진단의 사전 목록). ids 는 이 기능의 문장 번호들이다. core 는 펼친 꼴(core.expand)이다."""
-    from .fn_cited import row_ref
+    from .fn_cited import lost_ref, row_ref
     from .function import folder_index
     out, folder = [], []
     functions = getattr(vocab, "functions", None) or {}
 
-    def names():    # 같은 폴더의 함수와 결정표의 이름들. 인용한 이름을 부르지 않았을 때만 폴더를 읽는다
+    def names():    # 같은 폴더의 함수와 결정표의 이름과 파일들. 인용한 이름을 부르지 않았을 때만 폴더를 읽는다
         if not folder:      # 같은 이름의 기능도 있으면 그 기능의 문장일 수 있어 뺀다(다른 기능의 문장은 보지 않음)
             units, feats = folder_index(feat.path) if feat.path else ({}, set())
-            folder.append(set(units) - feats)
+            folder.append({nm: files for nm, files in units.items() if nm not in feats})
         return folder[0]
     rows = [r for r in feat.rows if r.get("form") == 2 and r["kind"] == "transition"]
     # 식이 적힌 곳(holder)마다 그 행. 번호가 같은 행이 여럿이어도 행마다 따로 본다(번호는 lint 가 주의로만 알림. 독립 검토)
@@ -1358,8 +1376,10 @@ def basis_problems(feat, vocab, ids, core=None):
                 fname, dot, sid = ref.rpartition(".")
                 if dot and fname != feat.name:
                     # 행의 does 와 emits 는 그 since 가 감싼 식이 바로 부르는 단위의 명제를 받는다(결정 313 의 2, C-60).
-                    # 그 밖의 자리와 다른 기능의 문장은 아직 보지 않는다(given 과 같다)
-                    got = row_ref(n[1], ref, functions, names) if row is not None and holder is not row else None
+                    # 그 밖의 자리(when, 불변식 따위)에서는 그 단위에 없는 명제만 알린다(결정 402, C-73). 다른 기능의 문장은
+                    # 아직 보지 않는다(given 과 같다)
+                    got = row_ref(n[1], ref, functions, names) if row is not None and holder is not row else \
+                        lost_ref(ref, functions, names, vocab)
                     if got is not None:
                         out.append(diag("since-unknown", at, where=who, ref=ref, **got))
                     continue

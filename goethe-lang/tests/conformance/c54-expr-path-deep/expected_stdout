@@ -86,17 +86,5 @@
       "ask_human": "conditional"
     }
   ],
-  "warnings": [],
-  "feature": "PathDeep",
-  "vocabulary": "Lodge",
-  "world": {
-    "name": "lodge",
-    "orders": 2,
-    "stocks": 0
-  },
-  "closure": {
-    "states": 2,
-    "received": 4,
-    "problems": []
-  }
+  "warnings": []
 }

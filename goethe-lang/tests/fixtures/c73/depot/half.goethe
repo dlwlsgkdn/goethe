@@ -1,0 +1,10 @@
+function Half(n: Small) : Small         uses Depot  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  n divided by 2 rounded down to 1
+always
+  I1  result at most 2
+      requires checked

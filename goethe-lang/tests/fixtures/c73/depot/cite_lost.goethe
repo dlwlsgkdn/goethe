@@ -1,0 +1,32 @@
+feature CiteLost                        uses Depot  grammar: 2
+unapproved
+
+-- 결정 402: when 과 불변식이 Half 에 없는 명제를 근거로 인용한다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Stored
+  state    : Box.state, Box.best, Box.full, Shelf.used
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | (Half(n: box.n) since Half.I9) at least 1       | Shut | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not ((Half(n: box.n) since Half.I9) at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: (Half(n: box.n) since Half.I9) at most 2
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

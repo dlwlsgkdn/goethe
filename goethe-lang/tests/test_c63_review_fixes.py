@@ -805,10 +805,12 @@ class DocsTest(unittest.TestCase):
         self.assertIn("다음처럼 어겨도 검사기가 알리지 않는 것이 있으므로", text)
         c = power(self)
         body = read(c.path("charge.goethe"))
-        # 읽지 않는 부속 절, opaque 의 drop, 문장과 함께 적은 none 은 이제 오류다(결정 336, 361, 363, 371)
+        # 읽지 않는 부속 절, opaque 의 drop, 문장과 함께 적은 none 은 이제 오류다(결정 336, 361, 363, 371).
+        # 다시 적은 행의 대상은 C-72(결정 396), 통째로 뺀 state 줄은 C-73(결정 400)부터 오류다
+        given = re.sub(r"(?m)^(  I1  .*\n)", r"\1      given Ghost.I1\n", body)
         for new in (body.replace("  I1  ", "  Z1  ").replace("since I1", "since Z1"),
                     body.replace("Charging: battery.level less than 100", "Charging: battery.level less than 100 -- 글"),
-                    re.sub(r"\n  state    : .*", "", body)):       # 다시 적은 행의 대상은 C-72 부터 오류다(결정 396)
+                    given):
             self.assertNotEqual(new, body)
             res = c.write("charge.goethe", new).check("charge.goethe", "--world", "power.world")
             self.assertEqual((res["exit"], [d["code"] for d in res["diagnostics"] if d["code"] != "saturated"]), (0, []))

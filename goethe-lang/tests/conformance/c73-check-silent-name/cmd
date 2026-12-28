@@ -1,0 +1,2 @@
+# C-73(결정 403): 탐색이 계산하지 않는 식의 모르는 맨 이름도 읽을 때의 오류다
+check w/silent_name.goethe --world w/depot.world

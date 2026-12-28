@@ -3,5 +3,5 @@
 오류: w/near.goethe:10: A2: opaque 가정의 if broken 에는 drop 을 적지 않습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 사건이 없습니다. emit <사건> 만 적거나, 할 일이 없으면 if broken 줄을 뺍니다
 오류: w/near.goethe:15: A3: 따로 적은 줄 'emit Alarm' 은(는) 가정의 글로 읽혀 아무 일도 하지 않습니다. 깨졌을 때의 동작은 if broken 줄 하나에 모두 적습니다(if broken: emit <사건>, emit <사건>)
 오류: w/near.goethe:17: A4: if broken 의 쉼표 앞이나 뒤에 동작이 없습니다. 빈 항목을 지우거나 빠뜨린 emit <사건> 을 적습니다
-오류: w/near.goethe:29: reactions: requires 뒤에 증거의 이름이 없습니다. 이름을 적거나(requires checked, tested) 그 줄을 뺍니다
-오류: w/near.goethe:37: within 절에 none 을 거듭 적었습니다. 내용이 없는 절에는 none 을 한 번만 적습니다
+오류: w/near.goethe:30: reactions: requires 뒤에 증거의 이름이 없습니다. 이름을 적거나(requires checked, tested) 그 줄을 뺍니다
+오류: w/near.goethe:38: within 절에 none 을 거듭 적었습니다. 내용이 없는 절에는 none 을 한 번만 적습니다

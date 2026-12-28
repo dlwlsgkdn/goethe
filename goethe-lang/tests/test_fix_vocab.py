@@ -231,6 +231,11 @@ class HiddenDefaultsTest(FixVocab):
     def test_implementation_sees_no_hidden_list(self):
         # 구현에 넘기는 범위(world["entities"])에도 끼어든 목록 필드가 없다. 예전에는 숨겨서 넘겼다
         self.use_dir("library")
+        with open(os.path.join(self.dir, "lend.goethe"), encoding="utf-8") as fh:      # 없는 모음 stocks 는 읽을 때의 오류다(결정 403)
+            text = fh.read()
+        self.assertEqual(text.count("  I1  for every stock in stocks: stock.reserved at most stock.on_hand\n"), 1)
+        self.write("lend.goethe", text.replace("for every stock in stocks: stock.reserved at most stock.on_hand",
+                                               "for every loan in loans: loan.state is one of Free, Active, Returned"))
         probe = ("import json\nfrom goethe_lang import syntax\nfrom goethe_lang.impl import world_dict\n"
                  "v, f, w = syntax.load('lend.goethe')\n"
                  "print(json.dumps([sorted(v.entities), [n for n, _ in v.entities['Loan'].fields],"

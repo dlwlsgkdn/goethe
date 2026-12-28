@@ -1,0 +1,2 @@
+# C-73(결정 402): 있는 명제를 인용한 것은 받는다
+check w/cite_kept.goethe --world w/depot.world

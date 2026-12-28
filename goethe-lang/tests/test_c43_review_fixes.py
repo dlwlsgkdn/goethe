@@ -425,7 +425,8 @@ class ImplCompareTest(unittest.TestCase):
     def test_observe_when_a_field_changes(self):
         """상태 필드가 없어도 바뀌는 필드가 있으면 견줄 것이 있어, 빈 목록의 observe() 는 불일치다(예전에는 AttributeError)."""
         c = (self.bell().edit("bell.goethe", "  rung : yes or no\n", "  rung : yes or no (changes)\n")
-             .edit("ring.goethe", "| 1 | Ring | any  | nothing | Rang()     |", "| 1 | Ring | any  | bell.rung becomes yes | Rang() |"))
+             .edit("ring.goethe", "| 1 | Ring | any  | nothing | Rang()     |", "| 1 | Ring | any  | bell.rung becomes yes | Rang() |")
+             .edit("ring.goethe", "  state    : none\n", "  state    : Bell.rung\n"))
         res = c.run("test", "ring.goethe", "--world", "bell.world", "--impl", "bell_list.py")
         self.assertIn("observe() 가 사전이 아닌 값 [] 을(를) 돌려줍니다", self.mismatch(res))
 
