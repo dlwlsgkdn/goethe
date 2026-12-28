@@ -389,10 +389,13 @@ def check_broken_emits(vocab, feat):
     사건(parse_vocab 의 broken 표시. 엔티티를 값 꼴로 적은 c: Counter 따위)에는 덧붙이지 않고 그 선언을 고친 뒤에 본다
     (check_received 와 같음). 결정 233 이 남긴 것은 그대로 받는다: 대상과 다른 엔티티를 함께 받는 사건(대상만 정한 출력,
     test_c37_switch.Logs), 대상을 가리키되 값을 싣는 사건(행의 emits 라면 missing), 탐색이 내보내지 않는 opaque 가정의
-    if broken. 문장마다 같은 사건은 한 번만 알린다."""
+    if broken. 문장마다 같은 사건은 한 번만 알린다.
+    효과(effect)가 있는 사건은 표의 행의 emits 에서만 내보낸다(결정 426, C-78). if broken 은 상태를 바꾸지 않으므로, 적힌 효과가 말없이 빠지는
+    글이 된다. opaque 가정의 if broken 도 이것만은 같게 본다(조각 broken-effect)."""
     from .syntax import rel
     out = []
-    for c, at in getattr(feat, "broken_places", ()):
+    opaque = getattr(feat, "opaque_places", [])
+    for c, at in list(getattr(feat, "broken_places", ())) + opaque:
         told = set()
         for evn in c["broken_emits"]:
             d = vocab.events.get(evn)
@@ -400,6 +403,12 @@ def check_broken_emits(vocab, feat):
                 continue
             told.add(evn)
             where = dict(at, file=rel(feat.path), role="feature")
+            if d["effect"]:
+                out.append(GoetheError("row-emit", where, place=f"{c['id']} if broken", event=evn,
+                                       reason=part("row-emit", "broken-effect")))
+                continue
+            if (c, at) in opaque:
+                continue
             if not d["params"]:
                 out.append(GoetheError("row-emit", where, place=f"{c['id']} if broken", event=evn,
                                        reason=part("row-emit", "broken-none")))

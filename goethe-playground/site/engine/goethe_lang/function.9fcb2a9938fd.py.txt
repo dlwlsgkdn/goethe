@@ -1096,19 +1096,22 @@ def basis(f):
     for e, at, who, b, use in f.places():
         env = f.env(result=use == "always")
         where = f"{f.NOUN} {f.name} 의 {who}"
+        place = "examples 의 expect" if at.get("section") == "examples" else f.use_name(use)     # expect 도 use 는 always 다
         found = []
         for nm, cover in unguarded(e, v):       # requires 가 있는 함수는 부르는 쪽이 since 로 근거를 보인다(6절)
             form = since_form(f, b, use, cover)
-            more = {"place": f.use_name(use)} if form.endswith("nowhere") else {}
+            more = {"place": place} if form.endswith("nowhere") else {}
             found.append(diag("requires-since", at, form=form, where=where, name=nm, **more))
         for d in divisors_without_basis(e, env, v):     # 0 일 수 있는 수로 나눔(결정 111)
             if use == "value" and b["cond"] is not None:
                 reason = divisor_reason(d)
             else:   # since 를 적지 못하는 자리(평가 반복 14바퀴의 오류 4. 예전에는 값의 자리처럼 since 근거가 없다고만 적었다)
-                reason = divisor_place(f.NOUN, d, f.BARE if use == "value" else f.use_name(use))
+                reason = divisor_place(f.NOUN, d, f.BARE if use == "value" else place)
             found.append(diag("no-basis", at, where=where, reason=reason))
         for got in arguments_without_basis(e, env, v):  # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정)
-            found.append(diag("no-basis", at, where=where, reason=argument_reason(*got, hint=hint)))
+            reason = argument_reason(*got, hint=hint) if use == "value" else \
+                argument_place(*got, owner=f.NOUN, place=place, cue=capped(got[-1], got[2], env, v))
+            found.append(diag("no-basis", at, where=where, reason=reason))
         if found and use == "value":
             bad.add(id(b))
         if found and use in ("requires", "cond", "cell"):    # 결정표의 칸은 그 행의 조건이다
@@ -1277,8 +1280,29 @@ def call_names(vocab, e):
     return out
 
 
-def argument_reason(name, param, ty, rng, g, why, noun="함수", *, hint):
-    """함수나 결정표 name 의 입력 param(타입 ty)에 준 인자가 그 타입에 담긴다고 확인되지 않은 까닭(no-basis 의 조각).
+def capped(e, ty, env, v):
+    """수 타입 ty 의 한계 안으로 묶은 식 e 의 글(larger of (n - 1) and 0). 아래 끝만, 위 끝만, 두 끝을 묶은 차례로 보고, 타입으로 담긴다고
+    확인되는 첫째다. 그런 것이 없거나(step 이나 one of 의 눈금을 벗어남) 원문의 꼴로 옮기지 못하는 식이면 None 이다."""
+    low = ("smaller", e, ("num", ty.hi))
+    for x in (("larger", e, ("num", ty.lo)), low, ("larger", low, ("num", ty.lo))):
+        if fits(ty, interval(x, env, v), grid(x, env, v), value_set(x, env, v)) is None:
+            said = spelled(x)
+            return None if "식" in said or "…" in said else said
+    return None
+
+
+def argument_place(name, param, ty, rng, g, why, noun, e, *, owner, place, cue):
+    """since 를 적지 못하는 자리(함수의 when 조건, 결정표의 머리와 칸, requires, always)에서 준 인자의 글(평가 반복 21바퀴의 오류 4, C-78).
+    owner 는 자리의 주인(함수, 결정표), cue 는 한계 안으로 묶은 식(capped)이다. divisor_place 와 같은 결이다."""
+    more = {"name": name, "param": param, "type": ty.name, "noun": noun, "owner": owner, "place": place,
+            "range": f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")}
+    if cue is None:
+        return part("no-basis", "function-argument-open", allowed=members_text(ty), grid=multiple(g) if why == "member" else "", **more)
+    return part("no-basis", "function-argument-place", lo=ty.lo, hi=ty.hi, cue=cue, **more)
+
+
+def argument_reason(name, param, ty, rng, g, why, noun="함수", e=None, *, hint):
+    """함수나 결정표 name 의 입력 param(타입 ty)에 준 인자 e 가 그 타입에 담긴다고 확인되지 않은 까닭(no-basis 의 조각).
     hint 는 근거를 적는 곳의 안내다."""
     shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
     if why == "member":

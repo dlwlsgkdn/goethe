@@ -963,11 +963,10 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              # C-54 가: 함수를 부르는 인자와 함수의 결과(갈래의 값)는 그 타입의 값이다
              # {noun} 은 함수나 결정표(C-54 나)
              "fn-argument": "{text} 은(는) {noun} {name} 의 입력 {param}({type})이 될 수 없습니다. 그 타입의 값을 줍니다{hint}",
-             # C-61(평가 반복 16바퀴의 오류 11): 예·아니오 값의 자리에 준 조건(어휘의 정의의 부름도 조건이다. 결정 161, 260).
-             # 예전에는 yes or no 의 자리에 yes or no 를 내는 부름을 줄 수 없다고만 적어 까닭이 되지 않았다. 함수와 결정표의 부름은
-             # 이제 담는다(결정 421, C-77)
-             "condition-value": ". 비교 같은 조건과 어휘의 정의를 부른 답은 값으로 담지 않으므로, 성립하는 경우와 아닌 경우를 두 행(함수는 "
-                                "두 갈래, 문장은 두 문장)으로 나누어 yes 와 no 를 적습니다. 함수와 결정표를 부른 예·아니오 답은 그대로 담습니다",
+             # C-61(평가 반복 16바퀴의 오류 11): 예·아니오 값의 자리에 준 조건(결정 161). 예전에는 yes or no 의 자리에 yes or no 를
+             # 내는 부름을 줄 수 없다고만 적어 까닭이 되지 않았다. 부름의 답은 이제 담는다(함수와 결정표는 결정 421, 정의는 425)
+             "condition-value": ". 비교 같은 조건은 값으로 담지 않으므로, 성립하는 경우와 아닌 경우를 두 행(함수는 두 갈래, 문장은 두 "
+                                "문장)으로 나누어 yes 와 no 를 적습니다. 정의와 함수와 결정표를 부른 예·아니오 답은 그대로 담습니다",
              "fn-result": "{text} 은(는) {noun} {name} 의 결과({type})가 될 수 없습니다. 결과 타입의 값을 적습니다"})
 # C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303): 결과가 yes or no 인 함수의 값과 결정표의 result 칸의 yes, no 를 값으로
 # 받아, 그것을 알리던 조각 fn-yesno(C-57, 결정 279)와 dc-yesno(C-58, 결정 299 의 3)를 지웠다
@@ -976,11 +975,11 @@ entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니�
 # function-form 의 since-place 와 since-inner 가 이미 막는다
 entry("since-unread", "error", "오류",
       "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 담는 값의 근거이면 식 전체를 괄호로 묶고 그 뒤에 "
-      "적습니다. 식 안쪽의 since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
+      "적습니다. 식 안쪽의 since 는 리터럴이 아닌 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
       "함수·결정표의 부름에 붙입니다. 그 밖의 함수·결정표의 부름에는 그 단위의 명제(Pick.I1 처럼)를 근거로 들 때만 붙입니다", "expr", "syntax",
       forms={"condition": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 조건과 문장은 값을 담지 않으므로 "
-                          "since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
-                          "함수·결정표의 부름에 붙입니다. 그 밖의 함수·결정표의 부름에는 그 단위의 명제(Pick.I1 처럼)를 근거로 들 때만 "
+                          "since 는 리터럴이 아닌 수로 나누는 나눗셈과, 수를 받는 함수·결정표의 부름에 붙입니다. 그 밖의 "
+                          "함수·결정표의 부름에는 그 단위의 명제(Pick.I1 처럼)를 근거로 들 때만 "
                           "붙입니다. 그런 근거가 아니면 since 를 지웁니다",
              "word": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 열거 값과 예·아니오 값과 엔티티에는 넘을 "
                      "한계가 없습니다. since 를 지웁니다"})
@@ -1178,9 +1177,9 @@ entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "fo
                        "받습니다",
              # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신
              "becomes": "{entity}.{field} 은(는) 수 필드가 아닙니다. 열거 필드와 예·아니오 필드는 becomes 로만 갱신합니다",
-             # 부름이 아닌 새 값에 붙인 것만이다. 부름을 감싼 since 는 emits 에서처럼 받거나 since-unread 다(결정 420, C-77)
-             "word-since": "{entity}.{field} 은(는) 수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다. since 는 담는 "
-                           "수의 근거입니다(결정 109, 169)",
+             # 부름이 아닌 새 값에 붙인 것만이다. 부름을 감싼 since 는 emits 에서처럼 받거나 since-unread 다(결정 420, C-77). 까닭의 글은
+             # C-78(평가 반복 21바퀴의 오류 3)이 고쳤다. 예전에는 수 필드가 아니라서라고 했다
+             "word-since": "{entity}.{field} 에 담는 새 값이 수도 부름도 아니라서 since 근거를 붙이지 않습니다(결정 109, 169, 420)",
              "twice": "필드 {field} 을(를) 한 행에서 두 번 갱신합니다. 같은 필드는 한 행에서 한 번만 갱신합니다(언어 안내서 5장)",
              "effect": "필드 {field} 을(를) 내보내는 사건 {event} 의 효과도 바꿉니다. 한 전이에서 같은 필드를 does 와 어휘의 "
                        "효과가 함께 바꿀 수 없습니다(결정 135)"})
@@ -1205,6 +1204,9 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              # 1단계의 사(PR #180 남은 질문 68, 결정 233): if broken 의 emit 이 엔티티 인자가 없는 사건(인자가 없거나 값만 실음)
              "broken-none": "엔티티 인자가 없습니다. if broken 의 emit 은 인자를 적지 않고 표의 대상의 인스턴스로 내보내므로, "
                             "대상을 가리키는 엔티티 인자가 있는 사건을 씁니다(결정 226, 233)",
+             # C-78(평가 반복 21바퀴의 21-1, 결정 426): 효과가 있는 사건을 내보내는 if broken. 예전에는 효과가 말없이 빠졌다
+             "broken-effect": "효과(effect)가 있는 사건은 표의 행의 emits 에서만 내보냅니다. if broken 에는 효과가 없는 사건을 따로 두어 "
+                              "적고, 상태를 바꾸는 효과는 행이 내보내는 사건에 적습니다(결정 426)",
              # 1단계의 사(PR #180 남은 질문 79, 결정 239): 행의 emits 칸의 엔티티 인자가 없는 사건(인자가 없거나 값만 실음).
              # 결정 233 의 broken-none 과 맞춘다. 예전에는 받아 탐색이 Incremented(c1) 을 냈다
              "none": "엔티티 인자가 없습니다. 행의 emits 는 사건을 표의 대상의 인스턴스로 내보내므로, 대상을 가리키는 엔티티 "
@@ -1388,7 +1390,10 @@ entry("unknown-received", "error", "오류", "{table} #{rid}: observes 에 없�
              "blank": "{table} #{rid}: on 칸이 비었습니다. on 칸에는 observes 의 수신 사건을 씁니다"})
 # 194-1(PR #194 가 남긴 것, C-56): reactions 표의 행이면 표의 이름(reactions #n)을 쓴다. unknown-received 처럼(C-55). 판정은 그대로다
 entry("unknown-emitted", "error", "오류", "{table} #{rid}: observes 에 없는 송신 사건 {event}", "references")
-entry("unknown-basis", "error", "오류", "{table} #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references")
+# 근거의 세 글의 aside 는 C-78(평가 반복 21바퀴의 오류 7)이다: 파일에 있지만 근거가 되지 못하는 절의 문장. kind 는 ir.ASIDE 다
+entry("unknown-basis", "error", "오류", "{table} #{rid}: 근거 {ref} 이(가) 이 기능에 없습니다", "references",
+      forms={"aside": "{table} #{rid}: 근거로 든 {ref} 은(는) {kind}의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 "
+                      "번호입니다"})
 entry("empty-cell", "error", "오류", "빈칸: 상태 {state} 에서 사건 {event} 에 대한 행이 없습니다", "empty-cell")
 entry("reactions-missing", "error", "오류", "reactions: 받는 사건 {event} 에 대한 행이 없습니다", "empty-cell")   # C-37 라
 entry("overlap", "error", "오류", "겹침: {state} × {event} 에 행이 여럿입니다 ({rows})", "overlap")
@@ -1417,13 +1422,16 @@ entry("assumption-over-cap", "error", "오류",
       "limit", parts={"assumption": "가정", "timer": "타이머"})
 entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit")
 entry("sub-no-since", "error", "오류", "정의 {name}: 뺄셈에 since 근거가 없습니다", "sub-basis")
-entry("sub-unknown-basis", "error", "오류", "정의 {name}: 근거 {since} 이(가) 없습니다", "sub-basis")
+entry("sub-unknown-basis", "error", "오류", "정의 {name}: 근거 {since} 이(가) 없습니다", "sub-basis",
+      forms={"aside": "정의 {name}: 근거로 든 {since} 은(는) {kind}의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 "
+                      "번호입니다"})
 # C-20 모델 단위: 대상 없는 기능 사이의 참조(발견 5)와, 기한이 가리키는 없는 사건·상태(발견 8)
 # 197-2(C-57): handled-no-target, handled-form, handled-self 는 표의 이름을 쓴다(194-1 의 unknown-emitted 와 같음)
 entry("handled-no-target", "error", "오류", "{table} #{rid}: handled by 뒤에 넘겨받을 기능의 이름이 없습니다", "references")
 entry("given-form", "error", "오류", "{id}: given 은 '<기능>.<문장 번호>' 꼴이어야 합니다: {text!r}", "references")
 entry("given-unknown-statement", "error", "오류", "{id}: given {ref} 의 문장 {sid} 이(가) 이 기능 {feature} 에 없습니다",
-      "references")
+      "references", forms={"aside": "{id}: given {ref} 의 {sid} 은(는) {kind}의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, "
+                                    "불변식, 기한의 번호입니다"})
 # 발견 5의 남은 부분 가운데 기능을 찾는 범위와 무관하게 이 기능 안에서 판정할 수 있는 것
 entry("handled-form", "error", "오류", "{table} #{rid}: handled by 뒤에는 기능 이름 하나를 적어야 합니다: {text!r}",
       "references")
@@ -1451,6 +1459,13 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
                                   "없습니다(식의 범위 {range}){hint}",
              "function-argument-member": "{noun} {name} 의 입력 {param} 에 준 값이 {type} 의 값({allowed})이 아닐 수 있는데 since "
                                          "근거가 없습니다(식의 범위 {range}{grid}){hint}",
+             # C-78(평가 반복 21바퀴의 오류 4): since 를 적지 못하는 자리(함수의 when 조건, 결정표의 머리와 칸, requires, always)에서 준 인자.
+             # 예전에는 값 끝의 since 를 권했다. cue 는 그 한계 안인 것을 확인한 식(function.capped), 만들지 못하면 -open 의 글이다
+             "function-argument-place": "{noun} {name} 의 입력 {param} 에 준 값이 {type} 의 한계 {lo}~{hi} 를 넘을 수 있습니다(식의 범위 "
+                                        "{range}). {owner}의 {place} 에는 since 를 적지 못하므로, '{name}({param}: {cue})' 처럼 "
+                                        "한계를 넘지 않는 식을 넘깁니다",
+             "function-argument-open": "{noun} {name} 의 입력 {param} 에 준 값이 {type} 의 값({allowed})이 아닐 수 있습니다(식의 범위 "
+                                       "{range}{grid}). {owner}의 {place} 에는 since 를 적지 못하므로, 그 타입의 값만 내는 식을 넘깁니다",
              # 기능에서 근거를 적을 두 자리(결정 420, C-77. 평가 반복 20바퀴의 오류 6). 예전에는 자리를 말하지 않았다
              "argument-hint": ". 근거는 부름 바로 뒤나 인자의 식에 적습니다: {name}({param}: …) since <근거>, {name}({param}: (…) since <근거>)",
              "function-hint": ". 함수의 근거는 값 끝의 since 로 적습니다(when 갈래의 since guard, 그 값이 부르는 단위의 since <단위>.<명제>)",
@@ -1492,6 +1507,8 @@ entry("since-unknown", "error", "오류", "{where}: 근거 {ref} 이(가) 이 �
       # 결정 313 의 2(C-60): 행의 does 와 emits 의 since 는 그 식이 바로 부르는 함수나 결정표의 명제도 받는다
       forms={"unit-uncalled": "{where}: 근거 {ref} 의 {unit} 을(를) 그 since 가 감싼 식이 부르지 않습니다. 근거로 인용하는 "
                               "명제는 그 식이 바로 부르는 함수나 결정표의 것입니다",
+             "aside": "{where}: 근거로 든 {ref} 은(는) {kind}의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 "
+                      "번호입니다",
              "unit-statement": "{where}: 근거 {ref}: {noun} {unit} 에 명제 {id} 이(가) 없습니다({unit} 의 명제: {ids})"})
 entry("since-guard", "error", "오류", "{where}: {reason}", "sub-basis",
       parts={"place": "since guard 를 쓸 수 없는 자리입니다. since guard 는 새 꼴의 표(7칸 행과 reactions 표)에서 when 이 "
