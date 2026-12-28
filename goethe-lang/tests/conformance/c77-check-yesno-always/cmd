@@ -1,0 +1,2 @@
+# C-77 규칙 3(결정 421): 늘 답하는 함수의 예·아니오 답을 필드, 사건의 값, 함수의 입력에 담는다
+check w/yesno_always.goethe --world w/depot.world

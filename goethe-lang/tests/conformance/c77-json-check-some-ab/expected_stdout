@@ -1,0 +1,147 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "invariant-broken",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "불변식이 깨집니다. 조건의 값이 정해지지 않습니다: 0 을(를) 0 으로 나눕니다",
+      "who": "I1",
+      "location": {
+        "file": "w/turn.goethe",
+        "role": "feature",
+        "line": 21,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": [],
+      "params": {
+        "detail": "0 을(를) 0 으로 나눕니다",
+        "form": "undefined"
+      },
+      "repairs": {
+        "allowed": [
+          "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+          "판단할 수 없으면 묻는다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "오류 줄이 `조건의 값이 정해지지 않습니다`라고 하면 표를 고치기 전에 함께 적힌 까닭의 나눗셈이나 부름을 고친다(나누는 수가 0 이 되지 않게 하거나, 그 `since`의 근거가 참이 되게 한다). 그 식이 어휘에 있으면 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Turn",
+  "vocabulary": "Lane",
+  "world": {
+    "name": "ab",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 1,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 2,
+    "edges": 2,
+    "invariants": 2,
+    "within": 0,
+    "problems": [
+      {
+        "code": "invariant-broken",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "불변식이 깨집니다. 조건의 값이 정해지지 않습니다: 0 을(를) 0 으로 나눕니다",
+        "who": "I1",
+        "location": {
+          "file": "w/turn.goethe",
+          "role": "feature",
+          "line": 21,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": [],
+        "params": {
+          "detail": "0 을(를) 0 으로 나눕니다",
+          "form": "undefined"
+        },
+        "repairs": {
+          "allowed": [
+            "시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.",
+            "판단할 수 없으면 묻는다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+            "오류 줄이 `조건의 값이 정해지지 않습니다`라고 하면 표를 고치기 전에 함께 적힌 까닭의 나눗셈이나 부름을 고친다(나누는 수가 0 이 되지 않게 하거나, 그 `since`의 근거가 참이 되게 한다). 그 식이 어휘에 있으면 사람에게 알린다."
+          ],
+          "forbidden": [
+            {
+              "id": "weaken-invariant",
+              "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 16,
+      "trace": [
+        [
+          "Tick",
+          "t1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "t1",
+        "text": "t1: Red → Green, emits Turned(t1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 17,
+      "trace": [
+        [
+          "Tick",
+          "t1"
+        ],
+        [
+          "Tick",
+          "t1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "t1",
+        "text": "t1: Green → Red, emits Turned(t1)  (lifecycle #2)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

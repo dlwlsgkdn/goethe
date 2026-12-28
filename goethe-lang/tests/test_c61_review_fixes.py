@@ -469,31 +469,38 @@ class WordsTest(unittest.TestCase):
             self.assertNotIn("not, 부름임", parts[k])
 
     def test_a_yes_or_no_call_as_a_value(self):
-        """부름과 조건은 값으로 넘기지 않는다는 까닭을 적는다. 다른 종류의 값에는 붙이지 않는다."""
+        """조건은 값으로 넘기지 않는다는 까닭을 적는다. 다른 종류의 값에는 붙이지 않는다. 함수와 결정표의 부름은 이제 담는다(결정 421, C-77. 전에는
+        조건과 같은 오류였다)."""
         why = registry.lookup("expr-kind").parts["condition-value"]
         for name in ("calm.goethe", "rest.goethe"):
             self.assertTrue(os.path.exists(os.path.join(C61, name)))
-        for arg, told in (("IsFever(temp: temp)", True), ("(temp at least 375)", True), ("temp", False)):
+        for arg, told in (("IsFever(temp: temp)", None), ("(temp at least 375)", True), ("temp", False)):
             with self.subTest(arg=arg):
                 c = ward(self)
                 for name in ("calm.goethe", "rest.goethe"):
                     shutil.copy(os.path.join(C61, name), c.dir)
                 c.edit("rest.goethe", "hot: IsFever(temp: temp)", "hot: " + arg)
                 res = c.run("check", "rest.goethe", "--world", "ward.world")
+                if told is None:
+                    self.assertEqual((res["exit"], codes(res)), (0, []))
+                    continue
                 self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]))
                 self.assertEqual(why in messages(res)[0], told)
         for place, old, new in (
                 ("does", "patient.last becomes temp | Recorded(temp: temp)                         |\n  | 3",
-                 "patient.hot becomes IsFever(temp: temp) | Recorded(temp: temp) |\n  | 3"),
-                ("emits", "Recorded(temp: temp), Cleared()", "Recorded(temp: temp), Cleared(hot: IsFever(temp: temp))")):
-            with self.subTest(place=place):
-                c = ward(self).edit("ward.goethe", "  last  : Temp (changes)", "  last  : Temp (changes)\n  hot   : yes or no (changes)")
-                if place == "emits":
-                    c.edit("ward.goethe", "event Cleared(patient)", "event Cleared(patient, hot: yes or no)")
-                c.edit("ward.world", "last 365", "last 365, hot no").edit("watch.goethe", old, new)
-                c.edit("watch.goethe", "\n  state    : ", "\n  state    : Patient.hot, ")
-                res = c.run("check", "watch.goethe", "--world", "ward.world")
-                self.assertTrue([m for m in messages(res) if why in m], messages(res))
+                 "patient.hot becomes {} | Recorded(temp: temp) |\n  | 3"),
+                ("emits", "Recorded(temp: temp), Cleared()", "Recorded(temp: temp), Cleared(hot: {})")):
+            for value, told in (("(temp at least 375)", True), ("IsFever(temp: temp)", False)):
+                with self.subTest(place=place, value=value):
+                    c = ward(self).edit("ward.goethe", "  last  : Temp (changes)", "  last  : Temp (changes)\n  hot   : yes or no (changes)")
+                    if place == "emits":
+                        c.edit("ward.goethe", "event Cleared(patient)", "event Cleared(patient, hot: yes or no)")
+                    c.edit("ward.world", "last 365", "last 365, hot no").edit("watch.goethe", old, new.format(value))
+                    c.edit("watch.goethe", "\n  state    : ", "\n  state    : Patient.hot, ")
+                    res = c.run("check", "watch.goethe", "--world", "ward.world")
+                    says = "조건은 담지 않습니다" if place == "does" else why        # becomes 뒤의 비교는 구문을 읽을 때 막는다
+                    self.assertEqual(bool([m for m in messages(res) if says in m]), told, messages(res))
+                    self.assertEqual("expr-kind" in codes(res), told, messages(res))
 
     def test_the_guides(self):
         self.assertIn("(test, questions)", registry.GUIDE["spec-not-checked"].result)

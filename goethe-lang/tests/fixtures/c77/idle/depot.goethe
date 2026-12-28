@@ -1,0 +1,37 @@
+vocabulary Depot                        owner: human  grammar: 2
+
+type Small is integer, between 0 and 4 inclusive
+
+entity Room
+  cap : Small (changes)
+
+entity Shelf
+  used : Small (changes)
+  room : Room
+
+entity Box
+  state : one of Open, Shut
+  n     : Small
+  shelf : Shelf
+
+event Go(box)
+event Shipped(box)
+event Freed(box, room)
+  effect: room of box.id cap decreases by 1
+event Drained(box, room)
+  effect: room of cellar cap decreases by 1
+
+define roomy(room) : yes or no
+  is room.cap at least 1
+
+define slack(room) : Small
+  is room.cap
+
+define near(box) : yes or no
+  is roomy(room: room of box.shelf) equals yes
+
+define named(box) : yes or no
+  is roomy(room: room of box.id) equals yes
+
+define held(box) : Small
+  is slack(room: room of box.id)

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""탐색이 계산하면 읽지 못해 멈출(종료 코드 2) 식을, 계산하지 않고 찾는다(결정 392, 403, 409, 412, 416).
+"""탐색이 계산하면 읽지 못해 멈출(종료 코드 2) 식을, 계산하지 않고 찾는다(결정 392, 403, 409, 412, 416, 422).
 
 식을 탐색(model.ev)과 같은 차례로 걸으며 값 대신 값의 꼴을 셈한다. 정의는 넘긴 값의 꼴마다 본문을 걷는다. 그래서 읽는지는 꼴의 목록이
 아니라 규칙 하나로 정해진다: 어떤 값에서든 멈출 식이면 알리고, 값에 따라 멈추거나 멈추지 않는 식(이름 타입의 필드로 찾는 조회 따위)은
@@ -77,7 +77,7 @@ def kind_error(piece, e):
 
 class Reader:
     """어휘와 범위에서 식을 읽어 본다. bodies 는 {(정의, 넘긴 꼴들): (결과의 꼴, 읽지 못한 것들)}이다. used 는 이 기능이 쓰는 식인가다. 쓰지
-    않는 정의와 사건의 식은 다른 기능이 다른 범위에서 계산하므로, 이 범위의 필드에 적힌 값으로 찾지 못하는 조회는 알리지 않는다(결정 416)."""
+    않는 정의와 사건의 식은 다른 기능이 다른 범위에서 계산하므로, 찾는 이름이 이 범위에 없거나 다른 엔티티의 것인 조회는 알리지 않는다(결정 416, 422)."""
 
     def __init__(self, vocab, world, used=True):
         self.v, self.world, self.ents, self.bodies, self.kinds, self.used = vocab, world, world.ents, {}, {}, used
@@ -135,12 +135,23 @@ class Reader:
         """이름을 푸는 차례는 탐색과 같다: 묶인 이름, 대상의 인스턴스, 다른 인스턴스와 열거 값, yes 와 no."""
         if n in env:
             return env[n]
+        if not self.used:       # 인스턴스의 이름인지, 어느 엔티티의 것인지는 범위가 가른다(결정 422)
+            return ("word", (n,)) if n in self.v.enums or n in ("yes", "no") else ("name", (), n)
         kinds = self.kinds.get(n)
         if kinds:
             return ("entity", self.v.subject) if self.v.subject in kinds else ("name", tuple(kinds), n)
         if n in self.v.enums or n in ("yes", "no"):
             return ("word", (n,))
         return self.lose(out, GoetheError("unknown-name", name=n))
+
+    def mine(self, s, name, out):
+        """쓰지 않는 선언에 바로 적은 이름의 꼴 s 에서 필드 name 을 읽는 것(결정 422). 바로 적은 이름으로 필드를 읽는 것은 대상의 인스턴스뿐이므로
+        그 꼴이고, 대상에 그 필드가 없으면 어느 범위에서도 읽지 못하는 모르는 이름이다."""
+        if not s or s[0] != "name" or s[1]:
+            return s
+        if name != "id" and self.v.entities[self.v.subject].spec(name) is None:
+            return self.lose(out, GoetheError("unknown-name", name=s[2]))
+        return ("entity", self.v.subject)
 
     def each(self, c, env, place, out):
         """모음 c 를 도는 변수의 꼴."""
@@ -149,7 +160,7 @@ class Reader:
                 return self.lose(out, GoetheError("bad-collection", entity=c[1]))
             return ("entity", c[1])
         if c[0] == "listof":
-            one = self.each(c[2], env, place, out)
+            one = self.mine(self.each(c[2], env, place, out), c[1], out)
             if one and one[0] in WRITTEN:
                 return self.lose(out, GoetheError("unknown-field", name=c[1]), name=c[1])
             got = self.member(one, c[1], out) if one and one[0] in ("entity", "item") else one
@@ -188,9 +199,9 @@ class Reader:
 
     def field(self, e, own, env, place, out):
         """<주인>.<필드>. own 은 주인의 꼴이다."""
-        base, name = e[1], e[2]
-        if own is None or own[0] in ("entity", "item"):
-            return own and self.member(own, name, out)
+        base, name, own = e[1], e[2], self.mine(own, e[2], out)
+        if own == FAIL or own is None or own[0] in ("entity", "item"):
+            return self.member(own, name, out) if own and own != FAIL else own
 
         def known(kind):    # 그 엔티티에 있는 필드인가. 없으면 그것부터 알린다. 넘겨 읽으라는 글은 있는 필드에만 맞는다(결정 404)
             return name == "id" or self.v.entities[kind].spec(name) is not None
@@ -225,7 +236,7 @@ class Reader:
         if key[0] == "list":
             return self.lose(out, kind_error("key", e[2]))
         written = key[0] == "text" or key[0] == "ref" and key[1] == kind
-        if not self.used and (written or key[0] == "name" and kind in key[1]):      # 그 엔티티가 이 범위에 하나도 없어도 같다
+        if not self.used and key[0] in ("text", "ref", "name"):     # 이름이면 어느 엔티티의 이름이든 범위가 가른다(결정 416, 422)
             return got
         if key[0] == "name":
             names = {key[2]} if key[2] else {i for k in key[1] for i in self.ents.get(k, {})}
@@ -255,8 +266,11 @@ class Reader:
             return FAIL if bad else self.typed(f.result)
         if FAIL in got:
             return FAIL
+        kinds = param_kinds(d, self.v)
+        # 쓰지 않는 선언에 바로 적은 이름은 받는 쪽의 엔티티의 것이다. 대상의 인스턴스만 개체로 넘어간다(결정 422)
+        got = [s if not s or s[0] != "name" or s[1] or kinds.get(p) not in self.v.entities else
+               ("entity", kinds[p]) if kinds[p] == self.v.subject else ("name", (kinds[p],), s[2]) for p, s in zip(d["params"], got)]
         if place in ("feature", "effect") and self.v.grammar == 2:      # 참조 필드를 바로 넘기면 그 개체로 읽는다(model.ev 의 call)
-            kinds = param_kinds(d, self.v)
             got = [self.lookup(("lookup", kinds[p], a), s, out, a) if a[0] == "field" and s and s[0] in WRITTEN
                    and kinds.get(p) in self.v.entities else s for p, a, s in zip(d["params"], e[2], got)]
             if FAIL in got:
@@ -293,10 +307,15 @@ class Reader:
 
     def passed(self, kinds, lost):
         """이 기능이 부르지 않는 정의나 내보내지 않는 사건의 엔티티 매개변수마다의 꼴. kinds 는 매개변수마다의 엔티티(없으면 None)다. 무엇을 넘길지는
-        다른 기능이 정한다: 개체를 넘길 수도, 이름을 넘길 수도 있다(정의가 room of room 으로 찾음). 모두 읽는 꼴이 있으면 그것이고, 없으면
-        개체다. lost(읽는 것, 꼴들)는 그 꼴로 읽지 못하는 것이 있는가다. 해 본 것이 bodies 에 남지 않게 따로 읽는다."""
+        다른 기능이 정한다: 개체를 넘길 수도, 이름을 넘길 수도 있다(정의가 room of room 으로 찾음). 넘겨받은 이름에서 필드를 읽지 않는
+        꼴 가운데 읽지 못하는 것이 가장 적은 것이고, 같으면 개체다. 그래야 맞는 글까지 틀렸다고 하지 않고, 틀린 글이 말없이 지나가지도
+        않는다. lost(읽는 것, 꼴들)는 그 꼴로 읽지 못하는 것들이다. 해 본 것이 bodies 에 남지 않게 따로 읽는다."""
         ways = list(product(*[(("entity", k), ("name", (k,), None)) if k else (None,) for k in kinds]))
-        return next((given for given in ways if not lost(Reader(self.v, self.world, self.used), given)), ways[0])
+
+        def bad(given):
+            got = lost(Reader(self.v, self.world, self.used), given)
+            return any(x.kind == "param" for x in got), len(got)
+        return min(ways, key=bad)
 
     def typed(self, ty):
         """타입 ty 의 값의 꼴(함수의 결과, 받은 사건의 값)."""
@@ -307,8 +326,8 @@ class Reader:
         return NUM if ty in self.v.types or ty in self.v.numeric else None
 
     def reckon(self, tag, e, subs, got, out):
-        """산술과 비교와 그 밖. 수와 글을 섞어 탐색이 셈하지 못하는 것만 알린다(값의 종류는 numeric.Units 가 먼저 보았다. 여기에 닿는
-        글은 종류를 모르는 .id 따위다). 글끼리 견주거나 잇는 것은 탐색이 셈한다."""
+        """산술과 비교와 그 밖. 수와 글을 섞어 탐색이 셈하지 못하는 것만 알린다(값의 종류는 numeric.Units 가 먼저 보고
+        알린다. 여기에 닿는 것은 그쪽이 종류를 모르는 것뿐이다). 글끼리 견주거나 잇는 것은 탐색이 셈한다."""
         if None in got:
             return None
         text = [s[0] in WRITTEN for s in got]

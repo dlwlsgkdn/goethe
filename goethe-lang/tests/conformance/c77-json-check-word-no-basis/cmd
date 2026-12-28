@@ -1,0 +1,2 @@
+# C-77 규칙 2(결정 420): 근거를 적을 자리를 JSON 으로도 낸다
+check w/word_no_basis.goethe --world w/depot.world --json

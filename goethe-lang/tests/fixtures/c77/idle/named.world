@@ -1,0 +1,7 @@
+world named
+  room r1: cap 2
+  room s1: cap 1
+  room b1: cap 1
+  room cellar: cap 1
+  shelf s1: used 0, room r1
+  box b1: n 2, shelf s1

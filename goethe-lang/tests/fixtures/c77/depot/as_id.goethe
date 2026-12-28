@@ -1,0 +1,48 @@
+feature AsId                            uses Depot  grammar: 2
+unapproved
+
+-- 결정 423: as_tag.goethe 의 box.tag 를 box.id 로 바꾼 글. 코드와 글이 같다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Graded
+  state    : Box.state, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                     | emits                 |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.level becomes box.id | Told(n: 0)            |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                  | Graded(level: box.id) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.id equals 3
+      requires checked
+  I2  for every box in boxs: box.id equals High
+      requires checked
+  I3  for every box in boxs: box.id equals yes
+      requires checked
+  I4  for every box in boxs: box.id is one of Low, High
+      requires checked
+  I5  for every box in boxs: (box.id + 1) at least 1
+      requires checked
+  I6  for every box in boxs: (smaller of box.id and box.id) equals box.id
+      requires checked
+  I7  for every box in boxs: box.id equals Grade(n: box.n)
+      requires checked
+  I8  for every box in boxs: Grade(n: box.id) equals High
+      requires checked
+  I9  for every box in boxs: Mark(ok: box.id) equals High
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

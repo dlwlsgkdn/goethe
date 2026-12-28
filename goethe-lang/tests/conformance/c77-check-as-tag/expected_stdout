@@ -1,0 +1,11 @@
+오류: w/as_tag.goethe:22: 식의 종류가 맞지 않습니다: box.tag 와(과) 3 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다
+오류: w/as_tag.goethe:24: 식의 종류가 맞지 않습니다: box.tag 와(과) High 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다
+오류: w/as_tag.goethe:26: 식의 종류가 맞지 않습니다: box.tag equals yes: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)
+오류: w/as_tag.goethe:28: 식의 종류가 맞지 않습니다: box.tag 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 리터럴을 씁니다
+오류: w/as_tag.goethe:30: 식의 종류가 맞지 않습니다: box.tag 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다
+오류: w/as_tag.goethe:32: 식의 종류가 맞지 않습니다: box.tag 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다
+오류: w/as_tag.goethe:34: 식의 종류가 맞지 않습니다: box.tag 와(과) Grade(…) 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다
+오류: w/as_tag.goethe:36: 식의 종류가 맞지 않습니다: box.tag 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다
+오류: w/as_tag.goethe:38: 식의 종류가 맞지 않습니다: box.tag 은(는) 함수 Mark 의 입력 ok(yes or no)이 될 수 없습니다. 그 타입의 값을 줍니다
+오류: w/as_tag.goethe:16: 식의 종류가 맞지 않습니다: box.tag 은(는) Box.level(Level)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다
+오류: w/as_tag.goethe:17: 식의 종류가 맞지 않습니다: box.tag 은(는) 사건 Graded 의 값 level(Level)이 될 수 없습니다. 같은 종류의 값을 싣습니다

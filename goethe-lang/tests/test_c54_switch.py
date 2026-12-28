@@ -33,6 +33,8 @@ BARE |= {f"goethe-lang/tests/fixtures/c73/depot/{n}.goethe" for n in ("yesno_cal
 BARE |= {f"goethe-lang/tests/fixtures/c74/depot/{n}.goethe" for n in ("said_call", "said_call_refused")}
 # 함수의 예·아니오 입력에 주는 부름도 같다(결정 414, C-75)
 BARE |= {f"goethe-lang/tests/fixtures/c75/depot/{n}.goethe" for n in ("pick_call", "pick_call_refused")}
+# 늘 답하는 함수의 답을 담는 부름은 since 없이 적는다(결정 421, C-77). yesno_condition 은 조건을 값으로 담아 오류인 자료다
+BARE |= {f"goethe-lang/tests/fixtures/c77/depot/{n}.goethe" for n in ("yesno_always", "yesno_condition")}
 
 # 결과 타입이 yes or no(그 이름을 붙인 고정 자료의 타입 Flag 포함)인 정의, 함수, 결정표의 이름과, 부름의 앞뒤에서 견주거나 셈하는 낱말
 YESNO = re.compile(r"(?m)^(?:define|function|decision)\s+(\w+)\s*\([^\n]*\)\s*:\s*(?:yes or no|Flag)\b")

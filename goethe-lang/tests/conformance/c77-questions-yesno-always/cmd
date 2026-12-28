@@ -1,0 +1,2 @@
+# C-77 규칙 3(결정 421): 예·아니오 답을 담는 표의 질문
+questions w/yesno_always.goethe --world w/depot.world

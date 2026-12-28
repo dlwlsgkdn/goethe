@@ -1,0 +1,2 @@
+# C-77 규칙 4(결정 422): 쓰지 않는 정의와 내보내지 않는 사건이 찾는 이름이 없는 범위. 답이 같다
+check w/ship.goethe --world w/plain.world

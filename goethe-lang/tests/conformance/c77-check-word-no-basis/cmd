@@ -1,0 +1,2 @@
+# C-77 규칙 2(결정 420): 근거가 없는 인자의 오류가 근거를 적을 자리를 말한다
+check w/word_no_basis.goethe --world w/depot.world

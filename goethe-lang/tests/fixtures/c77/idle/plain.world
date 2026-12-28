@@ -1,0 +1,4 @@
+world plain
+  room r1: cap 2
+  shelf s1: used 0, room r1
+  box b1: n 2, shelf s1

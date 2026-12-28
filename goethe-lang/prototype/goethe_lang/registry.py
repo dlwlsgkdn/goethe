@@ -963,10 +963,11 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              # C-54 가: 함수를 부르는 인자와 함수의 결과(갈래의 값)는 그 타입의 값이다
              # {noun} 은 함수나 결정표(C-54 나)
              "fn-argument": "{text} 은(는) {noun} {name} 의 입력 {param}({type})이 될 수 없습니다. 그 타입의 값을 줍니다{hint}",
-             # C-61(평가 반복 16바퀴의 오류 11): 예·아니오 값의 자리에 준 조건(예·아니오를 내는 부름도 조건이다. 결정 161, 260).
-             # 예전에는 yes or no 의 자리에 yes or no 를 내는 부름을 줄 수 없다고만 적어 까닭이 되지 않았다
-             "condition-value": ". 조건과 예·아니오를 내는 부름은 값으로 넘기지 않으므로, 성립하는 경우와 아닌 경우를 두 행(함수는 "
-                                "두 갈래, 문장은 두 문장)으로 나누어 yes 와 no 를 적습니다",
+             # C-61(평가 반복 16바퀴의 오류 11): 예·아니오 값의 자리에 준 조건(어휘의 정의의 부름도 조건이다. 결정 161, 260).
+             # 예전에는 yes or no 의 자리에 yes or no 를 내는 부름을 줄 수 없다고만 적어 까닭이 되지 않았다. 함수와 결정표의 부름은
+             # 이제 담는다(결정 421, C-77)
+             "condition-value": ". 비교 같은 조건과 어휘의 정의를 부른 답은 값으로 담지 않으므로, 성립하는 경우와 아닌 경우를 두 행(함수는 "
+                                "두 갈래, 문장은 두 문장)으로 나누어 yes 와 no 를 적습니다. 함수와 결정표를 부른 예·아니오 답은 그대로 담습니다",
              "fn-result": "{text} 은(는) {noun} {name} 의 결과({type})가 될 수 없습니다. 결과 타입의 값을 적습니다"})
 # C-59(PR #205 의 남은 질문 2 의 답 (가), 결정 303): 결과가 yes or no 인 함수의 값과 결정표의 result 칸의 yes, no 를 값으로
 # 받아, 그것을 알리던 조각 fn-yesno(C-57, 결정 279)와 dc-yesno(C-58, 결정 299 의 3)를 지웠다
@@ -1177,7 +1178,7 @@ entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "fo
                        "받습니다",
              # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신
              "becomes": "{entity}.{field} 은(는) 수 필드가 아닙니다. 열거 필드와 예·아니오 필드는 becomes 로만 갱신합니다",
-             # 결정 395(C-72): 거절할 수 있거나 requires 가 있는 단위를 바로 불러 열거 필드를 바꾸는 갱신은 이 오류가 아니다
+             # 부름이 아닌 새 값에 붙인 것만이다. 부름을 감싼 since 는 emits 에서처럼 받거나 since-unread 다(결정 420, C-77)
              "word-since": "{entity}.{field} 은(는) 수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다. since 는 담는 "
                            "수의 근거입니다(결정 109, 169)",
              "twice": "필드 {field} 을(를) 한 행에서 두 번 갱신합니다. 같은 필드는 한 행에서 한 번만 갱신합니다(언어 안내서 5장)",
@@ -1444,12 +1445,14 @@ entry("no-basis", "error", "오류", "{where}: {reason}", "sub-basis",
              "function-member": "결과가 {type} 의 값({allowed})이 아닐 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 "
                                 "범위 {range}{grid}). 함수의 근거는 값 끝의 since 로 적습니다(when 갈래의 since guard, 그 값이 부르는 단위의 since <단위>.<명제>)",
              # 함수에 준 인자도 담는 자리다(결정 133, 8절의 판정의 호출의 인자). 함수와 기능이 함께 쓴다
-             # {hint} 는 함수 안이면 조각 function-hint, 기능이면 빈 글
+             # {hint} 는 함수 안이면 조각 function-hint, 기능이면 argument-hint
              # {noun} 은 부른 것이 함수인지 결정표인지(C-54 나)
              "function-argument": "{noun} {name} 의 입력 {param} 에 준 값이 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 "
                                   "없습니다(식의 범위 {range}){hint}",
              "function-argument-member": "{noun} {name} 의 입력 {param} 에 준 값이 {type} 의 값({allowed})이 아닐 수 있는데 since "
                                          "근거가 없습니다(식의 범위 {range}{grid}){hint}",
+             # 기능에서 근거를 적을 두 자리(결정 420, C-77. 평가 반복 20바퀴의 오류 6). 예전에는 자리를 말하지 않았다
+             "argument-hint": ". 근거는 부름 바로 뒤나 인자의 식에 적습니다: {name}({param}: …) since <근거>, {name}({param}: (…) since <근거>)",
              "function-hint": ". 함수의 근거는 값 끝의 since 로 적습니다(when 갈래의 since guard, 그 값이 부르는 단위의 since <단위>.<명제>)",
              # C-54 나: 결정표의 근거는 result 칸 끝의 since 다(function.sinces)
              "decision": "결과가 {type} 의 한계 {lo}~{hi} 를 넘을 수 있는데 since 근거가 없습니다(입력의 선언된 전체에서 식의 범위 "

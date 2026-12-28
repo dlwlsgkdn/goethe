@@ -690,8 +690,11 @@ class SubjectIdTest(unittest.TestCase):
         c.edit("count_up_down.goethe", "  I2  for every counter in counters: whenever (count of DecrementRefused(counter)) "
                "at least 1: (count of Decrement(counter)) at least 1", "  I2  for every counter in counters: counter.id is not c1")
         self.assertEqual(check_counter(c)["exit"], 1)
-        res = check_counter(with_example(counter(self), "count_up_down.goethe", "c1.id equals Active"))
+        res = check_counter(with_example(counter(self), "count_up_down.goethe", "c1.id is not c1"))
         self.assertEqual(outcomes(res), [("E1", False)])
+        # 이름을 담는 필드처럼 열거 값과는 견주지 못한다(결정 423, C-77). 그 전에는 늘 거짓이었다
+        res = check_counter(with_example(counter(self), "count_up_down.goethe", "c1.id equals Active"))
+        self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]), res["diagnostics"])
 
     def test_a_field_naming_another_entity_as_before(self):
         """다른 엔티티를 가리키는 필드의 값은 예전에도 이름의 글이어서 이름끼리 견주었다. 그대로다."""

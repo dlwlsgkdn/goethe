@@ -1,0 +1,48 @@
+feature AsTag                           uses Depot  grammar: 2
+unapproved
+
+-- 결정 423: 이름을 담는 필드 box.tag 를 다른 종류의 자리에 적은 글
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Graded
+  state    : Box.state, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                      | emits                  |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.level becomes box.tag | Told(n: 0)             |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                   | Graded(level: box.tag) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.tag equals 3
+      requires checked
+  I2  for every box in boxs: box.tag equals High
+      requires checked
+  I3  for every box in boxs: box.tag equals yes
+      requires checked
+  I4  for every box in boxs: box.tag is one of Low, High
+      requires checked
+  I5  for every box in boxs: (box.tag + 1) at least 1
+      requires checked
+  I6  for every box in boxs: (smaller of box.tag and box.tag) equals box.tag
+      requires checked
+  I7  for every box in boxs: box.tag equals Grade(n: box.n)
+      requires checked
+  I8  for every box in boxs: Grade(n: box.tag) equals High
+      requires checked
+  I9  for every box in boxs: Mark(ok: box.tag) equals High
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

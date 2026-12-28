@@ -142,14 +142,12 @@ class YesNoCallTest(Depot):
                 self.assertEqual((res["exit"], found(res)), (0, []), messages(res))
 
     def test_what_stays_an_error(self):
-        """거절도 requires 도 없는 부름은 전처럼 두 행으로 나눈다. 사건의 예·아니오 값은 결정 406 이 넓혔다(test_c74_answers_of_236)."""
-        self.function("Plain", "(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
+        """거절도 requires 도 없는 단위의 부름은 이제 받는다(결정 421. test_c77_owner_rules). 어휘의 정의의 부름은 전처럼 두 행으로 나눈다."""
         ROOM = "roomy(room: room of box.shelf.room)"
-        for value, code in (("HasSome(n: box.n)", "function-call"), ("yes since guard", "row-update"), ("Plain(n: box.n)", "expr-kind"),
-                            ("Plain(n: box.n) since guard", "row-update"), (ROOM, "expr-kind"), (ROOM + " since guard", "row-update"),
-                            ("HasSome(n: box.n since guard)", "function-call")):
+        for value, codes in (("HasSome(n: box.n)", ["function-call"]), ("yes since guard", ["row-update"]), (ROOM, ["expr-kind"]),
+                             (ROOM + " since guard", ["since-unread", "expr-kind"]), ("HasSome(n: box.n since guard)", ["function-call"])):
             with self.subTest(value=value):
-                self.assertEqual(self.said(self.full(value)), (2, [code]))
+                self.assertEqual(self.said(self.full(value)), (2, codes))
 
 
 class CitedElsewhereTest(Depot):
@@ -242,7 +240,7 @@ class NeverComputedTest(Depot):
                 ("does", ((half, never[0][1] + f" Shut | box.best becomes {far} | Told(n: 0) |"), never[1]), (), "lifecycle"),
                 ("emits", ((half, never[0][1] + f" Shut | nothing | Told(n: {far}) |"), never[1]), (), "lifecycle"),
                 ("내보내지 않는 사건의 효과의 양", idle, (("increases by n", f"increases by {far}"),), "vocabulary"),
-                ("내보내지 않는 사건의 효과의 대상", idle, (("shelf of box.shelf used", "shelf of foo used"),), "vocabulary"),
+                ("내보내지 않는 사건의 효과의 대상", idle, (("shelf of box.shelf used", "shelf of box.nope used"),), "vocabulary"),
                 ("쓰이지 않는 정의", (), ((define, "define odd(box) : yes or no\n  is box.shelf.used at most 4\n\n" + define),), "vocabulary"),
                 ("계산하지 않는 정의", ((INV, "whenever box.n more than 4: odd(box: box) equals yes"),),
                  ((define, "define odd(box) : yes or no\n  is box.shelf.used at most 4\n\n" + define),), "vocabulary")):

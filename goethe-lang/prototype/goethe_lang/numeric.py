@@ -77,6 +77,14 @@ def instance_env(vocab, feat, world=None):
     return out
 
 
+def effect_names_env(vocab, feat, evn, inst):
+    """사건 evn 의 효과가 보는 인스턴스의 이름들. 표가 내보내지 않는 사건이면, 어휘가 모르는 이름은 범위와 상관없이 어느 개체인지 모르는
+    이름이다(결정 422). 그 이름이 범위에 있는지는 보지 않고, 수나 조건이나 모음의 자리에 적은 것만 막는다."""
+    if not getattr(feat, "new_table", False) or any(s["event"] == evn for r in feat.rows for s in r.get("sends", [])):
+        return inst
+    return {n: (VALUE_OF, UNKNOWN) for n in free_names(vocab.events[evn]["effect"]["amount"]) if n not in vocab.enums and n not in ("yes", "no")}
+
+
 def effect_env(vocab, d, inst, by_name=False):
     """사건의 효과의 환경. 6칸 행은 첫 인자가 대상이고(core.expand_emit), 나머지 인자(per line 의 줄 따위)는 알 수 없다.
     새 꼴의 표(by_name)는 인자를 이름이 가리키는 엔티티로 묶고 사건의 값을 그 타입으로 둔다(결정 113)."""
@@ -109,7 +117,7 @@ def places(vocab, feat, world=None):
     for evn, d in vocab.events.items():
         eff = d["effect"]
         if eff:
-            env = effect_env(vocab, d, inst, getattr(feat, "new_table", False))
+            env = effect_env(vocab, d, effect_names_env(vocab, feat, evn, inst), getattr(feat, "new_table", False))
             out.append(((eff, "amount"), env, dict(vat, line=getattr(eff["text"], "no", None)), f"사건 {evn} 의 효과"))
     subj = dict(inst, **{vocab.subject_var: vocab.subject})
     table = getattr(feat, "table", "lifecycle")
@@ -245,7 +253,7 @@ def check_new_form(vocab, feat, world):
         if eff and eff.get("kind"):
             ty = vocab.types.get(vocab.field_types.get((eff["kind"], eff["field"])))
             want = ty.unit if ty else None
-            env = effect_env(vocab, d, instance_env(vocab, feat), getattr(feat, "new_table", False))
+            env = effect_env(vocab, d, effect_names_env(vocab, feat, evn, instance_env(vocab, feat)), getattr(feat, "new_table", False))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
             names_env = dict(env, **{LINE: None}) if evn in per_line else env
             attempt(effect_names, vocab, d, eff["amount"], names_env, at)
@@ -258,7 +266,8 @@ def effect_names(vocab, d, amount, env, at):
     그 사건의 인자와 값, 범위의 인스턴스, 표의 대상 변수, 열거 값, yes, no 와 식 안에서 묶은 변수(어느 6칸 행이 그 사건을
     per line 으로 내보내면 line 도. check_new_form)가 아니면 unknown-name 이다. 매개변수
     없는 정의의 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다(결정 158). 예전에는 탐색이 그 효과를 셀 때에야 '알 수
-    없는 이름'이었고, 그 사건을 내보내는 행이 탐색에서 쓰이지 않으면 말없이 지나갔다. 옛 꼴은 이 함수를 부르지 않는다."""
+    없는 이름'이었고, 그 사건을 내보내는 행이 탐색에서 쓰이지 않으면 말없이 지나갔다. 옛 꼴은 이 함수를 부르지 않는다. 새 꼴의 표가 내보내지
+    않는 사건의 이름은 env 가 모두 받는다(effect_names_env)."""
     allowed = (set(env) | set(d["params"]) | {x["name"] for x in d.get("values", [])} | vocab.enums
                | {"yes", "no"})
     for n in free_names(amount):
@@ -582,7 +591,7 @@ def has_since(e):
 def unread_sinces(e, vocab, hold):
     """식 e 의 since 가운데 검사기가 근거로 읽지 않는 자리의 것들 [(노드, 글의 꼴)](결정 397, C-72). 예전에는 말없이 받아, 통과가 그
     근거를 보았다는 말로 읽혔다. hold 는 e 의 맨 바깥의 자리다: store 는 수를 담는 자리(does 의 새 값, 내보내는 값, 정의의 결과.
-    함수와 결정표의 결과는 function.sinces 가 봄), word 는 수가 아닌 값을 담는 자리, condition 은 조건과 문장, None 은 담는 식의
+    함수와 결정표의 결과는 function.sinces 가 봄), word 는 수가 아닌 값을 담는 자리(does 의 새 값도. 결정 420), condition 은 조건과 문장, None 은 담는 식의
     안쪽이다. 뒤의 셋은 글의 꼴이기도 하다. 읽는 자리는 다음이 전부다.
       1. 수를 담는 자리의 맨 바깥(as 를 지나): row_basis, 정의의 basis. 함수나 결정표의 수 입력에 준 인자의 맨 바깥도 같다
          (arguments_without_basis)
@@ -619,6 +628,13 @@ def outermost(e):
     return e
 
 
+def core(e):
+    """식 e 에서 맨 바깥의 as 와 since 를 모두 벗긴 것(담는 값 그 자체)."""
+    while e[0] in ("as", "since"):
+        e = e[1]
+    return e
+
+
 def basis_call(e, vocab):
     """식 e 가 (as 를 지나) 부르는 쪽이 근거를 보여야 하는 부름, 곧 거절할 수 있거나 requires 가 있는 함수나 결정표의 부름인가
     (function.covered 와 같은 두 가지)."""
@@ -651,6 +667,14 @@ def show_unit(u):
     return part("unit-mismatch", "none") if u in (None, LIT, CNT) else u
 
 
+class Unknown(str):
+    """범위만 아는 이름의 종류(effect_names_env, 결정 422). 이름을 담는 필드(VALUE)와 똑같이 견주고, 수나 조건이나 모음의 자리에 적으면 종류가
+    아니라 모르는 이름이라고 알린다. 어느 범위에서도 읽지 못하므로 이름부터 고칠 일이다."""
+
+
+UNKNOWN = Unknown(VALUE)
+
+
 class Item(str):
     """목록의 항목을 도는 변수의 엔티티의 이름. 개체와 달리 항목에는 이름(.id)이 없다(결정 238)."""
 
@@ -674,26 +698,19 @@ class Units:
         # 맨 경로(machine.lit)와, 예·아니오를 내는 맨 부름(rich(machine: machine))은 조건이 아니다(결정 161, 260의 2)
         if got == YESNO or yesno_call(self.v, e):
             raise GoetheError("expr-kind", self.at, reason=bare_reason(e))
-        if got not in (ANY, BOOL) or self.is_id(e, env):
-            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "condition", text=show(e)))
+        if got not in (ANY, BOOL):
+            raise self.misplaced(got, e, "condition")
 
-    def is_id(self, e, env):
-        """개체의 .id 인가. 이름을 담는 필드처럼 조건도 모음도 아니고 크기도 없다(결정 417, C-76). 예전에는 종류를 몰라 말없이 받았다. 그 밖의
-        자리(더하기, 열거 값과의 equals 따위)의 .id 는 여전히 종류를 모른다."""
-        while e[0] in ("since", "as"):
-            e = e[1]
-        owner = self.entity(e[1], env) if e[0] == "field" and e[2] == "id" else None
-        return owner is not None and not isinstance(owner, Item) and self.v.entities[owner].spec("id") is None
-
-    def sized(self, *es, env):
-        """크기를 견주는 비교의 항들. 모두 .id 이면 오류다. 하나라도 수이면 탐색이 계산하지 못하는 식이라 reading.Reader 가 알린다."""
-        if all(self.is_id(e, env) for e in es):
-            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "number", text=show(es[0])))
+    def misplaced(self, got, e, place):
+        """종류가 got 인 식 e 가 자리(place)에 맞지 않는다는 오류."""
+        if got is UNKNOWN and e[0] == "var":
+            return GoetheError("unknown-name", self.at, name=e[1])
+        return GoetheError("expr-kind", self.at, reason=part("expr-kind", place, text=show(e)))
 
     def num(self, x, e):
         """산술의 항과 담는 자리: 조건이나 수가 아닌 값이면 오류다."""
         if x in NOT_NUMBER:
-            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "number", text=show(e)))
+            raise self.misplaced(x, e, "number")
         return x
 
     def store(self, e, env, want, what):
@@ -723,6 +740,8 @@ class Units:
             return YESNO
         if (owner, e[2]) in self.v.enum_fields:
             return ENUM
+        if sp is None and e[2] == "id" and not isinstance(owner, Item):
+            return VALUE        # 개체의 .id 는 이름을 담는 필드와 같다(결정 423, C-77). 목록의 항목에는 이름이 없다
         if sp is not None and sp[0] in ("enum", "ref", "list", "name"):
             return VALUE
         if sp is None or sp[0] != "num":
@@ -731,6 +750,8 @@ class Units:
         return ty.unit if ty else None
 
     def value_unit(self, ty):
+        if ty is UNKNOWN:
+            return UNKNOWN
         kind = value_kind(ty, self.v)
         if kind is not None:
             return kind[0]
@@ -781,7 +802,7 @@ class Units:
 
     def store_word(self, e, env, key):
         """does 의 becomes 가 열거 필드나 예·아니오 필드에 담는 새 값(결정 177): 그 필드의 타입의 값이다. 예·아니오
-        필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 거절할 수 있는 부름은 예외다(yes_value). 열거 필드에는
+        필드에는 yes, no, 예·아니오 값과 함수·결정표의 예·아니오 답을 담고 조건은 담지 않는다(결정 161, 421. yes_value). 열거 필드에는
         같은 열거의 값을 담는다."""
         got = self.u(e, env)
         if key in self.v.bool_fields:
@@ -821,12 +842,13 @@ class Units:
 
     def yes_value(self, e, env, got):
         """예·아니오 값을 담는 자리(행의 예·아니오 필드, 사건의 예·아니오 값, 함수와 결정표의 예·아니오 입력)에 적은 식 e 의 갈래. got 은 u 가
-        낸 갈래다. 거절할 수 있거나 requires 가 있는 단위의 부름에 since 를 붙인 것은 조건이 아니라 담는 값이다(결정 401, 406, 414). 그
-        부름은 when 에 적을 길이 없어 두 행으로 나누지 못한다."""
-        said = outermost(e)
+        낸 갈래다. 함수나 결정표의 부름이 값의 전부이면 그 예·아니오 답은 조건이 아니라 담는 값이다(결정 421, C-77). 비교와 술어, 어휘의
+        정의의 부름은 조건이다."""
         if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
             return YESLIT
-        return YESNO if got == BOOL and said[0] == "since" and basis_call(said[1], self.v) else got
+        said = core(e)
+        unit = got == BOOL and said[0] == "call" and (callee(self.v, said[1]) or {}).get("function")
+        return YESNO if unit else got
 
     def yes_word(self, e, env):
         """예·아니오 값의 자리(예·아니오 값과 견주는 equals 의 오른쪽, 예·아니오 필드의 becomes, 예·아니오 타입의 내보내는
@@ -888,11 +910,11 @@ class Units:
             if p[0] == "field":
                 owner = self.entity(p[1], env)
                 sp = self.v.entities[owner].spec(p[2]) if owner else None
-                bad = sp is not None and sp[0] != "list" or self.is_id(p, env)
+                bad = sp[0] != "list" if sp is not None else self.u(p, env) != ANY
             else:
                 bad = self.u(p, env) != ANY
             if bad:
-                raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "collection", text=show(p)))
+                raise self.misplaced(self.u(p, env), p, "collection")
         return self.coll_entity(c, env)
 
     def points(self, a, env, want):
@@ -1043,12 +1065,9 @@ class Units:
                         raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "entities", a=show(e[2]), ea=ea,
                                                                             b=show(e[3]), eb=eb))
                 return BOOL
-            if e[1] not in ("equals", "is not"):
-                self.sized(e[2], e[3], env=env)
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return BOOL
         if k == "between":
-            self.sized(*e[1:4], env=env)
             x = self.cn(e[1], env)
             self.same(x, self.cn(e[2], env), "between")
             self.same(x, self.cn(e[3], env), "between")

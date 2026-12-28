@@ -1,0 +1,2 @@
+# C-77 규칙 5(결정 423): .id 를 다른 종류의 자리에 적은 글의 JSON
+check w/as_id.goethe --world w/depot.world --json

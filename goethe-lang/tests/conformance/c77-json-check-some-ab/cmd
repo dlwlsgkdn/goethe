@@ -1,0 +1,2 @@
+# C-77 규칙 1(결정 419): 값이 정해지지 않는 원소의 까닭을 JSON 으로도 낸다
+check w/turn.goethe --world w/ab.world --json

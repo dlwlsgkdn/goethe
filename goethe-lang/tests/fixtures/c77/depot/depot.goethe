@@ -1,0 +1,41 @@
+vocabulary Depot                        owner: human  grammar: 2
+
+type Small is integer, between 0 and 4 inclusive
+type Level is one of Low, High
+
+entity Room
+  cap  : Small (changes)
+  open : yes or no
+
+entity Shelf
+  used : Small (changes)
+  room : Room
+  sku  : Sku
+
+entity Box
+  state : one of Open, Shut
+  n     : Small
+  best  : Small (changes)
+  full  : yes or no (changes)
+  level : Level (changes)
+  tag   : Tag
+  shelf : Shelf
+
+event Go(box)
+event Told(box, n: Small)
+event Said(box, ok: yes or no)
+event Graded(box, level: Level)
+event Moved(box, room)
+  effect: room of room cap decreases by 0
+
+define roomy(room) : yes or no
+  is room.cap at least 1
+
+define light(shelf) : yes or no
+  is shelf.used at most 4
+
+define heavy(box) : Small
+  is box.n
+
+define grade(box) : Level
+  is box.level

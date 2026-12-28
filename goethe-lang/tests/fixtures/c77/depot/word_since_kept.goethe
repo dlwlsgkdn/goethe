@@ -1,0 +1,32 @@
+feature WordSinceKept                   uses Depot  grammar: 2
+unapproved
+
+-- 결정 420: 부름이 아닌 새 값에 붙인 since 는 그대로 오류다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                               | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.level becomes High since guard | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                            | Told(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

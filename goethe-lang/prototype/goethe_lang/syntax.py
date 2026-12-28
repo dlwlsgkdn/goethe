@@ -1160,8 +1160,8 @@ def expr_kind(e, env, v, seen=()):
     if k == "field":
         owner = expr_entity(e[1], env, v)
         sp = v.entities[owner].spec(e[2]) if owner else None
-        if sp is None:
-            return None
+        if sp is None:      # 개체의 .id 는 이름을 담는 필드와 같다(결정 423, C-77)
+            return "value" if v.grammar == 2 and owner and e[2] == "id" else None
         if v.grammar == 2 and (owner, e[2]) in v.bool_fields:   # 새 꼴의 yes or no 필드는 예·아니오 값이다(결정 161)
             return "yesno"
         return "number" if sp[0] == "num" else "value"
@@ -1203,9 +1203,6 @@ def check_define_result(name, d, v):
         if want == "condition":
             raise GoetheError("expr-kind", at_line(d["head"]), reason=bare_reason(d["expr"]))
         got = "condition"   # 수나 이름의 결과에는 예·아니오 값을 담지 않는다(C-42 전과 같은 define-result)
-    if v.grammar == 2 and want == "condition" and body[0] == "field" and body[2] == "id" and got is None:
-        owner = expr_entity(body[1], param_kinds(d, v), v)      # 개체의 .id 는 이름을 담는 필드처럼 조건이 아니다(결정 417, C-76)
-        got = "value" if owner and v.entities[owner].spec("id") is None else None
     if got is not None and got != want:
         raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
                           expect=part("define-result", want), got=part("define-result", got))
@@ -1242,7 +1239,7 @@ def body_sort(e, env, v):
         owner = expr_entity(e[1], env, v)
         sp = v.entities[owner].spec(e[2]) if owner else None
         if sp is None:
-            return None
+            return "other" if owner and e[2] == "id" else None
         if sp[0] == "enum" or (owner, e[2]) in v.enum_fields:
             return "enum"
         if sp[0] == "ref":

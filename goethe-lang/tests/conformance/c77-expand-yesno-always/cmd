@@ -1,0 +1,2 @@
+# C-77 규칙 3(결정 421): 예·아니오 답을 담는 행을 펼친 꼴
+expand w/yesno_always.goethe --world w/depot.world

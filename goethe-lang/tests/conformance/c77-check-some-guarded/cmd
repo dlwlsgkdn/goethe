@@ -1,0 +1,2 @@
+# C-77 규칙 1(결정 419): 원소 하나 안의 and 는 왼쪽부터 보고 답이 정해지면 뒤를 보지 않는다
+check w/guarded.goethe --world w/ab.world
