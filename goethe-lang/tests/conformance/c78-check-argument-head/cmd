@@ -1,0 +1,2 @@
+# C-78 오류 4: 결정표의 머리 행의 식에서 넘긴 수가 한계를 넘을 수 있을 때
+check w/pair.goethe --world w/jars.world

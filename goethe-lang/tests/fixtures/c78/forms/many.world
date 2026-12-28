@@ -1,0 +1,3 @@
+world many
+  box b1: a x 1, b x 2
+  box b2: a x 1, n 3

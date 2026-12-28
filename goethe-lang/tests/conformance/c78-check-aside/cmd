@@ -1,0 +1,2 @@
+# C-78 오류 7: 위임, 관할 밖, 예시의 번호를 근거로 들면 그 문장이 근거가 되지 못한다고 적는다
+check w/cited.goethe --world w/jars.world

@@ -1,0 +1,30 @@
+feature Stored                          uses Keep  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Jar.state, Jar.full
+
+lifecycle Jar.state                     resting: Open, Shut
+  | # | in   | on | when                               | next | does                           | emits                             |
+  | 1 | Open | Go | Flip(ok: big(jar: jar)) equals no  | Shut | jar.full becomes big(jar: jar) | Told(ok: big(jar: jar))           |
+  | 2 | Open | Go | Flip(ok: big(jar: jar)) equals yes | Shut | jar.full becomes big(jar: jar) | Told(ok: Flip(ok: big(jar: jar))) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every jar in jars: whenever jar.state equals Shut: ((jar.full equals yes) exactly when (jar.n at least 3))
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

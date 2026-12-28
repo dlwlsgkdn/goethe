@@ -1,0 +1,13 @@
+function Big(n: N) : yes or no          uses Jars  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n at least 3: yes
+  when n less than 3: no
+
+always
+  I1  whenever n at least 3: result equals yes
+      requires checked

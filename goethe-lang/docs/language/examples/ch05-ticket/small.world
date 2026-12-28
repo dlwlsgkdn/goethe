@@ -1,0 +1,2 @@
+world small
+  machine m1: next_number 1

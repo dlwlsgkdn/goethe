@@ -16,7 +16,7 @@ from operator import itemgetter
 from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
-from .numeric import ROUND, is_member, members_text, show
+from .numeric import ROUND, based, is_member, members_text, show
 from .reading import Reader, absent_error, sort_of
 from .syntax import declared_whole, rel
 
@@ -66,8 +66,8 @@ def ev(e, env, v):
     if k == "cmp":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         op = e[1]
-        if e[2][0] == "call" and isinstance(a, bool) and b in ("yes", "no"):
-            a = "yes" if a else "no"    # 결과 타입이 yes or no 인 부름의 equals yes, equals no(결정 260의 1)
+        if based(e[2])[0] == "call" and isinstance(a, bool) and b in ("yes", "no"):
+            a = "yes" if a else "no"    # 결과 타입이 yes or no 인 부름의 equals yes, equals no(결정 260의 1). 근거를 붙인 부름도 같다(C-78)
         if op == "equals":
             return same(a, b)
         if op == "is not":        # 새 꼴의 비교(C-37 나)

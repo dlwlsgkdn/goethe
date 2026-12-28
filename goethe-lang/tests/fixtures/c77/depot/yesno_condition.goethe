@@ -1,7 +1,7 @@
 feature YesNoCondition                  uses Depot  grammar: 2
 unapproved
 
--- 결정 421: 비교와 술어와 어휘의 정의의 답은 담지 않는다
+-- 결정 421, 425: 비교와 술어는 담지 않는다. 어휘의 정의의 답은 담는다
 
 assumes
   none

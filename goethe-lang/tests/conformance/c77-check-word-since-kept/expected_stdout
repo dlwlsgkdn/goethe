@@ -1,1 +1,1 @@
-오류: w/word_since_kept.goethe:16: lifecycle #1: 갱신 'box.level becomes High since guard': Box.level 은(는) 수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다. since 는 담는 수의 근거입니다(결정 109, 169)
+오류: w/word_since_kept.goethe:16: lifecycle #1: 갱신 'box.level becomes High since guard': Box.level 에 담는 새 값이 수도 부름도 아니라서 since 근거를 붙이지 않습니다(결정 109, 169, 420)

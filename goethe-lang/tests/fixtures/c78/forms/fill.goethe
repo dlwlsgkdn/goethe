@@ -1,0 +1,32 @@
+feature Fill                            uses Many  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.n
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                          | next | does                                                                 | emits         |
+  | 1 | Open | Go | box.n is one of 0, 1, 2       | Shut | for every line in box.lines: box.n increases by line.qty since guard | Told(ok: big) |
+  | 2 | Open | Go | not (box.n is one of 0, 1, 2) | Open | box.n becomes larger of (smaller of box.n and 9) and 0               | nothing       |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 3
+      requires checked
+  I2  for every box in boxs: whenever box.state equals Open: left(box: box) at least 5
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

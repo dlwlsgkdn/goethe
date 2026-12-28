@@ -24,7 +24,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 
 | 낱말 | 자리 | 장 |
 | --- | --- | --- |
-| `assumes`, `observes`, `lifecycle`, `always`, `within`, `delegated`, `outside`, `examples` | 절의 머리. `policy`는 없앤 절이라 적으면 읽지 못합니다 | 4장 |
+| `assumes`, `observes`, `lifecycle`, `reactions`, `always`, `within`, `delegated`, `outside`, `examples` | 절의 머리. `policy`는 없앤 절이라 적으면 읽지 못합니다 | 4장 |
 | `none` | 내용이 없는 절 | 4장 |
 | `if broken`, `requires`, `given`, `expect`, `since` | 문장의 부속 절. 낱말 뒤의 콜론은 있어도 없어도 됩니다. 따로 적은 `since`는 어느 문장에서도 읽지 못합니다 | 4장 |
 | `only after`, `at most`, `in total` | 가정과 타이머의 고정된 꼴 | 8장, 9장 |
@@ -35,7 +35,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `#` | 생애 주기 표의 머리 행 | 5장 |
 | `any` | 조건 없는 `when` 칸 | 5장 |
 | `nothing`, `for every … in …:` | `emits` 칸. `nothing`은 `does` 칸에도 적습니다 | 5장 |
-| `becomes` | `does` 칸에서 필드를 식의 값으로 바꿉니다 | 15장 |
+| `becomes`, `increases by`, `decreases by` | `does` 칸에서 필드를 식의 값으로 바꾸거나 식의 값만큼 늘리고 줄입니다 | 5장 |
 | `ignored`, `impossible since`, `handled by` | 네 칸 행의 끝 | 5장 |
 | `within`, `of`, `seconds`, `minutes`, `hours`, `days`, `weeks` | 기한 문장과 그 단위. 단위는 수가 1이어도 복수입니다 | 8장 |
 | `trace:` | 예시의 사건열 | 11장 |
@@ -69,6 +69,9 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `is one of` | 소속 | 6장 |
 | `count of` | 사건의 횟수 | 6장 |
 | `sum of`, `for`, `in`, `where` | 합 | 6장 |
+| `times`, `divided by … rounded … to` | 곱셈과 나눗셈. 방향은 `down`, `up`, `half up`, `half even`, `toward zero`입니다 | 6장 |
+| `remainder of … by` | 나머지 | 6장 |
+| `larger of … and`, `smaller of … and` | 두 수 가운데 큰 쪽과 작은 쪽 | 6장 |
 | `of` | 이름으로 찾기(`shelf of line.item`), 목록 모음(`lines of baskets`) | 6장 |
 | `in` | 상태로 고른 모음(`baskets in Ready`) | 6장 |
 

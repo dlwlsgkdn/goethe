@@ -1,0 +1,2 @@
+# C-78 규칙 21-1(결정 426): 효과가 없는 사건은 지금처럼 if broken 에서 내보낸다
+check w/guard.goethe --world w/small.world

@@ -1,0 +1,31 @@
+feature Guard                           uses Lockers  grammar: 2
+unapproved
+
+assumes
+  A1  Open: only after Give, at most 3 in total
+      if broken: drop, emit Warned
+      requires monitored
+
+observes
+  received : Give, Open
+  emitted  : Used, Warned
+  state    : Locker.state
+
+lifecycle Locker.state                  resting: Shut, Opened
+  | # | in     | on   | when | next   | does    | emits |
+  | 1 | Shut   | Give | any  | Shut   | nothing | nothing |
+  | 2 | Shut   | Open | any  | Opened | nothing | Used() |
+  | 3 | Opened | Give, Open | any  | Opened | nothing | Used() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

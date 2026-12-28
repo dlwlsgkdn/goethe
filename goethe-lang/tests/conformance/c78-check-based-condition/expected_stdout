@@ -1,0 +1,21 @@
+기능 Use  (어휘 Jars, 범위 jars: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 4개를 모두 확인했습니다
+  통과  불변식 2개, 기한 1개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Go(j1)
+       ⇒ j1: Open → Shut, emits Told(j1)  (lifecycle #1)
+  #2  Go(j2)
+       ⇒ j2: Open → Open, emits nothing  (lifecycle #2)
+  #3  Go(j1) → Go(j1)
+       ⇒ 무시  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Go(j1)  ⇒  (Big(n: j1.n - 1) since I1) equals yes
+
+결과: 통과. 'checked up to jars' 증거를 장부에 기록했습니다.

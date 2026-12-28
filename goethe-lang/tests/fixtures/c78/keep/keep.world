@@ -1,0 +1,4 @@
+world keep
+  values N: all
+  jar j1: n 4, full no
+  jar j2: n 1, full no

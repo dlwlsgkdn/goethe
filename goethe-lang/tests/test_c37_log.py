@@ -497,11 +497,12 @@ class SubjectOnlyOutputs(unittest.TestCase):
 
     def test_events_the_log_cannot_carry_are_compared_as_stated(self):
         # 2판이 아직 읽지 않는 사건(첫 엔티티 인자가 대상이 아닌 Owed(bank, order))을 if broken 이 내보내면 구현은 진술의 꼴
-        # (사건, 인스턴스) 그대로 돌려준다(세 번째 바퀴. 가장 좁은 꼴). 목록의 항목을 싣는 Reserved(order, line)은 1단계의
-        # 사부터 2판이 항목을 읽으므로(S-4), 항목의 필드 값을 그 꼴대로 모두 실은 것도 (사건, 인스턴스)로 견준다
+        # (사건, 인스턴스) 그대로 돌려준다(세 번째 바퀴. 가장 좁은 꼴). 목록의 항목을 싣는 Held(order, line)은 1단계의 사부터
+        # 2판이 항목을 읽으므로(S-4), 항목의 필드 값을 그 꼴대로 모두 실은 것도 (사건, 인스턴스)로 견준다. 전에는 효과가 있는
+        # Reserved 로 보았으나, 그런 사건은 if broken 이 내보내지 못한다(결정 426)
         fs = files(PANTRY)
         fs["pantry.goethe"] = fs["pantry.goethe"].replace("event Reset(order)\n", (
-            "event Reset(order)\nevent Poke(order)\nentity Bank\n  name : one of Main, Side\nevent Owed(bank, order)\n"), 1)
+            "event Reset(order)\nevent Poke(order)\nevent Held(order, line)\nentity Bank\n  name : one of Main, Side\nevent Owed(bank, order)\n"), 1)
         fs["pantry.world"] += "\nbank b1: name Main\n"
         base = fs["pick_table.goethe"].replace("  received : Place, Reset\n", "  received : Place, Reset, Poke\n", 1) \
             .replace("  requires checked\n", "  | 6 | Draft, Placed | Poke | ignored |\n  requires checked\n", 1)
@@ -539,14 +540,13 @@ class SubjectOnlyOutputs(unittest.TestCase):
             "    def observe(self):\n"
             "        return {'Order.state': dict(self.state), 'Order.picked': dict(self.picked),\n"
             "                'Stock.reserved': dict(self.reserved)}\n")
-        for event, cases in (("Reserved", (("(EV, order)", 0), ("(EV, order, 'A', 2)", 0), ("(EV, order, 'zzz')", 1),
-                                           ("(EV, order, 'A', 'x')", 1), ("(EV, order, 2, 'A')", 1))),
+        for event, cases in (("Held", (("(EV, order)", 0), ("(EV, order, 'A', 2)", 0), ("(EV, order, 'zzz')", 1),
+                                       ("(EV, order, 'A', 'x')", 1), ("(EV, order, 2, 'A')", 1))),
                              ("Owed", (("(EV, order)", 0), ("(EV, order, 'b1')", 1), ("(EV, 'b1', order)", 1)))):
             fs["pick_table.goethe"] = base.replace("assumes\n  none\n", (
                 "assumes\n  A1  Poke: only after Place, at most 1 in total\n      if broken: drop, emit %s\n"
                 "      requires monitored\n" % event), 1)
-            if event == "Owed":
-                fs["pick_table.goethe"] = fs["pick_table.goethe"].replace("emitted  : ", "emitted  : Owed, ", 1)
+            fs["pick_table.goethe"] = fs["pick_table.goethe"].replace("emitted  : ", f"emitted  : {event}, ", 1)
             self.assertIn("emit " + event, fs["pick_table.goethe"])
             self.assertIn("Poke", fs["pick_table.goethe"])
             for alert, code in cases:

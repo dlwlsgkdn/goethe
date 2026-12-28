@@ -1,0 +1,14 @@
+vocabulary Keep                         owner: human  grammar: 2
+
+type N is integer, between 0 and 4 inclusive
+
+entity Jar
+  state : one of Open, Shut
+  n     : N
+  full  : yes or no (changes)
+
+define big(jar) : yes or no
+  is jar.n at least 3
+
+event Go(jar)
+event Told(jar, ok: yes or no)

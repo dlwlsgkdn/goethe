@@ -210,7 +210,7 @@ class WordSinceTest(Depot):
             with self.subTest(value=value):
                 res = self.use(level=value)
                 self.assertEqual(said(res), (2, ["row-update"]))
-                self.assertIn("수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다", messages(res)[0])
+                self.assertIn("담는 새 값이 수도 부름도 아니라서 since 근거를 붙이지 않습니다", messages(res)[0])
         self.assertEqual(said(self.use(full="yes since guard")), (2, ["row-update"]))
 
     def test_the_text_says_where(self):
@@ -269,14 +269,13 @@ class YesNoAnswerTest(Depot):
                     self.assertEqual(said(self.use(**values)), want)
 
     def test_what_is_not_stored(self):
-        """비교와 술어, 어휘의 정의의 답은 담지 않고, 거절할 수 있는 부름에는 근거가 든다."""
-        room = "roomy(room: room of box.shelf.room)"
-        for value in ("(box.n at least 1)", "not (box.n at least 1)", f"(({self.ASK} equals yes) and (box.n at least 1))", f"({self.ASK} equals yes)", room):
+        """비교와 술어는 담지 않고, 거절할 수 있는 부름에는 근거가 든다. 어휘의 정의의 답은 결정 425부터 담는다(test_c78_review_loop_21)."""
+        for value in ("(box.n at least 1)", "not (box.n at least 1)", f"(({self.ASK} equals yes) and (box.n at least 1))", f"({self.ASK} equals yes)"):
             for place, text in (("full", value), ("Said", value), ("best", f"Pick(ok: {value})")):
                 with self.subTest(place=place, value=value):
                     res = self.use(**{place: text})
                     self.assertEqual((res["exit"], set(said(res)[1])), (2, {"expr-kind"}), messages(res))
-        self.assertIn("함수와 결정표를 부른 예·아니오 답은 그대로 담습니다", messages(self.use(full=room))[0])
+        self.assertIn("정의와 함수와 결정표를 부른 예·아니오 답은 그대로 담습니다", messages(self.use(Said="(box.n at least 1)"))[0])
         self.assertEqual(said(self.use(full="HasSome(n: box.n)")), (2, ["function-call"]))
         self.assertEqual(said(self.use(full="HasSome(n: box.n) since guard")), (0, []))
 

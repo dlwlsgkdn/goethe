@@ -161,6 +161,15 @@ def sentence_texts(feat):
     return out
 
 
+ASIDE = {"delegated": "위임(delegated)", "outside": "관할 밖(outside)", "examples": "예시(examples)"}   # 근거가 되지 못하는 문장의 절
+
+
+def aside(feat, sid):
+    """근거로 든 번호 sid 가 이 기능의 위임, 관할 밖, 예시의 문장이면 그 절을 말하는 글의 꼴과 인자, 아니면 빈 사전이다(평가 반복 21바퀴의
+    오류 7, C-78. 예전에는 파일에 있는 문장을 없다고 했다)."""
+    return next(({"form": "aside", "kind": kind} for sec, kind in ASIDE.items() if any(s["id"] == sid for s in getattr(feat, sec))), {})
+
+
 # 범위 파일 하나. ents 는 {엔티티: {이름: {"fields": {필드: 값}, "items": [(값, 값)…], "line": 줄}}} 이다.
 # fields 와 items 는 범위 파일에 적힌 그대로이고, 적지 않은 필드의 값은 model 이 정한다.
 # orders 는 {생애 주기 대상의 이름: 목록 항목}, stocks 는 {재고: on_hand} 이다(예전 꼴. 구현의 접점과 check 의 머리줄이 쓴다).

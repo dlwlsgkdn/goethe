@@ -1,0 +1,2 @@
+# C-78 오류 1: since 로 감싼 예·아니오 단위의 부름을 when, always, within, expect 에서 equals yes 로 견준다
+check w/use.goethe --world w/jars.world

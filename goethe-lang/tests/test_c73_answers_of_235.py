@@ -142,10 +142,10 @@ class YesNoCallTest(Depot):
                 self.assertEqual((res["exit"], found(res)), (0, []), messages(res))
 
     def test_what_stays_an_error(self):
-        """거절도 requires 도 없는 단위의 부름은 이제 받는다(결정 421. test_c77_owner_rules). 어휘의 정의의 부름은 전처럼 두 행으로 나눈다."""
+        """거절도 requires 도 없는 단위의 부름(결정 421. test_c77_owner_rules)과 어휘의 정의의 부름(결정 425. test_c78_review_loop_21)은 이제 받는다."""
         ROOM = "roomy(room: room of box.shelf.room)"
-        for value, codes in (("HasSome(n: box.n)", ["function-call"]), ("yes since guard", ["row-update"]), (ROOM, ["expr-kind"]),
-                             (ROOM + " since guard", ["since-unread", "expr-kind"]), ("HasSome(n: box.n since guard)", ["function-call"])):
+        for value, codes in (("HasSome(n: box.n)", ["function-call"]), ("yes since guard", ["row-update"]),
+                             (ROOM + " since guard", ["since-unread"]), ("HasSome(n: box.n since guard)", ["function-call"])):
             with self.subTest(value=value):
                 self.assertEqual(self.said(self.full(value)), (2, codes))
 

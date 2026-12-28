@@ -20,7 +20,7 @@ from math import ceil, floor, gcd
 
 from .core import LINE
 from .errors import GoetheError
-from .ir import walk
+from .ir import aside, walk
 from .registry import diag, part
 from .table import free_names
 
@@ -541,8 +541,7 @@ def callee(vocab, name):
 def yesno_call(vocab, e):
     """식 e 가 (맨 바깥의 since 를 지나) 결과 타입이 yes or no 인 부름 하나인가(이름 붙은 예·아니오 타입 포함). 어휘의 정의,
     함수, 결정표의 부름이 모두 그렇다. 필드처럼 equals yes, equals no 로만 조건이 된다(결정 260. 2단계의 바)."""
-    while e[0] == "since":
-        e = e[1]
+    e = based(e)
     if e[0] != "call":
         return False
     res = (callee(vocab, e[1]) or {}).get("result") or ""
@@ -551,8 +550,7 @@ def yesno_call(vocab, e):
 
 def bare_reason(e):
     """그대로 조건으로 쓴 예·아니오 값 e(맨 경로나 맨 부름)의 글. 맨 바깥의 since 는 빼고 적는다."""
-    while e[0] == "since":
-        e = e[1]
+    e = based(e)
     return part("expr-kind", "yesno-bare", text=show(e), rule=260 if e[0] == "call" else 161)
 
 
@@ -624,6 +622,13 @@ def unread_sinces(e, vocab, hold):
 def outermost(e):
     """식 e 에서 맨 바깥의 as 를 벗긴 것."""
     while e[0] == "as":
+        e = e[1]
+    return e
+
+
+def based(e):
+    """식 e 에서 맨 바깥의 since 를 벗긴 것(근거를 댄 값)."""
+    while e[0] == "since":
         e = e[1]
     return e
 
@@ -802,7 +807,7 @@ class Units:
 
     def store_word(self, e, env, key):
         """does 의 becomes 가 열거 필드나 예·아니오 필드에 담는 새 값(결정 177): 그 필드의 타입의 값이다. 예·아니오
-        필드에는 yes, no, 예·아니오 값과 함수·결정표의 예·아니오 답을 담고 조건은 담지 않는다(결정 161, 421. yes_value). 열거 필드에는
+        필드에는 yes, no, 예·아니오 값과 부름의 예·아니오 답을 담고 조건은 담지 않는다(결정 161, 421, 425. yes_value). 열거 필드에는
         같은 열거의 값을 담는다."""
         got = self.u(e, env)
         if key in self.v.bool_fields:
@@ -842,13 +847,11 @@ class Units:
 
     def yes_value(self, e, env, got):
         """예·아니오 값을 담는 자리(행의 예·아니오 필드, 사건의 예·아니오 값, 함수와 결정표의 예·아니오 입력)에 적은 식 e 의 갈래. got 은 u 가
-        낸 갈래다. 함수나 결정표의 부름이 값의 전부이면 그 예·아니오 답은 조건이 아니라 담는 값이다(결정 421, C-77). 비교와 술어, 어휘의
-        정의의 부름은 조건이다."""
+        낸 갈래다. 부름이 값의 전부이면 그 예·아니오 답은 조건이 아니라 담는 값이다. 함수와 결정표(결정 421, C-77)와 어휘의 정의(결정 425,
+        C-78)가 같다. 비교와 술어는 조건이다."""
         if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
             return YESLIT
-        said = core(e)
-        unit = got == BOOL and said[0] == "call" and (callee(self.v, said[1]) or {}).get("function")
-        return YESNO if unit else got
+        return YESNO if got == BOOL and core(e)[0] == "call" else got
 
     def yes_word(self, e, env):
         """예·아니오 값의 자리(예·아니오 값과 견주는 equals 의 오른쪽, 예·아니오 필드의 becomes, 예·아니오 타입의 내보내는
@@ -856,14 +859,12 @@ class Units:
         예·아니오 값으로 읽는다(평가 반복 3바퀴의 오류 2). 예전에는 열거 값으로 먼저 읽어 바르게 쓴 machine.lit equals yes 가
         expr-kind 오류였다. 묶인 변수는 지금처럼 변수다(탐색 model.ev 가 변수를 먼저 읽음). 근거를 붙인 값(yes since …)은
         u 와 bare_enum 처럼 그 값으로 본다(다른 선언이 있든 없든 판정이 같게)."""
-        while e[0] == "since":
-            e = e[1]
+        e = based(e)
         return e[0] == "var" and e[1] in ("yes", "no") and e[1] not in env
 
     def bare_enum(self, e, env):
         """맨 열거 이름이면 그 이름, 아니면 None."""
-        while e[0] == "since":
-            e = e[1]
+        e = based(e)
         return e[1] if e[0] == "var" and e[1] not in env and e[1] in self.v.enums else None
 
     def entity(self, e, env):
@@ -923,9 +924,7 @@ class Units:
         if not want:
             return True
         ent = self.entity(a, env)
-        inner = a
-        while inner[0] == "since":      # 근거를 붙인 인자도 그 값으로 본다
-            inner = inner[1]
+        inner = based(a)      # 근거를 붙인 인자도 그 값으로 본다
         # 주인을 아는 필드와 결과 타입을 적은 호출은 개체를 가리키는지 안다
         known = ((inner[0] == "field" and self.entity(inner[1], env) is not None)
                  or (inner[0] == "call" and bool((callee(self.v, inner[1]) or {}).get("result"))))
@@ -1039,8 +1038,9 @@ class Units:
         if k == "cmp":
             a, b = self.counted(e[2], env), self.counted(e[3], env)
             # 결과 타입이 yes or no 인 부름(어휘의 정의, 함수, 결정표)은 필드처럼 equals yes, equals no 로 견준다(결정 260의 1).
-            # 가장 좁게 왼쪽이 부름 그 자체일 때만이다(근거를 붙인 부름이나 괄호로 묶은 조건은 아님)
-            called = a == BOOL and e[2][0] == "call"
+            # 가장 좁게 왼쪽이 부름 그 자체이거나 그 부름을 바로 감싼 since 일 때만이다(평가 반복 21바퀴의 오류 1, C-78. 예전에는 감싼 것을
+            # 조건으로 보아, 근거를 부름 뒤에 적은 예·아니오 답을 견주지 못했다). 괄호로 묶은 조건은 아니다
+            called = a == BOOL and based(e[2])[0] == "call"
             if (a == YESNO or called) and self.yes_word(e[3], env):
                 b = YESLIT      # 예·아니오 값의 오른쪽의 yes, no 는 같은 이름의 열거 값보다 먼저 값이다(평가 반복 3바퀴의 오류 2)
             if YESNO in (a, b) or YESLIT in (a, b):
@@ -1418,10 +1418,11 @@ def basis_problems(feat, vocab, ids, core=None):
                         out.append(diag("since-unknown", at, where=who, ref=ref, **got))
                     continue
                 if sid not in ids:
+                    more = aside(feat, sid)
                     if in_vocab and key == "expr":
-                        out.append(diag("sub-unknown-basis", at, name=who.split()[-1], since=ref))
+                        out.append(diag("sub-unknown-basis", at, name=who.split()[-1], since=ref, **more))
                     else:
-                        out.append(diag("since-unknown", at, where=who, ref=ref))
+                        out.append(diag("since-unknown", at, where=who, ref=ref, **more))
         for div in divisors_without_basis(e, env, vocab):
             if in_vocab and key == "amount":
                 # 사건의 효과에는 since 를 적지 못한다(effect-since, 결정 169). 근거를 적으라는 글 대신 함수와 결정표의 그런
@@ -1536,7 +1537,7 @@ def row_basis(vocab, feat, r, verdict=None):
 
 def arguments_without_basis(e, env, vocab, grounded=False):
     """함수(C-54 가)를 부르며 준 인자 가운데 since 근거 안에 있지 않고, 입력의 수 타입에 담긴다고 타입으로 확인되지 않는
-    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭, 함수나 결정표)…]
+    것들(결정 133 의 담는 자리, 8절의 판정의 호출의 인자). [(함수 이름, 입력, 타입, 구간, 눈금, 까닭, 함수나 결정표, 인자의 식)…]
     인자도 담는 자리라 그 식의 맨 바깥에 바로 적은 since(Half(n: (box.n - 1) since guard))도 근거다(평가 반복 19바퀴의 오류 3,
     C-72. 예전에는 부름 뒤에 적은 것만 보고 근거가 없다고 답했다). 근거가 맞는지는 어느 쪽이든 탐색이 닿은 값마다 본다"""
     if isinstance(e, list):
@@ -1556,7 +1557,7 @@ def arguments_without_basis(e, env, vocab, grounded=False):
             r, g = interval(a, env, vocab), grid(a, env, vocab)
             why = fits(ty, r, g, value_set(a, env, vocab))
             if why:
-                out.append((e[1], p_, ty, r, g, why, fn.NOUN))
+                out.append((e[1], p_, ty, r, g, why, fn.NOUN, a))
     if e[0] in ("forall", "forsome"):
         env = dict(env, **{e[1]: Units(vocab, None).coll_entity(e[2], env)})
     if e[0] == "sum":

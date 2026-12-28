@@ -1,0 +1,17 @@
+vocabulary Lockers                      owner: human  grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
+
+entity Desk
+  alarms : Count (changes)
+
+entity Locker
+  state : one of Shut, Opened
+  desk  : DeskName
+
+event Give(locker)
+event Open(locker)
+event Used(locker)
+event Warned(locker)
+event Alarm(locker)
+  effect: desk of locker.desk alarms increases by 1

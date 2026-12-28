@@ -9,7 +9,6 @@
 | 기능 파일 안의 결정표 `policy` | 설계 문서 4절, 8절 | 없앤 절입니다. 결정표는 결정표 파일(`decision`)에 적습니다(15장) |
 | 증명 `proved` | 설계 문서 7절 | 요구하면 감사가 영원히 미달입니다(12장 7절) |
 | 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/` | | 식에 없습니다. 둘 가운데 적어도 하나(둘 다여도 참)는 `either … or`(6장 5절), 곱셈은 `times`, 나눗셈은 `divided by … rounded … to …`, 나머지는 `remainder of … by …`로 적고, 음수는 `-300`처럼 적습니다(6장 2절, 4절) |
-| 0이 될 수 있는 나눗셈의 `since` | 설계 문서 6절의 규칙 4 | 이제 있습니다. 0이 될 수 있는 수로 나누는 식은 `since` 근거가 없으면 검사가 실패합니다(6장 4절) |
 | 기한의 다른 단위(달, 해) | | `seconds`, `minutes`, `hours`, `days`, `weeks` 다섯뿐입니다(8장 4절) |
 | 기능 사이의 검사 | 설계 문서 13절 | `handled by`와 `given`의 꼴만 봅니다. 넘겨받는 기능과 기댄 문장이 있는지는 보지 않습니다(7장 4절, 10장 4절) |
 | 기능 하나에 생애 주기 여럿 | | 생애 주기는 기능 하나에 하나이고, 사건은 대상의 인스턴스 하나만 가리킵니다 |
@@ -96,7 +95,7 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 
 검사: 읽지 못합니다(종료 코드 2). `lifecycle 절의 머리 줄에서 대상과 resting: 사이의 글 'of the pantry' 은(는) 읽지 않습니다`
 
-`if broken`의 `emit`이 내보내는 사건이 `observes`의 `emitted`에 없으면 `주의`만 냅니다. 표의 `emits` 칸은 오류입니다(5장 9절). `opaque` 가정의 `emit`은 이것도 보지 않습니다.
+`if broken`의 `emit`이 내보내는 사건이 `observes`의 `emitted`에 없으면 `주의`만 냅니다. 표의 `emits` 칸은 오류입니다(5장 9절). `opaque` 가정의 `emit`은 이것도 보지 않습니다. 효과가 있는 사건을 적은 것은 `opaque` 가정에서도 읽지 못합니다(9장).
 
 ```
       if broken: drop, emit Alert

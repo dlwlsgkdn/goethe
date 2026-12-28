@@ -9,8 +9,8 @@
 보는 것은 여섯이다.
 
   1. 띄우기와 reset    파일을 실행하고 reset 에 {"v": 2, "op": "reset"} 한 줄로 답한다
-  2. observe 의 꼴     관찰이 진술이 보는 '<엔티티>.<필드>' 를 모두 열쇠로 가지고, 그 값이 범위의 인스턴스마다 그 꼴의
-                       값(수는 정수, 그 밖은 이름)이다
+  2. observe 의 꼴     관찰이 진술의 state 줄의 '<엔티티>.<필드>' 를 모두 열쇠로 가지고, 그 값과 돌려준 다른 필드의 값이
+                       범위의 인스턴스마다 그 꼴의 값(수는 정수, 그 밖은 이름)이다
   3. handle 의 꼴      받는 사건마다, 대상의 인스턴스마다, 사건의 값의 조합마다 reset 뒤 한 걸음을 넣는다. 답의 줄이 기록
                        형식 2판의 줄이고 seq, t, dir, args 가 프로토콜대로다(검사기가 test 에서 보는 것과 같음, adapter.py).
                        걸음 뒤의 관찰도 2의 꼴이다
@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.join(GOETHE_LANG, "prototype"))
 from goethe_lang import adapter  # noqa: E402
 from goethe_lang.errors import GoetheError  # noqa: E402
 from goethe_lang.fmt import fmt_ev  # noqa: E402
-from goethe_lang.impl import typed, world_dict  # noqa: E402
+from goethe_lang.impl import typed, unseen, watched, world_dict  # noqa: E402
 from goethe_lang.ir import step_of  # noqa: E402
 from goethe_lang.lint import load  # noqa: E402
 from goethe_lang.model import Model, safe_step  # noqa: E402
@@ -108,13 +108,16 @@ class Kit:
 
 
 def state_form(model, state):
-    """관찰의 꼴이 틀린 곳의 글들. 진술이 보는 열쇠마다 범위의 인스턴스를 모두 가지고 값이 진술의 값과 같은 꼴이어야 한다."""
-    states, dyn = model.observe(model.initial())
+    """관찰의 꼴이 틀린 곳의 글들. 진술이 보는 열쇠마다 범위의 인스턴스를 모두 가지고 값이 진술의 값과 같은 꼴이어야 한다. state 줄에 없는
+    필드는 test 에서처럼 돌려주지 않아도 된다(결정 427, C-78)."""
+    states, dyn = watched(model, model.initial())
     want = dict(dyn)
     if model.state_field is not None:
         want[f"{model.subject}.{model.state_field}"] = states
-    bad = []
+    bad, loose = [], unseen(model, dyn, state, True)
     for key, inits in sorted(want.items()):
+        if key in loose:
+            continue
         got = state.get(key)
         if not isinstance(got, dict):
             bad.append(f"{key} 이(가) 없거나 사전이 아닙니다")
