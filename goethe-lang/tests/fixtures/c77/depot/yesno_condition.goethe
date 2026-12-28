@@ -1,0 +1,32 @@
+feature YesNoCondition                  uses Depot  grammar: 2
+unapproved
+
+-- 결정 421: 비교와 술어와 어휘의 정의의 답은 담지 않는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Said
+  state    : Box.state, Box.full
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                                                 | emits                                 |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.full becomes roomy(room: room of box.shelf.room) | Told(n: Pick(ok: (box.n at least 1))) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                                              | Said(ok: not (box.n at least 1))      |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

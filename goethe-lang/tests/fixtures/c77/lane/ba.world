@@ -1,0 +1,4 @@
+world ba
+  lane b: cars 0, people 0
+  lane a: cars 2, people 4
+  light t1: -

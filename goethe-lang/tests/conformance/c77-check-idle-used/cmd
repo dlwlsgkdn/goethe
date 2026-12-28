@@ -1,0 +1,2 @@
+# C-77 규칙 4(결정 422): 쓰는 정의의 조회가 범위에 없는 이름을 찾으면 그대로 오류다
+check w/ship_near.goethe --world w/plain.world

@@ -353,13 +353,13 @@ class EffectNamesTest(unittest.TestCase):
     def test_line_only_as_an_argument(self):
         """효과의 양에 쓴 line 은 그 사건의 인자 이름일 때만 받는다(Reserved(order, line)). 인자가 아니면 내보내든
         내보내지 않든 읽을 때 unknown-name 이다(고치기 전에는 per line 없이 내보내면 탐색이 셀 때 걸리고, 내보내지 않으면
-        말없이 지나갔다)."""
+        말없이 지나갔다). 내보내지 않는 사건에서 대상의 필드를 읽는 이름(line.price)은 대상의 인스턴스의 이름일 수 있어 받는다(결정 422)."""
         c = Copy(self, ("pick_table.goethe", "pantry.goethe", "pantry.world"), FIX37)
         c.append("pantry.goethe", "\nevent Held(order)\n  effect: stock of line.sku reserved increases by line.quantity\n")
         res = c.check("pick_table.goethe", "--world", "pantry.world")
         self.assertEqual(one(self, res, "unknown-name")["params"]["name"], "line")
         self.assertNotIn("closure", res)
-        self.assertEqual(one(self, self.spare("line.price").check("vend.goethe"), "unknown-name")["params"]["name"], "line")
+        self.assertEqual(one(self, self.spare("line.quantity").check("vend.goethe"), "unknown-name")["params"]["name"], "line")
 
 
 class DocsTest(unittest.TestCase):

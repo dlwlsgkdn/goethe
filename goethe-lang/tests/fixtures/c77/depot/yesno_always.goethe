@@ -1,0 +1,32 @@
+feature YesNoAlways                     uses Depot  grammar: 2
+unapproved
+
+-- 결정 421: 늘 답하는 함수의 예·아니오 답을 필드와 사건과 다른 함수의 입력에 담는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Said
+  state    : Box.state, Box.full, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                                                                            | emits                                                           |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.full becomes Gentle(n: box.n)                                               | Told(n: Pick(ok: Gentle(n: box.n))), Said(ok: Gentle(n: box.n)) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | box.full becomes Gentle(n: box.n); box.level becomes Mark(ok: Gentle(n: box.n)) | Said(ok: Gentle(n: box.n) since Gentle.I1)                      |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: whenever box.state equals Shut: ((box.full equals yes) exactly when (box.n at least 1))
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

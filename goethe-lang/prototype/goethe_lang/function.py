@@ -1277,9 +1277,9 @@ def call_names(vocab, e):
     return out
 
 
-def argument_reason(name, param, ty, rng, g, why, noun="함수", hint=""):
+def argument_reason(name, param, ty, rng, g, why, noun="함수", *, hint):
     """함수나 결정표 name 의 입력 param(타입 ty)에 준 인자가 그 타입에 담긴다고 확인되지 않은 까닭(no-basis 의 조각).
-    hint 는 함수나 결정표 안에서 근거를 적는 곳의 안내(기능이면 빈 글)."""
+    hint 는 근거를 적는 곳의 안내다."""
     shown = f"{rng[0]}~{rng[1]}" if rng else part("no-basis", "unknown-range")
     if why == "member":
         return part("no-basis", "function-argument-member", name=name, param=param, type=ty.name,
@@ -1842,7 +1842,8 @@ def call_problems(feat, vocab, world=None):
                 form = feature_form(owner, holder, at)
                 out.append(diag("requires-since", at, where=who, name=nm, **({"form": form} if form else {})))
         for got in arguments_without_basis(holder[key], env, vocab):
-            out.append(diag("no-basis", at, where=who, reason=argument_reason(*got)))
+            hint = part("no-basis", "argument-hint", name=got[0], param=got[1])
+            out.append(diag("no-basis", at, where=who, reason=argument_reason(*got, hint=hint)))
     # 부른 함수와 결정표의 담는 자리와 근거도 본다(13-3 의 답 (가), 사용자가 2026-12-20 에 정함, 결정 280). 부른 이름마다
     # 처음 부른 자리에 한 번 알린다. 예전에는 부른 단위의 check 가 실패해도 기능의 check 는 통과했다
     told = set()

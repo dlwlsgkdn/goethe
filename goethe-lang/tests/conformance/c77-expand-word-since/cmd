@@ -1,0 +1,2 @@
+# C-77 규칙 2(결정 420): 부름을 감싼 since 를 펼친 꼴
+expand w/word_since.goethe --world w/depot.world

@@ -4,7 +4,7 @@
   "exit": 2,
   "summary": {
     "result": "error",
-    "errors": 6,
+    "errors": 5,
     "warnings": 0,
     "notes": 0
   },
@@ -217,38 +217,6 @@
         ]
       },
       "ask_human": "conditional"
-    },
-    {
-      "code": "expr-kind",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
-      "who": null,
-      "location": {
-        "file": "w/silent_lookup.goethe",
-        "role": "feature",
-        "line": 32,
-        "section": "always",
-        "row": null,
-        "statement": "I6"
-      },
-      "trace": null,
-      "params": {
-        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
-      },
-      "repairs": {
-        "allowed": [
-          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
-        ],
-        "forbidden": [
-          {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
-          }
-        ]
-      },
-      "ask_human": "never"
     }
   ],
   "errors": [
@@ -460,38 +428,6 @@
         ]
       },
       "ask_human": "conditional"
-    },
-    {
-      "code": "expr-kind",
-      "severity": "error",
-      "label": "오류",
-      "kind": "syntax",
-      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
-      "who": null,
-      "location": {
-        "file": "w/silent_lookup.goethe",
-        "role": "feature",
-        "line": 32,
-        "section": "always",
-        "row": null,
-        "statement": "I6"
-      },
-      "trace": null,
-      "params": {
-        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
-      },
-      "repairs": {
-        "allowed": [
-          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
-        ],
-        "forbidden": [
-          {
-            "id": "weaken-invariant",
-            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
-          }
-        ]
-      },
-      "ask_human": "never"
     }
   ],
   "warnings": []

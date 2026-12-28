@@ -1,0 +1,1 @@
+오류: w/depot.goethe:30: room of box.shelf: box.shelf 은(는) Room 이(가) 아니라 Shelf 을(를) 가리킵니다. room of 뒤에는 Room 의 인스턴스의 이름이나 Room 을(를) 가리키는 필드를 적습니다

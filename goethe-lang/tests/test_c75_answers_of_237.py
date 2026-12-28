@@ -170,6 +170,9 @@ class EveryPlaceTest(Depot):
                     ("정의", ((INV, "probe(box: box) equals yes"),), ((INV, "whenever box.n more than 4: probe(box: box) equals yes"),), probe)):
                 with self.subTest(what, p=p):
                     got = [self.use(*edits, vocab=vocab) for edits in (computed, never)]
+                    if what == "효과의 양" and p.startswith("room"):    # 내보내지 않는 사건의 조회는 막지 않는다(결정 422, C-77. 전에는 오류였다)
+                        self.assertEqual([(r["exit"], {d["code"] for d in errors(r)}) for r in got], [(2, {code}), (0, set())], [messages(r) for r in got])
+                        continue
                     self.assertEqual([(r["exit"], {d["code"] for d in errors(r)}) for r in got], [(2, {code})] * 2, [messages(r) for r in got])
                     self.assertEqual({d["message"] for d in errors(got[0])}, {d["message"] for d in errors(got[1])})
 
@@ -208,7 +211,7 @@ class EveryPlaceTest(Depot):
                 (HEAD, "define named(room) : yes or no\n  is roomy(room: room of room) equals yes\n\n" + HEAD, (0, [])),
                 (HEAD, "define pair(room, shelf) : yes or no\n  is (roomy(room: room of room) equals yes) and (roomy(room: room of shelf.room) equals yes)\n\n" + HEAD, (0, [])),
                 (HEAD, "define both(room) : yes or no\n  is (room.open equals yes) and (roomy(room: room of room) equals yes)\n\n" + HEAD, (2, ["unknown-instance"])),
-                (HEAD, "define far(shelf) : yes or no\n  is roomy(room: room of shelf) equals yes\n\n" + HEAD, (2, ["unknown-instance"])),
+                (HEAD, "define far(shelf) : yes or no\n  is roomy(room: room of shelf) equals yes\n\n" + HEAD, (0, [])),      # 결정 422(C-77). 전에는 오류였다
                 (EFFECT, "room of room cap decreases by by", (0, [])),
                 (EFFECT, "room of room cap decreases by room.cap", (2, ["unknown-instance"]))):
             with self.subTest(new=new):
@@ -349,10 +352,9 @@ class YesNoInputTest(Depot):
                 self.assertEqual((res["exit"], found(res)), (0, []), messages(res))
 
     def test_what_stays_an_error(self):
-        """근거가 없는 부름, 거절도 requires 도 없는 부름, 부름이 아닌 값의 since, when 이 없는 자리, 함수의 본문(결정 397)."""
-        self.function("Plain", "(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
-        for value, code in (("HasSome(n: box.n)", "function-call"), ("Plain(n: box.n)", "expr-kind"), ("Plain(n: box.n) since guard", "expr-kind"),
-                            ("yes since guard", "since-unread"), ("box.full since guard", "since-unread")):
+        """근거가 없는 부름, 부름이 아닌 값의 since, when 이 없는 자리, 함수의 본문(결정 397). 거절도 requires 도 없는 단위의 부름은 이제 받는다(결정 421.
+        test_c77_owner_rules)."""
+        for value, code in (("HasSome(n: box.n)", "function-call"), ("yes since guard", "since-unread"), ("box.full since guard", "since-unread")):
             with self.subTest(value=value):
                 self.assertEqual(self.said(self.row(f"Pick(ok: {value})")), (2, [code]))
         self.assertEqual(self.said(self.use((INV, "Pick(ok: HasSome(n: box.n) since guard) at most 4"))), (1, ["since-guard", "invariant-broken"]))

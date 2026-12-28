@@ -4,7 +4,7 @@
   cd goethe-lang
   python3 -m unittest tests.test_c65_principles
 
-LawTest 는 부록 바의 법칙 열하나를 하나씩 검사기로 돌려 글이 사실인지 본다. 법칙의 글을 고치면 여기도 고친다. OrderTest 는
+LawTest 는 부록 바의 법칙 열셋을 하나씩 검사기로 돌려 글이 사실인지 본다. 법칙의 글을 고치면 여기도 고친다. OrderTest 는
 뜻 없는 차례를 맡기던 위임 D1 이 예제에 돌아오지 않는지(결정 341), DocsTest 는 작업 규칙과 문서가 원칙을 가리키는지 본다.
 """
 import glob
@@ -144,7 +144,33 @@ class LawTest(unittest.TestCase):
         self.assertEqual(c.check("vend.goethe", "--world", "small.world")["exit"], 0)
         self.assertRegex(shell(c, "audit", "vend.goethe")[1], r"since +정의 change_due, half_credit, coins: 타입으로 확인")
 
-    def test_9_the_first_state_is_the_start(self):
+    def divided(self, before, *shelves, close=""):
+        """선반마다 내준 수로 나누는 불변식. before 와 close 는 나누는 식의 앞과 뒤에 적는 글이다."""
+        c = Copy(self, BASKET, CH10)
+        text = read(c.path("share_basket.goethe"))
+        more = max(int(n) for n in re.findall(r"(?m)^  I(\d+)  ", text)) + 1
+        rate = "((shelf.on_hand divided by shelf.given rounded down to 1) since I1) at least 0"
+        c.write("share_basket.goethe", text.replace("always\n", f"always\n  I{more}  {before}{rate}{close}\n      requires checked\n\n", 1))
+        c.write("small.world", "world pantry_small\n" + "".join(f"  shelf {n}: on_hand 1, given {g}\n" for n, g in shelves) + "  basket b1:\n")
+        res = c.check("share_basket.goethe", "--world", "small.world")
+        self.assertNotEqual(res["exit"], 2, messages(res))
+        return [d["message"] for d in res["diagnostics"] if d["code"] == "invariant-broken" and d["who"] == f"I{more}"]
+
+    def test_9_one_sentence_is_read_from_the_left(self):
+        none = ("rice", 0)
+        self.assertNotEqual(self.divided("for every shelf in shelfs: ", none), [])
+        self.assertEqual(self.divided("for every shelf in shelfs: whenever shelf.given at least 1: ", none), [])
+        self.assertEqual(self.divided("for every shelf in shelfs: either (shelf.given equals 0) or (", none, close=")"), [])
+        self.assertEqual(self.divided("for every shelf in shelfs: not ((shelf.given at least 1) and (not (", none, close=")))"), [])
+
+    def test_10_every_element_is_computed(self):
+        """값이 정해지는 선반을 앞에 적든 뒤에 적든 같다."""
+        rows = (("rice", 1), ("beans", 0))
+        for shelves in (rows, rows[::-1]):
+            self.assertNotEqual(self.divided("for some shelf in shelfs: ", *shelves), [])
+        self.assertEqual(self.divided("for some shelf in shelfs: ", ("rice", 1), ("beans", 1)), [])
+
+    def test_11_the_first_state_is_the_start(self):
         """상태 목록에서 Ready 를 앞에 두면 Submit 을 무시하는 Ready 에서 시작한다."""
         states = "one of Draft, Ready, Collected, Cancelled"
         swapped = (states, states.replace("Draft, Ready", "Ready, Draft"))
@@ -152,7 +178,7 @@ class LawTest(unittest.TestCase):
             holds, said = self.basket(f"(count of PickupNotice(b1)) equals {n}", vocab=vocab)
             self.assertTrue(holds, said)
 
-    def test_10_a_changing_number_starts_at_zero(self):
+    def test_12_a_changing_number_starts_at_zero(self):
         res = self.bank("w1.savings equals 300", world="  wallet w1: checking 300, book k1\n")
         self.assertEqual(res["exit"], 0, messages(res))
         low = BANK.replace("  savings  : Won", "  savings  : Kept").replace(
@@ -160,7 +186,7 @@ class LawTest(unittest.TestCase):
         res = self.bank("w1.savings equals 300", world="  wallet w1: checking 300, book k1\n", vocab=low)
         self.assertEqual((res["exit"], codes(res)), (2, ["world-field"]), messages(res))
 
-    def test_10_a_world_for_a_function_writes_them_all(self):
+    def test_12_a_world_for_a_function_writes_them_all(self):
         """기능의 범위에서는 적지 않아도 되는 필드가, 같은 범위로 함수나 결정표를 검사하면 빠진 값이다(15장 2절)."""
         c = Copy(self, BASKET + ("allowance.goethe", "left.goethe", "place.goethe"), CH15)
         world = read(c.path("small.world"))
@@ -171,7 +197,7 @@ class LawTest(unittest.TestCase):
                 res = c.check(name + ".goethe")
                 self.assertEqual(res["exit"], want, messages(res))
 
-    def test_11_an_unwritten_name_is_the_instance_itself(self):
+    def test_13_an_unwritten_name_is_the_instance_itself(self):
         """선반의 item 을 적지 않아도 쌀의 줄은 rice 라는 선반에 닿는다. 적으면 적은 이름이다."""
         plain = "  shelf rice: on_hand 2\n  basket b1: rice x 1\n"
         for world in (plain, plain.replace("rice: on_hand", "rice: item rice, on_hand")):
@@ -194,11 +220,11 @@ class OrderTest(unittest.TestCase):
 class DocsTest(unittest.TestCase):
     PRINCIPLES = read(os.path.join(DOCS, "principles.md"))
 
-    def test_ten_principles_and_eleven_laws(self):
+    def test_ten_principles_and_thirteen_laws(self):
         self.assertEqual(re.findall(r"(?m)^\| \*\*(\d+)\. ", self.PRINCIPLES), [str(n) for n in range(1, 11)])
-        self.assertEqual(re.findall(r"(?m)^\| (\d+) \| ", read(LAWS)), [str(n) for n in range(1, 12)])
+        self.assertEqual(re.findall(r"(?m)^\| (\d+) \| ", read(LAWS)), [str(n) for n in range(1, 14)])
         tests = [m for m in dir(LawTest) if re.match(r"test_\d+_", m)]
-        self.assertEqual(sorted({int(m.split("_")[1]) for m in tests}), list(range(1, 12)))
+        self.assertEqual(sorted({int(m.split("_")[1]) for m in tests}), list(range(1, 14)))
 
     def test_the_decisions_the_principles_name_exist(self):
         decisions = read(os.path.join(DOCS, "decisions.md"))

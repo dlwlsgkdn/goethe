@@ -1,0 +1,2 @@
+# C-77 규칙 2(결정 420): 부름이 아닌 새 값에 붙인 since 는 그대로 오류다
+check w/word_since_kept.goethe --world w/depot.world

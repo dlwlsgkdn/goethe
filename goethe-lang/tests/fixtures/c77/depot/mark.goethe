@@ -1,0 +1,13 @@
+function Mark(ok: yes or no) : Level    uses Depot  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when ok equals yes: High
+  when ok equals no: Low
+
+always
+  I1  whenever ok equals yes: result equals High
+      requires checked

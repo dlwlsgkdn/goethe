@@ -1424,9 +1424,32 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. 범위에 적은 이름이 범위에 없는 조회의 코드와 자리(결정 416)를 보는 기대를 `test_c75_answers_of_237.py`, `test_c37_expr.py`, `test_c54_expr.py`에서 옮겼고, `test_c52_review_fixes.py`는 비운 `state` 줄의 새 글을 봅니다. `test_c37_migrate.py`의 "한 범위에서 멈춘 감시"는 기한 검사의 음수 뺄셈으로 멈춤을 만들었는데, 이제 그 기한의 위반이라 두 범위를 모두 견주는 것을 보고, 멈춤은 시험이 만듭니다.
 
+### 소유자가 정한 규칙 다섯 (C-77)
+
+`cmd`의 주석이 `C-77`로 시작하는 사례 19개입니다. 결정 419~423을 고정합니다. 고정 자료는 `fixtures/c77/`입니다(`lane/`은 규칙 1, `depot/`는 2, 3, 5, `idle/`은 4). 고치기 전(`bd9c491c`의 검사기)에는 14개가 실패하고, 나머지 다섯(`c77-check-some-ba`, `c77-check-some-guarded`, `c77-check-word-since-kept`, `c77-check-idle-named`, `c77-check-as-tag`)은 같은 출력을 냅니다. 이 다섯은 바뀌지 않아야 하는 쪽을 짝으로 둔 것입니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c77-check-some-ab`, `c77-check-some-ba`, `c77-json-check-some-ab` | 결정 419. 0으로 나누는 차로가 뒤에 있든 앞에 있든 `for some`은 실패하고 까닭을 말함. 1 | 뒤에 있으면 통과(0) |
+| `c77-check-some-guarded` | 결정 419. 원소 하나 안의 `and`는 왼쪽부터 보고 답이 정해지면 멈춤. 0 | 같음(0) |
+| `c77-check-word-since`, `c77-expand-word-since` | 결정 420. 열거 필드의 새 값인 부름 뒤의 `since guard`와 `since Grade.I1`. 0 | `row-update`(2) |
+| `c77-check-word-since-kept` | 결정 420. 부름이 아닌 새 값에 붙인 `since`. 2 | 같음(2) |
+| `c77-check-word-no-basis`, `c77-json-check-word-no-basis` | 결정 420. 근거가 없는 인자의 오류가 적을 두 자리를 말함. 1 | 같음(1). 자리를 말하지 않음 |
+| `c77-check-yesno-always`, `c77-expand-yesno-always`, `c77-questions-yesno-always` | 결정 421. 늘 답하는 함수의 예·아니오 답을 필드, 사건의 값, 다른 함수의 입력에 담음. 0 | `expr-kind`(2) |
+| `c77-check-yesno-condition` | 결정 421. 비교와 술어와 어휘의 정의의 답은 담지 않음. 2 | 같음(2). 함수의 부름도 담지 못한다고 말함 |
+| `c77-check-idle-plain`, `c77-check-idle-named` | 결정 422. 쓰지 않는 정의와 내보내지 않는 사건이 찾는 이름이 없는 범위와 있는 범위. 둘 다 0 | 없는 범위에서는 읽지 못함(2) |
+| `c77-check-idle-used` | 결정 422. 같은 정의를 쓰는 기능. 2 | 같음(2). 쓰지 않는 선언의 것도 함께 알림 |
+| `c77-check-as-id`, `c77-json-check-as-id`, `c77-check-as-tag` | 결정 423. 같은 글을 `.id`와 이름을 담는 필드로 적으면 코드와 글이 같음. 2 | `.id`는 일부만 오류(2) |
+
+기대 출력이 바뀐 기존 사례는 여섯입니다. `c61-yesno-argument`는 함수의 예·아니오 답을 다른 함수의 입력에 준 글이라 이제 통과합니다(2에서 0. 결정 421). `c54-decision-argument-no-basis`와 `c54-feature-argument-no-basis`는 근거를 적을 자리가 글에 붙었습니다(결정 420). `c75-check-computed-lookup`, `c75-check-silent-lookup`, `c75-json-check-silent-lookup`은 고정 자료에서 `box.id at most 4`를 적은 불변식을 지워 오류가 하나씩 줄었습니다. 그 글은 이제 종류의 오류(결정 423)여서 먼저 멈추고, 이 사례가 보는 조회의 오류를 가립니다. 같은 글은 `test_c77_owner_rules.py`가 봅니다.
+
+`test_c77_owner_rules.py`가 단위 시험입니다(30개). `EveryElementTest`는 범위의 줄을 모든 차례로 섞어 불변식, `when`, 기한, 예시, 정의의 답이 하나인지 봅니다. `WordSinceTest`는 같은 부름을 `does`와 `emits`에 두고 코드를 견주고, 오류가 적으라는 두 자리에 적으면 통과하는지 봅니다. `YesNoAnswerTest`는 담는 자리마다 담긴 값이 `yes`와 `no`인지와 그대로 막는 꼴을 봅니다. `IdleDeclarationTest`는 같은 선언을 이름이 다르게 나뉜 범위마다 돌려 답이 하나인지, 어느 범위에서도 틀린 글은 늘 2인지, 쓰는 식의 판정은 그대로인지 봅니다. `IdAsNameTest`는 자리의 목록 대신 같은 식을 `.id`와 이름을 담는 필드의 두 꼴로 적어 코드와 글을 견줍니다. `test_c65_principles.py`에는 부록 바에 더한 법칙 둘(왼쪽부터 봄, 원소를 모두 계산함)의 시험이 들어갔고, 그 뒤의 법칙은 번호가 둘씩 밀렸습니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c61_review_fixes.py`가 막던 것으로 고정하던 늘 답하는 부름은 담는 것을 보고, `test_c73_answers_of_235.py`, `test_c74_answers_of_236.py`, `test_c75_answers_of_237.py`의 같은 줄은 `test_c77_owner_rules.py`로 옮겼습니다(결정 421). `test_c72_review_loop_19.py`는 부름 뒤의 `since`를 결정 420대로 봅니다. `test_c74_answers_of_236.py`와 `test_c75_answers_of_237.py`는 쓰지 않는 선언의 조회를 받는 쪽으로 옮겼습니다(결정 422). `test_c44_review_fixes.py`와 `test_c73_answers_of_235.py`는 내보내지 않는 사건의 효과에 적은 틀린 글을, 범위와 상관없이 틀린 것으로 골라 적었습니다. `test_c49_review_fixes.py`는 `c1.id`를 이름과 견준 답과, 열거 값과 견준 오류를 봅니다(결정 423). `test_c54_switch.py`는 견주지 않는 부름의 목록에 새 고정 자료 둘을 더했습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
-새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
+새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
 
 `prototype/place_order.goethe`에서 위임 D1을 지워(결정 341) 기존 사례 54개가 바뀝니다. 종료 코드는 모두 그대로입니다.
 

@@ -29,8 +29,6 @@ always
       requires checked
   I5  for every box in boxs: light(shelf: home(box: box)) equals yes
       requires checked
-  I6  for every box in boxs: box.id at most 4
-      requires checked
 
 within
   none

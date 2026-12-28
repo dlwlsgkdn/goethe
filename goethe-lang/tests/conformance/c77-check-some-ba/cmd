@@ -1,0 +1,2 @@
+# C-77 규칙 1(결정 419): 0 으로 나누는 차로가 먼저인 범위. for some 은 원소를 모두 계산하므로 줄의 차례가 답을 가르지 않는다
+check w/turn.goethe --world w/ba.world

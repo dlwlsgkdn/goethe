@@ -1,0 +1,2 @@
+# C-77 규칙 2(결정 420): 열거 필드의 새 값인 부름을 감싼 since guard 와 since <단위>.<명제>
+check w/word_since.goethe --world w/depot.world

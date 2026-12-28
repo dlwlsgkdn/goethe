@@ -1,0 +1,33 @@
+feature Guarded                         uses Lane  grammar: 2
+unapproved
+
+-- 결정 419: 한 차로 안의 and 는 왼쪽부터 보고, 차가 0 이면 뒤의 나눗셈을 보지 않는다
+
+assumes
+  none
+
+observes
+  received : Tick
+  emitted  : Turned
+  state    : Light.state
+
+lifecycle Light.state                   resting: Red, Green
+  | # | in    | on   | when | next  | does    | emits    |
+  | 1 | Red   | Tick | any  | Green | nothing | Turned() |
+  | 2 | Green | Tick | any  | Red   | nothing | Turned() |
+  requires checked
+
+always
+  I1  for some lane in lanes: ((lane.cars at least 1) and (((lane.people divided by lane.cars rounded down to 1) since I2) at least 2))
+      requires checked
+  I2  (sum of lane.cars for lane in lanes) at least 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

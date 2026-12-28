@@ -1,0 +1,213 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "no-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #1: 함수 Grade 의 입력 n 에 준 값이 Small 의 한계 0~4 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -1~3). 근거는 부름 바로 뒤나 인자의 식에 적습니다: Grade(n: …) since <근거>, Grade(n: (…) since <근거>)",
+      "who": null,
+      "location": {
+        "file": "w/word_no_basis.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #1",
+        "reason": "함수 Grade 의 입력 n 에 준 값이 Small 의 한계 0~4 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -1~3). 근거는 부름 바로 뒤나 인자의 식에 적습니다: Grade(n: …) since <근거>, Grade(n: (…) since <근거>)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절).",
+          "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+          "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다.",
+          "오류가 `이 범위가 그 입력을 열지 않습니다`이면 그 파일을 고치지 않고, 그 입력 타입의 `values` 줄을 초안으로 내어 사람의 확정을 받는다(docs/guide-ai.md 2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "vocabulary-unused",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "어휘 Depot 에서 기능 WordNoBasis 과(와) 범위 depot 이(가) 쓰지 않는 선언 7개: event Said, event Graded, event Moved, define roomy, define light, define heavy, define grade. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/depot.goethe",
+        "role": "vocabulary",
+        "line": 26,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "feature": "WordNoBasis",
+        "world": "depot",
+        "vocab": "Depot",
+        "n": 7,
+        "names": "event Said, event Graded, event Moved, define roomy, define light, define heavy, define grade",
+        "lines": [
+          26,
+          27,
+          28,
+          31,
+          34,
+          37,
+          40
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
+          "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
+          "어느 기능도 쓰지 않으면 사람에게 알린다(docs/guide-ai.md 2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "WordNoBasis",
+  "vocabulary": "Depot",
+  "world": {
+    "name": "depot",
+    "orders": 2,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 1,
+    "problems": [
+      {
+        "code": "no-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #1: 함수 Grade 의 입력 n 에 준 값이 Small 의 한계 0~4 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -1~3). 근거는 부름 바로 뒤나 인자의 식에 적습니다: Grade(n: …) since <근거>, Grade(n: (…) since <근거>)",
+        "who": null,
+        "location": {
+          "file": "w/word_no_basis.goethe",
+          "role": "feature",
+          "line": 16,
+          "section": "lifecycle",
+          "row": "1",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "lifecycle #1",
+          "reason": "함수 Grade 의 입력 n 에 준 값이 Small 의 한계 0~4 를 넘을 수 있는데 since 근거가 없습니다(식의 범위 -1~3). 근거는 부름 바로 뒤나 인자의 식에 적습니다: Grade(n: …) since <근거>, Grade(n: (…) since <근거>)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절).",
+            "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+            "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다.",
+            "오류가 `이 범위가 그 입력을 열지 않습니다`이면 그 파일을 고치지 않고, 그 입력 타입의 `values` 줄을 초안으로 내어 사람의 확정을 받는다(docs/guide-ai.md 2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 4,
+    "edges": 8,
+    "invariants": 1,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 16,
+      "trace": [
+        [
+          "Go",
+          "b1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "b1",
+        "text": "b1: Open → Shut, level Low → High, emits Told(b1, n: 0)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 17,
+      "trace": [
+        [
+          "Go",
+          "b2"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "b2",
+        "text": "b2: Open → Shut, emits Told(b2, n: 0)  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 18,
+      "trace": [
+        [
+          "Go",
+          "b1"
+        ],
+        [
+          "Go",
+          "b1"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "b1",
+        "text": "무시  (lifecycle #3)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

@@ -2699,7 +2699,7 @@ class LanguageTest(unittest.TestCase):
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
         self.assertEqual(total["fence"], 241)
-        self.assertEqual(total["cell"], 1214)
+        self.assertEqual(total["cell"], 1226)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):

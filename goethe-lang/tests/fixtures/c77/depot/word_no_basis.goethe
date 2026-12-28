@@ -1,0 +1,32 @@
+feature WordNoBasis                     uses Depot  grammar: 2
+unapproved
+
+-- 결정 420: 인자의 근거가 없으면 어디에 적는지를 말한다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                                  | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.level becomes Grade(n: box.n - 1) | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing                               | Told(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -96,22 +96,21 @@ def ev(e, env, v):
         except TypeError:
             raise mismatch("between", x, lo, hi) from None
     if k in ("forall", "forsome"):
-        items = v.m.coll(v.st, e[2], env, v)
-        f = all if k == "forall" else any
-        return f(ev(e[3], {**env, e[1]: x}, v) for x in items)
+        got = of_each(v.m.coll(v.st, e[2], env, v), lambda x: ev(e[3], {**env, e[1]: x}, v))
+        return all(got) if k == "forall" else any(got)
     if k == "count":
         x = ev(e[2], env, v)
         return v.m.count(v.st, e[1], x[1] if isinstance(x, tuple) else x)
     if k == "sum":
-        total = 0
-        for x in v.m.coll(v.st, e[3], env, v):
+        def term(x):
             env2 = {**env, e[2]: x}
-            if e[4] is None or ev(e[4], env2, v):
-                x = ev(e[1], env2, v)
-                try:
-                    total += x
-                except TypeError:
-                    raise mismatch("sum of", total, x) from None
+            return ev(e[1], env2, v) if e[4] is None or ev(e[4], env2, v) else 0
+        total = 0
+        for x in of_each(v.m.coll(v.st, e[3], env, v), term):
+            try:
+                total += x
+            except TypeError:
+                raise mismatch("sum of", total, x) from None
         return total
     if k == "lookup":
         key = ev(e[2], env, v)
@@ -165,6 +164,21 @@ def ev(e, env, v):
         check_stored(d, e[1], out)
         return out
     raise GoetheError("bad-node", node=k)
+
+
+def of_each(items, value):
+    """모음의 원소마다의 값의 목록. 답이 먼저 정해져도 원소를 모두 계산하고, 값이 정해지지 않는 원소가 하나라도 있으면 그 오류가 난다(결정 419, C-77).
+    예전의 for some 과 for every 는 답이 정해지는 원소에서 멈춰, 범위에 적은 줄의 차례가 판정을 갈랐다. 읽지 못하는 원소(종료 코드 2)는 값이
+    정해지지 않는 원소(1)보다 먼저 알린다. 그것도 차례가 가르지 않는다."""
+    got, lost = [], []
+    for x in items:
+        try:
+            got.append(value(x))
+        except (WDViolation, GoetheError) as err:
+            lost.append(err)
+    if lost:
+        raise next((err for err in lost if not isinstance(err, WDViolation)), lost[0])
+    return got
 
 
 def same(a, b):

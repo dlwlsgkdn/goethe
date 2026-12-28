@@ -1,0 +1,31 @@
+feature ShipNear                        uses Depot  grammar: 2
+unapproved
+
+-- 결정 422: 쓰는 정의의 조회는 전처럼 오류다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Shipped
+  state    : Box.state
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when | next | does    | emits     |
+  | 1 | Open | Go | any  | Shut | nothing | Shipped() |
+  | 2 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: near(box: box) equals yes
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

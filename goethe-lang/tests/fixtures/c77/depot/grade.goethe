@@ -1,0 +1,13 @@
+function Grade(n: Small) : Level        uses Depot  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n at least 1: High
+  when n less than 1: Low
+
+always
+  I1  whenever n at least 1: result equals High
+      requires checked

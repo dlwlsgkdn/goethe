@@ -140,14 +140,13 @@ class EnumCallTest(Kit):
         self.function("lit", "Lit(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
         self.c.edit("kit.goethe", "  shelf : Shelf\n", "  shelf : Shelf\n  lit   : yes or no (changes)\n")
         self.c.write("kit.world", read(self.c.path("kit.world")).replace(", shelf s1", ", shelf s1, lit no"))
-        for does in ("box.level becomes Low since guard", "box.level becomes Tone(n: box.n) since guard",
-                     "box.lit becomes Lit(n: box.n) since guard"):       # 거절할 수 있는 부름은 예·아니오 필드도 받는다(결정 401, C-73)
+        code, codes, text = self.kit("box.level becomes Low since guard")
+        self.assertEqual((code, codes), (2, ["row-update"]), text)
+        self.assertIn("수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다", text[0])
+        # 늘 답하는 단위에 준 수의 근거는 인자에도, 부름 바로 뒤에도 적는다(뒤의 것은 결정 420, C-77. 전에는 row-update 였다)
+        for does in ("box.level becomes Tone(n: (box.n - 1) since guard)", "box.level becomes Tone(n: box.n) since guard", "box.lit becomes Lit(n: box.n) since guard"):
             with self.subTest(does=does):
-                code, codes, text = self.kit(does, state="Box.state, Box.level, Box.lit")
-                self.assertEqual((code, codes), (2, ["row-update"]), text)
-                self.assertIn("수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다", text[0])
-        # 늘 답하는 단위에 준 수의 근거는 인자에 적는다
-        self.assertEqual(self.kit("box.level becomes Tone(n: (box.n - 1) since guard)")[:2], (0, []))
+                self.assertEqual(self.kit(does, state="Box.state, Box.level, Box.lit")[:2], (0, []))
 
 
 class EmitSubjectTest(Kit):

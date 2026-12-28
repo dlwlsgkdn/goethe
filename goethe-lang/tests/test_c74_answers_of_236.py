@@ -69,10 +69,8 @@ class YesNoEventTest(Depot):
                 self.assertEqual((res["exit"], found(res)), (0, []), messages(res))
 
     def test_what_stays_an_error(self):
-        """그 밖의 예·아니오 값의 since 는 그대로 오류다. 함수의 예·아니오 입력은 결정 414 가 넓혔다(test_c75_answers_of_237)."""
-        self.function("Plain", "(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
-        for value, code in (("HasSome(n: box.n)", "function-call"), ("yes since guard", "since-unread"), ("Plain(n: box.n)", "expr-kind"),
-                            ("Plain(n: box.n) since guard", "expr-kind"), ("box.full since guard", "since-unread")):
+        """그 밖의 예·아니오 값의 since 는 그대로 오류다. 거절도 requires 도 없는 단위의 부름은 이제 받는다(결정 421. test_c77_owner_rules)."""
+        for value, code in (("HasSome(n: box.n)", "function-call"), ("yes since guard", "since-unread"), ("box.full since guard", "since-unread")):
             with self.subTest(value=value):
                 res = self.event(value)
                 self.assertEqual((res["exit"], self.said(res)[1][-1]), (2, code), messages(res))
@@ -245,14 +243,18 @@ class SilentEntityTest(Depot):
         self.assertEqual(found(self.use(fill(EXAMPLES, trace="Go(b1)", expect="whenever b1.n more than 4: " + self.NAMED))), [("unknown-field", "argument")])
 
     def test_vocabulary(self):
-        """정의의 본문과 효과의 대상에서 이미 개체인 매개변수를 다시 찾는 것. 쓰이지 않는 정의와 내보내지 않는 사건도 같다."""
-        idle = (ROW2, NOT + " Shut | nothing | nothing |")
-        for edits, vocab in (((), (("define roomy", "define odd(box) : yes or no\n  is roomy(room: room of box) equals yes\n\ndefine roomy"),)),
-                             ((idle,), (("shelf of box.shelf used", "shelf of box used"),))):
+        """정의의 본문과 효과의 대상에서 이미 개체인 매개변수를 다시 찾는 것. 부르는 정의와 내보내는 사건에서는 오류다. 쓰지 않는 선언에서는 매개변수가
+        이름일 수도 있고 그 이름이 있는지는 범위가 가르므로 막지 않는다(결정 422, C-77. 전에는 오류였다)."""
+        odd = ("define roomy", "define odd(box) : yes or no\n  is roomy(room: room of box) equals yes\n\ndefine roomy")
+        again = ("shelf of box.shelf used", "shelf of box used")
+        for edits, vocab in ((((INV, "odd(box: box) equals yes"),), odd), ((), again)):
             with self.subTest(vocab=vocab):
-                res = self.use(*edits, vocab=vocab)
+                res = self.use(*edits, vocab=(vocab,))
                 [d] = errors(res)
                 self.assertEqual((res["exit"], d["code"], d["location"]["role"]), (2, "unknown-instance", "vocabulary"))
+        for edits, vocab in (((), odd), (((ROW2, NOT + " Shut | nothing | nothing |"),), again)):
+            with self.subTest(vocab=vocab, used=False):
+                self.assertEqual([d["code"] for d in errors(self.use(*edits, vocab=(vocab,))) if d["code"].startswith("unknown")], [])
 
     def test_what_the_definition_reads(self):
         """이름을 넘기면 정의가 다시 넘긴 정의까지 보고 처음 읽는 필드 하나를 알린다. 필드를 읽지 않는 정의는 이름도 받는다."""

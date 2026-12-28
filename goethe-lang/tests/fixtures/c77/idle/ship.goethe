@@ -1,0 +1,31 @@
+feature Ship                            uses Depot  grammar: 2
+unapproved
+
+-- 결정 422: 이 기능은 near, named, held, Freed, Drained 를 쓰지 않는다. 그 선언들이 찾는 방이 범위에 있는지는 이 기능의 답을 바꾸지 않는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Shipped
+  state    : Box.state
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when | next | does    | emits     |
+  | 1 | Open | Go | any  | Shut | nothing | Shipped() |
+  | 2 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

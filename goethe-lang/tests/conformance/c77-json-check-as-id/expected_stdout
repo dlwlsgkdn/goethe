@@ -1,0 +1,720 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 11,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 와(과) 3 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 와(과) 3 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 와(과) High 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 와(과) High 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id equals yes: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id equals yes: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 리터럴을 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "always",
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 리터럴을 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 30,
+        "section": "always",
+        "row": null,
+        "statement": "I5"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 32,
+        "section": "always",
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 와(과) Grade(…) 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 와(과) Grade(…) 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 36,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 함수 Mark 의 입력 ok(yes or no)이 될 수 없습니다. 그 타입의 값을 줍니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 함수 Mark 의 입력 ok(yes or no)이 될 수 없습니다. 그 타입의 값을 줍니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) Box.level(Level)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) Box.level(Level)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 사건 Graded 의 값 level(Level)이 될 수 없습니다. 같은 종류의 값을 싣습니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 사건 Graded 의 값 level(Level)이 될 수 없습니다. 같은 종류의 값을 싣습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 와(과) 3 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 와(과) 3 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 와(과) High 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 와(과) High 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id equals yes: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id equals yes: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 리터럴을 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 28,
+        "section": "always",
+        "row": null,
+        "statement": "I4"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 열거 값이 아닙니다. is one of 뒤의 이름은 열거 값과 견주고, 수와 견줄 때는 정수 리터럴을 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 30,
+        "section": "always",
+        "row": null,
+        "statement": "I5"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 32,
+        "section": "always",
+        "row": null,
+        "statement": "I6"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 와(과) Grade(…) 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 와(과) Grade(…) 은(는) 종류가 달라 견줄 수 없습니다. equals 와 is not 은 같은 종류끼리 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 36,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 함수 Mark 의 입력 ok(yes or no)이 될 수 없습니다. 그 타입의 값을 줍니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 38,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 함수 Mark 의 입력 ok(yes or no)이 될 수 없습니다. 그 타입의 값을 줍니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) Box.level(Level)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) Box.level(Level)의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 사건 Graded 의 값 level(Level)이 될 수 없습니다. 같은 종류의 값을 싣습니다",
+      "who": null,
+      "location": {
+        "file": "w/as_id.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": "2",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 사건 Graded 의 값 level(Level)이 될 수 없습니다. 같은 종류의 값을 싣습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

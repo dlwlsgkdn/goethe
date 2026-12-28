@@ -1,0 +1,32 @@
+feature WordSince                       uses Depot  grammar: 2
+unapproved
+
+-- 결정 420: 열거 필드의 새 값이 부름이면 부름 뒤의 since 는 emits 에서와 같은 뜻이다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.level
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does                                              | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.level becomes Grade(n: box.n - 1) since guard | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | box.level becomes Grade(n: box.n) since Grade.I1  | Told(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: whenever ((box.state equals Shut) and (box.n at least 2)): box.level equals High
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -206,8 +206,8 @@ def read_places(vocab, feat, reader):
 
 def effect_reads(vocab, feat, reader, free):
     """사건의 효과에서 읽지 못한 것들 [(목록, 자리)]. 효과는 내보내는 행이 넘긴 것으로 읽는다(model.Model.step). 이름을 넘긴 행은 이름으로
-    찾는 효과(room of room cap)를 읽고, 개체를 넘긴 행은 필드를 읽는다. 이 기능이 내보내지 않는 사건은 어느 쪽으로도 읽지 못할 때만
-    알린다(Reader.passed). 그 효과는 범위의 필드에 적힌 값과 떼어 읽는다(free, 결정 416)."""
+    찾는 효과(room of room cap)를 읽고, 개체를 넘긴 행은 필드를 읽는다. 이 기능이 내보내지 않는 사건은 읽지 못하는 것이
+    가장 적은 쪽으로 읽고(Reader.passed), 그 효과는 이 범위에 어떤 이름이 있는지와 떼어 읽는다(free, 결정 416, 422)."""
     out, me, sent = [], ("entity", vocab.subject), set()
 
     def read(d, env, by):
@@ -249,17 +249,18 @@ LOST = ("field", "value", "define")       # 어휘에 없는 필드와 정의(�
 
 
 def unread(reader, name, given):
-    """정의 name 에 꼴 given 을 넘기면 읽지 못하는가. 그 정의가 부르는 정의까지 본다."""
-    reader.body(name, given)
-    return any(lost for _, lost in reader.bodies.values())
+    """정의 name 에 꼴 given 을 넘기면 읽지 못하는 것들. 그 정의가 부르는 정의까지 본다. 부르는 정의가 넘겨받아 읽지 못한 것(param)은
+    name 이 넘긴 것의 잘못으로 이미 들어 있다(Reader.named)."""
+    _, lost = reader.body(name, given)
+    return lost + [x for key, (_, more) in reader.bodies.items() if key != (name, given) for x in more if x.kind != "param"]
 
 
 def broken_reads(vocab, feat, world):
     """탐색이 계산하면 읽지 못할 식의 오류들. load 가 모아 낸다. 기능의 식과 사건의 효과와 정의의 본문은 탐색이 계산하든 아니든 같은 코드와
     글의 오류다(결정 392, 403, 409, 412. 읽는지는 reading.Reader 가 정한다). 예전에는 탐색이 계산할 때만 났고, 앞의 조건이 늘 거짓인
     whenever 의 뒤처럼 한 번도 계산하지 않은 식은 통과했다. 정의의 본문은 부르는 곳이 넘긴 것으로 읽는다. 쓰이지 않는 정의가 어휘에 없는
-    것을 읽으면 정의마다 unused-define 하나다(결정 386, C-70). 이 기능이 쓰지 않는 정의와 사건은 범위의 필드에 적힌 값과 떼어 읽는다(free,
-    결정 416). 그 값은 이 기능의 것이고, 그 선언은 다른 기능이 다른 범위에서 쓴다."""
+    것을 읽으면 정의마다 unused-define 하나다(결정 386, C-70). 이 기능이 쓰지 않는 정의와 사건은 이 범위에 어떤 이름이 있는지와 떼어
+    읽는다(free, 결정 416, 422). 그 이름은 이 기능의 것이고, 그 선언은 다른 기능이 다른 범위에서 쓴다."""
     out, told, reader, free = [], set(), Reader(vocab, world), Reader(vocab, world, used=False)
 
     def add(lost, at):
@@ -274,14 +275,15 @@ def broken_reads(vocab, feat, world):
                 out.append(err.locate(**at))
     found = [(reader.read(e, env, number=number), at) for e, env, number, at in read_places(vocab, feat, reader)]
     found += effect_reads(vocab, feat, reader, free)
-    # 기능이 부르지 않는 정의는 개체를 넘겨도 이름을 넘겨도 읽지 못할 때만 알린다(Reader.passed). 다른 정의가 부르는 것은 그 정의가 넘긴 것으로
-    # 먼저 본다
+    # 기능이 부르지 않는 정의는 개체나 이름 가운데 읽지 못하는 것이 가장 적은 쪽을 넘긴 것으로 본다(Reader.passed). 다른 정의가 부르는 것은 그
+    # 정의가 넘긴 것으로 먼저 본다
     inner = {nm: {n[1] for n in walk(d["expr"]) if n[0] == "call"} for nm, d in vocab.defines.items()}
     for roots in (True, False):
         for nm, d in vocab.defines.items():
             if not any(n == nm for n, _ in [*reader.bodies, *free.bodies]) and not (roots and any(nm in x for x in inner.values())):
                 kinds = param_kinds(d, vocab)
                 free.body(nm, free.passed([kinds.get(p) for p in d["params"]], lambda by, x, nm=nm: unread(by, nm, x)))
+    feat.idle_defines = set(vocab.defines) - {n for n, _ in reader.bodies}      # 탐색도 이 정의들은 범위의 이름과 떼어 본다(explore.passed_over)
     bodies = [*reader.bodies.items(), *free.bodies.items()]
     seen = Used(vocab, feat, world).seen if any(lost for _, (_, lost) in bodies) else ()
     for nm, d in vocab.defines.items():
