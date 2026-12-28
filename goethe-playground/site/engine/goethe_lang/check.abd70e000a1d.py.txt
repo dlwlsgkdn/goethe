@@ -9,7 +9,7 @@ function.print_check 가 맡는다.
 from . import function
 from .closure import closure
 from .errors import GoetheError
-from .explore import (bound_unreached_notes, exploration_problems, explore, invariant_notes, limit_notes, run_example,
+from .explore import (bound_unreached_notes, conflict, exploration_problems, explore, invariant_notes, limit_notes, run_example,
                       saturation_notes, scope_edge_notes, unreached_cell_notes)
 from .fmt import describe, fmt_ev, fmt_trace
 from .ir import trace_json
@@ -96,9 +96,9 @@ def run_check(args):
     res["examples"] = []
     for ex in feat.examples:
         # 값이 정해지지 않아 상태를 바꾸지 않고 지나간 걸음(평가 반복 9바퀴의 오류 3, C-50)과, 거짓인 명제를 인용한 것(결정 407, C-74)
-        skipped, cited = [], []
+        skipped, cited, why = [], [], []
         try:            # 탐색이 상한에 걸려 들르지 않은 상태라면 예시의 걸음에서 평가 오류가 날 수 있다
-            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, skipped=skipped, cited=cited)
+            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, skipped=skipped, cited=cited, why=why)
         except GoetheError as e:
             return failed(res, e)
         item = {"id": ex["id"], "line": ex.get("line"), "ok": ok and not cited, "trace": trace_json(ex["trace"]),
@@ -108,10 +108,7 @@ def run_check(args):
             add(res, diag("example-step-skipped", exat, who=ex["id"], id=ex["id"], k=k, step=fmt_ev(step),
                           detail=detail))
         if not ok:
-            item["diagnostic"] = add(res, diag(
-                "example-conflict", {"file": fpath, "role": "feature", "section": "examples",
-                                     "statement": ex["id"], "line": ex.get("line")},
-                trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"]))
+            item["diagnostic"] = add(res, conflict(ex, exat, why))
         for d in cited:
             item["diagnostic"] = item["diagnostic"] or d
             add(res, d)

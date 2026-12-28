@@ -33,7 +33,7 @@ from collections import Counter, deque
 from . import boundary
 from .closure import closure
 from .errors import GoetheError
-from .explore import MAX_STATES, exploration_problems, explore, run_example
+from .explore import MAX_STATES, conflict, exploration_problems, explore, run_example
 from .fmt import describe, fmt_trace
 from .function import is_unit
 from .ir import step_of, trace_json, walk
@@ -741,11 +741,9 @@ def run_questions(args, progress=None):
     conflicts, cited = [], []
     try:
         for ex in feat.examples:
-            if not run_example(base, ex, where={"file": fpath, "role": "feature"}, cited=cited):
-                conflicts.append(add(res, diag(
-                    "example-conflict", {"file": fpath, "role": "feature", "section": "examples",
-                                         "statement": ex["id"], "line": ex.get("line")},
-                    trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))
+            why = []
+            if not run_example(base, ex, where={"file": fpath, "role": "feature"}, cited=cited, why=why):
+                conflicts.append(add(res, conflict(ex, {"file": fpath, "role": "feature", "line": ex.get("line")}, why)))
     except GoetheError as e:
         return failed(res, e)
     if conflicts:
