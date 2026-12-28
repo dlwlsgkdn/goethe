@@ -1467,7 +1467,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c78_review_loop_21.py`가 단위 시험입니다(28개). `ArgumentPlaceTest`는 오류가 보인 식을 그대로 적으면 통과하는지 봅니다. `AsideTest`는 세 절의 번호를 세 자리에 돌려 넣고, 없는 번호의 글은 그대로인지 봅니다. `BrokenEffectTest`는 가정, `opaque` 가정, 타이머를 모두 봅니다. `UnseenTest`는 같은 구현 다섯을 Python 클래스와 어댑터로 넣고, `state` 줄에 그 필드를 더 적었을 때와 견줍니다. 어댑터 적합성 키트도 봅니다. `WrittenFormsTest`는 부록 가에 없던 꼴을 검사기가 받고 안내서가 적는지 봅니다.
 
-기존 시험에서 바꾼 것은 다음과 같습니다. `test_c37_log.py`는 `if broken`에서 효과가 있는 사건 대신 효과가 없는 새 사건을 냅니다(결정 426). `test_c73_answers_of_235.py`와 `test_c77_owner_rules.py`는 정의의 예·아니오 답을 담는 쪽으로 옮겼습니다(결정 425). `test_c72_review_loop_19.py`와 `test_c77_owner_rules.py`는 `since`의 바뀐 글을 봅니다(오류 3).
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c37_log.py`는 `if broken`에서 효과가 있는 사건 대신 효과가 없는 새 사건을 냅니다(결정 426). `test_c73_answers_of_235.py`와 `test_c77_owner_rules.py`는 정의의 예·아니오 답을 담는 쪽으로 옮겼습니다(결정 425). `test_c72_review_loop_19.py`와 `test_c77_owner_rules.py`는 `since`의 바뀐 글을 보고, `test_c76_review_loop_20.py`는 조건과 불변식에서도 읽는 자리를 셋으로 셉니다(오류 3). `test_c58_review_fixes.py`는 6장의 바뀐 글을 봅니다(오류 5). `test_c54_switch.py`의 견주지 않은 부름 찾기는 부름 뒤의 `since`를 건너뜁니다(오류 1).
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

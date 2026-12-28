@@ -35,6 +35,8 @@ BARE |= {f"goethe-lang/tests/fixtures/c74/depot/{n}.goethe" for n in ("said_call
 BARE |= {f"goethe-lang/tests/fixtures/c75/depot/{n}.goethe" for n in ("pick_call", "pick_call_refused")}
 # 늘 답하는 함수의 답을 담는 부름은 since 없이 적는다(결정 421, C-77). yesno_condition 은 조건을 값으로 담아 오류인 자료다
 BARE |= {f"goethe-lang/tests/fixtures/c77/depot/{n}.goethe" for n in ("yesno_always", "yesno_condition")}
+# 정의의 답을 담는 부름도 같다(결정 425, C-78)
+BARE.add("goethe-lang/tests/fixtures/c78/keep/stored.goethe")
 
 # 결과 타입이 yes or no(그 이름을 붙인 고정 자료의 타입 Flag 포함)인 정의, 함수, 결정표의 이름과, 부름의 앞뒤에서 견주거나 셈하는 낱말
 YESNO = re.compile(r"(?m)^(?:define|function|decision)\s+(\w+)\s*\([^\n]*\)\s*:\s*(?:yes or no|Flag)\b")
@@ -42,7 +44,8 @@ OPERATOR = r"(?:equals|is not|is one of|at least|at most|more than|less than|bet
 
 
 def bare_calls(text, names):
-    """진술의 글에서 이름이 names 에 드는 부름 가운데 앞뒤에 견주거나 셈하는 낱말이 없는 것들. 머리줄과 결정표의 머리 행은 뺀다."""
+    """진술의 글에서 이름이 names 에 드는 부름 가운데 앞뒤에 견주거나 셈하는 낱말이 없는 것들. 머리줄과 결정표의 머리 행은 뺀다.
+    부름과 낱말 사이의 since 는 건너뛴다((Big(n: x) since I1) equals yes 도 견준 것이다. C-78)."""
     out = []
     for line in re.sub(r"\s*--.*", "", text).split("\n"):
         if re.match(r"(?:define|function|decision)\b|\s*\|\s*#", line):
@@ -52,7 +55,8 @@ def bare_calls(text, names):
             while end < len(line) and depth:
                 depth += {"(": 1, ")": -1}.get(line[end], 0)
                 end += 1
-            if m.group(1) in names and not re.match(rf"\s*\)*\s*{OPERATOR}(?!\w)", line[end:]) and not re.search(
+            if m.group(1) in names and not re.match(
+                    rf"(?: since [\w.]+(?:, [\w.]+)*)?\s*\)*\s*{OPERATOR}(?!\w)", line[end:]) and not re.search(
                     rf"(?<!\w){OPERATOR}\s*\(*$", line[:m.start()]):
                 out.append(line[m.start():end])
     return out

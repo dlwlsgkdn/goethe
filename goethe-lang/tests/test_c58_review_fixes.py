@@ -399,7 +399,8 @@ class LanguageGuideTest(unittest.TestCase):
     def test_the_new_text(self):
         self.assertIn("- 정수: `0`, `1`, `172800`, `-300`. 음수는 숫자에 `-`를 바로 붙여 적습니다.", self.ch6)
         self.assertIn("곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 "
-                      "`remainder of <식> by <식>`으로 적습니다", self.ch6)
+                      "`remainder of <식> by <식>`, 두 수 가운데 큰 쪽과 작은 쪽은 `larger of <식> and <식>`, `smaller of <식> and <식>`으로 "
+                      "적습니다", self.ch6)
         self.assertIn("`or`, 소수, 기호 `*`와 `/`는 없습니다.", self.ch6)
         self.assertIn("`+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 "
                       "묶습니다", self.ch6)

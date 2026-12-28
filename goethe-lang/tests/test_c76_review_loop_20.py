@@ -211,7 +211,7 @@ class SinceTextTest(Depot):
         for name, got in places.items():
             with self.subTest(name=name):
                 self.assertEqual([w in x for w, x in zip(words, got)], [True] * 5, got)
-                self.assertEqual([i for i, x in enumerate(got, 1) if "조건과 불변식에서도" in x], [4, 5], got)
+                self.assertEqual([i for i, x in enumerate(got, 1) if "조건과 불변식에서도" in x], [3, 4, 5], got)     # 3 은 C-78 부터
 
 
 class VocabularyCallTest(Depot):
