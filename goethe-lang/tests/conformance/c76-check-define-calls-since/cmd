@@ -1,0 +1,2 @@
+# C-76 오류 8: 정의가 함수를 부르면 그 인자의 since 보다 먼저 알린다
+check w/use.goethe --world w/depot.world

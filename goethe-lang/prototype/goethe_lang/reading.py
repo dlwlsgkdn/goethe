@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""탐색이 계산하면 읽지 못해 멈출(종료 코드 2) 식을, 계산하지 않고 찾는다(결정 392, 403, 409, 412).
+"""탐색이 계산하면 읽지 못해 멈출(종료 코드 2) 식을, 계산하지 않고 찾는다(결정 392, 403, 409, 412, 416).
 
 식을 탐색(model.ev)과 같은 차례로 걸으며 값 대신 값의 꼴을 셈한다. 정의는 넘긴 값의 꼴마다 본문을 걷는다. 그래서 읽는지는 꼴의 목록이
 아니라 규칙 하나로 정해진다: 어떤 값에서든 멈출 식이면 알리고, 값에 따라 멈추거나 멈추지 않는 식(이름 타입의 필드로 찾는 조회 따위)은
@@ -7,19 +7,20 @@
 
 값의 꼴은 다음이다. 모르면 None 이고, 모르는 것은 알리지 않는다.
   ("entity", 엔티티)          개체. 표의 대상과 그 인스턴스, 모음을 도는 변수, '<엔티티> of …' 가 찾은 것
-  ("item", 엔티티)            목록의 항목. 이름이 없다
-  ("ref", 엔티티, 지났는가, 값들)  다른 엔티티를 가리키는 필드의 값. 개체가 아니라 그 이름이다. 셋째는 다른 필드를 지나 읽었는가다(두 겹)
+  ("item", 엔티티, 주인)       주인인 엔티티의 목록의 항목. 이름이 없다
+  ("ref", 엔티티, 지났는가, 적힌 것들)  다른 엔티티를 가리키는 필드의 값. 개체가 아니라 그 이름이다. 셋째는 다른 필드를 지나 읽었는가다(두 겹)
   ("name", 엔티티들, 이름)     그 밖의 이름: 대상이 아닌 인스턴스, .id. 이름을 모르면 None 이다
   ("word", 값들)              열거 값과 yes, no
-  ("text", 값들)              그 밖의 글: 이름 타입의 필드. 이름의 글자와 이은 글은 값을 모른다(None)
-  ("list", 엔티티), ("num",), ("truth",)
+  ("text", 적힌 것들)          그 밖의 글: 이름 타입의 필드. 이름의 글자와 이은 글은 값을 모른다(None)
+  ("list", 엔티티, 주인), ("num",), ("truth",)
+적힌 것은 범위가 필드에 적은 값 하나하나의 (개체의 엔티티, 개체의 이름, 값)이다. 못 찾은 조회가 범위의 줄을 가리키는 데 쓴다.
 """
 from collections import namedtuple
 from itertools import product
 
 from .errors import GoetheError
 from .ir import ITEM
-from .numeric import YESNO, param_kinds, show, value_kind
+from .numeric import YESNO, param_kinds, rel, show, value_kind
 from .registry import part
 
 NUM, TRUTH, TEXT, FAIL = ("num",), ("truth",), ("text", None), ("fail",)     # FAIL 은 안쪽을 읽지 못한 식. 그 바깥은 보지 않는다
@@ -56,11 +57,18 @@ def argument_error(name, arg, kind, noun, callee):
 def lookup_error(kind, key, got):
     """'<kind> of <key>' 의 key 가 꼴 got 이라 kind 의 이름이 아닌 것(결정 411, 412)."""
     entity = None if got[0] in ("word", "text") else got[1][0] if got[0] == "name" else got[1]
-    if got[0] == "ref" and entity == kind:      # 목록의 항목이 범위에 없는 인스턴스를 적음(범위를 읽을 때 보지 않음)
-        return GoetheError("unknown-instance", kind=kind, name=", ".join(sorted(map(str, got[-1]))))
     more = {"form": "word"} if entity is None else \
         {"form": "entity" if entity == kind and got[0] in ("entity", "item") else "other", "entity": entity}
     return GoetheError("unknown-instance", kind=kind, name=spelled(key), lookup=kind.lower(), **more)
+
+
+def absent_error(world, subject, held, kind, key):
+    """범위의 필드에 적힌 것 held 가 범위에 없는 kind 의 이름이라 '<kind> of <key>' 가 찾지 못한 것. 고칠 곳은 범위의 그 줄이다(결정 416).
+    목록의 항목을 견주는 lint.check_world_stocks 와 같은 코드이고, 어느 식이 찾는지를 덧붙인다."""
+    owner, iid, value = held
+    who, what = ("주문", "재고") if subject == "Order" == owner and kind == "Stock" else (owner, kind)
+    at = {"file": rel(world.path), "role": "world", "line": getattr(world.ents[owner][iid].get("line"), "no", None)}
+    return GoetheError("unknown-stock", at, form="looked", world=world.name, subject=who, order=iid, entity=what, sku=value, text=spelled(key))
 
 
 def kind_error(piece, e):
@@ -68,10 +76,11 @@ def kind_error(piece, e):
 
 
 class Reader:
-    """어휘와 범위에서 식을 읽어 본다. bodies 는 {(정의, 넘긴 꼴들): (결과의 꼴, 읽지 못한 것들)}이다."""
+    """어휘와 범위에서 식을 읽어 본다. bodies 는 {(정의, 넘긴 꼴들): (결과의 꼴, 읽지 못한 것들)}이다. used 는 이 기능이 쓰는 식인가다. 쓰지
+    않는 정의와 사건의 식은 다른 기능이 다른 범위에서 계산하므로, 이 범위의 필드에 적힌 값으로 찾지 못하는 조회는 알리지 않는다(결정 416)."""
 
-    def __init__(self, vocab, world):
-        self.v, self.world, self.ents, self.bodies, self.kinds = vocab, world, world.ents, {}, {}
+    def __init__(self, vocab, world, used=True):
+        self.v, self.world, self.ents, self.bodies, self.kinds, self.used = vocab, world, world.ents, {}, {}, used
         for k, recs in world.ents.items():
             for i in recs:
                 self.kinds.setdefault(i, []).append(k)
@@ -150,7 +159,7 @@ class Reader:
             got = self.sort(c[1], env, place, out)
         if got == FAIL or got is None:
             return got
-        return ("item", got[1]) if got[0] == "list" else TEXT if got[0] in WRITTEN else None    # 이름을 돌면 그 글자다
+        return ("item", *got[1:]) if got[0] == "list" else TEXT if got[0] in WRITTEN else None    # 이름을 돌면 그 글자다
 
     def member(self, own, name, out):
         """개체나 항목 own 의 필드 name 의 꼴."""
@@ -167,17 +176,15 @@ class Reader:
             return ("word", tuple(words)) if words else None
         if sp[0] == "ref":
             return ("ref", sp[1], False, self.held(own, name))
-        return ("text", self.held(own, name)) if sp[0] == "name" else ("list", sp[1]) if sp[0] == "list" else NUM
+        return ("text", self.held(own, name)) if sp[0] == "name" else ("list", sp[1], kind) if sp[0] == "list" else NUM
 
     def held(self, own, name):
-        """범위가 개체나 항목 own 의 필드 name 에 적은 값들. 적지 않은 이름 타입의 필드는 인스턴스의 이름이다(model.Model.field)."""
+        """범위가 개체나 항목 own 의 필드 name 에 적은 것들. 적지 않은 이름 타입의 필드는 인스턴스의 이름이다(model.Model.field)."""
         kind, ents = own[1], self.v.entities
         if own[0] == "entity":
-            return frozenset(rec["fields"].get(name, i) for i, rec in self.ents.get(kind, {}).items())
+            return frozenset((kind, i, rec["fields"].get(name, i)) for i, rec in self.ents.get(kind, {}).items())
         at = [f for f, _ in ents[kind].fields].index(name)
-        lists = {k: ents[k].list_field() for k in self.ents}
-        return frozenset(row[at] for k, recs in self.ents.items() if lists[k] and ents[k].spec(lists[k])[1] == kind
-                         for rec in recs.values() for row in rec["items"])
+        return frozenset((own[2], i, row[at]) for i, rec in self.ents.get(own[2], {}).items() for row in rec["items"])
 
     def field(self, e, own, env, place, out):
         """<주인>.<필드>. own 은 주인의 꼴이다."""
@@ -189,7 +196,7 @@ class Reader:
             return name == "id" or self.v.entities[kind].spec(name) is not None
         if own[0] == "ref":
             if base[0] == "field" and not own[2] and place in ("feature", "effect") and self.v.grammar == 2:
-                one = self.lookup(("lookup", own[1], base), own, out)
+                one = self.lookup(("lookup", own[1], base), own, out, base)
                 got = one if one == FAIL else self.member(one, name, out)
                 return (*got[:2], True, got[3]) if got and got[0] == "ref" else got
             if base[0] == "field":
@@ -208,19 +215,29 @@ class Reader:
             owner = f"{above[1] if above else show(base[1])}.{base[2]}"
         return self.lose(out, plain, "value", name, owner)
 
-    def lookup(self, e, key, out):
+    def lookup(self, e, key, out, said=None):
         """'<엔티티> of <열쇠>'. 열쇠가 될 수 있는 이름 가운데 그 엔티티의 이름이 하나도 없으면 읽지 못한다. 하나라도 있으면(값에 달림) 읽는다고
-        본다."""
+        본다. 이름 타입의 필드와 그 엔티티를 가리키는 필드의 값은 범위가 정하므로, 못 찾은 것은 범위의 줄마다 알린다. said 는 '<엔티티> of'
+        없이 참조 필드로 찾은 식(box.shelf.used 의 box.shelf)이다."""
         kind, got = e[1], ("entity", e[1])
         if key is None or key[0] in ("num", "truth") or key[0] in ("text", "ref") and not key[-1]:
             return got      # 수와 조건은 읽을 때의 expr-kind 다(numeric.Units). 값이 하나도 없으면 탐색이 닿지 않는다
         if key[0] == "list":
             return self.lose(out, kind_error("key", e[2]))
+        written = key[0] == "text" or key[0] == "ref" and key[1] == kind
+        if not self.used and (written or key[0] == "name" and kind in key[1]):      # 그 엔티티가 이 범위에 하나도 없어도 같다
+            return got
         if key[0] == "name":
             names = {key[2]} if key[2] else {i for k in key[1] for i in self.ents.get(k, {})}
+        elif key[0] in ("text", "ref"):
+            names = {value for _, _, value in key[-1]}
         else:
-            names = () if key[0] in ("entity", "item") else key[1] if key[0] == "word" else key[-1]     # 개체는 이름이 아니다
-        return got if set(names) & set(self.ents.get(kind, {})) else self.lose(out, lookup_error(kind, e[2], key))
+            names = key[1] if key[0] == "word" else ()     # 개체는 이름이 아니다
+        if set(names) & set(self.ents.get(kind, {})):
+            return got
+        for held in sorted(key[-1], key=str) if written else ():
+            self.lose(out, absent_error(self.world, self.v.subject, held, kind, said or e))
+        return FAIL if written else self.lose(out, lookup_error(kind, e[2], key))
 
     def call(self, e, env, place, out):
         got = [self.sort(a, env, place, out) for a in e[2]]
@@ -240,7 +257,7 @@ class Reader:
             return FAIL
         if place in ("feature", "effect") and self.v.grammar == 2:      # 참조 필드를 바로 넘기면 그 개체로 읽는다(model.ev 의 call)
             kinds = param_kinds(d, self.v)
-            got = [self.lookup(("lookup", kinds[p], a), s, out) if a[0] == "field" and s and s[0] in WRITTEN
+            got = [self.lookup(("lookup", kinds[p], a), s, out, a) if a[0] == "field" and s and s[0] in WRITTEN
                    and kinds.get(p) in self.v.entities else s for p, a, s in zip(d["params"], e[2], got)]
             if FAIL in got:
                 return FAIL
@@ -279,7 +296,7 @@ class Reader:
         다른 기능이 정한다: 개체를 넘길 수도, 이름을 넘길 수도 있다(정의가 room of room 으로 찾음). 모두 읽는 꼴이 있으면 그것이고, 없으면
         개체다. lost(읽는 것, 꼴들)는 그 꼴로 읽지 못하는 것이 있는가다. 해 본 것이 bodies 에 남지 않게 따로 읽는다."""
         ways = list(product(*[(("entity", k), ("name", (k,), None)) if k else (None,) for k in kinds]))
-        return next((given for given in ways if not lost(Reader(self.v, self.world), given)), ways[0])
+        return next((given for given in ways if not lost(Reader(self.v, self.world, self.used), given)), ways[0])
 
     def typed(self, ty):
         """타입 ty 의 값의 꼴(함수의 결과, 받은 사건의 값)."""
@@ -310,7 +327,7 @@ def sort_of(x, vocab, world):
     if isinstance(x, int):
         return NUM
     if isinstance(x, tuple) and x[0] == ITEM:
-        return ("item", vocab.entities[x[1][0]].spec(x[2])[1])
+        return ("item", vocab.entities[x[1][0]].spec(x[2])[1], x[1][0])
     if isinstance(x, tuple):
         return ("entity", x[0])
     kinds = tuple(k for k, recs in world.ents.items() if x in recs) if isinstance(x, str) else ()

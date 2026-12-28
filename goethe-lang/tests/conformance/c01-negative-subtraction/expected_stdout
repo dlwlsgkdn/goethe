@@ -9,7 +9,7 @@
   도달 가능한 상태 1331개, 전이 11979개를 모두 확인했습니다
   오류  [I1] 불변식이 깨집니다
         시나리오: Submit(o1) → Submit(o3)
-  오류  [I11] 불변식이 깨집니다
+  오류  [I11] 불변식이 깨집니다. 조건의 값이 정해지지 않습니다: 정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다
         시나리오: Submit(o1) → Submit(o3)
   오류  [define available] 정의 available 의 값 -1 이(가) Count 의 한계 0~9 밖입니다
         시나리오: Submit(o1) → Submit(o3)

@@ -1,0 +1,2 @@
+# C-76(결정 417): c76-check-id-shapes 의 JSON 꼴
+check w/id_shapes.goethe --world w/depot.world --json

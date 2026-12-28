@@ -710,9 +710,10 @@ class Review(unittest.TestCase):
         # 개체 대신 넘긴 이름은 종류는 맞지만 계산할 때 필드를 읽지 못하던 것이라 읽을 때의 오류가 되었다(결정 409, C-74)
         errs = base().always("  I9  for every machine in machines: itemok(item: i1) equals yes").errors()
         self.assertEqual(codes(errs), ["unknown-field"])
-        # 이름 타입의 필드로 찾는 조회는 범위가 적은 값이 모두 그 엔티티의 이름이 아니면 읽을 때의 오류다(결정 412, C-75)
+        # 이름 타입의 필드로 찾는 조회는 범위가 적은 값이 모두 그 엔티티의 이름이 아니면 읽을 때의 오류다(결정 412, C-75). 범위의 줄을
+        # 가리킨다(결정 416, C-76)
         errs = base().edit("small.world", "label i1", "label s1").always("  I9  for every machine in machines: machine.best equals item of machine.label").errors()
-        self.assertEqual(codes(errs), ["unknown-instance"])
+        self.assertEqual(codes(errs), ["unknown-stock"])
         for src in ["(m1.state + 1) at least 0", "itemok(item: m1) equals yes", "(count of CreditAdded(machine.best)) at least 0",
                     "(count of CreditAdded(machine.items)) at least 0", "(count of CreditAdded(machine.label)) at least 0",
                     "(count of CreditAdded(i1)) at least 0", "machine.best equals item of machine.credit"]:

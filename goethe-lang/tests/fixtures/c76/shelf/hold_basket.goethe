@@ -1,0 +1,35 @@
+feature HoldBasket                      uses Pantry  grammar: 2
+unapproved
+
+-- 평가 반복 20바퀴의 오류 1: 이 기능은 fits 를 부르고 ItemHeld 를 내보내 선반을 찾는다
+
+assumes
+  none
+
+observes
+  received : Submit
+  emitted  : ItemHeld
+  state    : Basket.state, Shelf.set_aside
+
+lifecycle Basket.state                  resting: Draft, Sent
+  | # | in    | on     | when                                    | next | does    | emits      |
+  | 1 | Draft | Submit | fits(basket: basket) equals yes         | Sent | nothing | ItemHeld() |
+  | 2 | Draft | Submit | not (fits(basket: basket) equals yes)   | Sent | nothing | nothing    |
+  | 3 | Sent  | Submit | ignored |
+  requires checked
+
+always
+  I1  for every basket in baskets: basket.state is one of Draft, Sent
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

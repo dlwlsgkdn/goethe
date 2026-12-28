@@ -406,14 +406,15 @@ class PathTest(unittest.TestCase):
         self.assertIn("어휘에 Room 을(를) 받는 정의를 두고 room of booking.room 를 그 인자로 넘겨 읽습니다", d["message"])
 
     def test_a_list_item_reference(self):
-        """목록의 항목의 참조 필드를 거치는 한 겹(l.product.price). 범위에 없는 인스턴스를 가리키면 unknown-instance 다(독립
-        검토의 발견. 범위를 읽을 때 목록의 항목의 참조는 보지 않음. 고치기 전에는 KeyError 로 멈췄다)."""
+        """목록의 항목의 참조 필드를 거치는 한 겹(l.product.price). 범위에 없는 인스턴스를 가리키면 범위의 그 줄의
+        unknown-stock 이다(독립 검토의 발견, 결정 416. 범위를 읽을 때 목록의 항목의 참조는 보지 않음. 처음에는 KeyError 로 멈췄다)."""
         names = ("stall.goethe", "stall.world", "missing.world", "pick.goethe")
         c = Copy(self, names, os.path.join(EXPR, "items"))
         passes(self, c.check("pick.goethe", "--world", "stall.world"))
         res = c.check("pick.goethe", "--world", "missing.world")
-        self.assertEqual((res["exit"], codes(res)), (2, ["unknown-instance"]), res["diagnostics"])
-        self.assertEqual(errors(res)[0]["message"], "범위에 없는 Product: zz")
+        self.assertEqual((res["exit"], codes(res)), (2, ["unknown-stock"]), res["diagnostics"])
+        self.assertEqual(errors(res)[0]["message"], "범위 missing 의 Order o1 이(가) 범위에 없는 Product zz 을(를) 가리킵니다. "
+                                                    "l.product 이(가) 그 이름으로 찾습니다")
 
     def test_a_missing_field_behind_a_reference(self):
         """참조 필드 뒤의 없는 필드는 가리키는 엔티티에서 찾다 '알 수 없는 필드' 로 끝난다. 고치기 전에는 한 겹 경로가

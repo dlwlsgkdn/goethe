@@ -1,0 +1,2 @@
+# C-76(결정 417): .id 를 조건이나 모음의 자리에 적거나 크기를 견주면 이름을 담는 필드처럼 읽을 때의 오류다
+check w/id_shapes.goethe --world w/depot.world

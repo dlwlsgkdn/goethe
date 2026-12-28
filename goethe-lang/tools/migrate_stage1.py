@@ -1734,7 +1734,7 @@ def compare_closure(fp, new, outputs, rep):
 
 def monitor_once(tmp, feature, world, log, old=False):
     """임시 폴더의 기능과 로그로 로그 감시를 돌린다. 장부는 그 임시 폴더에 남는다. 감시가 오류로 끝내지 못하고 예외로
-    멈추면(옛 꼴의 기한 검사에서 뺄셈이 음수가 되는 따위) 로그의 줄이 아닌 곳에서 멈춘 것으로 돌려준다. 범위 하나의 감시가
+    멈추면 로그의 줄이 아닌 곳에서 멈춘 것으로 돌려준다. 범위 하나의 감시가
     멈췄다고 묶음 전체를 잃지 않으려는 것이다."""
     args = SimpleNamespace(feature=os.path.join(tmp, os.path.basename(feature)),
                            world=os.path.join(tmp, os.path.basename(world)) if world else None,

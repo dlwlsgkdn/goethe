@@ -1203,6 +1203,9 @@ def check_define_result(name, d, v):
         if want == "condition":
             raise GoetheError("expr-kind", at_line(d["head"]), reason=bare_reason(d["expr"]))
         got = "condition"   # 수나 이름의 결과에는 예·아니오 값을 담지 않는다(C-42 전과 같은 define-result)
+    if v.grammar == 2 and want == "condition" and body[0] == "field" and body[2] == "id" and got is None:
+        owner = expr_entity(body[1], param_kinds(d, v), v)      # 개체의 .id 는 이름을 담는 필드처럼 조건이 아니다(결정 417, C-76)
+        got = "value" if owner and v.entities[owner].spec("id") is None else None
     if got is not None and got != want:
         raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
                           expect=part("define-result", want), got=part("define-result", got))
@@ -2239,7 +2242,7 @@ def load(feature_path, world_path=None, legacy_within=False):
             errors += attach(feature_path, vocab, feat)
             errors += check_received(vocab, feat, world)
             errors += check_emitted_names(vocab, feat)
-            errors += check_observes_blank(feat)            # observes 의 줄의 빈 항목과 빈 state 줄(결정 256, C-52)
+            errors += check_observes_blank(vocab, feat)     # observes 의 줄의 빈 항목과 빈 state 줄(결정 256, C-52)
             errors += check_observed_state(vocab, feat)     # observes 의 state 줄의 이름(9-2의 답, 결정 251, C-51)
             errors += check_constraint_events(feat)         # 가정과 타이머의 사건과 observes(11-1의 답, 결정 264, C-55)
             errors += check_count_events(vocab, feat)       # 어휘에도 observes 에도 없는 count of 의 사건(같음)
@@ -2290,17 +2293,17 @@ def check_emitted_names(vocab, feat):
     return out
 
 
-def check_observes_blank(feat):
+def check_observes_blank(vocab, feat):
     """새 꼴의 observes 의 received, emitted, state 줄의 쉼표 앞이나 뒤의 빈 항목(항목마다 한 줄)과 빈 state 줄(state : 뒤가
     빔)은 읽을 때의 오류 observes-empty 다(PR #189 의 남은 질문 5의 답, 결정 256, C-52). 결정 251 이 resting: 에 정한 것과
     같은 규칙이고, 글은 in 칸과 on 칸의 빈 항목, resting: 의 빈 항목의 글과 맞췄다. 예전에는 빈 항목을 말없이 버리고 빈 state
     줄을 읽는 필드가 없는 것으로 받았다. state : none 은 예전처럼 받는다(check_observed_state). received 와 emitted 줄의 뒤가
-    통째로 빈 것은 답 밖이라 예전처럼 둔다(가장 좁은 꼴, C-52 의 PR 의 남은 질문)."""
+    통째로 빈 것은 답 밖이라 예전처럼 둔다(가장 좁은 꼴, C-52 의 PR 의 남은 질문). 빈 state 줄의 글은 적을 줄을 그대로 보인다."""
     out = []
     for key, empties, whole, line in getattr(feat, "observes_blank", ()):
         at = {"file": rel(feat.path), "role": "feature", "section": "observes", "line": line}
         if key == "state" and whole:
-            out.append(GoetheError("observes-empty", at, form="state-blank"))
+            out.append(GoetheError("observes-empty", at, form="state-blank", state=state_line(vocab, feat)))
             continue
         for _ in range(empties):
             out.append(GoetheError("observes-empty", at, form=key))
@@ -2388,13 +2391,19 @@ def check_observed_state(vocab, feat):
         # state 줄이 아예 없는 기능(결정 400, C-73. 예전에는 받았다). 글은 적을 줄을 그대로 보인다. observes 절이 통째로 없으면
         # 닫힘 검사의 missing-section 이 알리고(결정 405), 읽지 못한 줄이 있으면(state 의 오타일 수 있음) 그것부터 알린다
         out.append(GoetheError("state-missing", dict(at, line=feat.section_lines["observes"]), form="line",
-                               state=", ".join(changed_fields(vocab, feat)) or "none"))
+                               state=state_line(vocab, feat)))
     if not out and not any(empties for empties, _ in lines) and feat.observed_state:
         gone = {k: v for k, v in changed_fields(vocab, feat).items() if k not in feat.observed_state}
         if gone:
-            out.append(GoetheError("state-missing", at, names=list(gone),
+            out.append(GoetheError("state-missing", at, names=list(gone), state=state_line(vocab, feat),
                                    fields=", ".join(f"{k}({v})" for k, v in gone.items())))
     return out
+
+
+def state_line(vocab, feat):
+    """observes 의 state 줄에 적을 글: 이미 적은 필드에 이 기능이 바꾸는데 빠진 필드를 이은 것이고, 없으면 none 이다. state 줄의 오류 셋이
+    그대로 붙일 줄을 보이는 데 쓴다(C-76. 예전에는 줄이 아예 없을 때만 보였다)."""
+    return ", ".join(dict.fromkeys([nm for nm in feat.observed_state if nm != "none"] + list(changed_fields(vocab, feat)))) or "none"
 
 
 def changed_fields(vocab, feat):

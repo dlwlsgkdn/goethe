@@ -1,0 +1,3 @@
+world lane
+  lane l1: cars 1, people 2
+  lane l2: cars 0, people 1

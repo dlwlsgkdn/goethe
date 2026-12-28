@@ -1,0 +1,8 @@
+vocabulary Hold                         owner: human  grammar: 2
+
+type N is integer, between 0 and 4 inclusive
+
+entity Box
+  n : N (changes)
+
+event Set(box, n: N)

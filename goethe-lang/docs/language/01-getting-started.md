@@ -119,7 +119,7 @@ outside
 절마다 무엇을 적었는지 짧게 봅니다.
 
 - `assumes`는 환경에 대한 가정입니다. 지금은 없으므로 `none`입니다(9장).
-- `observes`는 이 기능이 받는 사건(`received`), 내보내는 사건(`emitted`), 바깥에서 볼 수 있는 상태(`state`)입니다. 이 기능은 신청(`Submit`)을 받고, 받을 준비가 되었다는 알림(`PickupNotice`)을 내보냅니다(5장).
+- `observes`는 이 기능이 받는 사건(`received`), 내보내는 사건(`emitted`), 이 기능이 바꾸는 필드(`state`)입니다. 이 기능은 신청(`Submit`)을 받고, 받을 준비가 되었다는 알림(`PickupNotice`)을 내보냅니다(5장).
 - `lifecycle`은 생애 주기 표입니다. 머리줄은 꾸러미의 `state` 필드가 상태라는 것과, `Draft`와 `Ready`가 오래 머물러도 되는 상태(`resting`)라는 것을 적습니다. 표의 행 1은 `Draft`에서 `Submit`을 받으면 언제나(`any`) `Ready`가 되고, 필드를 따로 바꾸지 않으며(`does` 칸의 `nothing`), `PickupNotice`를 내보낸다는 뜻입니다. 행 2는 `Ready`에서 `Submit`을 또 받으면 무시한다(`ignored`)는 뜻입니다. 표 아래 `requires checked`는 이 표가 검사로 확인되기를 요구한다는 뜻입니다(5장, 12장).
 - 나머지 네 절은 지금 적을 것이 없어 `none`입니다. 각각 7장, 8장, 10장에서 다룹니다.
 

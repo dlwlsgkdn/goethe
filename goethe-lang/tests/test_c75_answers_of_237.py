@@ -222,15 +222,17 @@ class EveryPlaceTest(Depot):
             with self.subTest(sku=sku, more=bool(more)):
                 computed, never = self.both(body, world=(("sku k1\n", f"sku {sku}\n{more}"),))
                 self.assertEqual((computed[0], never[0]), want, (computed, never))
-        self.assertEqual(computed[1], [("unknown-instance", "범위에 없는 Box: k2")])
+        self.assertEqual(computed[1], [("unknown-stock", "범위 depot 의 Shelf s2 이(가) 범위에 없는 Box k2 을(를) 가리킵니다. box of box.shelf.sku 이(가) 그 "
+                                                         "이름으로 찾습니다")])        # 고칠 곳은 범위의 줄이다(결정 416. 예전에는 unknown-instance)
 
     def test_an_item_that_points_nowhere(self):
         """목록의 항목이 범위에 없는 방을 적으면(범위를 읽을 때 보지 않음) 그 방을 찾는 식은 어디서나 읽지 못한다."""
-        for body in ("for every ln in box.lines: roomy(room: room of ln.room) equals yes", "for every ln in box.lines: roomy(room: ln.room) equals yes",
-                     "for every ln in box.lines: ln.room.cap at most 4"):
+        for body, said in (("for every ln in box.lines: roomy(room: room of ln.room) equals yes", "room of ln.room"),
+                           ("for every ln in box.lines: roomy(room: ln.room) equals yes", "ln.room"), ("for every ln in box.lines: ln.room.cap at most 4", "ln.room")):
             with self.subTest(body=body):
                 computed, never = self.both(body, world=(("r1 x 1", "r9 x 1"),))
-                self.assertEqual([computed, never], [(2, [("unknown-instance", "범위에 없는 Room: r9")])] * 2)
+                self.assertEqual([computed, never], [(2, [("unknown-stock", "범위 depot 의 Box b1 이(가) 범위에 없는 Room r9 을(를) 가리킵니다. "
+                                                           f"{said}(use.goethe:20) 이(가) 그 이름으로 찾습니다")])] * 2)
 
     def test_an_id_is_not_a_number(self):
         """이름을 셈하거나 크기를 견주는 식. 예전에는 계산할 때 value-kind 나 종료 코드 3 이었다."""

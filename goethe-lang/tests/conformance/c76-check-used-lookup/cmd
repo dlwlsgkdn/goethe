@@ -1,0 +1,2 @@
+# C-76 오류 1(결정 416): 이 기능이 쓰는 조회가 범위에 없는 이름을 찾으면 고칠 곳인 범위의 줄을 가리킨다
+check w/hold_basket.goethe --world w/basket.world

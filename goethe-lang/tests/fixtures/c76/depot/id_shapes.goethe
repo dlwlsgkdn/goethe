@@ -1,0 +1,38 @@
+feature IdShapes                        uses Depot  grammar: 2
+unapproved
+
+-- 결정 417: .id 는 이름이다. 조건도 모음도 아니고 크기도 없다. I4 처럼 같은지만 견준다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.id
+      requires checked
+  I2  for every box in boxs: for every y in box.id: y equals y
+      requires checked
+  I3  for every box in boxs: box.id at most box.id
+      requires checked
+  I4  for every box in boxs: box.id equals box.id
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

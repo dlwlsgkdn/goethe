@@ -1,0 +1,29 @@
+vocabulary Pantry                       owner: human  grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
+
+entity Shelf
+  item      : Item
+  set_aside : Count (changes)
+
+entity Line
+  item : Item
+  q    : Count
+
+entity Basket
+  state : one of Draft, Sent
+  item  : Item
+  lines : list of Line
+
+event Submit(basket)
+event ItemHeld(basket)
+  effect: shelf of basket.item set_aside increases by 1
+
+define light(shelf) : yes or no
+  is shelf.set_aside at most 8
+
+define fits(basket) : yes or no
+  is light(shelf: shelf of basket.item) equals yes
+
+define all_fit(basket) : yes or no
+  is for every line in basket.lines: light(shelf: shelf of line.item) equals yes

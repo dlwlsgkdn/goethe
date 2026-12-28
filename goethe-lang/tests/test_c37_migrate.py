@@ -1174,7 +1174,8 @@ class SixthReviewTest(ReviewHelpers, Workdir):
         self.assertIn("2번째 줄까지를 읽고", self.log_entry(rep, "log_d.jsonl")["note"])
 
     def test_monitor_that_stops_with_an_exception_in_one_world_does_not_lose_the_folder(self):
-        """옛 꼴의 감시가 한 범위에서 예외로 멈춰도(기한 검사의 음수 뺄셈) 묶음은 옮기고, 그 범위는 견주지 못했다고 적는다."""
+        """옛 꼴의 감시가 한 범위에서 예외로 멈춰도 묶음은 옮기고, 그 범위는 견주지 못했다고 적는다. 예전에는 기한 검사의 음수 뺄셈이 그런
+        예외였다. 이제 그 기한의 위반이라(C-76) 두 범위를 모두 견주고, 멈추는 것은 검사기의 결함뿐이라 여기서 만든다."""
         take = fix("take.goethe").replace(
             "within\n  none\n",
             "within\n  W1  within 5 seconds of PayRequested(order): whenever order.state is one of Cancelled: "
@@ -1188,12 +1189,21 @@ class SixthReviewTest(ReviewHelpers, Workdir):
                    log_w__jsonl='{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}\n'
                                 '{"t": 1, "dir": "in", "event": "Cancel", "order": "o1"}\n'
                                 '{"t": 6, "dir": "in", "event": "Cancel", "order": "o1"}\n')
-        code, rep = run_json(self.src, "--out", self.out)
+        code, rep = run_json(self.src, "--out", self.out + "-whole")
+        self.assertIn("범위 2개(big.world, small.world)마다 견줌", self.log_entry(rep, "log_w.jsonl")["note"])
+        real = tool.monitor.run_monitor
+
+        def broken(args):
+            if os.path.basename(args.world) == "big.world":
+                raise RuntimeError("시험")
+            return real(args)
+        with mock.patch.object(tool.monitor, "run_monitor", broken):
+            code, rep = run_json(self.src, "--out", self.out)
         st = self.statuses(rep)
         self.assertEqual(st["take.goethe"], "migrated", rep)
         self.assertEqual(st["log_w.jsonl"], "migrated", rep)
         self.assertTrue(os.path.exists(os.path.join(self.out, "log_w.jsonl")))
-        self.assertIn("끝까지 돌지 못하고 멈춤(WDViolation", self.log_entry(rep, "log_w.jsonl")["note"])
+        self.assertIn("끝까지 돌지 못하고 멈춤(RuntimeError: 시험)", self.log_entry(rep, "log_w.jsonl")["note"])
 
     def test_note_does_not_claim_a_shortened_run_when_both_stop_off_the_log(self):
         self.files(small__world=self.WORLD_C,

@@ -1,0 +1,2 @@
+# C-76 오류 4: 불변식, 기한, 예시의 조건의 값이 정해지지 않으면 까닭을 적는다
+check w/close_lane.goethe --world w/lane.world
