@@ -17,7 +17,7 @@ from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
 from .numeric import ROUND, is_member, members_text, show
-from .reading import Reader, sort_of
+from .reading import Reader, absent_error, sort_of
 from .syntax import declared_whole, rel
 
 
@@ -47,7 +47,7 @@ def ev(e, env, v):
                 kind = v.m.through(ev(e[1][1], env, v), e[1][2])
                 if kind is not None:
                     try:
-                        return v.m.field(v.st, v.m.lookup(kind, base), e[2])
+                        return v.m.field(v.st, v.m.find(kind, base, e[1], env, v, e[1]), e[2])
                     except GoetheError as inner:
                         raise v.m.misread(inner, e, env) from None
             raise v.m.misread(err, e, env) from None
@@ -116,7 +116,7 @@ def ev(e, env, v):
     if k == "lookup":
         key = ev(e[2], env, v)
         try:
-            return v.m.lookup(e[1], key)
+            return v.m.find(e[1], key, e[2], env, v)
         except GoetheError as err:
             raise v.m.misread(err, e, env) from None
     if k == "call":
@@ -141,7 +141,7 @@ def ev(e, env, v):
         if v.m.vocab.grammar == 2 and not v.m.calling and not getattr(v.m, "in_target", False):
             pts = d.get("ptypes") or {}
             try:
-                args = [v.m.lookup(pts[p], x) if a[0] == "field" and isinstance(x, str) and pts.get(p) in v.m.vocab.entities
+                args = [v.m.find(pts[p], x, a, env, v, a) if a[0] == "field" and isinstance(x, str) and pts.get(p) in v.m.vocab.entities
                         else x for p, a, x in zip(d["params"], e[2], args)]
             except GoetheError as err:
                 raise v.m.misread(err, e, env) from None
@@ -485,6 +485,19 @@ class Model:
         if name not in self.world.ents.get(kind, {}):
             raise GoetheError("unknown-instance", kind=kind, name=name)
         return (kind, name)
+
+    def find(self, kind, name, path, env, v, said=None):
+        """식 path 의 값 name 으로 찾은 '<kind> of <path>'. said 는 '<kind> of' 없이 참조 필드로 찾은 식이다. 범위의 필드에 적힌 이름이 범위에 없으면 범위의 그 줄을 가리키는 오류다(결정 416)."""
+        if path[0] == "field" and isinstance(name, str) and name not in self.world.ents.get(kind, {}):
+            own = ev(path[1], env, v)
+            if isinstance(own, str) and path[1][0] == "field":      # 한 겹을 지나 읽은 필드(box.shelf.sku)
+                own = (self.through(ev(path[1][1], env, v), path[1][2]), own)
+            at = own[1] if isinstance(own, tuple) and own[0] == ITEM else own       # 항목은 그 항목이 적힌 개체의 줄이다
+            holder = self.vocab.entities[at[0]].spec(own[2])[1] if at is not own else own[0] if isinstance(own, tuple) else None
+            sp = self.vocab.entities[holder].spec(path[2]) if holder in self.vocab.entities else None
+            if sp is not None and (sp[0] == "name" or sp[:2] == ("ref", kind)):
+                raise absent_error(self.world, self.subject, (*at, name), kind, said or ("lookup", kind, path))
+        return self.lookup(kind, name)
 
     def field(self, st, val, name):
         if isinstance(val, tuple) and val[0] == ITEM:

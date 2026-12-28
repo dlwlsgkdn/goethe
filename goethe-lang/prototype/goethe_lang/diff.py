@@ -31,7 +31,7 @@ import os
 
 from .closure import closure
 from .errors import GoetheError
-from .explore import exploration_problems, explore, run_example
+from .explore import conflict, exploration_problems, explore, run_example
 from .fmt import describe, fmt_ev, fmt_trace
 from .formatter import WRITE, canon
 from .function import is_unit
@@ -461,19 +461,16 @@ def self_check(vocab, feat, world, max_states, skip=()):
     for ex in feat.examples:
         # 그 진술의 예시를 그 진술의 모형에서 돌리므로 check 처럼 예시의 자리를 넘긴다(모음이 아닌 것을 도는 식은 오류 한 줄).
         # 거짓인 명제를 인용한 것(결정 407)은 건너뛰지 않는다. 견준 이전 예시의 충돌은 expect 의 참거짓만 알린다
-        cited, compared = [], example_key(ex) in skip
+        cited, why, compared = [], [], example_key(ex) in skip
         try:
-            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, cited=cited)
+            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, cited=cited, why=why)
         except GoetheError:
             if compared:
                 continue
             raise
         probs += cited
         if not ok and not compared:
-            probs.append(diag("example-conflict", {"file": fpath, "role": "feature", "section": "examples",
-                                                   "statement": ex["id"], "line": ex.get("line")},
-                              trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]),
-                              expect=ex["expect_text"]))
+            probs.append(conflict(ex, {"file": fpath, "role": "feature", "line": ex.get("line")}, why))
     return probs
 
 
@@ -664,14 +661,13 @@ def run_diff(args):
         # 새 표가 읽는 받은 사건의 값을 이전 예시가 싣지 않으면 그 예시를 새 진술에서 돌릴 수 없다. 사람이 값을 적어 다시
         # 답해야 하므로 충돌로 알린다(독립 검토. 예전에는 새 표의 '알 수 없는 이름' 으로 멈추고 판정 줄에서 KeyError 가 났다)
         unreplayable = any(n not in dict(args_of(item)) for item in ex["trace"] for n in m_conf.reads.get(item[0], ()))
+        why = []
         try:
-            ok = False if unreplayable else run_example(m_conf, ex)
+            ok = False if unreplayable else run_example(m_conf, ex, why=why)
         except GoetheError as e:
             return failed(res, e)
         if not ok:
-            res["conflicts"].append(add(res, diag(
-                "example-conflict", dict(new_at, section="examples", statement=ex["id"]), trace=ex["trace"],
-                id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"])))
+            res["conflicts"].append(add(res, conflict(ex, new_at, why)))
     res["changed"] = changed
     # "약화"(문장 삭제, 요구 증거를 낮춤)도 실패로 끝낸다. 예전에는 자체 검사와 예시가 통과하면 0 이었다(C-20 비교, 발견 13)
     res["weakened"] = sorted({d["params"]["id"] for d in res["guarantees"] if d["label"] == "약화"})

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """기능과 범위가 쓰지 않는 어휘의 줄(결정 367, C-67). check 가 참고로만 알린다(unused_notes). 다만 쓰이지 않는 정의가 어휘에 없는 것을
-읽으면 읽을 때의 오류다(결정 386, C-70). 탐색이 계산하면 읽지 못할 식도 여기서 함께 본다(broken_reads, 결정 392, 403, 409, 412).
+읽으면 읽을 때의 오류다(결정 386, C-70). 탐색이 계산하면 읽지 못할 식도 여기서 함께 본다(broken_reads, 결정 392, 403, 409, 412, 416).
 
 어휘는 여러 기능이 함께 쓰므로 한 기능이 쓰지 않는 줄이 있는 것은 잘못이 아니다. 다만 그 줄은 지워도 이 기능과 범위의 check 의 답이
 그대로라, 무엇을 정한 것으로 읽히는데 아무것도 정하지 않는다(원칙 1). 보는 줄은 type, entity, define, event 와, 쓰는 엔티티의 필드다.
@@ -9,6 +9,7 @@
 쓰는 것은 기능과 범위에서 시작해 따라간다. 갈리지 않으면 쓴다고 본다(필드는 주인을 가리지 않고 이름으로 보고, 범위가 값을 적은 필드도
 쓴 것이다). 그래서 알리는 줄은 모두 지워도 되는 줄이고, 지워도 되는 줄을 모두 알린다는 뜻은 아니다.
 """
+import os
 import re
 
 from .core import EACH, expand
@@ -203,13 +204,13 @@ def read_places(vocab, feat, reader):
     return out + colls
 
 
-def effect_reads(vocab, feat, reader):
+def effect_reads(vocab, feat, reader, free):
     """사건의 효과에서 읽지 못한 것들 [(목록, 자리)]. 효과는 내보내는 행이 넘긴 것으로 읽는다(model.Model.step). 이름을 넘긴 행은 이름으로
     찾는 효과(room of room cap)를 읽고, 개체를 넘긴 행은 필드를 읽는다. 이 기능이 내보내지 않는 사건은 어느 쪽으로도 읽지 못할 때만
-    알린다(Reader.passed)."""
+    알린다(Reader.passed). 그 효과는 범위의 필드에 적힌 값과 떼어 읽는다(free, 결정 416)."""
     out, me, sent = [], ("entity", vocab.subject), set()
 
-    def read(d, env, by=reader):
+    def read(d, env, by):
         eff = d["effect"]
         return (by.read(eff["target"], env, "target") + by.read(eff["amount"], env, "effect", number=True),
                 {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)})
@@ -226,10 +227,10 @@ def effect_reads(vocab, feat, reader):
             if e.foreach and t.form == 2:
                 env[e.foreach[0]] = reader.each(e.foreach[1], env, "feature", [])
             elif e.foreach:     # 6칸 행의 per line
-                env[e.foreach[0]] = reader.member(me, e.foreach[1], []) and ("item", vocab.entities[vocab.subject].spec(e.foreach[1])[1])
+                env[e.foreach[0]] = reader.member(me, e.foreach[1], []) and ("item", vocab.entities[vocab.subject].spec(e.foreach[1])[1], vocab.subject)
             given = {p: (src, env[e.foreach[0]] if src is EACH else reader.sort(src, env, "feature", [])) for p, src in e.args + e.values}
             held = {p: None if s == FAIL else s for p, (_, s) in given.items()}
-            lost, at = read(d, dict({vocab.subject_var: me} if t.form == 2 else env, **held))
+            lost, at = read(d, dict({vocab.subject_var: me} if t.form == 2 else env, **held), reader)
             named = []
             reader.named(lost, given, "사건", e.event, env, named)
             out += [(named, row), ([x for x in lost if x.kind != "param"], at)]
@@ -239,8 +240,8 @@ def effect_reads(vocab, feat, reader):
 
             def env(given, d=d, values=values):
                 return dict({vocab.subject_var: me}, **dict(zip(d["params"], given)), **values)
-            given = reader.passed([vocab.names.lookups.get(p) for p in d["params"]], lambda by, x, d=d: read(d, env(x), by)[0])
-            out.append(read(d, env(given)))
+            given = free.passed([vocab.names.lookups.get(p) for p in d["params"]], lambda by, x, d=d: read(d, env(x), by)[0])
+            out.append(read(d, env(given), free))
     return out
 
 
@@ -257,29 +258,35 @@ def broken_reads(vocab, feat, world):
     """탐색이 계산하면 읽지 못할 식의 오류들. load 가 모아 낸다. 기능의 식과 사건의 효과와 정의의 본문은 탐색이 계산하든 아니든 같은 코드와
     글의 오류다(결정 392, 403, 409, 412. 읽는지는 reading.Reader 가 정한다). 예전에는 탐색이 계산할 때만 났고, 앞의 조건이 늘 거짓인
     whenever 의 뒤처럼 한 번도 계산하지 않은 식은 통과했다. 정의의 본문은 부르는 곳이 넘긴 것으로 읽는다. 쓰이지 않는 정의가 어휘에 없는
-    것을 읽으면 정의마다 unused-define 하나다(결정 386, C-70)."""
-    out, told, reader = [], set(), Reader(vocab, world)
+    것을 읽으면 정의마다 unused-define 하나다(결정 386, C-70). 이 기능이 쓰지 않는 정의와 사건은 범위의 필드에 적힌 값과 떼어 읽는다(free,
+    결정 416). 그 값은 이 기능의 것이고, 그 선언은 다른 기능이 다른 범위에서 쓴다."""
+    out, told, reader, free = [], set(), Reader(vocab, world), Reader(vocab, world, used=False)
 
     def add(lost, at):
         for x in lost:      # 한 줄의 같은 이름은 한 번만 알린다(행의 여러 칸)
-            key = (at["file"], at["line"], "define" if x.kind == "define" else "field", x.name or str(x.error))
+            err, where, params = x.error, x.error.diagnostics[0].at, x.error.diagnostics[0].params
+            key = (at["file"], at["line"], "define" if x.kind == "define" else "field", x.name or str(err))
+            if where["file"] is not None:       # 범위의 줄을 가리키는 것(reading.absent_error). 여러 식이 찾아도 한 번이고, 첫 식의 줄을 함께 적는다
+                key = (where["line"], *(params[k] for k in ("order", "entity", "sku")))
+                err = GoetheError("unknown-stock", where, **dict(params, text=f"{params['text']}({os.path.basename(at['file'])}:{at['line']})"))
             if key not in told:
                 told.add(key)
-                out.append(x.error.locate(**at))
+                out.append(err.locate(**at))
     found = [(reader.read(e, env, number=number), at) for e, env, number, at in read_places(vocab, feat, reader)]
-    found += effect_reads(vocab, feat, reader)
+    found += effect_reads(vocab, feat, reader, free)
     # 기능이 부르지 않는 정의는 개체를 넘겨도 이름을 넘겨도 읽지 못할 때만 알린다(Reader.passed). 다른 정의가 부르는 것은 그 정의가 넘긴 것으로
     # 먼저 본다
     inner = {nm: {n[1] for n in walk(d["expr"]) if n[0] == "call"} for nm, d in vocab.defines.items()}
     for roots in (True, False):
         for nm, d in vocab.defines.items():
-            if not any(n == nm for n, _ in reader.bodies) and not (roots and any(nm in x for x in inner.values())):
+            if not any(n == nm for n, _ in [*reader.bodies, *free.bodies]) and not (roots and any(nm in x for x in inner.values())):
                 kinds = param_kinds(d, vocab)
-                reader.body(nm, reader.passed([kinds.get(p) for p in d["params"]], lambda by, x, nm=nm: unread(by, nm, x)))
-    seen = Used(vocab, feat, world).seen if any(lost for _, lost in reader.bodies.values()) else ()
+                free.body(nm, free.passed([kinds.get(p) for p in d["params"]], lambda by, x, nm=nm: unread(by, nm, x)))
+    bodies = [*reader.bodies.items(), *free.bodies.items()]
+    seen = Used(vocab, feat, world).seen if any(lost for _, (_, lost) in bodies) else ()
     for nm, d in vocab.defines.items():
         at = {"file": rel(vocab.path), "role": "vocabulary", "line": d["line"]}
-        got = [x for (n, _), (_, lost) in reader.bodies.items() if n == nm for x in lost if x.kind != "param"]
+        got = [x for (n, _), (_, lost) in bodies if n == nm for x in lost if x.kind != "param"]
         lost = list(dict.fromkeys((x.kind, x.owner, x.name) for x in got if x.kind in LOST))
         if lost and ("define", nm) not in seen:
             what = [part("unused-define", kind, name=name, **({} if kind == "define" else {"entity": owner})) for kind, owner, name in lost]

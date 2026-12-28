@@ -1,0 +1,2 @@
+# C-76 오류 2: c76-monitor-undefined-deadline 의 JSON 꼴
+monitor w/keep_box.goethe --world w/hold.world w/zero.jsonl --json

@@ -164,7 +164,7 @@ $ python3 goethe.py diff place_order.goethe place_order_v2.goethe
 | 절 | 담는 것 |
 | --- | --- |
 | `assumes` | 환경에 대한 가정과 그것이 깨졌을 때의 동작 |
-| `observes` | 바깥에서 보이는 사건과 상태, 타이머 |
+| `observes` | 받는 사건과 내보내는 사건, 이 기능이 바꾸는 필드, 타이머 |
 | `lifecycle` | 상태와 사건의 모든 조합에 대한 결과 |
 | `always` | 어느 시점에도 성립하는 불변식 |
 | `within` | 기한이 있는 진행 조건 |

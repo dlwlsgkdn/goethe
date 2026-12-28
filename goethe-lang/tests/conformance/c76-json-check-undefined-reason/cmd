@@ -1,0 +1,2 @@
+# C-76 오류 4: c76-check-undefined-reason 의 JSON 꼴
+check w/close_lane.goethe --world w/lane.world --json

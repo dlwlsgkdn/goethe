@@ -1,0 +1,33 @@
+feature SendBasket                      uses Pantry  grammar: 2
+unapproved
+
+-- 평가 반복 20바퀴의 오류 1: 이 기능은 정의 fits 와 all_fit 을 부르지 않고 사건 ItemHeld 를 내보내지 않는다
+
+assumes
+  none
+
+observes
+  received : Submit
+  state    : Basket.state
+
+lifecycle Basket.state                  resting: Draft, Sent
+  | # | in    | on     | when | next | does    | emits      |
+  | 1 | Draft | Submit | any  | Sent | nothing | nothing    |
+  | 2 | Sent  | Submit | ignored |
+  requires checked
+
+always
+  I1  for every basket in baskets: basket.state is one of Draft, Sent
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

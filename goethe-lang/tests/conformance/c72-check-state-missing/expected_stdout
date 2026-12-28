@@ -1,1 +1,1 @@
-오류: w/state_missing.goethe:10: observes 의 state 에 이 기능이 바꾸는 Box.state(lifecycle #1 의 next), Box.level(lifecycle #1 의 does), Shelf.used(lifecycle #1 가 내보내는 Stored 의 효과) 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다
+오류: w/state_missing.goethe:10: observes 의 state 에 이 기능이 바꾸는 Box.state(lifecycle #1 의 next), Box.level(lifecycle #1 의 does), Shelf.used(lifecycle #1 가 내보내는 Stored 의 효과) 이(가) 없습니다. 'state : Box.best, Box.state, Box.level, Shelf.used' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다

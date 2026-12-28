@@ -9,6 +9,7 @@ from collections import Counter, deque
 from itertools import product, zip_longest
 
 from .errors import GoetheError, WDViolation
+from .fmt import fmt_trace
 from .ir import args_of, step_of, walk
 from .core import impossible_pair
 from .fn_cited import claimed
@@ -41,16 +42,53 @@ def within_holds(model, w, st, o):
         return False
 
 
-def timer_holds(model, w, st, o):
-    """st 에서 인스턴스 o 의 타이머 사건 가운데 하나가 기한 w 의 조건을 성립시키는가(explore 의 기한 확인)."""
+def timer_steps(model, st, o):
+    """st 에서 인스턴스 o 에 걸린 타이머의 (사건, 그 사건 뒤의 상태)들."""
     for t in model.f.timers:
         for tev in t["events"]:
             if model.allowed(st, tev, o):
                 for args in model.inputs(tev):
                     r = safe_step(model, st, tev, o, args)
-                    if r.kind == "transition" and within_holds(model, w, r.st, o):
-                        return True
-    return False
+                    if r.kind == "transition":
+                        yield tev, r.st
+
+
+def timer_holds(model, w, st, o):
+    """st 에서 인스턴스 o 의 타이머 사건 가운데 하나가 기한 w 의 조건을 성립시키는가(explore 의 기한 확인)."""
+    return any(within_holds(model, w, after, o) for _, after in timer_steps(model, st, o))
+
+
+def undefined(model, expr, var, o, st):
+    """상태 st 에서 식 expr 의 값이 정해지지 않는 까닭(0 으로 나눔 따위). 정해지면 None 이다. 값이 정해지지 않은 조건은 성립하지 않은 것으로
+    보는데, 그 까닭을 말하지 않으면 거짓인 조건과 갈리지 않는다(평가 반복 20바퀴의 오류 4, C-76)."""
+    try:
+        model.truth(expr, var, o, st)
+    except WDViolation as w:
+        return str(w)
+    return None
+
+
+def broken_form(detail, counts):
+    """성립하지 않은 조건의 진단에 덧붙이는 꼴: 값이 정해지지 않은 까닭 detail(undefined)과 포화된 횟수들 counts."""
+    out = dict({"detail": detail} if detail else {}, **{"counts": ", ".join(counts)} if counts else {})
+    return dict(out, form="-".join(["undefined"] * bool(detail) + ["saturated"] * bool(counts))) if out else {}
+
+
+def within_params(model, w, st, o):
+    """기한 w 의 위반(within)의 값들. 조건의 값이 이 상태에서나 걸린 타이머의 사건 뒤에 정해지지 않으면 그 까닭(detail)도 든다."""
+    why = undefined(model, w["expr"], w["var"], o, st)
+    for tev, after in () if why else timer_steps(model, st, o):
+        late = undefined(model, w["expr"], w["var"], o, after)
+        if late:
+            why = part("within", "after", event=tev, detail=late)
+            break
+    return dict({"event": w["event"], "order": o, "state": model.ostate(st, o)}, **{"detail": why} if why else {})
+
+
+def conflict(ex, at, why):
+    """예시 ex 의 충돌(example-conflict). why 는 run_example 이 적은, expect 의 값이 정해지지 않은 까닭들이다."""
+    return diag("example-conflict", dict(at, section="examples", statement=ex["id"]), trace=ex["trace"], id=ex["id"],
+                trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"], **broken_form(why[0] if why else None, ()))
 
 
 def statement_cites(model, st):
@@ -139,8 +177,7 @@ def explore(model, max_states=MAX_STATES):
                 rep["within_hit"].add(w["id"])
                 if within_holds(model, w, st, o) or timer_holds(model, w, st, o):
                     continue
-                rep["errors"][("within", w["id"])] = (
-                    {"event": w["event"], "order": o, "state": model.ostate(st, o)}, trace(st))
+                rep["errors"][("within", w["id"])] = (within_params(model, w, st, o), trace(st))
                 rep["at"][("within", w["id"])] = (st, o)    # 그 상태. 기한이 읽은 횟수의 포화를 본다(C-50)
                 break
         for o in model.order_ids:
@@ -211,8 +248,8 @@ def beyond_bounds(model, st, rep, tr):
     return bool(over)
 
 
-def run_example(model, ex, where=None, skipped=None, cited=None):
-    """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. where 는 그 예시가 적힌 기능의
+def run_example(model, ex, where=None, skipped=None, cited=None, why=None):
+    """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. why 에 목록을 주면 그 까닭을 더한다. where 는 그 예시가 적힌 기능의
     자리다. 예시를 그 진술의 모형에서 돌리는 check 와 diff 의 자체 검사가 넘긴다. 그때 모음이 아닌 것을 도는
     식(not-collection)은 식을 잘못 쓴 것이라 사람이 답한 예시와의 충돌이 아니므로, 그 예시의 자리를 붙여 오류 한 줄로
     낸다(평가 반복 3바퀴의 멈춤 가. 예전에는 TypeError 로 멈췄다). 어휘의 정의 안에서 났으면 정의의 자리 그대로다
@@ -248,8 +285,12 @@ def run_example(model, ex, where=None, skipped=None, cited=None):
     except GoetheError as e:
         if where is not None and e.code == "not-collection":
             raise model.place(e, dict(where, section="examples", statement=ex["id"], line=ex.get("line")))
+        if why is not None:
+            why.append(str(e))
         return False
-    except WDViolation:
+    except WDViolation as w:
+        if why is not None:
+            why.append(str(w))
         return False
 
 
@@ -294,7 +335,7 @@ def exploration_problems(model, rep, notes=True):
             if other is not None:
                 params, tr = other
                 sat = []
-            more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
+            params, more = {k: v for k, v in params.items() if k != "detail"}, broken_form(params.get("detail"), sat)
         elif key[0] == "impossible":
             who, where = table, at(section=table, row=key[1], line=row_line.get(key[1]))
             more = {"table": table}     # 글이 표의 이름을 쓴다(194-1, C-56. 예전에는 늘 lifecycle #n)
@@ -340,10 +381,11 @@ def exploration_problems(model, rep, notes=True):
         out.append(diag(CODES[key[0]], where, who=who, trace=tr, **params, **more))
     exprs = {i["id"]: i["expr"] for i in f.invariants}
     for iid, tr in rep["inv"].items():
-        sat = saturated_reads(model, exprs[iid], rep.get("inv_st", {}).get(iid), tr) if notes else []
-        more = {"form": "saturated", "counts": ", ".join(sat)} if sat else {}
+        st = rep.get("inv_st", {}).get(iid)
+        sat = saturated_reads(model, exprs[iid], st, tr) if notes else []
+        why = undefined(model, exprs[iid], None, None, st) if st is not None else None
         out.append(diag("invariant-broken", at(section="always", statement=iid, line=stmt_line.get(iid)),
-                        who=iid, trace=tr, **more))
+                        who=iid, trace=tr, **broken_form(why, sat)))
     for nm, (msg, tr) in rep["wd"].items():
         vat = {"file": rel(model.vocab.path), "role": "vocabulary",
                "line": model.vocab.defines[nm].get("line")}
@@ -716,7 +758,7 @@ def other_within(model, rep, w):
                 continue
             tr = rep["trace"](st)
             if not saturated_reads(model, w["expr"], st, tr, w["var"], o):
-                return {"event": w["event"], "order": o, "state": model.ostate(st, o)}, tr
+                return within_params(model, w, st, o), tr
             tries += 1
             if tries >= OTHER_TRIES:
                 return None

@@ -1,0 +1,11 @@
+vocabulary Lane                         owner: human  grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+
+entity Lane
+  state  : one of Open, Shut
+  cars   : N
+  people : N
+
+event Close(lane)
+event Closed(lane)

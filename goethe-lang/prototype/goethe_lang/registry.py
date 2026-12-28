@@ -196,10 +196,14 @@ guide("guard", "`조건이 정확히 하나만 성립해야`", "같은 칸(상�
       ["fill-unknown-cell"])
 guide("impossible", "`impossible 이라고 했지만 도달할 수 있습니다`", "불가능하다는 주장이 틀렸다.",
       ["함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."], ["fill-unknown-cell"])
+UNDEFINED = ("오류 줄이 `조건의 값이 정해지지 않습니다`라고 하면 표를 고치기 전에 함께 적힌 까닭의 나눗셈이나 부름을 고친다(나누는 수가 0 이 되지 "
+             "않게 하거나, 그 `since`의 근거가 참이 되게 한다). 그 식이 어휘에 있으면 사람에게 알린다.")
 guide("invariant", "`불변식이 깨집니다`", "표와 불변식이 어긋난다.",
       ["시나리오를 보고 어느 쪽이 사람의 의도인지 판단해 그쪽에 맞춘다.", "판단할 수 없으면 묻는다.",
        # C-48(평가 반복 7바퀴의 오류 1): 포화(Model.CAP)로 멈춘 횟수를 읽은 위반은 실제 횟수로는 참일 수 있다
-       "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다."],
+       "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 참인 문장을 지우거나 약하게 고치지 말고 9절의 보고에 적는다.",
+       # C-76(평가 반복 20바퀴의 오류 4): 값이 정해지지 않은 조건도 깨진 것이다. 고칠 것은 표가 아니라 그 식이다
+       UNDEFINED],
       ["weaken-invariant"], "conditional")
 # C-52(결정 254): 일부 칸에만 닿은 행의 주의(unreached-cells)도 이 줄이다. C-55(결정 267): 넘긴 행은 모든 칸일 수도 있다
 guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다`",
@@ -215,13 +219,15 @@ guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 �
        "`resting:`을 확인하고, 그 상태에 머물 수 있는지는 사람에게 묻는다.",
        # C-50(평가 반복 9바퀴의 오류 2): 기한의 조건이 포화된 횟수를 읽은 위반은 실제 횟수로는 성립할 수 있다
        "기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 고치지 "
-       "말고 9절의 보고에 적는다."], ["move-out"])
+       "말고 9절의 보고에 적는다.",
+       UNDEFINED], ["move-out"])
 guide("negative", "`뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다.",
       ["표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
        # C-52(평가 반복 10바퀴의 오류 4): 행이 포화된 횟수를 읽어 난 값의 오류는 실제 횟수로는 값이 정해질 수 있다
        "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."], ["weaken-invariant"])
 guide("conflict", "`충돌 E1`", "사람이 이전에 답한 예시와 어긋난다.",
-      ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다."], ["edit-examples"], "always")
+      ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다.",
+       "충돌 줄이 `expect 의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 알린다."], ["edit-examples"], "always")
 guide("mismatch", "`불일치 발견` (test)", "구현이 진술과 다르다.",
       ["구현을 고친다.", "진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다.",
        # C-50(평가 반복 9바퀴의 오류 1): 진술이 요구하는 것이 포화된 횟수를 읽었다. C-51(결정 250)부터 전수 대조에서만 난다
@@ -316,7 +322,8 @@ guide("unexplored", "`새 진술을 이전 범위 … 에서 탐색하지 못했
 # C-50 이 더한 포화의 문장(발견 줄이 '포화된 횟수 … 을(를) 읽은 판정'이면 함께 보고)은 C-51 에서 걷었다. monitor 는 횟수를
 # 상한 없이 세어 걸으므로(9-1의 답 (가), 결정 250) 그 알림이 나지 않는다
 guide("observed", "`발견` (monitor)", "운영 로그의 동작이 진술과 어긋난다.",
-      ["로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다."],
+      ["로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+       "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."],
       ["weaken-invariant", "move-out"], "always")
 guide("unexercised", "`참고` (monitor), `증거도 없습니다`", "로그가 그 문장을 시험하지 못했다.",
       ["그 문장을 시험하는 사건이 든 로그로 다시 실행한다.", "그런 로그가 없으면 증거가 없다고 보고한다."])
@@ -331,8 +338,9 @@ guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`, `파일 �
       # C-48 의 독립 검토: 사람에게 알리는 경우가 할 일에 있으므로 묻기는 conditional 이다(다른 행과 같은 꼴)
       [], "conditional")
 # C-52의 독립 검토: unknown-stock 의 entity 꼴(범위 … 의 Batch b2 이(가) 범위에 없는 Shelf C …)의 글도 이 행이다
-guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
-      ["예시라면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
+guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그, 범위의 필드가 범위에 없는 개체를 가리킨다. `… 이(가) 그 이름으로 찾습니다`로 "
+      "끝나는 글은 식이 그 필드로 찾는다는 뜻이다.",
+      ["예시라면 사람에게 알린다.", "범위의 줄이면 그 이름의 개체가 범위에 없다고 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
 # C-75: unknown-instance 는 식의 조회에서만 난다. 예전에는 위의 행에 있어, 식을 고칠 일인데 예시를 두고 사람에게 알리라고만 했다
 guide("lookup", "`범위에 없는 <엔티티>`, `<엔티티> of …: … 은(는) …`", "식의 `<엔티티> of` 뒤에 적은 것이 범위에 있는 그 엔티티의 이름이 아니다.",
       ["어떻게 적을지 말하는 글이면 그 꼴로 고친다.", "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."],
@@ -687,7 +695,9 @@ entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습�
 # 예전 글이고, 그 밖에는 엔티티의 이름으로 적는다(form entity. 평가 반복 10바퀴의 오류 1, C-52)
 entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이(가) 범위에 없는 재고 {sku} 을(를) 가리킵니다",
       "world-ref", "syntax",
-      forms={"entity": "범위 {world} 의 {subject} {order} 이(가) 범위에 없는 {entity} {sku} 을(를) 가리킵니다"})
+      forms={"entity": "범위 {world} 의 {subject} {order} 이(가) 범위에 없는 {entity} {sku} 을(를) 가리킵니다",
+             # 결정 416(C-76): 식의 조회가 범위에 적힌 이름을 찾지 못한 것. 예전에는 조회를 적은 줄만 가리켰다
+             "looked": "범위 {world} 의 {subject} {order} 이(가) 범위에 없는 {entity} {sku} 을(를) 가리킵니다. {text} 이(가) 그 이름으로 찾습니다"})
 entry("unknown-order", "error", "오류", "{where}: 범위 {world} 에 없는 주문 {order} 을(를) 가리킵니다", "world-ref",
       "syntax", parts={"log-line": "로그 {no}번째 줄"})
 # 어휘, 범위, 기능, 함수, 결정표에 적은 정수의 자릿수(평가 반복 17바퀴의 오류 1, C-63). 예전에는 ValueError 의 Traceback 이었다
@@ -966,10 +976,11 @@ entry("zero-divisor", "error", "오류", "{where}: 리터럴 0 으로 나눕니�
 entry("since-unread", "error", "오류",
       "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 담는 값의 근거이면 식 전체를 괄호로 묶고 그 뒤에 "
       "적습니다. 식 안쪽의 since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
-      "함수·결정표의 부름에만 붙입니다", "expr", "syntax",
+      "함수·결정표의 부름에 붙입니다. 그 밖의 함수·결정표의 부름에는 그 단위의 명제(Pick.I1 처럼)를 근거로 들 때만 붙입니다", "expr", "syntax",
       forms={"condition": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 조건과 문장은 값을 담지 않으므로 "
                           "since 는 0 일 수 있는 수로 나누는 나눗셈과, 수를 받거나 거절할 수 있거나 requires 가 있는 "
-                          "함수·결정표의 부름에만 붙입니다. 그런 근거가 아니면 since 를 지웁니다",
+                          "함수·결정표의 부름에 붙입니다. 그 밖의 함수·결정표의 부름에는 그 단위의 명제(Pick.I1 처럼)를 근거로 들 때만 "
+                          "붙입니다. 그런 근거가 아니면 since 를 지웁니다",
              "word": "{where}: {text} 에 붙인 since {refs} 은(는) 검사기가 보지 않습니다. 열거 값과 예·아니오 값과 엔티티에는 넘을 "
                      "한계가 없습니다. since 를 지웁니다"})
 
@@ -1097,7 +1108,8 @@ entry("state-undeclared", "error", "오류",
 # 결정 398(C-72): 이 기능이 바꾸는 필드가 state 줄에 빠졌다(syntax.changed_fields). 예전에는 말없이 받았다. fields 는 빠진 필드마다
 # 바꾸는 곳을 붙인 글이다. 이름의 잘못(state-undeclared)이 아니라 줄을 덜 적은 것이라 '4절의 형식'의 행에 둔다
 entry("state-missing", "error", "오류",
-      "observes 의 state 에 이 기능이 바꾸는 {fields} 이(가) 없습니다. state 에는 이 기능이 바꾸는 필드를 모두 적습니다",
+      "observes 의 state 에 이 기능이 바꾸는 {fields} 이(가) 없습니다. 'state : {state}' 이라고 적습니다. state 에는 이 기능이 바꾸는 "
+      "필드를 모두 적습니다",
       "form", "syntax",
       # 결정 400(C-73): state 줄이 아예 없는 기능. 예전에는 받았다
       forms={"line": "observes 에 state 줄이 없습니다. 'state : {state}' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 "
@@ -1293,7 +1305,10 @@ entry("unknown-name", "error", "오류", "알 수 없는 이름: {name}", "names
       # C-48(평가 반복 7바퀴의 오류 6): 모음의 자리(for every, for some, sum of 의 in 뒤)에 쓴 모르는 이름
       forms={"collection": "알 수 없는 이름: {name}. 모음은 엔티티 이름의 소문자 뒤에 s 만 붙여 부릅니다"
                            "(영어의 복수형이 달라도 s 만. Copy 의 모음은 copys)"})
-entry("unknown-define", "error", "오류", "어휘에 없는 정의: {name}", "names", "eval")
+entry("unknown-define", "error", "오류", "어휘에 없는 정의: {name}", "names", "eval",
+      # C-76(평가 반복 20바퀴의 오류 8): 같은 폴더의 함수나 결정표를 어휘의 글이 부른 것. 예전에는 위의 글이었다
+      forms={"unit": "{place}에서는 함수와 결정표를 부르지 못합니다: {name}. 셈을 거기에 바로 적거나, 기능의 식에서 부릅니다"},
+      parts={"define": "어휘의 정의", "effect": "사건의 효과"})
 entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "names", "eval",
       # 평가 반복의 발견 12: 다른 엔티티를 가리키는 필드 뒤에 이은 .필드(machine.drawer.total). 잇는 꼴은 2단계다
       forms={"path": "알 수 없는 필드: {name}. {path} 의 값은 {entity} 의 인스턴스 이름이라 .{name} 을(를) 바로 붙이지 "
@@ -1389,8 +1404,8 @@ entry("observes-empty", "error", "오류",
                         "쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "state": "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 "
                       "쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
-             "state-blank": "observes 의 state 가 비었습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 씁니다(바꾸는 필드가 "
-                            "없으면 none)"})
+             "state-blank": "observes 의 state 가 비었습니다. 'state : {state}' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 모두 "
+                            "적고, 없으면 none 을 적습니다"})
 entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word} 은(는) 사건 이름이 아닙니다. 내보내는 사건이 "
       "없으면 emitted 줄을 뺍니다", "form")
 entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(if broken)이 없습니다", "if-broken",
@@ -1533,11 +1548,21 @@ entry("within", "error", "오류",
       # C-50(평가 반복 9바퀴의 오류 2): 기한의 조건이 읽은 횟수가 포화되었으면 불변식(invariant-broken)처럼 덧붙인다
       forms={"saturated": "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 "
                           "않습니다 ({order} 의 상태 {state}). 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 "
-                          "성립할 수 있습니다"})
+                          "성립할 수 있습니다",
+             # C-76(평가 반복 20바퀴의 오류 4): 값이 정해지지 않은 조건은 성립하지 않은 것으로 본다. 그 까닭을 덧붙인다. 판정은 그대로다
+             "undefined": "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
+                          "({order} 의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}",
+             "undefined-saturated": "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
+                                    "({order} 의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}. 포화된 횟수 {counts} 을(를) "
+                                    "읽은 판정이라 실제 횟수로는 성립할 수 있습니다"},
+      parts={"after": "타이머 {event} 뒤에 {detail}"})
 entry("invariant-broken", "error", "오류", "불변식이 깨집니다", "invariant",
       # C-48(평가 반복 7바퀴의 오류 1): 위반한 상태에서 그 문장이 읽은 횟수가 포화되었으면(form="saturated") 덧붙인다.
       # 판정은 그대로다. counts 는 "사건(인스턴스)" 들이다
-      forms={"saturated": "불변식이 깨집니다. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다"})
+      forms={"saturated": "불변식이 깨집니다. 포화된 횟수 {counts} 을(를) 읽은 판정이라 실제 횟수로는 성립할 수 있습니다",
+             "undefined": "불변식이 깨집니다. 조건의 값이 정해지지 않습니다: {detail}",      # within 의 것과 같다(C-76)
+             "undefined-saturated": "불변식이 깨집니다. 조건의 값이 정해지지 않습니다: {detail}. 포화된 횟수 {counts} 을(를) 읽은 판정이라 "
+                                    "실제 횟수로는 성립할 수 있습니다"})
 entry("negative", "error", "오류", "{detail}", "negative",
       parts={"subtraction": "뺄셈 결과가 음수입니다 ({a} - {b})", "reserved": "Stock({sku}).reserved 가 음수가 됩니다",
              "field": "{kind}({id}).{field} 가 음수가 됩니다",   # field: C-06 의 일반형. reserved 와 같은 글을 낸다
@@ -1619,7 +1644,9 @@ entry("bound-unreached", "warning", "주의",
 # ───────────────────────── 구역: check (예시, check [4/4]) ─────────────────────────
 
 zone("check")
-entry("example-conflict", "error", "충돌", "{id}  {trace_text}  ⇒  {expect}", "conflict")
+entry("example-conflict", "error", "충돌", "{id}  {trace_text}  ⇒  {expect}", "conflict",
+      # C-76(평가 반복 20바퀴의 오류 4): expect 의 값이 정해지지 않은 것도 충돌이다. 그 까닭을 덧붙인다. 판정은 그대로다
+      forms={"undefined": "{id}  {trace_text}  ⇒  {expect} (expect 의 값이 정해지지 않습니다: {detail})"})
 # 예시의 걸음 가운데 값이 정해지지 않아(담는 자리의 한계를 넘음 따위) 상태를 바꾸지 않고 지나간 걸음. 판정은 그대로 두고
 # 주의로 적는다. 예전에는 말없이 건너뛰었다(평가 반복 9바퀴의 오류 3, C-50)
 entry("example-step-skipped", "warning", "주의",
@@ -1789,7 +1816,10 @@ entry("assumption-broken", "error", "발견", "t={t}s {event}: 가정 {id} 이(�
 entry("deadline-missed", "error", "발견",
       # C-72(평가 반복 19바퀴의 오류 5): 기한은 그동안 한 번 성립했는가가 아니라 끝나는 때에 성립하는가다(결정 62)
       "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 성립하지 "
-      "않습니다 (그때의 상태 {state})", "observed")
+      "않습니다 (그때의 상태 {state})", "observed",
+      # C-76(평가 반복 20바퀴의 오류 2): 조건의 값이 정해지지 않으면 check 처럼 성립하지 않은 것이다. 예전에는 WDViolation 으로 멈췄다
+      forms={"undefined": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 "
+                          "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}"})
 entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 못한 기한 {n}건", "unexercised")
 # C-72(평가 반복 19바퀴의 오류 5): 기점 사건은 있었는데 기한이 끝나기 전에 로그가 끝난 때의 글(form undecided)
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",

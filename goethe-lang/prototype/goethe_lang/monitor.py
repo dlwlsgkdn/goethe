@@ -20,7 +20,8 @@ import json
 import os
 from collections import Counter
 
-from .errors import GoetheError, whole
+from .errors import GoetheError, WDViolation, whole
+from .explore import broken_form
 from .fmt import fmt_em, fmt_ems, fmt_ev, json_text
 from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
@@ -317,15 +318,18 @@ def run_monitor(args):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
                 env = {d["w"]["var"]: model.ref(d["o"])}
+                why = None      # 조건의 값이 정해지지 않은 까닭. check 처럼(explore.within_holds) 성립하지 않은 것이다(20바퀴의 오류 2, C-76)
                 try:
                     held = ev(d["w"]["expr"], env, View(model, st))
                 except GoetheError as err:      # check 와 같이 그 기한 문장의 자리를 붙인다(발견 13)
                     raise model.place(err, model.where.get(id(d["w"]["expr"])))
+                except WDViolation as w:
+                    held, why = False, str(w)
                 if not held:
                     findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
                                          seconds=d["w"]["seconds"], deadline=shown_deadline(d["w"]),
-                                         due=d["due"], state=model.ostate(st, d["o"])))
+                                         due=d["due"], state=model.ostate(st, d["o"]), **broken_form(why, ())))
                 exercised.add(d["w"]["id"])
                 deadlines.remove(d)
 

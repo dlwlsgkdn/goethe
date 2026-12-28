@@ -1,0 +1,2 @@
+# C-76 오류 2: 기한이 끝나는 때에 조건의 값이 정해지지 않으면 성립하지 않은 것이고 까닭을 적는다. 예전에는 멈췄다
+monitor w/keep_box.goethe --world w/hold.world w/zero.jsonl

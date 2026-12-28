@@ -1,0 +1,4 @@
+world shelf
+  shelf Rice: set_aside 8
+  basket b1: item Rice, Rice x 1
+  basket b2: item Rice

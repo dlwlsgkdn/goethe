@@ -1,0 +1,208 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 3,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·either·not·whenever 의 항)에는 비교, 술어, and, either, not 을 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/id_shapes.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·either·not·whenever 의 항)에는 비교, 술어, and, either, not 을 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/id_shapes.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/id_shapes.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·either·not·whenever 의 항)에는 비교, 술어, and, either, not 을 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/id_shapes.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 조건이 아닙니다. 이 자리(표의 when, 문장, where, and·either·not·whenever 의 항)에는 비교, 술어, and, either, not 을 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/id_shapes.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다",
+      "who": null,
+      "location": {
+        "file": "w/id_shapes.goethe",
+        "role": "feature",
+        "line": 26,
+        "section": "always",
+        "row": null,
+        "statement": "I3"
+      },
+      "trace": null,
+      "params": {
+        "reason": "box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

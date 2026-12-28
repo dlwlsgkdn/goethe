@@ -136,31 +136,34 @@
       "ask_human": "conditional"
     },
     {
-      "code": "unknown-instance",
+      "code": "unknown-stock",
       "severity": "error",
       "label": "오류",
-      "kind": "eval",
-      "message": "box of box.shelf.sku: box.shelf.sku 은(는) Box 을(를) 가리키지 않는 값입니다. box of 뒤에는 Box 의 인스턴스의 이름이나 Box 을(를) 가리키는 필드를 적습니다",
+      "kind": "syntax",
+      "message": "범위 depot 의 Shelf s1 이(가) 범위에 없는 Box k1 을(를) 가리킵니다. box of box.shelf.sku(silent_lookup.goethe:28) 이(가) 그 이름으로 찾습니다",
       "who": null,
       "location": {
-        "file": "w/silent_lookup.goethe",
-        "role": "feature",
-        "line": 28,
+        "file": "w/depot.world",
+        "role": "world",
+        "line": 5,
         "section": "always",
         "row": null,
         "statement": "I4"
       },
       "trace": null,
       "params": {
-        "kind": "Box",
-        "name": "box.shelf.sku",
-        "lookup": "box",
-        "form": "word"
+        "form": "looked",
+        "world": "depot",
+        "subject": "Shelf",
+        "order": "s1",
+        "entity": "Box",
+        "sku": "k1",
+        "text": "box of box.shelf.sku(silent_lookup.goethe:28)"
       },
       "repairs": {
         "allowed": [
-          "어떻게 적을지 말하는 글이면 그 꼴로 고친다.",
-          "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.",
+          "예시라면 사람에게 알린다.",
+          "범위의 줄이면 그 이름의 개체가 범위에 없다고 사람에게 알린다.",
           "확정받지 않은 글로 범위 파일을 고치지 않는다."
         ],
         "forbidden": [
@@ -174,7 +177,7 @@
           }
         ]
       },
-      "ask_human": "conditional"
+      "ask_human": "always"
     },
     {
       "code": "unknown-field",
@@ -376,31 +379,34 @@
       "ask_human": "conditional"
     },
     {
-      "code": "unknown-instance",
+      "code": "unknown-stock",
       "severity": "error",
       "label": "오류",
-      "kind": "eval",
-      "message": "box of box.shelf.sku: box.shelf.sku 은(는) Box 을(를) 가리키지 않는 값입니다. box of 뒤에는 Box 의 인스턴스의 이름이나 Box 을(를) 가리키는 필드를 적습니다",
+      "kind": "syntax",
+      "message": "범위 depot 의 Shelf s1 이(가) 범위에 없는 Box k1 을(를) 가리킵니다. box of box.shelf.sku(silent_lookup.goethe:28) 이(가) 그 이름으로 찾습니다",
       "who": null,
       "location": {
-        "file": "w/silent_lookup.goethe",
-        "role": "feature",
-        "line": 28,
+        "file": "w/depot.world",
+        "role": "world",
+        "line": 5,
         "section": "always",
         "row": null,
         "statement": "I4"
       },
       "trace": null,
       "params": {
-        "kind": "Box",
-        "name": "box.shelf.sku",
-        "lookup": "box",
-        "form": "word"
+        "form": "looked",
+        "world": "depot",
+        "subject": "Shelf",
+        "order": "s1",
+        "entity": "Box",
+        "sku": "k1",
+        "text": "box of box.shelf.sku(silent_lookup.goethe:28)"
       },
       "repairs": {
         "allowed": [
-          "어떻게 적을지 말하는 글이면 그 꼴로 고친다.",
-          "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.",
+          "예시라면 사람에게 알린다.",
+          "범위의 줄이면 그 이름의 개체가 범위에 없다고 사람에게 알린다.",
           "확정받지 않은 글로 범위 파일을 고치지 않는다."
         ],
         "forbidden": [
@@ -414,7 +420,7 @@
           }
         ]
       },
-      "ask_human": "conditional"
+      "ask_human": "always"
     },
     {
       "code": "unknown-field",

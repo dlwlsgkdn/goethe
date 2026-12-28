@@ -1405,6 +1405,25 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c73_answers_of_235.py`와 `test_c74_answers_of_236.py`가 그대로 받거나 막던 것으로 고정하던 셋(계산할 때만 나던 조회, 부르지 않는 단위의 명제, 예·아니오 입력)은 새 판정을 보거나 이 묶음으로 옮겼고, 글은 결정 411의 것을 봅니다. `test_c72_review_loop_19.py`의 "불변식의 인용"은 읽지 않는 자리에서 읽는 자리로 옮겼습니다(결정 413). `test_c49_review_fixes.py`의 탐색이 멈추는 길은 0으로 나누는 식으로 바꿨습니다(`fixtures/c49/offpath-halt/`). 계산할 때만 나는 읽기의 오류가 이제 없기 때문입니다. `test_c37_expr.py`의 자료 둘은 읽히는 글로 고쳤습니다: 정의 `b`는 참조 필드의 이름이 아니라 개체를 내고, 조회의 열쇠인 `label`은 범위에 있는 이름입니다. `test_c54_switch.py`는 견주지 않는 부름의 목록에 새 고정 자료 둘을 더했습니다. `guide-ai.md`의 줄 수를 적은 두 시험(`test_c55_review_fixes.py`, playground의 `test_press.py`)은 8절에 행 하나가 늘어 한 줄씩 옮겼습니다.
 
+### 평가 20바퀴의 오류와 `.id` 규칙 (C-76)
+
+`cmd`의 주석이 `C-76`으로 시작하는 사례 12개입니다. 결정 416~418을 고정합니다. 고정 자료는 `fixtures/c76/`입니다(`shelf/`와 `depot/`는 오류 1과 `.id`, `hold/`는 오류 2, `lane/`과 `timer/`는 오류 4). 고치기 전(`be42c1bc`의 검사기)에는 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c76-check-unused-lookup`, `c76-expand-unused-lookup` | 결정 416의 1. 부르지 않는 정의와 내보내지 않는 사건의 효과가 이 범위에 없는 재고를 찾음. 0 | 그 정의의 줄에서 읽지 못함(2) |
+| `c76-check-used-lookup`, `c76-json-check-used-lookup` | 결정 416의 2. 쓰는 조회가 빗나가면 범위의 줄을 가리키고 찾은 식의 줄을 함께 적음. 2 | 같음(2). 어휘의 줄만 가리킴 |
+| `c76-monitor-undefined-deadline`, `c76-json-monitor-undefined-deadline` | 결정 418의 3. 기한이 끝나는 때에 조건이 0으로 나눔. 기한의 위반과 까닭. 1 | 멈춤(1, `--json`은 3) |
+| `c76-check-undefined-reason`, `c76-json-check-undefined-reason`, `c76-questions-undefined-reason` | 결정 418의 4. 불변식, 기한, 예시가 값이 정해지지 않아 깨진 까닭. 1 | 같음(1). 까닭이 없음 |
+| `c76-check-define-calls-since` | 결정 418의 5. 정의의 본문이 인자에 `since`를 붙여 함수를 부름. 2 | 같음(2). `since`를 두고 사실과 다른 말을 함 |
+| `c76-check-id-shapes`, `c76-json-check-id-shapes` | 결정 417. 조건과 모음의 자리의 `.id`, `.id`끼리의 크기 비교. 2 | 통과(0) |
+
+기대 출력이 바뀐 기존 사례는 45개이고 종료 코드는 모두 그대로입니다. 스물다섯은 `--json`의 `repairs`에 할 일의 줄만 늘었습니다. 값이 정해지지 않은 까닭이 붙은 것이 다섯입니다(`c01-negative-subtraction`, `c03-json-negative-subtraction`, `c20-f13-diff-world-hide`, `c20-f13-json-diff-world-hide`, `c37-since-explored-fail`). 어휘에서 부른 함수의 글이 다섯입니다(`c54-decision-define-calls`, `c54-define-calls-function`, `c54-define-calls-function-alone`, `c54-effect-calls-function`, `c54-effect-calls-function-alone`). `state` 줄의 글이 넷입니다(`c52-observes-state-blank`, `c72-check-state-missing`, `c72-check-state-none`, `c72-json-check-state-missing`). `since-unread`의 글이 둘입니다(`c72-check-since-unread`, `c72-json-check-since-unread`). `c75-check-computed-lookup`, `c75-check-silent-lookup`, `c75-json-check-silent-lookup`은 범위에 적은 이름이 범위에 없는 조회 하나가 `unknown-instance`에서 범위의 줄을 가리키는 `unknown-stock`으로 바뀌었습니다. `c48-json-saturated-sum`은 `params`의 칸의 차례만 바뀌었습니다.
+
+`test_c76_review_loop_20.py`가 단위 시험입니다. `UnusedDeclarationTest`는 쓰지 않는 정의 하나하나를 재고가 모두 있는 범위, 일부만 있는 범위, 하나도 없는 범위에서 돌려 답이 하나인지 보고, 틀린 정의는 어느 범위에서나 2인지 봅니다. `UndefinedDeadlineTest`는 `monitor`의 기한에서 값이 정해지지 않는 네 까닭을, `UndefinedReasonTest`는 까닭을 적는 세 자리와 타이머 뒤와 그대로인 글을, `SinceTextTest`는 `since`의 다섯째 자리와 세 문서의 차례를 봅니다. `VocabularyCallTest`는 정의와 효과에서 부른 함수와 결정표, `SpelledTest`는 원문을 적는 글, `StateLineTest`는 오류가 적으라는 줄을 붙이면 읽히는지, `IdTest`는 `.id`의 글이 자리마다 이름을 담는 필드의 글과 같은지 봅니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. 범위에 적은 이름이 범위에 없는 조회의 코드와 자리(결정 416)를 보는 기대를 `test_c75_answers_of_237.py`, `test_c37_expr.py`, `test_c54_expr.py`에서 옮겼고, `test_c52_review_fixes.py`는 비운 `state` 줄의 새 글을 봅니다. `test_c37_migrate.py`의 "한 범위에서 멈춘 감시"는 기한 검사의 음수 뺄셈으로 멈춤을 만들었는데, 이제 그 기한의 위반이라 두 범위를 모두 견주는 것을 보고, 멈춤은 시험이 만듭니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

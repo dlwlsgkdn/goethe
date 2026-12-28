@@ -1,0 +1,33 @@
+feature KeepBox                         uses Hold  grammar: 2
+unapproved
+
+-- 평가 반복 20바퀴의 오류 2: 범위가 열지 않은 값 0 을 로그가 실으면 기한의 조건의 값이 정해지지 않는다
+
+assumes
+  none
+
+observes
+  received : Set
+  state    : Box.n
+
+reactions Box
+  | # | on  | when | does            | emits   |
+  | 1 | Set | any  | box.n becomes n | nothing |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at least 1
+      requires checked
+
+within
+  L1  within 5 minutes of Set(box): (4 divided by box.n rounded down to 1 since I1) at least 1
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

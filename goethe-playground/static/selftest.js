@@ -723,7 +723,7 @@ async function main() {
       `판정 줄의 고리 ${links.map((a) => a.textContent).join(", ") || "없음"} ${lands} · 자리 ${place ? place.dataset.at : "없음"} ${went} · 감춘 줄이면 전문을 폄 ${opened} · 줄 번호 ${nums}`);
     // 닫힘 검사의 오류를 찍은 뒤에 멈춘 판(종료 2): 앞에 찍힌 오류 줄에도 자리가 붙고, 판정은 제가 옮겨 적은 줄로 가며 오류를 모두 센다.
     // 값에 따라 갈리는 오류로 멈춘다: 재고를 그 sku 의 값으로 찾는데 재고 B 의 sku 가 재고의 이름이 아니다. 어떤 값에서도 읽지 못하는 식은 모두
-    // 읽을 때의 오류가 되어(goethe-lang 결정 412) 앞의 오류를 찍기 전에 멈춘다
+    // 읽을 때의 오류가 되어(goethe-lang 결정 412) 앞의 오류를 찍기 전에 멈춘다. 멈춘 오류는 그 이름을 적은 범위의 줄을 가리킨다(결정 416)
     const cut = api.sampleFiles("order", "place-order");
     cut.feature.text = examples.files["place_order_missing_row.goethe"].replace("stock.reserved at most stock.on_hand", "stock.reserved at most available(stock: stock of stock.sku)");
     cut.world.text = cut.world.text.replace("stock B: on_hand 1", "stock B: sku C, on_hand 1");
@@ -735,7 +735,7 @@ async function main() {
     const aim = doc.querySelector("#verdict a"), hit = aim && doc.getElementById(aim.getAttribute("href").slice(1));
     const no = hit && /:(\d+): /.exec(hit.textContent);
     row("멈춘 판의 교정지: 먼저 찍힌 오류 줄에도 자리가 붙고, 판정은 멈춘 오류의 줄로 간다",
-      Boolean(stop.run) && stop.run.exit === 2 && spots.length === 3 && spots.every((t) => /^기능 \d+번째 줄$/.test(t)) && Boolean(no) && spots[2] === `기능 ${no[1]}번째 줄`
+      Boolean(stop.run) && stop.run.exit === 2 && spots.length === 3 && spots.slice(0, 2).every((t) => /^기능 \d+번째 줄$/.test(t)) && Boolean(no) && spots[2] === `범위 ${no[1]}번째 줄`
         && at("verdict").textContent === `${hit.textContent.trim()} · 오류 모두 3곳`,
       `종료 ${stop.run ? stop.run.exit : "없음"} · 자리 ${spots.join(", ") || "없음"} · 판정 "${at("verdict").textContent}"`);
     // 예시가 어긋나고 그 걸음을 건너뛴 판: 검사기는 걸음의 주의를 먼저 싣고 예시의 충돌을 먼저 찍는다

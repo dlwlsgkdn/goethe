@@ -7,7 +7,7 @@
   도달 가능한 상태 7개, 전이 14개를 모두 확인했습니다
   오류  [I7] 불변식이 깨집니다
         시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
-  오류  [I8] 불변식이 깨집니다
+  오류  [I8] 불변식이 깨집니다. 조건의 값이 정해지지 않습니다: 정의 total 의 값 3500 이(가) Won 의 한계 0~3000 밖입니다
         시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)
   오류  [define total] 정의 total 의 값 3500 이(가) Won 의 한계 0~3000 밖입니다
         시나리오: Insert(m1) → Insert(m1) → Insert(m1) → Insert(m1)

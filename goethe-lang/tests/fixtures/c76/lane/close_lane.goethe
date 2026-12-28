@@ -1,0 +1,38 @@
+feature CloseLane                       uses Lane  grammar: 2
+unapproved
+
+-- 평가 반복 20바퀴의 오류 4: 차가 0 인 차로 l2 에서 불변식과 기한과 예시의 조건이 0 으로 나눈다. 근거 I2 는 참이지만 차로마다의 차가 아니라 그 합이다
+
+assumes
+  none
+
+observes
+  received : Close
+  emitted  : Closed
+  state    : Lane.state
+
+lifecycle Lane.state                    resting: Open, Shut
+  | # | in   | on    | when | next | does    | emits    |
+  | 1 | Open | Close | any  | Shut | nothing | Closed() |
+  | 2 | Shut | Close | ignored |
+  requires checked
+
+always
+  I1  for every lane in lanes: (lane.people divided by lane.cars rounded down to 1 since I2) at most 9
+      requires checked
+  I2  (sum of lane.cars for lane in lanes) at least 1
+      requires checked
+
+within
+  L1  within 1 minutes of Closed(lane): (lane.people divided by lane.cars rounded down to 1 since I2) at most 9
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Close(l2)
+      expect: ((l2.people divided by l2.cars rounded down to 1) since I2) at most 9

@@ -1,0 +1,38 @@
+feature ShutLane                        uses Gate  grammar: 2
+unapproved
+
+-- 평가 반복 20바퀴의 오류 4: 타이머 Late 뒤의 상태에서 기한의 조건이 0 으로 나눈다
+
+assumes
+  none
+
+observes
+  received : Close, Late
+  emitted  : Closed, Alert
+  state    : Lane.state, Lane.cars
+  timer T1 : Late: only after Closed, at most 1 in total; if broken: drop, emit Alert
+
+lifecycle Lane.state                    resting: Open, Shut
+  | # | in         | on    | when | next | does                | emits    |
+  | 1 | Open       | Close | any  | Wait | nothing             | Closed() |
+  | 2 | Wait       | Late  | any  | Shut | lane.cars becomes 0 | nothing  |
+  | 3 | Wait, Shut | Close | ignored |
+  | 4 | Open, Shut | Late  | impossible since T1 |
+  requires checked
+
+always
+  I1  for every lane in lanes: lane.cars at most 9
+      requires checked
+
+within
+  L1  within 2 minutes of Closed(lane): (lane.state is one of Shut) and ((9 divided by lane.cars rounded down to 1 since I1) at least 1)
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

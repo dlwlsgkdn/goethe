@@ -1,0 +1,17 @@
+기능 SendBasket  (lifecycle 표를 펼친 꼴)
+  적지 않음  행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
+             범위에 적지 않아 0 에서 시작하는 필드: 없음
+
+전이 SendBasket#1
+  조건       (basket.state equals Draft)
+             and (사건 is Submit)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  basket.state := Sent
+
+전이 SendBasket#2  (ignored)
+  조건       (basket.state equals Sent)
+             and (사건 is Submit)
+  갱신 묶음  (없음)
+  내보냄     (없음)
+  다음 상태  이전 상태 그대로

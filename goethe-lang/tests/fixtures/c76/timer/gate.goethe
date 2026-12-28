@@ -1,0 +1,12 @@
+vocabulary Gate                         owner: human  grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+
+entity Lane
+  state : one of Open, Wait, Shut
+  cars  : N (changes)
+
+event Close(lane)
+event Closed(lane)
+event Late(lane)
+event Alert(lane)

@@ -35,7 +35,7 @@ from .expr import Parser2
 from .ir import walk
 from .ledger import ledger_record, unit_hashes
 from .model import View, ev, show_value
-from .numeric import (ANY, ENUM, VALUE_OF, Units, arguments_without_basis, callee, divisors_without_basis, fits,
+from .numeric import (ANY, CONDS, ENUM, VALUE_OF, Units, arguments_without_basis, callee, divisors_without_basis, fits,
                       grid, has_since, interval, is_member, may_be_zero, members_text, multiple, places, resolve_calls, show,
                       value_kind, value_set, zero_divisors)
 from .registry import ENTRIES, diag, part
@@ -404,8 +404,9 @@ SPELLED = {"times": "{a} times {b}", "rem": "remainder of {a} by {b}", "larger":
 
 def spelled(e):
     """선택 규칙의 글에 적는 식(PR #200 의 남은 질문 4 의 권고, C-58). 부름은 인자째로 'IsBig(n: m)' 처럼 적는다. 읽은 나무에서
-    다시 쓰므로 괄호는 겹친 식에만 붙고 사이 띄기는 한 칸이다. 이 글이 다루지 않는 식(sum of, for every 따위)은 numeric.show
-    의 글('식', '조건식')이다. 예전에는 부름을 'IsBig(…)' 로 줄여 인자만 다른 두 부름이 똑같이 찍혔다."""
+    다시 쓰므로 괄호는 겹친 식에만 붙고 사이 띄기는 한 칸이다. 이 글이 다루지 않는 식(for every, whenever)은 '조건식' 이다. 예전에는
+    부름을 'IsBig(…)' 로 줄여 인자만 다른 두 부름이 똑같이 찍혔고, count of 와 sum of 와 '<엔티티> of' 는 '식' 이라고만 찍혔다(평가 반복
+    20바퀴의 오류 9, C-76)."""
     def inner(x):
         return spelled(x) if x[0] in ATOMS else f"({spelled(x)})"
     k = e[0]
@@ -414,7 +415,10 @@ def spelled(e):
     if k == "var":
         return e[1]
     if k == "field":
-        return f"{spelled(e[1])}.{e[2]}"
+        return f"{spelled(e[1])}.{e[2]}" if e[1][0] != "lookup" else f"({spelled(e[1])}).{e[2]}"
+    if k in ("lookup", "count", "sum"):
+        from .formatter import WRITE    # formatter 는 이 모듈을 부른다
+        return WRITE(e)
     if k == "call" and len(e) >= 4:
         return f"{e[1]}({', '.join(f'{n}: {spelled(x)}' for n, x in zip(e[3], e[2]))})"
     if k == "bin":
@@ -435,7 +439,7 @@ def spelled(e):
         return f"{inner(e[1])} between {inner(e[2])} and {inner(e[3])} inclusive"
     if k == "not":
         return f"not {inner(e[1])}"
-    return show(e)
+    return "조건식" if k in CONDS else "식"
 
 
 def choice(f):
@@ -1724,12 +1728,13 @@ def attach(feature_path, vocab, feat):
     함수 파일이 없는 이름은 그대로 둔다(예전처럼 평가할 때 unknown-define). 다른 어휘를 쓰는 함수 파일만 있으면 그 까닭을
     알린다(함수가 함수를 부를 때와 같은 function-reads). 어휘의 정의와 효과는 함수를 부르지 못한다(define_calls)."""
     vocab.functions = {}
+    wrong = define_calls(feature_path, vocab)
     names = sorted(n for n in called_names(vars(feat), set()) if n not in vocab.defines)
     if not names:
-        return []
+        return wrong
     lib = Library(feature_path, vocab)
     if not any(n in lib.index for n in names):
-        return []
+        return wrong
     errors = []
     fat = {"file": rel(feature_path), "role": "feature", "line": None}
     for n in names:
@@ -1750,32 +1755,28 @@ def attach(feature_path, vocab, feat):
         cycles = set()
         for g in list(lib.loaded.values()):
             errors += static(g, lib, cycles)
-    if not errors:
-        errors += define_calls(vocab)
-    return errors
+    return errors + wrong
 
 
-def define_calls(vocab):
-    """어휘의 정의나 사건의 effect: 가 같은 폴더의 함수를 부르면 오류다. 어휘의 글은 함수를 부르지 못한다(17.3 은 기능이
+def define_calls(feature_path, vocab):
+    """어휘의 정의나 사건의 effect: 가 같은 폴더의 함수나 결정표를 부르면 오류다. 어휘의 글은 함수를 부르지 못한다(17.3 은 기능이
     함수를 부르는 것만 연다). 정의와 효과를 평가할 때(model.ev)도 함수를 찾지 않으므로, 기능이 그 함수를 따로 부르든
-    아니든 판정이 같다(같은 unknown-define)."""
+    아니든 같은 오류다. 그 식의 since 보다 먼저 본다. 인자의 since 를 지워도 부를 수 없기 때문이다. 예전에는 폴더에 있는 이름을 두고
+    어휘에 없는 정의라고만 했고, since 를 붙이면 엔티티에는 한계가 없다고 했다(평가 반복 20바퀴의 오류 8, C-76)."""
     def calls(exprs):
-        return next((n[1] for e in exprs for n in walk(e)
-                     if n[0] == "call" and n[1] not in vocab.defines and n[1] in vocab.functions), None)
+        return [n[1] for e in exprs for n in walk(e) if n[0] == "call" and n[1] not in vocab.defines]
 
-    out = []
-    for nm, d in vocab.defines.items():
-        name = calls([d["expr"]])
-        if name is not None:
-            out.append(GoetheError("unknown-define", {"file": rel(vocab.path), "role": "vocabulary",
-                                                      "line": d.get("line")}, name=name))
-    for nm, ev_ in vocab.events.items():
+    found = [(d.get("line"), "define", calls([d["expr"]])) for d in vocab.defines.values()]
+    for ev_ in vocab.events.values():
         eff = ev_.get("effect") if isinstance(ev_, dict) else None
-        name = calls([eff["target"], eff["amount"]]) if eff else None
-        if name is not None:
-            out.append(GoetheError("unknown-define", {"file": rel(vocab.path), "role": "vocabulary",
-                                                      "line": getattr(eff["text"], "no", None)}, name=name))
-    return out
+        if eff:
+            found.append((getattr(eff["text"], "no", None), "effect", calls([eff["target"], eff["amount"]])))
+    if not any(names for _, _, names in found):
+        return []
+    units = folder_index(feature_path)[0]
+    at = {"file": rel(vocab.path), "role": "vocabulary"}
+    return [GoetheError("unknown-define", dict(at, line=line), form="unit", name=name, place=part("unknown-define", place))
+            for line, place, names in found for name in dict.fromkeys(names) if name in units]
 
 
 def since_owners(feat):

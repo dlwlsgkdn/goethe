@@ -1,0 +1,2 @@
+# C-76 오류 1(결정 416): 쓰지 않는 정의와 사건의 효과가 찾는 이름이 이 범위에 없어도 이 기능의 답은 달라지지 않는다
+check w/send_basket.goethe --world w/basket.world

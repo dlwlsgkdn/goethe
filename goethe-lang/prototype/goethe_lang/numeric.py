@@ -607,8 +607,8 @@ def unread_sinces(e, vocab, hold):
     if fn is not None:
         return [n for p, a in zip(fn.params, e[2])
                 for n in go(a, "store" if value_kind(fn.ptypes[p], vocab) is None else "word")]
-    if e[0] == "call":      # 어휘의 정의가 받는 것은 엔티티뿐이다(결정 103)
-        return [n for a in e[2] for n in go(a, "word")]
+    if e[0] == "call":      # 어휘의 정의가 받는 것은 엔티티뿐이다(결정 103). 없는 이름의 인자는 무엇인지 모른다. 이름부터 고친다(unknown-define)
+        return [n for a in e[2] for n in go(a, "word")] if e[1] in vocab.defines else []
     return [n for x in e[1:] for n in go(x)]
 
 
@@ -651,6 +651,10 @@ def show_unit(u):
     return part("unit-mismatch", "none") if u in (None, LIT, CNT) else u
 
 
+class Item(str):
+    """목록의 항목을 도는 변수의 엔티티의 이름. 개체와 달리 항목에는 이름(.id)이 없다(결정 238)."""
+
+
 class Units:
     """식의 단위(결정 110, 131, 132, 146). 맞지 않으면 unit-mismatch 오류를 낸다."""
 
@@ -670,8 +674,21 @@ class Units:
         # 맨 경로(machine.lit)와, 예·아니오를 내는 맨 부름(rich(machine: machine))은 조건이 아니다(결정 161, 260의 2)
         if got == YESNO or yesno_call(self.v, e):
             raise GoetheError("expr-kind", self.at, reason=bare_reason(e))
-        if got not in (ANY, BOOL):
+        if got not in (ANY, BOOL) or self.is_id(e, env):
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "condition", text=show(e)))
+
+    def is_id(self, e, env):
+        """개체의 .id 인가. 이름을 담는 필드처럼 조건도 모음도 아니고 크기도 없다(결정 417, C-76). 예전에는 종류를 몰라 말없이 받았다. 그 밖의
+        자리(더하기, 열거 값과의 equals 따위)의 .id 는 여전히 종류를 모른다."""
+        while e[0] in ("since", "as"):
+            e = e[1]
+        owner = self.entity(e[1], env) if e[0] == "field" and e[2] == "id" else None
+        return owner is not None and not isinstance(owner, Item) and self.v.entities[owner].spec("id") is None
+
+    def sized(self, *es, env):
+        """크기를 견주는 비교의 항들. 모두 .id 이면 오류다. 하나라도 수이면 탐색이 계산하지 못하는 식이라 reading.Reader 가 알린다."""
+        if all(self.is_id(e, env) for e in es):
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "number", text=show(es[0])))
 
     def num(self, x, e):
         """산술의 항과 담는 자리: 조건이나 수가 아닌 값이면 오류다."""
@@ -850,11 +867,11 @@ class Units:
         if c[0] == "pathcoll" and c[1][0] == "field":      # for every l in machine.lines
             owner = self.entity(c[1][1], env)
             sp = self.v.entities[owner].spec(c[1][2]) if owner else None
-            return sp[1] if sp and sp[0] == "list" else None
+            return Item(sp[1]) if sp and sp[0] == "list" else None
         if c[0] == "listof":
             owner = self.coll_entity(c[2], env)
             sp = self.v.entities[owner].spec(c[1]) if owner else None
-            return sp[1] if sp and sp[0] == "list" else None
+            return Item(sp[1]) if sp and sp[0] == "list" else None
         return None
 
     def collection(self, c, env):
@@ -871,7 +888,7 @@ class Units:
             if p[0] == "field":
                 owner = self.entity(p[1], env)
                 sp = self.v.entities[owner].spec(p[2]) if owner else None
-                bad = sp is not None and sp[0] != "list"
+                bad = sp is not None and sp[0] != "list" or self.is_id(p, env)
             else:
                 bad = self.u(p, env) != ANY
             if bad:
@@ -1026,9 +1043,12 @@ class Units:
                         raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "entities", a=show(e[2]), ea=ea,
                                                                             b=show(e[3]), eb=eb))
                 return BOOL
+            if e[1] not in ("equals", "is not"):
+                self.sized(e[2], e[3], env=env)
             self.same(self.num(a, e[2]), self.num(b, e[3]), e[1])
             return BOOL
         if k == "between":
+            self.sized(*e[1:4], env=env)
             x = self.cn(e[1], env)
             self.same(x, self.cn(e[2], env), "between")
             self.same(x, self.cn(e[3], env), "between")
@@ -1318,19 +1338,24 @@ def fits(ty, rng, g, vals=None):
 
 # ───────────────────────── 닫힘 검사 ─────────────────────────
 
+CONDS = ("cmp", "oneof", "between", "and", "or", "not", "implies", "iff", "forall", "forsome")
+
+
 def show(e):
-    """나누는 수 따위를 진단에 적을 글. 경로와 수만 원문의 꼴로 쓰고 나머지는 '식' 이다."""
+    """진단에 적을 식의 글. 부름은 'IsBig(…)' 로, 조건은 '조건식' 으로 줄이고 나머지는 원문의 꼴이다(function.spelled. 예전에는 경로와 수가
+    아니면 '식' 이었다. 평가 반복 20바퀴의 오류 9, C-76)."""
     if e[0] == "num":
         return str(e[1])
     if e[0] == "var":
         return e[1]
-    if e[0] == "field":
+    if e[0] == "field" and e[1][0] != "lookup":
         return f"{show(e[1])}.{e[2]}"
     if e[0] == "call":
         return f"{e[1]}(…)"
-    if e[0] in ("cmp", "oneof", "between", "and", "or", "not", "implies", "iff", "forall", "forsome"):
+    if e[0] in CONDS:
         return "조건식"
-    return "식"
+    from .function import spelled
+    return spelled(e)
 
 
 def basis_problems(feat, vocab, ids, core=None):
