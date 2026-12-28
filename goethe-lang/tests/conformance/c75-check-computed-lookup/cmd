@@ -1,0 +1,2 @@
+# C-75(결정 412): 같은 식을 탐색이 계산하는 자리에 두어도 같은 코드와 글이다
+check w/computed_lookup.goethe --world w/depot.world

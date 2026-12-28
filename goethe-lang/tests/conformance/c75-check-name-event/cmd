@@ -1,0 +1,2 @@
+# C-75(결정 412): 행이 실은 이름으로 효과가 개체를 찾는 바른 글은 통과한다
+check w/name_event.goethe --world w/depot.world

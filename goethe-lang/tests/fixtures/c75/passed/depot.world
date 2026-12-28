@@ -1,0 +1,7 @@
+world depot
+  values Small: all
+  room r1: cap 2, open yes
+  room r2: cap 0, open no
+  shelf s1: used 0, room r1, sku k1
+  box b1: n 2, best 0, full no, shelf s1, r1 x 1
+  box b2: n 0, best 0, full no, shelf s1

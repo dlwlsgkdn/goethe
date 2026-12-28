@@ -331,8 +331,12 @@ guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`, `파일 �
       # C-48 의 독립 검토: 사람에게 알리는 경우가 할 일에 있으므로 묻기는 conditional 이다(다른 행과 같은 꼴)
       [], "conditional")
 # C-52의 독립 검토: unknown-stock 의 entity 꼴(범위 … 의 Batch b2 이(가) 범위에 없는 Shelf C …)의 글도 이 행이다
-guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`, `범위에 없는 <엔티티>`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
+guide("world-ref", "`범위 … 에 없는 주문`, `없는 재고`", "예시나 로그가 범위에 없는 개체를 가리킨다.",
       ["예시라면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."], ["edit-examples", "edit-human-files"], "always")
+# C-75: unknown-instance 는 식의 조회에서만 난다. 예전에는 위의 행에 있어, 식을 고칠 일인데 예시를 두고 사람에게 알리라고만 했다
+guide("lookup", "`범위에 없는 <엔티티>`, `<엔티티> of …: … 은(는) …`", "식의 `<엔티티> of` 뒤에 적은 것이 범위에 있는 그 엔티티의 이름이 아니다.",
+      ["어떻게 적을지 말하는 글이면 그 꼴로 고친다.", "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.", "확정받지 않은 글로 범위 파일을 고치지 않는다."],
+      ["edit-examples", "edit-human-files"], "conditional")
 guide("log", "`로그 … 번째 줄을 해석하지 못했습니다`, `증거 장부 … 을(를) 읽지 못했습니다`, `증거 장부 … 에 쓰지 못했습니다`",
       "로그나 증거 장부가 정해진 꼴이 아니거나, 장부에 쓸 수 없다.",
       # 1단계의 사(PR #174가 넘긴 것): 로그는 기록 형식 2판이다(제안 문서 5절)
@@ -1297,14 +1301,26 @@ entry("unknown-field", "error", "오류", "알 수 없는 필드: {name}", "name
              # C-66(평가 반복 18바퀴의 오류 6): 표의 대상이 아닌 인스턴스에 바로 붙인 .필드. example-expect 의 field 와 같은 글이다
              "instance": "{instance}.{name} 을(를) 읽지 못했습니다. {instance} 은(는) 표의 대상 {subject} 의 인스턴스가 아니라 "
                          "{entity} 의 인스턴스라서 .필드를 바로 붙이지 못합니다. {lookup} of {instance} 로 찾아 정의의 인자로 "
-                         "넘기거나 for some 으로 고릅니다"})
+                         "넘기거나 for some 으로 고릅니다",
+             # 결정 411(C-75): 개체를 받는 매개변수에 그 이름을 넘긴 것. 예전에는 '알 수 없는 필드: cap' 뿐이라 고칠 곳을 알 수 없었다
+             "argument": "알 수 없는 필드: {name}. {text} 은(는) {entity} 의 개체가 아니라 그 이름이라 {noun} {callee} 이(가) "
+                         ".{name} 을(를) 읽지 못합니다. {text} 대신 {lookup} of {text} 이라고 적습니다",
+             "argument-call": "알 수 없는 필드: {name}. {text} 이(가) 낸 값은 {entity} 의 개체가 아니라 그 이름이라 {noun} {callee} "
+                              "이(가) .{name} 을(를) 읽지 못합니다. {text} 의 정의가 {lookup} of <경로> 로 찾은 개체를 내게 합니다"})
 entry("untracked-count", "error", "오류", "횟수를 추적하지 않는 사건: {event}", "names", "eval")
 entry("bad-node", "error", "오류", "평가할 수 없는 노드: {node}", "expr", "eval")
 # C-42(평가 반복 2바퀴의 오류 2): 옛 꼴의 식은 값의 종류를 미리 보지 않아, 수와 글이나 목록의 항목을 견주면 탐색이
 # TypeError 로 멈췄다. 옛 꼴에 타입 규칙을 새로 두지 않고 셈하지 못한 자리만 알린다(model.mismatch)
 entry("value-kind", "error", "오류", "{op}: 값 {values} 은(는) 종류가 맞지 않아 견주거나 셈할 수 없습니다", "expr", "eval")
 # C-06: 어휘에서 읽은 엔티티의 평가
-entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "world-ref", "eval")
+entry("unknown-instance", "error", "오류", "범위에 없는 {kind}: {name}", "lookup", "eval",
+      # 결정 411, 412(C-75): '<엔티티> of …' 의 열쇠가 그 엔티티의 이름이 아닌 것. 예전에는 "범위에 없는 Box: ('Box', 'b1')" 이었다
+      forms={"entity": "{lookup} of {name}: {name} 은(는) 이름이 아니라 이미 {kind} 의 개체입니다. {lookup} of 없이 {name} 이라고만 "
+                       "적습니다",
+             "other": "{lookup} of {name}: {name} 은(는) {kind} 이(가) 아니라 {entity} 을(를) 가리킵니다. {lookup} of 뒤에는 {kind} "
+                      "의 인스턴스의 이름이나 {kind} 을(를) 가리키는 필드를 적습니다",
+             "word": "{lookup} of {name}: {name} 은(는) {kind} 을(를) 가리키지 않는 값입니다. {lookup} of 뒤에는 {kind} 의 인스턴스의 "
+                     "이름이나 {kind} 을(를) 가리키는 필드를 적습니다"})
 entry("bad-collection", "error", "오류", "상태로 고를 수 없는 모음: {entity}", "names", "eval")
 # 평가 반복 3바퀴(C-43)의 멈춤 가: 식이 돌 수 없는 값(수, 예·아니오, null 따위)을 돌면 탐색 중에 이 오류 한 줄이다
 # (예전에는 TypeError. model.items_of). 예전에 돌던 값(이름 필드의 글자, 개체 하나)은 판정을 바꾸지 않으려 꼴을

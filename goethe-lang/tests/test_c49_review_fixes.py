@@ -642,14 +642,12 @@ class TableCountTest(unittest.TestCase):
     def test_a_replay_that_halts_off_the_path_keeps_the_verdict(self):
         """포화의 글을 고를 때 상한 없이 다시 걸으면 탐색이 걷지 않은 길로 갈 수 있고, 그 길에서 평가가 멈추면 글을 붙이지
         않을 뿐 판정은 그대로다(explore.saturated_reads). C-48 의 fixtures/c48/offpath/ 는 그 멈춤을 추적하지 않던 횟수로
-        냈는데 오류 1을 고쳐 멈추지 않게 되었다(독립 검토가 찾음). fixtures/c49/offpath-halt/ 는 Frozen 의 행의 조건에
-        평가할 때만 나는 오류를 두어 그 갈래를 다시 지킨다. 처음에는 counter.value.zzz 였는데 읽을 때의 오류가 되어(결정 392,
-        C-72) 정의에 넘겨야만 읽는 counter.box.bin.full 로 바꿨고, 그것도 읽을 때의 오류가 되어(결정 403, C-73) 이미 개체인 것을
-        다시 찾는 조회(counter of counter, unknown-instance)로, 그것도 읽을 때의 오류가 되어(결정 409, C-74) 상태의 이름으로 찾는
-        조회(counter of Active, unknown-instance)로 바꿨다."""
+        냈는데 오류 1을 고쳐 멈추지 않게 되었다(독립 검토가 찾음). fixtures/c49/offpath-halt/ 가 그 갈래를 다시 지킨다. 거기에는
+        계산할 때만 나는 읽기의 오류를 두고 그 오류가 읽을 때의 것이 될 때마다 옮겼는데(결정 392, 403, 409), 이제 그런 식은 남지
+        않아(결정 412) 값에 따라 멈추는 식을 둔다. I1 이 그 길에서만 닿는 Frozen 에서 4 를 0 으로 나눈다."""
         c = Copy(self, ("freeze_counter.goethe", "counter.goethe", "counter.world"), os.path.join(C49, "offpath-halt"))
         res = c.check("freeze_counter.goethe", "--world", "counter.world")
-        self.assertEqual((res["exit"], codes(res)), (1, ["invariant-broken"] + ["vacuous"] * 4), res["diagnostics"])
+        self.assertEqual((res["exit"], codes(res)), (1, ["invariant-broken"] + ["vacuous"] * 3), res["diagnostics"])
         d = errors(res)[0]
         self.assertEqual((d["params"], d["message"]), ({}, "불변식이 깨집니다"))
         self.assertEqual([step[0] for step in d["trace"]], ["Increment"] * 5 + ["Decrement"])

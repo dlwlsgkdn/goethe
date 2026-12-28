@@ -1,0 +1,6 @@
+오류: w/computed_lookup.goethe:22: room of s1: s1 은(는) Room 이(가) 아니라 Shelf 을(를) 가리킵니다. room of 뒤에는 Room 의 인스턴스의 이름이나 Room 을(를) 가리키는 필드를 적습니다
+오류: w/computed_lookup.goethe:24: room of box.shelf: box.shelf 은(는) Room 이(가) 아니라 Shelf 을(를) 가리킵니다. room of 뒤에는 Room 의 인스턴스의 이름이나 Room 을(를) 가리키는 필드를 적습니다
+오류: w/computed_lookup.goethe:26: box of b1: b1 은(는) 이름이 아니라 이미 Box 의 개체입니다. box of 없이 b1 이라고만 적습니다
+오류: w/computed_lookup.goethe:28: box of box.shelf.sku: box.shelf.sku 은(는) Box 을(를) 가리키지 않는 값입니다. box of 뒤에는 Box 의 인스턴스의 이름이나 Box 을(를) 가리키는 필드를 적습니다
+오류: w/computed_lookup.goethe:30: 알 수 없는 필드: used. home(box: box) 이(가) 낸 값은 Shelf 의 개체가 아니라 그 이름이라 정의 light 이(가) .used 을(를) 읽지 못합니다. home(box: box) 의 정의가 shelf of <경로> 로 찾은 개체를 내게 합니다
+오류: w/computed_lookup.goethe:32: 식의 종류가 맞지 않습니다: box.id 은(는) 수가 아닙니다. 산술의 항, 크기를 견주는 비교(at most 따위)의 양쪽, 담는 자리에는 수를 씁니다

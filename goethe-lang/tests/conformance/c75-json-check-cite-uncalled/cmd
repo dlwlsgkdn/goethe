@@ -1,0 +1,2 @@
+# C-75(결정 413): 같은 실패의 JSON
+check w/cite_uncalled.goethe --world w/depot.world --json

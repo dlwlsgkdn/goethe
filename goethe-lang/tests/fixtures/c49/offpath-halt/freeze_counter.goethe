@@ -15,12 +15,13 @@ lifecycle Counter.state                       resting: Active, Frozen
   | 2 | Active | Increment | not ((count of Incremented(counter)) at most 3)        | Frozen | nothing                                                  | IncrementRefused() |
   | 3 | Active | Decrement | any                                                    | Active | nothing                                                  | Decremented()      |
   | 4 | Frozen | Increment | ignored |
-  | 5 | Frozen | Decrement | (count of Decremented(counter of Active)) at least 1   | Frozen | nothing                                                  | nothing            |
-  | 6 | Frozen | Decrement | not ((count of Decremented(counter of Active)) at least 1) | Frozen | nothing                                                  | nothing            |
+  | 5 | Frozen | Decrement | any                                                    | Frozen | nothing                                                  | nothing            |
   requires checked
 
 always
-  I1  for every counter in counters: whenever (((count of Decremented(counter)) at least 1) and ((count of Incremented(counter)) at least 1)): counter.value at most 4
+  I1  for every counter in counters: (whenever (((count of Decremented(counter)) at least 1) and ((count of Incremented(counter)) at least 1)): counter.value at most 4) and (whenever counter.state equals Frozen: ((4 divided by (4 - counter.value) rounded down to 1) since I2) at least 1)
+      requires checked
+  I2  for every counter in counters: whenever counter.state equals Frozen: counter.value at most 3
       requires checked
 
 within

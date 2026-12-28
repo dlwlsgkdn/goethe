@@ -1,0 +1,32 @@
+feature FieldPassed                     uses Depot  grammar: 2
+unapproved
+
+-- 결정 412: 어휘의 정의 far 가 참조 필드를 그대로 다른 정의에 넘긴다. 이 기능은 far 를 쓰지 않는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

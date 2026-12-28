@@ -1,0 +1,42 @@
+feature SilentLookup                    uses Depot  grammar: 2
+unapproved
+
+-- 결정 412: 탐색이 계산하지 않는 식이 그 엔티티의 이름이 아닌 것으로 찾는다. 계산할 때와 같은 오류다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: whenever box.n more than 4: roomy(room: room of s1) equals yes
+      requires checked
+  I2  for every box in boxs: whenever box.n more than 4: roomy(room: room of box.shelf) equals yes
+      requires checked
+  I3  for every box in boxs: whenever box.n more than 4: (count of Told(box of b1)) at most 3
+      requires checked
+  I4  for every box in boxs: whenever box.n more than 4: (count of Told(box of box.shelf.sku)) at most 3
+      requires checked
+  I5  for every box in boxs: whenever box.n more than 4: light(shelf: home(box: box)) equals yes
+      requires checked
+  I6  for every box in boxs: whenever box.n more than 4: box.id at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

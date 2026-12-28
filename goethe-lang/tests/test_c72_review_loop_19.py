@@ -176,7 +176,8 @@ class UnreadSinceTest(Kit):
                 ("인자들을 감싼 자리", {"emits": self.TOLD("larger of (Half(n: box.n - 1) since guard) and 0")}),
                 ("나눗셈", {"emits": self.TOLD("larger of ((box.k divided by box.n rounded down to 1) since guard) and 0")}),
                 ("불변식의 나머지", {"inv": "((remainder of box.k by (larger of box.n and 1)) since I1) at most 4"}),
-                ("인용", {"emits": self.TOLD("smaller of (Rank(level: box.level) since Rank.I1) and 4")})):
+                ("인용", {"emits": self.TOLD("smaller of (Rank(level: box.level) since Rank.I1) and 4")}),
+                ("불변식의 인용", {"inv": "(Rank(level: box.level) since Rank.I1) at most 1"})):    # 결정 413 부터 읽는다
             with self.subTest(what):
                 code, codes, text = self.kit(**kw)
                 self.assertEqual((code, codes), (0, []), text)
@@ -192,8 +193,7 @@ class UnreadSinceTest(Kit):
                 ("사건의 열거 값", word, {"emits": "Told(level: Low since guard, n: 0)"}),
                 ("열거 인자", word, {"emits": self.TOLD("Rank(level: Low since guard)")}),
                 ("행의 when", cond, {"when": "(box.n since I1) at least 1"}),
-                ("불변식", cond, {"inv": "((box.n - 1) since I1) at most 3"}),
-                ("불변식의 인용", cond, {"inv": "(Rank(level: box.level) since Rank.I1) at most 1"})):
+                ("불변식", cond, {"inv": "((box.n - 1) since I1) at most 3"})):
             with self.subTest(what):
                 code, codes, text = self.kit(**kw)
                 self.assertEqual((code, set(codes)), (2, {"since-unread"}), text)

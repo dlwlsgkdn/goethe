@@ -1,0 +1,32 @@
+feature Bystander                       uses Depot  grammar: 2
+unapproved
+
+-- 결정 415: 이름으로 방을 찾는 효과를 둔 사건을 이 기능은 내보내지 않는다. 무엇을 실을지는 내보내는 기능이 정하므로 막지 않는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
