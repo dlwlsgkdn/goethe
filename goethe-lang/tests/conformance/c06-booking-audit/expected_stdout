@@ -12,7 +12,7 @@
   L1        checked, monitored  충족  [checked up to small; monitored, booking_ok.jsonl]
 
 이 단위가 기대는 것
-  가정      A1
+  가정      A1, T1
   위임      없음
   관할 밖   없음
   넘긴 칸   #9 → CancelReservation

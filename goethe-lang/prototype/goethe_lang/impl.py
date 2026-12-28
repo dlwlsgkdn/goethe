@@ -371,15 +371,26 @@ def shown_value(x, as_json=False):
         return "…"
 
 
-def watched(model, st):
+def watched(model, st, records=False):
     """상태 st 에서 견줄 것: ({인스턴스: 상태}, {"<엔티티>.<필드>": {인스턴스: 값}}). 모형이 따라가는 필드(Model.observe)에, observes 의 state
-    줄에 적었지만 이 기능의 행도 어휘의 효과도 바꾸지 않는 (changes) 필드를 더한다. 그 값은 범위의 값 그대로여야 한다(결정 427, C-78)."""
+    줄에 적었지만 이 기능의 행도 어휘의 효과도 바꾸지 않는 필드를 더한다. 그 값은 범위의 값 그대로여야 한다(결정 427, 429). 예전에는 그런
+    필드 가운데 어휘에 (changes) 가 없는 것을 말없이 견주지 않았다(평가 반복 22바퀴의 오류 1, C-79)."""
     states, dyn = model.observe(st)
     for name in model.f.observed_state:
-        kind, _, field = name.partition(".")
-        if name not in dyn and (kind, field) != (model.subject, model.state_field) and (kind, field) in model.vocab.changes:
-            dyn[name] = {i: model.field(st, (kind, i), field) for i in model.world.ents.get(kind, {})}
+        kind, dot, field = name.partition(".")      # state : none 의 none 에는 점이 없다
+        if dot and name not in dyn and (kind, field) != (model.subject, model.state_field):
+            dyn[name] = {i: held(model, st, (kind, i), field, records) for i in model.world.ents.get(kind, {})}
     return states, dyn
+
+
+def held(model, st, ent, field, records):
+    """개체 ent 의 필드의 값을 구현이 observe() 로 돌려주는 꼴로. 목록 필드는 범위로 받은 꼴 그대로다: Python 클래스는 [이름, 수]의 목록
+    (world_dict 의 짝이 JSON 을 거친 것), 어댑터(records)는 항목의 필드를 이름으로 가진 사전의 목록(adapter.world_of)이다."""
+    spec = model.vocab.entities[ent[0]].spec(field)
+    if spec[0] != "list":
+        return model.field(st, ent, field)
+    names = [nm for nm, _ in model.vocab.entities[spec[1]].fields]
+    return [dict(zip(names, x)) if records else list(x) for x in model.world.ents[ent[0]][ent[1]]["items"]]
 
 
 def unseen(model, dyn, obs, records):
@@ -396,7 +407,7 @@ def moved(model, pre, o, obs, records):
     """내보낸 사건이 다른 걸음의 글에 붙이는, 구현의 observe() 가 돌려준 상태. 진술이 요구하는 것의 글(fmt.describe)과 같은 꼴로
     앞 상태 pre 에서 바뀐 것을 적는다(평가 반복 18바퀴의 오류 4, C-66. 예전에는 내보낸 사건만 적어, 구현이 상태를 바꾼 것이
     보이지 않았다). 앞 상태는 진술의 것이다. 구현은 그 앞의 걸음까지 진술과 맞았다. 대상의 상태는 그대로여도 적는다."""
-    states, dyn = watched(model, pre)
+    states, dyn = watched(model, pre, records)
     main = f"{model.subject}.{model.state_field}"
     was = dict(dyn) if model.state_field is None else {main: states, **dyn}
     if not was:
@@ -432,7 +443,7 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
     구현이 돌려주지 않아 견주지 않은 필드(unseen)는 cache 의 "unseen" 에 모은다."""
     hit = cache.get(id(r)) if cache is not None else None
     if hit is None:
-        hit = (r, Counter(r.em), watched(model, r.st))
+        hit = (r, Counter(r.em), watched(model, r.st, records))
         if cache is not None:
             cache[id(r)] = hit   # r 을 함께 두어 id 가 다시 쓰이지 않게 한다
     _, want, (states, dyn) = hit
@@ -457,8 +468,17 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
             return part("test-mismatch", "observe", value=json_text(obs))
         return None
 
+    def off(k, v):      # 관찰한 k 의 값이 진술의 값 v 와 다른가. 어댑터의 값은 꼴까지 견준다
+        return typed(obs.get(k)) != typed(v) if records else obs.get(k) != v
+
     def fields(keys):
-        return part("test-mismatch", "fields", fields=", ".join(f"{k} {shown_value(obs.get(k), records)}" for k in keys))
+        text = ", ".join(f"{k} {shown_value(obs.get(k), records)}" for k in keys)
+        moving = {f"{k}.{f}" for k, f in model.vocab.dynamic}
+        # 진술이 요구하는 것의 글은 바뀌는 것만 적으므로, 바뀌지 않는 필드가 다르면 있어야 할 값을 여기에 적는다(C-79)
+        still = [k for k in keys if k in dyn and k not in moving and off(k, dyn[k])]
+        if not still:
+            return part("test-mismatch", "fields", fields=text)
+        return part("test-mismatch", "fields-still", fields=text, still=", ".join(f"{k} {shown_value(dyn[k], records)}" for k in still))
 
     loose = unseen(model, dyn, obs, records)
     if loose and cache is not None:
@@ -468,14 +488,14 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
         if obs["order_state"] != states or "Stock.reserved" not in loose and obs.get("reserved") != reserved:
             return part("test-mismatch", "state", orders=obs["order_state"], reserved=obs.get("reserved"))
         other = sorted(k for k in dyn if k != "Stock.reserved" and k not in loose)   # 예전 꼴에 없는 열쇠는 새 꼴로 견준다
-        if any(obs.get(k) != dyn[k] for k in other):
+        if any(off(k, dyn[k]) for k in other):
             return fields(other)
         return None
     exp = dict(dyn)
     if model.state_field is not None:   # reactions 표(상태 없는 feature)에는 상태 필드가 없다(독립 검토)
         exp[f"{model.subject}.{model.state_field}"] = states
     exp = {k: v for k, v in exp.items() if k not in loose}
-    if any((typed(obs.get(k)) != typed(v)) if records else (obs.get(k) != v) for k, v in exp.items()):
+    if any(off(k, v) for k, v in exp.items()):
         return fields(sorted(exp))
     return None
 
@@ -979,7 +999,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "tested", detail, ids,
                       meta={"tested_impl": {"path": rel_impl, "hash": ih, "walks": args.walks, "length": args.length,
-                                             "seed": args.seed, "max_states": args.max_states}})
+                                             "seed": args.seed, "max_states": args.max_states,
+                                             **({"unseen": res["unseen"]} if "unseen" in res else {})}})     # 결정 430
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)

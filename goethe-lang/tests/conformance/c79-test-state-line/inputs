@@ -1,0 +1,5 @@
+tests/fixtures/c79/packs/packs.goethe w/packs.goethe
+tests/fixtures/c79/packs/send_pack.goethe w/send_pack.goethe
+tests/fixtures/c79/packs/small.world w/small.world
+tests/fixtures/c79/packs/service.py w/service.py
+tests/fixtures/c79/packs/pack_adapter w/pack_adapter

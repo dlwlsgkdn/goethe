@@ -23,9 +23,9 @@ DOCS = os.path.join(ROOT, "docs")
 KIT = os.path.join(ROOT, "tools", "adapter_kit.py")
 
 
-def folder(test, name):
-    """fixtures/c78 의 폴더 하나의 사본. 어댑터의 실행 권한도 옮긴다."""
-    src = os.path.join(C78, name)
+def folder(test, name, home=C78):
+    """fixtures/c78(이나 home)의 폴더 하나의 사본. 어댑터의 실행 권한도 옮긴다."""
+    src = os.path.join(home, name)
     c = Copy(test, sorted(n for n in os.listdir(src) if os.path.isfile(os.path.join(src, n)) and not n.startswith(".")), src)
     for n in os.listdir(c.dir):
         os.chmod(c.path(n), os.stat(os.path.join(src, n)).st_mode)
@@ -35,15 +35,15 @@ def folder(test, name):
 class Sample(unittest.TestCase):
     """견본 하나를 고쳐 돌린다."""
 
-    FOLDER = WORLD = None
+    HOME, FOLDER, WORLD = C78, None, None
 
     def setUp(self):
-        self.c = folder(self, self.FOLDER)
+        self.c = folder(self, self.FOLDER, self.HOME)
 
     def run_on(self, name, *edits, argv=("check",), files=()):
         """name 의 글을 edits 대로 고치고 명령을 돌린 결과. files 는 함께 고칠 파일 [(이름, 옛 글, 새 글)]."""
         for fn, changes in [(name, edits), *((fn, [(old, new)]) for fn, old, new in files)]:
-            text = read(os.path.join(C78, self.FOLDER, fn))
+            text = read(os.path.join(self.HOME, self.FOLDER, fn))
             for old, new in changes:
                 self.assertIn(old, text)
                 text = text.replace(old, new)

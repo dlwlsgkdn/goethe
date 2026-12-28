@@ -1,0 +1,33 @@
+feature Auto                           uses Ticks  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press, Tick
+  state    : Lamp.state
+  timer T1 : Tick: only after Press, at most 1 in total; if broken: drop
+
+lifecycle Lamp.state                  resting: Off, On
+  | # | in  | on    | when | next | does    | emits   |
+  | 1 | Off | Press | any  | On   | nothing | nothing |
+  | 2 | On  | Press | ignored |
+  | 3 | On  | Tick  | any  | Off  | nothing | nothing |
+  | 4 | Off | Tick  | impossible since T1 |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

@@ -35,7 +35,7 @@
             | "list of" 이름
             | "yes or no"
             | 이름 ;
-정의        = "define" 이름 "(" [ 인자 { "," 인자 } ] ")" ":" 결과 타입 ⏎
+정의        = "define" 이름 [ "(" [ 인자 { "," 인자 } ] ")" ] ":" 결과 타입 ⏎                (인자가 없으면 괄호를 빼도 됨)
               들여쓰기 "is" ( 식 | 조건 ) ⏎ { 들여쓰기 본문의 이어짐 ⏎ } ;       (since 근거는 본문의 식 끝에. 다음 줄에 적어도 됨)
 인자        = 이름 [ ":" 이름 ] ;
 사건 인자   = 이름 [ ":" ( 이름 | "yes or no" ) ] ;
@@ -94,7 +94,7 @@
 반응 행     = "|" 행 번호 "|" 사건들 "|" 조건 칸 "|" 바꿈 "|" 내보냄 "|" ⏎
             | "|" 행 번호 "|" 사건들 "|" 끝 "|" ⏎
             | "|" "#" "|" "on" "|" "when" "|" "does" "|" "emits" "|" ⏎ ;                          (첫 행 위에 한 번)
-행 번호     = 글 ;                                 (세로 막대가 없는 글. 보통 1, 2, …)
+행 번호     = 글 ;                                 (세로 막대가 없는 글. 보통 1, 2, …. 비지 않고 표 안에서 겹치지 않음)
 상태들      = 이름 { "," 이름 } ;
 사건들      = 이름 { "," 이름 } ;
 조건 칸     = "any" | 조건 ;
@@ -158,7 +158,7 @@
                  | "between" 항 "and" 항 "inclusive"
                  | "equals" ( "yes" | "no" )
                  | "is one of" ( 이름 { "," 이름 } | 수 { "," 수 } ) ) ;
-식          = 셈 [ 근거 ] ;
+식          = 셈 [ "as" 이름 ] [ 근거 ] ;                          (as 뒤의 이름은 단위. 셈 전체에 붙음)
 근거        = "since" ( "guard" | [ 이름 "." ] 문장 번호 ) { "," ( "guard" | [ 이름 "." ] 문장 번호 ) } ;
 셈          = 항 { ( "+" | "-" ) 항 }
             | 항 "times" 항
@@ -191,7 +191,7 @@
 | 어휘 머리 | `syntax.py`의 `parse_vocab` | `owner:`마다 값이 `human`인지 보고, `grammar: 2`가 없으면 오류입니다 |
 | 타입, 한계 | `syntax.py`의 `parse_vocab`, `parse_num_type` | `integer` 뒤의 이름은 단위입니다. 수 타입은 아래와 위 한계가 다 있어야 합니다(`one of`로 값을 모두 적으면 그것이 한계입니다). 한쪽만 적거나 빼면 오류이고, `decimal`과 그 밖의 글도 오류입니다 |
 | 엔티티, 필드 타입 | `syntax.py`의 `parse_vocab`, `field_line_ok`, `field_kind` | 필드 타입 뒤에 쉼표를 두고 덧붙인 글은 오류입니다(`one of`의 값은 빼고) |
-| 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. `since`도 본문의 끝으로 읽으므로 근거를 여럿 적을 수 있습니다. `guard`는 읽히지만 검사가 실패합니다. 머리줄의 이름과 여는 괄호 사이에는 정의와 사건 모두 빈칸을 두어도 됩니다(`define fits (basket)`) |
+| 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. `since`도 본문의 끝으로 읽으므로 근거를 여럿 적을 수 있습니다. `guard`는 읽히지만 검사가 실패합니다. 머리줄의 이름과 여는 괄호 사이에는 정의와 사건 모두 빈칸을 두어도 됩니다(`define fits (basket)`). 인자가 없는 정의는 괄호를 빼도 되고(`define price : Won`), 부를 때도 `price`와 `price()`를 모두 받습니다 |
 | 결과 타입 | `syntax.py`의 `result_kind` | `yes or no`는 낱말 사이의 빈칸 수를 가리지 않습니다 |
 | 사건, 효과 | `syntax.py`의 `parse_vocab`, `bind_subject`, `target_kind` | 효과의 대상은 `expr.py`의 `Parser.term`으로, 양은 `Parser2.expr`로 읽습니다 |
 | 범위 파일, 인스턴스, 항목 | `syntax.py`의 `parse_world`, `check_world` | 인스턴스 줄은 낱말, 빈칸 하나, 낱말, 콜론입니다. 항목은 쉼표로 나누고, 빈칸 하나를 사이에 둔 두 낱말이거나 `x`를 사이에 둔 이름과 수입니다 |
@@ -203,7 +203,7 @@
 | 없음 | `syntax.py`의 `parse_stmts`, `check_none` | 문장이 있는 절의 `none`, 거듭 적은 `none`, 문장도 `none`도 없는 절은 오류입니다 |
 | 가정, 제약, 동작 | `syntax.py`의 `parse_feature`, `parse_constraint` | 제약은 글 전체가 그 꼴이어야 합니다. 동작은 쉼표로 나누고, `drop` 한 낱말이거나 `emit`과 이름 두 낱말입니다 |
 | 관찰 줄, 타이머 | `syntax.py`의 `parse_feature` | 타이머는 `; if broken:`에서 나눕니다. 다른 줄은 첫 콜론에서 나누고, 열쇠가 `received`, `emitted`, `state`가 아니면 오류(`observes-line`)입니다 |
-| `lifecycle`과 `reactions`의 머리, 행, 반응 행, 끝, 바꿈, 갱신, 내보냄, 사건 하나 | `syntax.py`의 `parse_feature`, `table.py`의 `parse_row`, `update`, `send`, `loop` | 칸은 세로 막대로 나누고, `lifecycle`은 7칸이나 4칸, `reactions`는 5칸이나 3칸만 받습니다 |
+| `lifecycle`과 `reactions`의 머리, 행, 반응 행, 끝, 바꿈, 갱신, 내보냄, 사건 하나 | `syntax.py`의 `parse_feature`, `table.py`의 `parse_row`, `update`, `send`, `loop` | 칸은 세로 막대로 나누고, `lifecycle`은 7칸이나 4칸, `reactions`는 5칸이나 3칸만 받습니다. 번호 칸이 비었으면 오류(`row-form`)입니다 |
 | 증거 요구 | `syntax.py`의 `req_set`, `lint.py`의 `EVIDENCE` | 다섯 낱말 밖은 `주의`입니다. 쉼표 곁의 빈자리와 이름이 없는 `requires`는 오류입니다(`check_requires`) |
 | 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
 | 없앤 절 `policy` | `syntax.py`의 `parse_feature` | 절이 있으면 `none`만 적었어도 오류입니다 |
@@ -216,7 +216,7 @@
 | 조건 | `expr.py`의 `Parser2.prop`, `Parser2.either` | `whenever`, `exactly when`, `either`, `and` |
 | 칸, 묶음 | `expr.py`의 `Parser2.pitem`, `Parser2.quant`, `Parser2.unit`, `Parser2.term3` | `not`은 `unit`이, 괄호는 `term3`이 읽습니다. 식 하나의 괄호는 50겹까지이고, 넘으면 오류입니다(`Parser.check_depth`) |
 | 비교 | `expr.py`의 `Parser2.unit` | 비교는 하나만 읽습니다 |
-| 식, 근거, 셈, 항, 부름 | `expr.py`의 `Parser2.operand`, `Parser2.ref`, `Parser2.term3`, `Parser2.call` | `엔티티 of`는 어휘의 엔티티 이름일 때만 찾기로 읽습니다 |
+| 식, 근거, 셈, 항, 부름 | `expr.py`의 `Parser2.operand`, `Parser2.ref`, `Parser2.term3`, `Parser2.call` | `as`는 셈 하나에 한 번만 붙고, 수가 아닌 값에 붙이면 오류입니다(6장 14절). `엔티티 of`는 어휘의 엔티티 이름일 때만 찾기로 읽습니다 |
 | 경로 | `expr.py`의 `Parser.path` | 파서는 `.`을 여러 번 받지만, 검사는 한 번만 받고 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 받습니다(6장 2절) |
 | 모음 | `expr.py`의 `Parser.coll` | `in` 뒤의 상태가 생애 주기 대상의 상태가 아니면 오류입니다(기능의 식은 `syntax.py`의 `check_state_filters`) |
 | 이름, 수, 기호 | `expr.py`의 `tokenize2`, `Parser.__init__` | 영문자가 아닌 글자(한글 따위)는 오류입니다 |

@@ -1,0 +1,82 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "reactions: 행 '|  | Press | lamp.lit equals yes | lamp.lit becomes no | nothing |' 의 번호가 비었습니다. 첫 칸에 표 안에서 겹치지 않는 번호를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/toggle.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "reactions",
+        "reason": "행 '|  | Press | lamp.lit equals yes | lamp.lit becomes no | nothing |' 의 번호가 비었습니다. 첫 칸에 표 안에서 겹치지 않는 번호를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "reactions: 행 '|  | Press | lamp.lit equals yes | lamp.lit becomes no | nothing |' 의 번호가 비었습니다. 첫 칸에 표 안에서 겹치지 않는 번호를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/toggle.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "reactions",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "reactions",
+        "reason": "행 '|  | Press | lamp.lit equals yes | lamp.lit becomes no | nothing |' 의 번호가 비었습니다. 첫 칸에 표 안에서 겹치지 않는 번호를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

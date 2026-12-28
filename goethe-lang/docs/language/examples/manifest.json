@@ -723,6 +723,22 @@
           "file": "share_basket.goethe",
           "replace": "always\n  none"
         }
+      },
+      {
+        "starts": "type Gram",
+        "snippet": {
+          "base": "ch05",
+          "file": "pantry.goethe",
+          "append": true
+        }
+      },
+      {
+        "starts": "type Gram",
+        "snippet": {
+          "base": "ch05",
+          "file": "pantry.goethe",
+          "append": true
+        }
       }
     ],
     "07-invariants.md": [

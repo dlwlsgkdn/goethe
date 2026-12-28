@@ -1,0 +1,22 @@
+vocabulary Packs                         owner: human  grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
+
+entity Good
+  sku : Sku
+
+entity Line
+  good     : Good
+  quantity : Count
+
+entity Shelf
+  cap  : Count
+  free : yes or no
+
+entity Pack
+  lines : list of Line
+  shelf : Shelf
+  state : one of New, Done
+
+event Ask(pack)
+event Sent(pack)

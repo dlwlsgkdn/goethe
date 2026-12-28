@@ -31,7 +31,7 @@
       "repairs": {
         "allowed": [
           "절을 더한다.",
-          "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`)."
+          "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`). `lifecycle`이 없다는 글이면 `none`이 아니라 표를 더한다. 상태를 다루면 `lifecycle <엔티티>.<필드>`, 이름 붙은 상태가 없으면 `reactions <엔티티>`다."
         ],
         "forbidden": [
           {
@@ -472,7 +472,7 @@
         "repairs": {
           "allowed": [
             "절을 더한다.",
-            "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`)."
+            "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`). `lifecycle`이 없다는 글이면 `none`이 아니라 표를 더한다. 상태를 다루면 `lifecycle <엔티티>.<필드>`, 이름 붙은 상태가 없으면 `reactions <엔티티>`다."
           ],
           "forbidden": [
             {

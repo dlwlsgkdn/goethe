@@ -1,0 +1,3 @@
+world small
+  order o1: state Paid
+  refund r1: order o1
