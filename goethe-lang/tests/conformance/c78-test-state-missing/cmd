@@ -1,0 +1,2 @@
+# C-78 규칙 21-2(결정 427): state 줄의 필드를 돌려주지 않으면 여전히 불일치다
+test w/watch.goethe --impl w/silent.py --world w/small.world --walks 50

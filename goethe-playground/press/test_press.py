@@ -2698,8 +2698,8 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 241)
-        self.assertEqual(total["cell"], 1226)
+        self.assertEqual(total["fence"], 244)
+        self.assertEqual(total["cell"], 1246)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2729,7 +2729,7 @@ class LanguageTest(unittest.TestCase):
             got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
             self.assertEqual(got, want, fn)
             n += len(got)
-        self.assertEqual(n, 186)
+        self.assertEqual(n, 187)
         self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
 
     def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):

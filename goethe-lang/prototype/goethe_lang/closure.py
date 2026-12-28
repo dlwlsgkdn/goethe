@@ -7,7 +7,7 @@
 import re
 
 from .core import Transition, expand, impossible_pair
-from .ir import REQUIRED_SECTIONS
+from .ir import REQUIRED_SECTIONS, aside
 from .model import Model
 from .numeric import Units, basis_problems, instance_env
 from .registry import diag, part
@@ -92,7 +92,8 @@ def closure(feat, vocab, core=None, world=None):
             continue
         for ref in x.since:
             if ref not in ids:
-                once(("unknown-basis", x.id, ref), diag("unknown-basis", where, rid=x.id, ref=ref, table=table))
+                once(("unknown-basis", x.id, ref), diag("unknown-basis", where, rid=x.id, ref=ref, table=table,
+                                                             **aside(feat, ref)))
         if x.kind == "handled":    # 표의 이름을 적는다(197-2, C-57)
             if not x.handler:
                 problems.append(diag("handled-no-target", where, rid=x.id, table=table))
@@ -217,7 +218,7 @@ def references(feat, vocab, ids, at, world=None):
                 out.append(diag("given-form", where, id=i["id"], text=ref))
             elif m.group(1) == feat.name and m.group(2) not in ids:
                 out.append(diag("given-unknown-statement", where, id=i["id"], ref=ref,
-                                sid=m.group(2), feature=feat.name))
+                                sid=m.group(2), feature=feat.name, **aside(feat, m.group(2))))
             elif m.group(1) == feat.name and m.group(2) == i["id"]:
                 out.append(diag("given-circular", where, id=i["id"], ref=ref))
     events = set(feat.received) | set(feat.emitted)

@@ -1,0 +1,22 @@
+기능 Cited  (어휘 Jars, 범위 jars: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  오류  lifecycle #3: 근거로 든 O1 은(는) 관할 밖(outside)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다
+  오류  I2: given Cited.E1 의 E1 은(는) 예시(examples)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다
+  오류  lifecycle #1: 근거로 든 D1 은(는) 위임(delegated)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 4개를 모두 확인했습니다
+  오류  [lifecycle] lifecycle #3 은 impossible 이라고 했지만 도달할 수 있습니다
+        시나리오: Go(j1) → Go(j1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Go(j1)
+       ⇒ j1: Open → Shut, emits Told(j1)  (lifecycle #1)
+  #2  Go(j2)
+       ⇒ j2: Open → Open, emits nothing  (lifecycle #2)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Go(j1)  ⇒  j1.state equals Shut
+
+결과: 실패. 위 오류를 해결해야 합니다.

@@ -1826,6 +1826,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     # assumes
     f.assumptions = []
     placed = []   # (가정이나 타이머, 그 if broken 의 자리). 한 사건에 걸린 것끼리 견준다(check_broken_together)
+    f.opaque_places = []    # opaque 가정의 (번호와 내보내는 사건, 그 if broken 의 자리). 효과가 있는 사건인지만 본다(check_broken_emits)
     for s in stmts_of("assumes"):
         with errs.item():
             opaque = s["text"].startswith("opaque:")
@@ -1834,6 +1835,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             for text in ([x for name, _, x in s["written"] if name == "if broken"] if f.grammar == 2 else [broken]):
                 if opaque and text:
                     check_opaque_broken(s["id"], text, stmt_at(s, "assumes"), f.grammar)
+                    f.opaque_places.append(({"id": s["id"], "broken_emits": [x.split()[1] for x in text.split(",")]},
+                                            stmt_at(s, "assumes", "if broken")))
             if opaque and f.grammar == 2:
                 check_opaque_next(s, errs)
             if opaque and f.grammar == 2 and not s["text"][len("opaque:"):].strip():
@@ -2360,7 +2363,7 @@ def check_constraint_events(feat):
 def check_observed_state(vocab, feat):
     """새 꼴의 observes 의 state 줄에 적은 이름은 어휘의 '<엔티티>.<필드>' 다. 어휘에 없는 엔티티, 그 엔티티에 없는 필드,
     그 꼴이 아닌 이름은 읽을 때의 오류다(평가 반복 9바퀴의 설계 변경 9-2의 답 (가), 결정 251, C-51). 예전에는 말없이
-    받았다(이 줄은 diff 만 읽는다). 글은 in 칸의 모르는 상태(unknown-state)와 맞췄다. 두 번 적은 이름은 한 번만 본다."""
+    받았다. 이 줄은 diff 와 test 가 읽는다(test 는 결정 427부터). 글은 in 칸의 모르는 상태(unknown-state)와 맞췄다. 두 번 적은 이름은 한 번만 본다."""
     out = []
     at = {"file": rel(feat.path), "role": "feature", "section": "observes",
           "line": getattr(feat, "observed_state_line", None)}
@@ -2405,8 +2408,8 @@ def state_line(vocab, feat):
 
 def changed_fields(vocab, feat):
     """이 기능이 바꾸는 필드 {'<엔티티>.<필드>': 바꾸는 곳의 글}(결정 398). 표의 대상의 상태 필드(in 과 다른 next 를 적은 행이
-    있을 때), 행의 does 가 바꾸는 필드, 행이 내보내는 사건의 효과가 바꾸는 필드다. if broken 의 emit 은 효과를 주지
-    않으므로(model.Model._step) 보지 않는다. 틀린 갱신과 효과는 그 자리의 오류가 따로 알린다."""
+    있을 때), 행의 does 가 바꾸는 필드, 행이 내보내는 사건의 효과가 바꾸는 필드다. if broken 은 효과가 있는 사건을
+    내보내지 못하므로(결정 426) 보지 않는다. 틀린 갱신과 효과는 그 자리의 오류가 따로 알린다."""
     table, out = feat.table, {}
     for r in feat.rows:
         if r.get("form") != 2 or r["kind"] != "transition":

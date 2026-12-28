@@ -74,7 +74,7 @@ always
 
 ## 4. 셈
 
-수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 `remainder of <식> by <식>`으로 적습니다. 나눗셈의 방향은 `down`, `up`, `half up`, `half even`, `toward zero` 가운데 하나이고, 단위는 몫을 맞출 1 이상의 정수입니다(`rounded down to 1`이면 내림한 정수 몫). `+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 묶습니다(`(shelf.on_hand times 2) at most 9`, 아래 상자의 `(shelf.set_aside + shelf.given) at most shelf.on_hand`). 0이 될 수 있는 수로 나누는 식은 그렇지 않다는 근거가 없으면 검사가 실패합니다. `down`은 작은 쪽입니다(-7을 2로 나누면 -4). `remainder of`는 늘 0 이상입니다(-7을 3으로 나눈 나머지는 2). 기호 `*`와 `/`는 없습니다.
+수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 `remainder of <식> by <식>`, 두 수 가운데 큰 쪽과 작은 쪽은 `larger of <식> and <식>`, `smaller of <식> and <식>`으로 적습니다. 나눗셈의 방향은 `down`, `up`, `half up`, `half even`, `toward zero` 가운데 하나이고, 단위는 몫을 맞출 1 이상의 정수입니다(`rounded down to 1`이면 내림한 정수 몫). `+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 묶습니다(`(shelf.on_hand times 2) at most 9`, 아래 상자의 `(shelf.set_aside + shelf.given) at most shelf.on_hand`). 나누는 수가 타입으로 보아 0이 될 수 있으면, 그렇지 않다는 근거가 없을 때 검사가 실패합니다. `down`은 작은 쪽입니다(-7을 2로 나누면 -4). `remainder of`는 늘 0 이상입니다(-7을 3으로 나눈 나머지는 2). 기호 `*`와 `/`는 없습니다.
 
 ```
 always
@@ -270,7 +270,7 @@ always
 
 ## 12. 정의 부르기
 
-어휘의 정의는 `<정의>(<인자>: <식>, <인자>: <식>)`으로 부릅니다. 결과 타입이 수인 정의의 부름은 수로 씁니다. 결과 타입이 `yes or no`인 정의의 부름은 `<부름> equals yes`나 `<부름> equals no`로 적어야 조건이 되고, 견주지 않은 맨 부름은 읽지 못합니다. 5장의 `when` 칸이 `fits(basket: basket) equals yes`와 `equals no`로 그렇게 불렀습니다. 같은 정의를 불변식에서 불러 "준비된 꾸러미는 늘 다 떼어 둘 수 있다"고 적으면 어떻게 될까요?
+어휘의 정의는 `<정의>(<인자>: <식>, <인자>: <식>)`으로 부릅니다. 결과 타입이 수인 정의의 부름은 수로 씁니다. 결과 타입이 `yes or no`인 정의의 부름은 `<부름> equals yes`나 `<부름> equals no`로 적어야 조건이 되고, 견주지 않은 맨 부름은 읽지 못합니다. 예·아니오 값을 담는 자리(필드의 새 값, 내보내는 사건의 값)에서는 거꾸로 견주지 않고 부름을 그대로 적습니다(15장 9절). 5장의 `when` 칸이 `fits(basket: basket) equals yes`와 `equals no`로 그렇게 불렀습니다. 같은 정의를 불변식에서 불러 "준비된 꾸러미는 늘 다 떼어 둘 수 있다"고 적으면 어떻게 될까요?
 
 ```
 always
@@ -306,7 +306,7 @@ always
 | 곱 | `<묶음> and <묶음>` | 묶음은 괄호로 묶은 조건이나 `not <묶음>`입니다. 비교도 괄호로 묶어 잇습니다. 왼쪽부터 보고 답이 정해지면 멈춥니다 |
 | 부정 | `not <묶음>` | 비교는 괄호로 묶습니다 |
 | 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `is not`, `between … and … inclusive`, `is one of …` | 하나만 씁니다. `yes or no`를 내는 부름은 `equals yes`, `equals no`로 견줍니다 |
-| 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다 |
+| 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>`, `larger of <항> and <항>`, `smaller of <항> and <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다 |
 | 항 | 정수, `( <식> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
 
 둘 가운데 적어도 하나(둘 다여도 참)는 `either <묶음> or <묶음>`입니다. 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`와 함수의 `requires`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래, 결정표의 칸에도 씁니다.

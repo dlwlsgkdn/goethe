@@ -1,0 +1,4 @@
+world small
+  values Count: 0, 1, 2
+  desk d1: alarms 0
+  locker k1: desk d1

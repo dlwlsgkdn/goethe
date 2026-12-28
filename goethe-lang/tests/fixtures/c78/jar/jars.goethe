@@ -1,0 +1,13 @@
+vocabulary Jars                         owner: human  grammar: 2
+
+type N is integer, between 0 and 4 inclusive
+type Level is one of Low, High
+
+entity Jar
+  state : one of Open, Shut
+  n     : N
+  full  : yes or no (changes)
+  level : Level (changes)
+
+event Go(jar)
+event Told(jar)

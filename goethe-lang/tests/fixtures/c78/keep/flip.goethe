@@ -1,0 +1,12 @@
+function Flip(ok: yes or no) : yes or no  uses Keep  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when ok equals yes: no
+  when ok equals no: yes
+
+always
+  none

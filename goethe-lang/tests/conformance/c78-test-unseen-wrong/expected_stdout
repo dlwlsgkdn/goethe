@@ -1,0 +1,8 @@
+구현 counts.py 을(를) 기능 Watch 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Open(k1)
+  진술이 요구하는 것: k1: Shut → Opened, emits Used(k1)  (lifecycle #2)
+  구현이 한 것      : 사건은 같지만 상태가 다릅니다: Desk.alarms {'d1': 1}, Locker.state {'k1': 'Opened'}
+
+결과: 실패. 증거를 기록하지 않았습니다.

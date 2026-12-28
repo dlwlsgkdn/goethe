@@ -1,0 +1,2 @@
+# C-78 규칙 21-2(결정 427): c78-test-unseen 의 JSON 꼴(unseen)
+test w/watch.goethe --impl w/service.py --world w/small.world --walks 50 --json

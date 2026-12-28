@@ -1,0 +1,2 @@
+# C-78 규칙 21-2(결정 427): 어댑터로 붙인 구현도 같은 뜻이다
+test w/watch.goethe --impl w/locker_adapter --world w/small.world --walks 50

@@ -1,0 +1,19 @@
+vocabulary Many                         owner: human  grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+
+entity Line
+  item : Item
+  qty  : N
+
+entity Box
+  state : one of Open, Shut
+  lines : list of Line
+  n     : N (changes)
+
+define left(box) : N
+  is (9 - box.n) - (sum of line.qty for line in box.lines)
+  since Fill.I1, Fill.I2
+
+event Go(box, big: yes or no)
+event Told(box, ok: yes or no)

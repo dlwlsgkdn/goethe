@@ -1,0 +1,37 @@
+feature Use                             uses Jars  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Jar.state
+
+lifecycle Jar.state                     resting: Open, Shut
+  | # | in   | on | when                                          | next | does    | emits   |
+  | 1 | Open | Go | (Big(n: jar.n - 1) since I1) equals yes       | Shut | nothing | Told()  |
+  | 2 | Open | Go | not ((Big(n: jar.n - 1) since I1) equals yes) | Open | nothing | nothing |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every jar in jars: jar.n at least 1
+      requires checked
+  I2  for every jar in jars: whenever jar.state equals Shut: (Big(n: jar.n - 1) since I1) equals yes
+      requires checked
+
+within
+  L1  within 1 minutes of Told(jar): (Big(n: jar.n - 1) since I1) equals yes
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Go(j1)
+      expect: (Big(n: j1.n - 1) since I1) equals yes

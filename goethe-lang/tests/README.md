@@ -1447,6 +1447,28 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c61_review_fixes.py`가 막던 것으로 고정하던 늘 답하는 부름은 담는 것을 보고, `test_c73_answers_of_235.py`, `test_c74_answers_of_236.py`, `test_c75_answers_of_237.py`의 같은 줄은 `test_c77_owner_rules.py`로 옮겼습니다(결정 421). `test_c72_review_loop_19.py`는 부름 뒤의 `since`를 결정 420대로 봅니다. `test_c74_answers_of_236.py`와 `test_c75_answers_of_237.py`는 쓰지 않는 선언의 조회를 받는 쪽으로 옮겼습니다(결정 422). `test_c44_review_fixes.py`와 `test_c73_answers_of_235.py`는 내보내지 않는 사건의 효과에 적은 틀린 글을, 범위와 상관없이 틀린 것으로 골라 적었습니다. `test_c49_review_fixes.py`는 `c1.id`를 이름과 견준 답과, 열거 값과 견준 오류를 봅니다(결정 423). `test_c54_switch.py`는 견주지 않는 부름의 목록에 새 고정 자료 둘을 더했습니다.
 
+### 평가 21바퀴의 반영 (C-78)
+
+`cmd`의 주석이 `C-78`로 시작하는 사례 13개입니다. 평가 21바퀴의 오류 1, 4, 7과 결정 425~427을 고정합니다. 고정 자료는 `fixtures/c78/`입니다(`jar/`는 오류 1, 4, 7, `keep/`은 결정 425, `locker/`는 결정 426과 427, `forms/`는 오류 5). 고치기 전(`1fd42ea6`의 검사기)에는 11개가 실패하고, 나머지 둘(`c78-check-broken-quiet`, `c78-test-unseen-wrong`)은 같은 출력을 냅니다. 이 둘은 바뀌지 않아야 하는 쪽을 짝으로 둔 것입니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c78-check-based-condition` | 오류 1. `when`, `always`, `within`, `expect`에서 `since`로 감싼 예·아니오 단위의 부름을 `equals yes`로 견줌. 0 | `expr-kind`(2) |
+| `c78-check-argument-when`, `c78-check-argument-head` | 오류 4. `since`를 적지 못하는 자리에서 넘긴 수가 한계를 넘을 수 있으면 한계를 넘지 않는 식을 보임. 1 | 같음(1). 적지 못하는 `since`를 적으라고 함 |
+| `c78-check-aside`, `c78-json-check-aside` | 오류 7. 위임, 관할 밖, 예시의 번호를 근거로 듦. 1 | 오류 1 때문에 읽지 못함(2) |
+| `c78-check-define-stored` | 결정 425. 정의의 예·아니오 답을 필드, 사건의 값, 함수의 입력에 담음. 0 | `expr-kind`(2) |
+| `c78-check-broken-effect` | 결정 426. 효과가 있는 사건을 `if broken`에 적음. 2 | 통과(0) |
+| `c78-check-broken-quiet` | 결정 426. 효과가 없는 사건을 `if broken`에 적음. 0 | 같음(0) |
+| `c78-test-unseen`, `c78-json-test-unseen`, `c78-test-adapter-unseen` | 결정 427. `state` 줄에 없는 필드를 돌려주지 않은 클래스와 어댑터. 0이고 견주지 않은 필드를 적음 | 불일치(1) |
+| `c78-test-unseen-wrong` | 결정 427. `state` 줄에 없는 필드를 틀리게 돌려줌. 1 | 같음(1) |
+| `c78-test-state-missing` | 결정 427. `state` 줄의 필드를 돌려주지 않음. 1 | 같음(1). 견주지 않는 필드도 함께 적음 |
+
+기대 출력이 바뀐 기존 사례는 다섯이고 종료 코드는 모두 그대로입니다. `c72-check-since-unread`, `c72-json-check-since-unread`는 조건의 글에서 조건에 적지 못하는 부름을 뺐고, `c37-table-becomes-errors`와 `c77-check-word-since-kept`는 `word-since`의 까닭이 바뀌었습니다(오류 3). `c77-check-yesno-condition`은 정의의 답을 담은 줄의 오류가 없어지고, 남은 줄의 글이 정의의 답도 담는다고 말합니다(결정 425).
+
+`test_c78_review_loop_21.py`가 단위 시험입니다(28개). `ArgumentPlaceTest`는 오류가 보인 식을 그대로 적으면 통과하는지 봅니다. `AsideTest`는 세 절의 번호를 세 자리에 돌려 넣고, 없는 번호의 글은 그대로인지 봅니다. `BrokenEffectTest`는 가정, `opaque` 가정, 타이머를 모두 봅니다. `UnseenTest`는 같은 구현 다섯을 Python 클래스와 어댑터로 넣고, `state` 줄에 그 필드를 더 적었을 때와 견줍니다. 어댑터 적합성 키트도 봅니다. `WrittenFormsTest`는 부록 가에 없던 꼴을 검사기가 받고 안내서가 적는지 봅니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c37_log.py`는 `if broken`에서 효과가 있는 사건 대신 효과가 없는 새 사건을 냅니다(결정 426). `test_c73_answers_of_235.py`와 `test_c77_owner_rules.py`는 정의의 예·아니오 답을 담는 쪽으로 옮겼습니다(결정 425). `test_c72_review_loop_19.py`와 `test_c77_owner_rules.py`는 `since`의 바뀐 글을 보고, `test_c76_review_loop_20.py`는 조건과 불변식에서도 읽는 자리를 셋으로 셉니다(오류 3). `test_c58_review_fixes.py`는 6장의 바뀐 글을 봅니다(오류 5). `test_c54_switch.py`의 견주지 않은 부름 찾기는 부름 뒤의 `since`를 건너뜁니다(오류 1).
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

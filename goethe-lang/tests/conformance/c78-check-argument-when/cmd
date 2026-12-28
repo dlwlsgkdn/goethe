@@ -1,0 +1,2 @@
+# C-78 오류 4: 함수의 when 조건에서 넘긴 수가 한계를 넘을 수 있을 때, since 를 적지 못하는 자리와 할 수 있는 일을 적는다
+check w/twice.goethe --world w/jars.world

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""사물함 기능(watch.goethe)의 어댑터(C-78 의 시험 자료). 어댑터 프로토콜 jsonl 2 로 주고받는다. 이름이 .py 로 끝나지 않으므로 검사기는
+이 파일을 직접 실행한다.
+
+C78_KIND 가 observe 가 돌려주는 것과 결함을 고른다(tests/test_c78_review_loop_21.py): 없으면 Locker.state 만 돌려준다. both 는
+Desk.alarms 도 돌려주고, wrong 은 Desk.alarms 를 틀리게, hidden 은 몰래 바꾸고 돌려주지 않으며, none 은 Locker.state 를 돌려주지 않는다.
+"""
+import json
+import os
+import sys
+
+KIND = os.environ.get("C78_KIND", "")
+state, alarms = {}, {}
+for line in sys.stdin:
+    msg = json.loads(line)
+    reply = {"v": 2, "op": msg["op"]}
+    if msg["op"] == "reset":
+        state = dict.fromkeys(msg["world"]["Locker"], "Shut")
+        alarms = {d: f.get("alarms", 0) for d, f in msg["world"]["Desk"].items()}
+    elif msg["op"] == "handle":
+        rec = msg["record"]
+        locker = rec["args"]["locker"]
+        used = rec["event"] == "Open" or state[locker] == "Opened"
+        if rec["event"] == "Open":
+            state[locker] = "Opened"
+        if used and KIND in ("wrong", "hidden"):
+            alarms = {d: n + 1 for d, n in alarms.items()}
+        reply["records"] = [{"v": 2, "seq": rec["seq"] + 1, "t": rec["t"], "dir": "out", "event": "Used", "args": {"locker": locker}}] if used else []
+    else:
+        reply["state"] = {**({} if KIND == "none" else {"Locker.state": state}), **({"Desk.alarms": alarms} if KIND in ("both", "wrong") else {})}
+    print(json.dumps(reply), flush=True)

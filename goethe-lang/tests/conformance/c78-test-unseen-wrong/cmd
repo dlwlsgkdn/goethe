@@ -1,0 +1,2 @@
+# C-78 규칙 21-2(결정 427): state 줄에 없는 필드도 돌려주면 견주므로, 틀리게 돌려주면 불일치다
+test w/watch.goethe --impl w/counts.py --world w/small.world --walks 50

@@ -1,0 +1,13 @@
+function Twice(n: N) : N                uses Jars  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when Grade(n: n - 1) equals High: 1
+  when Grade(n: n - 1) equals Low: 0
+
+always
+  I1  result at most 1
+      requires checked

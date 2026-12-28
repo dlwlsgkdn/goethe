@@ -1,0 +1,11 @@
+vocabulary Tickets                         owner: human  grammar: 2
+
+-- 번호표에 찍는 번호. 3 다음은 다시 1이다.
+type Number is integer, between 1 and 3 inclusive
+
+-- 번호표 기계. next_number는 다음에 내줄 번호다.
+entity Machine
+  next_number : Number (changes)
+
+event Take(machine)
+event Ticket(machine, number: Number)

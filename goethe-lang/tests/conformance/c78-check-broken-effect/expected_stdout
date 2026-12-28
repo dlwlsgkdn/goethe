@@ -1,0 +1,1 @@
+오류: w/alarm.goethe:6: A1 if broken: 내보내는 사건 Alarm: 효과(effect)가 있는 사건은 표의 행의 emits 에서만 내보냅니다. if broken 에는 효과가 없는 사건을 따로 두어 적고, 상태를 바꾸는 효과는 행이 내보내는 사건에 적습니다(결정 426)

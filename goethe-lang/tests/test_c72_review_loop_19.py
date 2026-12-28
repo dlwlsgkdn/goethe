@@ -142,7 +142,7 @@ class EnumCallTest(Kit):
         self.c.write("kit.world", read(self.c.path("kit.world")).replace(", shelf s1", ", shelf s1, lit no"))
         code, codes, text = self.kit("box.level becomes Low since guard")
         self.assertEqual((code, codes), (2, ["row-update"]), text)
-        self.assertIn("수 필드가 아니라 새 값에 since 근거를 붙이지 않습니다", text[0])
+        self.assertIn("담는 새 값이 수도 부름도 아니라서 since 근거를 붙이지 않습니다", text[0])
         # 늘 답하는 단위에 준 수의 근거는 인자에도, 부름 바로 뒤에도 적는다(뒤의 것은 결정 420, C-77. 전에는 row-update 였다)
         for does in ("box.level becomes Tone(n: (box.n - 1) since guard)", "box.level becomes Tone(n: box.n) since guard", "box.lit becomes Lit(n: box.n) since guard"):
             with self.subTest(does=does):

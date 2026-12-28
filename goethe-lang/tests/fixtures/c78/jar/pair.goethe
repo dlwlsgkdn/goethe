@@ -1,0 +1,11 @@
+decision Pair(n: N, m: N) : Level       uses Jars  grammar: 2
+unapproved
+
+table
+  | # | Grade(n: n - 1) | m           | result |
+  | 1 | High            | any         | High   |
+  | 2 | Low             | at least 3  | High   |
+  | 3 | Low             | less than 3 | Low    |
+
+always
+  none

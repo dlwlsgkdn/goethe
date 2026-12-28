@@ -1,0 +1,384 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unknown-basis",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #3: 근거로 든 O1 은(는) 관할 밖(outside)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다",
+      "who": null,
+      "location": {
+        "file": "w/cited.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "rid": "3",
+        "ref": "O1",
+        "table": "lifecycle",
+        "form": "aside",
+        "kind": "관할 밖(outside)"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "given-unknown-statement",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "I2: given Cited.E1 의 E1 은(는) 예시(examples)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다",
+      "who": null,
+      "location": {
+        "file": "w/cited.goethe",
+        "role": "feature",
+        "line": 22,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "id": "I2",
+        "ref": "Cited.E1",
+        "sid": "E1",
+        "feature": "Cited",
+        "form": "aside",
+        "kind": "예시(examples)"
+      },
+      "repairs": {
+        "allowed": [
+          "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+          "근거로 든 번호를 실제 문장의 번호로 고친다.",
+          "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "since-unknown",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #1: 근거로 든 D1 은(는) 위임(delegated)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다",
+      "who": null,
+      "location": {
+        "file": "w/cited.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "1",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "where": "lifecycle #1",
+        "ref": "D1",
+        "form": "aside",
+        "kind": "위임(delegated)"
+      },
+      "repairs": {
+        "allowed": [
+          "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+          "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+          "고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절).",
+          "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+          "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다.",
+          "오류가 `이 범위가 그 입력을 열지 않습니다`이면 그 파일을 고치지 않고, 그 입력 타입의 `values` 줄을 초안으로 내어 사람의 확정을 받는다(docs/guide-ai.md 2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "impossible-reached",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "lifecycle #3 은 impossible 이라고 했지만 도달할 수 있습니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "w/cited.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "3",
+        "statement": null
+      },
+      "trace": [
+        [
+          "Go",
+          "j1"
+        ],
+        [
+          "Go",
+          "j1"
+        ]
+      ],
+      "params": {
+        "rid": "3",
+        "table": "lifecycle"
+      },
+      "repairs": {
+        "allowed": [
+          "함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "Cited",
+  "vocabulary": "Jars",
+  "world": {
+    "name": "jars",
+    "orders": 2,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 1,
+    "problems": [
+      {
+        "code": "unknown-basis",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #3: 근거로 든 O1 은(는) 관할 밖(outside)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다",
+        "who": null,
+        "location": {
+          "file": "w/cited.goethe",
+          "role": "feature",
+          "line": 16,
+          "section": "lifecycle",
+          "row": "3",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "rid": "3",
+          "ref": "O1",
+          "table": "lifecycle",
+          "form": "aside",
+          "kind": "관할 밖(outside)"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다.",
+            "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "given-unknown-statement",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "I2: given Cited.E1 의 E1 은(는) 예시(examples)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다",
+        "who": null,
+        "location": {
+          "file": "w/cited.goethe",
+          "role": "feature",
+          "line": 22,
+          "section": "always",
+          "row": null,
+          "statement": "I2"
+        },
+        "trace": null,
+        "params": {
+          "id": "I2",
+          "ref": "Cited.E1",
+          "sid": "E1",
+          "feature": "Cited",
+          "form": "aside",
+          "kind": "예시(examples)"
+        },
+        "repairs": {
+          "allowed": [
+            "이름의 오타를 고치거나 `observes`에 사건을 더한다.",
+            "근거로 든 번호를 실제 문장의 번호로 고친다.",
+            "칸의 빈 항목이나 빈 칸이면 쉼표를 지우거나 칸을 채운다."
+          ],
+          "forbidden": []
+        },
+        "ask_human": "never"
+      },
+      {
+        "code": "since-unknown",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #1: 근거로 든 D1 은(는) 위임(delegated)의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 번호입니다",
+        "who": null,
+        "location": {
+          "file": "w/cited.goethe",
+          "role": "feature",
+          "line": 14,
+          "section": "lifecycle",
+          "row": "1",
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "where": "lifecycle #1",
+          "ref": "D1",
+          "form": "aside",
+          "kind": "위임(delegated)"
+        },
+        "repairs": {
+          "allowed": [
+            "어휘가 근거로 가리킨 문장을 이 기능에 쓴다.",
+            "어휘에 `since`가 없으면 확정받지 않은 글로 어휘를 고치지 않고 사람에게 알린다.",
+            "고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절).",
+            "부른 함수나 결정표의 근거가 확인되지 않으면 부르는 쪽이 아니라 그 파일을 고쳐 그 파일의 check 가 통과하게 한다.",
+            "인용한 함수나 결정표의 명제가 없거나 거짓이면 인용의 단위와 번호를 고치거나 넘기는 인자에서 참인 명제를 든다.",
+            "오류가 `이 범위가 그 입력을 열지 않습니다`이면 그 파일을 고치지 않고, 그 입력 타입의 `values` 줄을 초안으로 내어 사람의 확정을 받는다(docs/guide-ai.md 2절)."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 2,
+    "edges": 4,
+    "invariants": 2,
+    "within": 0,
+    "problems": [
+      {
+        "code": "impossible-reached",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "lifecycle #3 은 impossible 이라고 했지만 도달할 수 있습니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "w/cited.goethe",
+          "role": "feature",
+          "line": 16,
+          "section": "lifecycle",
+          "row": "3",
+          "statement": null
+        },
+        "trace": [
+          [
+            "Go",
+            "j1"
+          ],
+          [
+            "Go",
+            "j1"
+          ]
+        ],
+        "params": {
+          "rid": "3",
+          "table": "lifecycle"
+        },
+        "repairs": {
+          "allowed": [
+            "함께 나온 시나리오를 보고 실제 동작을 행으로 쓴다."
+          ],
+          "forbidden": [
+            {
+              "id": "fill-unknown-cell",
+              "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    ],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 14,
+      "trace": [
+        [
+          "Go",
+          "j1"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "j1",
+        "text": "j1: Open → Shut, emits Told(j1)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 15,
+      "trace": [
+        [
+          "Go",
+          "j2"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "j2",
+        "text": "j2: Open → Open, emits nothing  (lifecycle #2)"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "E1",
+      "line": 36,
+      "ok": true,
+      "trace": [
+        [
+          "Go",
+          "j1"
+        ]
+      ],
+      "expect": "j1.state equals Shut",
+      "diagnostic": null
+    }
+  ],
+  "evidence": null
+}

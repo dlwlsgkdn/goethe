@@ -1,0 +1,37 @@
+feature Cited                           uses Jars  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Jar.state
+
+lifecycle Jar.state                     resting: Open, Shut
+  | # | in   | on | when                                          | next | does    | emits   |
+  | 1 | Open | Go | (Big(n: jar.n - 1) since D1) equals yes       | Shut | nothing | Told()  |
+  | 2 | Open | Go | not ((Big(n: jar.n - 1) since I1) equals yes) | Open | nothing | nothing |
+  | 3 | Shut | Go | impossible since O1 |
+  requires checked
+
+always
+  I1  for every jar in jars: jar.n at least 1
+      requires checked
+  I2  for every jar in jars: jar.n at most 4
+      requires checked
+      given Cited.E1
+
+within
+  none
+
+delegated
+  D1  뚜껑을 닫는 손
+
+outside
+  O1  맛
+
+examples
+  E1  trace: Go(j1)
+      expect: j1.state equals Shut

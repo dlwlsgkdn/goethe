@@ -1,0 +1,2 @@
+# C-78 규칙 21-2(결정 427): state 줄에 없는 필드는 돌려주지 않아도 통과하고, 견주지 않았다고 적는다
+test w/watch.goethe --impl w/service.py --world w/small.world --walks 50

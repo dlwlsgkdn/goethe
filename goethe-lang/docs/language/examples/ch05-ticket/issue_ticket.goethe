@@ -1,0 +1,28 @@
+feature IssueTicket                        uses Tickets  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Take
+  emitted  : Ticket
+  state    : Machine.next_number
+
+reactions Machine
+  | # | on   | when                            | does                                           | emits                               |
+  | 1 | Take | machine.next_number less than 3 | machine.next_number increases by 1 since guard | Ticket(number: machine.next_number) |
+  | 2 | Take | machine.next_number equals 3    | machine.next_number becomes 1                  | Ticket(number: machine.next_number) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

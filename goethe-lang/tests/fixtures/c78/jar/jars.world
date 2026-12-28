@@ -1,0 +1,4 @@
+world jars
+  values N: 1, 2, 3, 4
+  jar j1: n 4, full no, level Low
+  jar j2: n 1, full no, level Low

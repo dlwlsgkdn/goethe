@@ -1,0 +1,29 @@
+feature Watch                           uses Lockers  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Give, Open
+  emitted  : Used
+  state    : Locker.state
+
+lifecycle Locker.state                  resting: Shut, Opened
+  | # | in     | on   | when | next   | does    | emits |
+  | 1 | Shut   | Give | any  | Shut   | nothing | nothing |
+  | 2 | Shut   | Open | any  | Opened | nothing | Used() |
+  | 3 | Opened | Give, Open | any  | Opened | nothing | Used() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

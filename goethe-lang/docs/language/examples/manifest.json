@@ -21,6 +21,10 @@
       "feature": "share_basket.goethe",
       "exit": 0
     },
+    "ch05-ticket": {
+      "feature": "issue_ticket.goethe",
+      "exit": 0
+    },
     "ch07": {
       "feature": "share_basket.goethe",
       "exit": 0
@@ -540,6 +544,22 @@
           "base": "ch05",
           "file": "share_basket.goethe",
           "replace": "  | 6  | Ready     | Cancel         | all_lines_held(basket: basket) equals yes | Cancelled | nothing | for every line in basket.lines: ItemFreed(line: line)                                                        |"
+        }
+      },
+      {
+        "starts": "vocabulary Tickets",
+        "file": "ch05-ticket/tickets.goethe"
+      },
+      {
+        "starts": "reactions Machine",
+        "excerpt": "ch05-ticket/issue_ticket.goethe"
+      },
+      {
+        "starts": "  | 1 | Take",
+        "snippet": {
+          "base": "ch05-ticket",
+          "file": "issue_ticket.goethe",
+          "replace": "  | 1 | Take | machine.next_number less than 3 | machine.next_number increases by 1 since guard | Ticket(number: machine.next_number) |"
         }
       }
     ],
