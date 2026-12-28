@@ -308,11 +308,15 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(read(c.path("visit.goethe")).count("| either (total less than 10) or (grade equals Gold)"), 2)
 
     def test_rows_with_two_bars(self):
-        """줄머리에 | 를 둘 적은 행도 읽히므로(syntax) when 칸만 바꾼다(두 번째 독립 검토)."""
+        """줄머리에 | 를 둘 적은 행은 읽을 때의 오류라 바꾸지 않는다(C-80, 결정 432). 전에는 읽혀서 when 칸만 바꿨다."""
         c = self.gym(g="not (not (total less than 10))")
-        c.write("visit.goethe", read(c.path("visit.goethe")).replace("  | 1 |", "  || 1 |"))
+        text = read(c.path("visit.goethe"))
+        c.write("visit.goethe", text.replace("  | 1 |", "  || 1 |"))
+        res = c.run("fmt", "visit.goethe", "--world", c.path("gym.world"))
+        self.assertEqual((res["exit"], [e["code"] for e in res["errors"]]), (2, ["row-form"]))
+        c.write("visit.goethe", text)
         self.assertTrue(self.round(c, "visit.goethe", "gym.world"))
-        self.assertIn("  || 1 | Waiting, Inside | Enter | total less than 10", read(c.path("visit.goethe")))
+        self.assertIn("  | 1 | Waiting, Inside | Enter | total less than 10", read(c.path("visit.goethe")))
 
     def test_the_order_of_arguments(self):
         """인자의 차례만 다른 두 조건도 짝이고(audit 은 선언한 차례로 견준다), 결정표의 칸의 부름도 선언한 차례로 적는다. 쉼표가 있는
