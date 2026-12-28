@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """기능과 범위가 쓰지 않는 어휘의 줄(결정 367, C-67). check 가 참고로만 알린다(unused_notes). 다만 쓰이지 않는 정의가 어휘에 없는 것을
-읽으면 읽을 때의 오류다(결정 386, C-70). 탐색이 읽지 못할 이름과 필드와 정의를 읽는 식도 여기서 함께 본다(broken_reads, 결정 392와 403).
+읽으면 읽을 때의 오류다(결정 386, C-70). 탐색이 읽지 못할 이름과 필드와 정의를 읽는 식도 여기서 함께 본다(broken_reads, 결정 392, 403,
+409).
 
 어휘는 여러 기능이 함께 쓰므로 한 기능이 쓰지 않는 줄이 있는 것은 잘못이 아니다. 다만 그 줄은 지워도 이 기능과 범위의 check 의 답이
 그대로라, 무엇을 정한 것으로 읽히는데 아무것도 정하지 않는다(원칙 1). 보는 줄은 type, entity, define, event 와, 쓰는 엔티티의 필드다.
@@ -175,7 +176,8 @@ def missing(vocab, e, env, bound, world, place="feature"):
     """식 e 가 읽지 못하는 것의 목록(적힌 차례, 겹침 없이). 어휘에 없는 것: 필드 ("field", 엔티티, 필드), 엔티티가 아닌 값에 붙인 필드
     ("value", 그 값, 필드), 정의 ("define", 이름), 이름 ("name", 이름), 모음의 자리의 이름 ("collection", 이름). 어휘에는 있지만 정의에
     넘겨야만 읽는 다른 인스턴스의 필드(결정 403): 대상이 아닌 인스턴스에 붙인 것 ("instance", 인스턴스, 엔티티, 필드), 다른 엔티티를
-    가리키는 경로에 붙인 것 ("path", 경로, 엔티티, 필드).
+    가리키는 경로에 붙인 것 ("path", 경로, 엔티티, 필드). 개체와 그 이름을 바꿔 쓴 것(결정 409): 이름을 그대로 넘겨받은 정의가 읽는
+    필드 ("argument", 필드), 이미 개체인 변수를 열쇠로 쓴 조회 ("lookup", 찾는 엔티티, 그 개체).
 
     env 는 {변수: 엔티티}(numeric.places)이고, 그 가운데 bound 만 묶인 이름이다(나머지는 범위의 인스턴스). place 는 식이 적힌 곳이다.
     feature 와 effect(효과의 양)에서는 가리키는 경로를 한 겹 읽고(결정 262), define(정의의 본문)과 target(효과의 대상)에서는 읽지 못한다.
@@ -237,13 +239,47 @@ def missing(vocab, e, env, bound, world, place="feature"):
             owner = units.coll_entity(x[2], env)
             if owner and vocab.entities[owner].spec(x[1]) is None:
                 got = ("field", owner, x[1])
-        elif tag == "call" and x[1] not in vocab.defines and not (place == "feature" and callee(vocab, x[1])):
+        elif tag == "call" and x[1] in vocab.defines:
+            d = vocab.defines[x[1]]
+            lost = named_read(vocab, x[1], [p for p, a in zip(d["params"], x[2]) if a[0] == "var" and a[1] not in bound
+                                            and a[1] in kinds and vocab.subject not in kinds[a[1]]])
+            got = lost and ("argument", lost)
+        elif tag == "call" and not (place == "feature" and callee(vocab, x[1])):
             got = ("define", x[1])
+        elif tag == "lookup" and x[2][0] == "var" and x[2][1] in bound and isinstance(env.get(x[2][1]), str):
+            # 탐색의 글은 처음 셈한 개체를 보인다. 여기서는 범위의 첫 개체이고, 없으면(목록의 항목) 그 변수의 이름이다
+            of = env[x[2][1]]
+            got = ("lookup", x[1], next(((of, i) for i in world.ents.get(of, {})), x[2][1]))
         if got is not None:
             out.append(got)
         return got is None
     visit(e, env, frozenset(bound))
     return list(dict.fromkeys(out))
+
+
+def named_read(vocab, name, params, seen=()):
+    """정의 name 의 매개변수 params 에 개체가 아니라 인스턴스의 이름을 넘기면 본문이 처음 읽지 못하는 필드. 그 정의가 다시 그대로 넘긴
+    정의의 본문도 본다. 필드를 읽지 않으면(이름끼리 견주기만 함) 탐색도 멈추지 않으므로 None 이다."""
+    if not params or (name, *params) in seen:
+        return None
+    seen = (*seen, (name, *params))
+
+    def first(x, named):
+        if isinstance(x, list):
+            return next((got for y in x for got in [first(y, named)] if got), None)
+        if not isinstance(x, tuple) or not x:
+            return None
+        if x[0] in ("forall", "forsome", "sum"):    # 도는 변수의 이름이 매개변수와 같으면 그 안에서는 개체다
+            var, over, inner = (x[1], x[2], x[3:]) if x[0] != "sum" else (x[2], x[3], (x[1], x[4]))
+            return first(over, named) or first(list(inner), [p for p in named if p != var])
+        if x[0] == "field" and x[1][0] == "var" and x[1][1] in named:
+            return x[2]
+        got = first(list(x[1:]), named)
+        if got is None and x[0] == "call" and x[1] in vocab.defines:
+            inner = vocab.defines[x[1]]["params"]
+            got = named_read(vocab, x[1], [p for p, a in zip(inner, x[2]) if a[0] == "var" and a[1] in named], seen)
+        return got
+    return first(vocab.defines[name]["expr"], params)
 
 
 def misread(vocab, kind, *names):
@@ -256,6 +292,8 @@ def misread(vocab, kind, *names):
         return path_error(names[2], names[0], names[1])
     if kind == "instance":
         return instance_error(names[2], names[0], vocab.subject, names[1])
+    if kind == "lookup":
+        return GoetheError("unknown-instance", kind=names[0], name=names[1])
     return GoetheError("unknown-field", name=names[-1])
 
 
@@ -290,14 +328,15 @@ LOST = ("field", "value", "define")       # 어휘에 없는 필드와 정의(�
 def broken_reads(vocab, feat, world):
     """탐색이 읽지 못할 식의 오류들. load 가 모아 낸다. 기능의 식과 사건의 효과와 정의의 본문은 탐색이 계산하든 아니든 탐색이 계산할 때와
     같은 코드와 글의 오류다: 어휘에 없는 필드와 정의(결정 392, C-72), 모르는 맨 이름과 정의에 넘겨야만 읽는 다른 인스턴스의 필드(결정
-    403, C-73). 예전에는 탐색이 계산할 때만 났고, 앞의 조건이 늘 거짓인 whenever 의 뒤처럼 한 번도 계산하지 않은 식은 통과했다. 쓰이지
-    않는 정의가 어휘에 없는 것을 읽으면 정의마다 unused-define 하나다(결정 386, C-70)."""
+    403, C-73), 정의의 인자로 그대로 넘긴 인스턴스의 이름과 이미 개체인 변수를 다시 찾는 조회(결정 409, C-74). 예전에는 탐색이 계산할
+    때만 났고, 앞의 조건이 늘 거짓인 whenever 의 뒤처럼 한 번도 계산하지 않은 식은 통과했다. 쓰이지 않는 정의가 어휘에 없는 것을 읽으면
+    정의마다 unused-define 하나다(결정 386, C-70)."""
     out, told = [], set()
 
     def add(got, at):
         for kind, *names in got:
             # 한 줄의 같은 이름은 한 번만 알린다(행의 여러 칸)
-            key = (at["file"], at["line"], *(("field", names[-1]) if kind in ("field", "value") else (kind, *names)))
+            key = (at["file"], at["line"], *(("field", names[-1]) if kind in ("field", "value", "argument") else (kind, *names)))
             if key not in told:
                 told.add(key)
                 out.append(misread(vocab, kind, *names).locate(**at))

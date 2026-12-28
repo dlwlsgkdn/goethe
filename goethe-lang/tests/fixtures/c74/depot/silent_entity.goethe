@@ -1,0 +1,34 @@
+feature SilentEntity                    uses Depot  grammar: 2
+unapproved
+
+-- 결정 409: 탐색이 계산하지 않는 식이 개체와 그 이름을 바꿔 쓴다. r1 은 이름이고 box 는 이미 개체다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Stored
+  state    : Box.state, Box.best, Box.full, Shelf.used
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: whenever box.n more than 4: roomy(room: r1) equals yes
+      requires checked
+  I2  for every box in boxs: whenever box.n more than 4: (count of Told(box of box)) at most 3
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

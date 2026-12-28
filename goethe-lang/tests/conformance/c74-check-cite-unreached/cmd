@@ -1,0 +1,2 @@
+# C-74(결정 407): 명제가 거짓인 값에서 그 부름을 계산하지 않으면 통과한다
+check w/cite_unreached.goethe --world w/depot.world

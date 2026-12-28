@@ -1,0 +1,2 @@
+# C-74(결정 405): observes 절이 통째로 없는 기능은 닫힘 검사의 실패다
+check w/no_observes.goethe --world w/depot.world

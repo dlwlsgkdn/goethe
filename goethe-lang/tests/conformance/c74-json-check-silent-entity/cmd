@@ -1,0 +1,2 @@
+# C-74(결정 409): 같은 오류의 JSON
+check w/silent_entity.goethe --world w/depot.world --json

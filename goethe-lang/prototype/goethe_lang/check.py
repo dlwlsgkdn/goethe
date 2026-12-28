@@ -95,12 +95,13 @@ def run_check(args):
                                 "outcome": {"kind": got.kind, "order": o, "text": describe(model, pre, got, o)}})
     res["examples"] = []
     for ex in feat.examples:
-        skipped = []    # 값이 정해지지 않아 상태를 바꾸지 않고 지나간 걸음(평가 반복 9바퀴의 오류 3, C-50)
+        # 값이 정해지지 않아 상태를 바꾸지 않고 지나간 걸음(평가 반복 9바퀴의 오류 3, C-50)과, 거짓인 명제를 인용한 것(결정 407, C-74)
+        skipped, cited = [], []
         try:            # 탐색이 상한에 걸려 들르지 않은 상태라면 예시의 걸음에서 평가 오류가 날 수 있다
-            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, skipped=skipped)
+            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, skipped=skipped, cited=cited)
         except GoetheError as e:
             return failed(res, e)
-        item = {"id": ex["id"], "line": ex.get("line"), "ok": ok, "trace": trace_json(ex["trace"]),
+        item = {"id": ex["id"], "line": ex.get("line"), "ok": ok and not cited, "trace": trace_json(ex["trace"]),
                 "expect": ex["expect_text"], "diagnostic": None}
         exat = {"file": fpath, "role": "feature", "section": "examples", "statement": ex["id"], "line": ex.get("line")}
         for k, step, detail in skipped:     # 주의는 diagnostics 에만 있다(예시의 항목은 예전 꼴 그대로)
@@ -111,6 +112,9 @@ def run_check(args):
                 "example-conflict", {"file": fpath, "role": "feature", "section": "examples",
                                      "statement": ex["id"], "line": ex.get("line")},
                 trace=ex["trace"], id=ex["id"], trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"]))
+        for d in cited:
+            item["diagnostic"] = item["diagnostic"] or d
+            add(res, d)
         res["examples"].append(item)
     if problems or probs or not all(ex["ok"] for ex in res["examples"]):
         res["evidence"] = None
@@ -183,13 +187,15 @@ def print_check(res):
 
     print("\n[4/4] 예시 (사람이 답한 판별 질문)")
     for ex in res["examples"]:
+        about = [d for d in res["diagnostics"] if d["location"].get("section") == "examples" and d["location"]["statement"] == ex["id"]]
         if ex["ok"]:
             print(f"  통과  {ex['id']}  {fmt_trace(ex['trace'])}  ⇒  {ex['expect']}")
-        else:
-            d = ex["diagnostic"]
-            print(f"  {d['label']}  {d['message']}")
-        for d in res["diagnostics"]:
-            if d["code"] == "example-step-skipped" and d["location"]["statement"] == ex["id"]:
+        elif ex["diagnostic"]["code"] == "example-conflict":
+            print(f"  {ex['diagnostic']['label']}  {ex['diagnostic']['message']}")
+        for d in about:
+            if d["code"] == "cited-false":      # expect 가 인용한 명제가 거짓이다(결정 407)
+                print(f"  {d['label']}  [{ex['id']}] {d['message']}")
+            elif d["code"] == "example-step-skipped":
                 print(f"        {d['label']}  {d['message']}")
     if res["errors"]:
         return

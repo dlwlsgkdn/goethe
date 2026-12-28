@@ -1363,6 +1363,28 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c70_open_questions.py`와 `test_c72_review_loop_19.py`는 그때 받던 둘(모르는 맨 이름, 없는 `state` 줄)이 이제 오류인지 봅니다. `test_c72_review_loop_19.py`의 예·아니오 필드에 붙인 `since`는 거절하지 않는 함수로 바꿔 여전히 오류인지 봅니다. `test_c49_review_fixes.py`의 평가에서 멈추는 길은 두 단계 건너의 필드 대신 이미 개체인 변수를 다시 찾는 조회로 바꿨습니다(`fixtures/c49/offpath-halt/`). `test_c63_review_fixes.py`가 보는 "어겨도 알리지 않는 것" 셋의 마지막은 통째로 뺀 `state` 줄에서 다른 기능의 문장을 든 `given`으로 바뀌었습니다. `test_c43_review_fixes.py`, `test_c54_cells.py`, `test_fix_vocab.py`의 사본에는 `state` 줄을 채우거나 없는 모음을 있는 모음으로 바꿨습니다. `test_c54_switch.py`는 견주지 않은 부름을 적은 자료에 `fixtures/c73/`의 둘을 더합니다.
 
+### PR #236의 남은 질문 다섯의 답 (C-74)
+
+`cmd`의 주석이 `C-74`로 시작하는 사례 12개입니다. 소유자가 정한 결정 405~409를 고정합니다. 고정 자료는 `fixtures/c74/`입니다. 고치기 전(`fd155e3a`의 검사기)에는 8개가 실패하고, 지금의 판정을 확인하는 넷(`c74-check-no-observes`, `c74-check-cite-unreached`, `c74-check-cite-own-world`, `c74-check-cite-ghost`)은 그때도 통과합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c74-check-no-observes` | 결정 405. `observes` 절이 통째로 없음. 1 | 같음(1) |
+| `c74-check-yesno-event`, `c74-expand-yesno-event` | 결정 406. 거절할 수 있는 함수를 바로 부른 값을 `since guard`와 함께 사건의 예·아니오 값에 실음. 0 | 종류가 맞지 않는다고 읽지 못함(2) |
+| `c74-check-yesno-event-refused` | 결정 406. 같은 값이 거절하는 갈래에 닿음. 1 | 같음(2) |
+| `c74-check-cite-false`, `c74-json-check-cite-false` | 결정 407. `when`, 불변식, 기한, 예시가 인용한 명제가 그 값에서 거짓임. 1 | 통과(0) |
+| `c74-questions-cite-false` | 결정 407. 원본이 통과하지 못하므로 묻지 않음. 1 | 변이를 물음(0) |
+| `c74-check-cite-unreached` | 결정 407. 명제가 거짓인 값에서 그 부름을 계산하지 않으면 받음. 0 | 같음(0) |
+| `c74-check-cite-own-world` | 결정 407. 인용된 단위의 `check`는 제 범위가 연 입력만 보아 통과함. 0 | 같음(0) |
+| `c74-check-cite-ghost` | 결정 408. 폴더에 없는 이름의 근거는 받음. 0 | 같음(0) |
+| `c74-check-silent-entity`, `c74-json-check-silent-entity` | 결정 409. 탐색이 계산하지 않는 식에서 개체 대신 넘긴 이름과, 이미 개체인 변수를 다시 찾는 조회. 2 | 통과(0) |
+
+기대 출력이 바뀐 기존 사례는 없습니다.
+
+`test_c74_answers_of_236.py`가 단위 시험입니다. 사건에 실리는 값이 `yes`와 `no`인지, `requires`와 결정표와 그대로 막는 꼴(`YesNoEventTest`), 인용하는 자리마다와 탐색이 닿지 않은 값과 포화된 횟수와 `questions`와 `diff`(`FalseCitationTest`), 같은 식을 탐색이 계산하는 자리와 계산하지 않는 자리에 두면 코드와 글과 줄이 같은지(`SilentEntityTest`)를 봅니다. PR의 남은 질문에 적은 꼴이 지금 어떻게 읽히는지도 고정합니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c73_answers_of_235.py`가 그대로 막거나 받던 것으로 고정하던 둘(사건의 예·아니오 값, 계산할 때만 나던 두 꼴)은 이 묶음으로 옮기거나 아직 계산할 때만 나는 꼴로 바꿨습니다. `test_c37_expr.py`의 일곱째 검토는 개체 대신 넘긴 인스턴스의 이름(`itemok(item: i1)`)이 이제 읽을 때의 오류인지 봅니다. `test_c49_review_fixes.py`의 평가에서 멈추는 길은 상태의 이름으로 찾는 조회로 바꿨습니다(`fixtures/c49/offpath-halt/`). `test_c54_switch.py`는 견주지 않은 부름을 적은 자료에 `fixtures/c74/`의 둘을 더합니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙 열하나를 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

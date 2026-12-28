@@ -738,10 +738,10 @@ def run_questions(args, progress=None):
     # 변이를 돌기 전에 원본 모형에서 예시를 돌린다(평가 반복 4바퀴의 오류 3). 원본에서 이미 거짓이거나 평가되지 않는
     # 예시는 변이마다 거짓이라 "이미 답한" 근거로 세어져, 질문 0개와 종료 코드 0 을 냈다. check 와 같은 충돌 진단으로 끝낸다
     fpath = rel(feat.path)
-    conflicts = []
+    conflicts, cited = [], []
     try:
         for ex in feat.examples:
-            if not run_example(base, ex, where={"file": fpath, "role": "feature"}):
+            if not run_example(base, ex, where={"file": fpath, "role": "feature"}, cited=cited):
                 conflicts.append(add(res, diag(
                     "example-conflict", {"file": fpath, "role": "feature", "section": "examples",
                                          "statement": ex["id"], "line": ex.get("line")},
@@ -755,7 +755,7 @@ def run_questions(args, progress=None):
     # 기능의 test 와 같은 앞 검사). 원본의 문제가 변이마다 그대로 남아 모두 기각으로 세어지고, 질문 0개와 종료 코드 0 을 냈다
     try:
         wrong = list(closure(feat, vocab, world=world))
-        wrong += exploration_problems(base, explore(base, args.max_states))
+        wrong += exploration_problems(base, explore(base, args.max_states)) + cited
     except GoetheError as e:
         return failed(res, e)
     # 원본의 탐색이 상한에 걸리기만 했으면 진술이 틀린 것이 아니다. 예전처럼 아래에서 truncated(종료 코드 2)로 멈춘다

@@ -29,6 +29,8 @@ BARE = {f"goethe-lang/tests/fixtures/c54/switch/{n}.goethe" for n in (
     "bare_cells", "bare_feature", "bare_values", "bare_define/till")}
 # 예·아니오 필드에 담는 부름은 견주지 않는다(부름 뒤의 since. 결정 401, C-73)
 BARE |= {f"goethe-lang/tests/fixtures/c73/depot/{n}.goethe" for n in ("yesno_call", "yesno_call_refused")}
+# 사건의 예·아니오 값에 싣는 부름도 같다(결정 406, C-74)
+BARE |= {f"goethe-lang/tests/fixtures/c74/depot/{n}.goethe" for n in ("said_call", "said_call_refused")}
 
 # 결과 타입이 yes or no(그 이름을 붙인 고정 자료의 타입 Flag 포함)인 정의, 함수, 결정표의 이름과, 부름의 앞뒤에서 견주거나 셈하는 낱말
 YESNO = re.compile(r"(?m)^(?:define|function|decision)\s+(\w+)\s*\([^\n]*\)\s*:\s*(?:yes or no|Flag)\b")

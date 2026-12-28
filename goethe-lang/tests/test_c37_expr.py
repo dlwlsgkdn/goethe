@@ -702,10 +702,13 @@ class Review(unittest.TestCase):
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
                         .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
                         .add("small.world", "  item i1: sku s1\n"))
-        for src in ["m1.credit at least 0", "m1.mode is one of Idle", "itemok(item: i1) equals yes",
+        for src in ["m1.credit at least 0", "m1.mode is one of Idle", "itemok(item: item of i1) equals yes",
                     "(count of CreditAdded(m1)) at least 0", "machine.best equals item of machine.label"]:
             with self.subTest(src=src):
                 base().always(f"  I9  for every machine in machines: {src}").load()
+        # 개체 대신 넘긴 이름은 종류는 맞지만 계산할 때 필드를 읽지 못하던 것이라 읽을 때의 오류가 되었다(결정 409, C-74)
+        errs = base().always("  I9  for every machine in machines: itemok(item: i1) equals yes").errors()
+        self.assertEqual(codes(errs), ["unknown-field"])
         for src in ["(m1.state + 1) at least 0", "itemok(item: m1) equals yes", "(count of CreditAdded(machine.best)) at least 0",
                     "(count of CreditAdded(machine.items)) at least 0", "(count of CreditAdded(machine.label)) at least 0",
                     "(count of CreditAdded(i1)) at least 0", "machine.best equals item of machine.credit"]:

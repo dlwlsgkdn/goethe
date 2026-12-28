@@ -1,0 +1,22 @@
+기능 SaidCallRefused  (어휘 Depot, 범위 depot: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+  참고  어휘 Depot 에서 기능 SaidCallRefused 과(와) 범위 depot 이(가) 쓰지 않는 선언 2개: event Stored, define roomy. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 2개, 전이 4개를 모두 확인했습니다
+  오류  [lifecycle #2] 값이 정해지지 않음: 함수 HasSome 이(가) 입력 (n 0) 을(를) 거절합니다(refused Empty)
+        시나리오: Go(b2)
+  오류  [lifecycle #2] 공허함: 이 행에 도달하는 시나리오가 없습니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Go(b1)
+       ⇒ b1: Open → Shut, emits Told(b1, n: 0)  (lifecycle #1)
+  #3  Go(b1) → Go(b1)
+       ⇒ 무시  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

@@ -142,7 +142,7 @@ class YesNoCallTest(Depot):
                 self.assertEqual((res["exit"], found(res)), (0, []), messages(res))
 
     def test_what_stays_an_error(self):
-        """거절도 requires 도 없는 부름은 전처럼 두 행으로 나누고, 사건의 값은 필드가 아니다(둘 다 PR 의 남은 질문)."""
+        """거절도 requires 도 없는 부름은 전처럼 두 행으로 나눈다. 사건의 예·아니오 값은 결정 406 이 넓혔다(test_c74_answers_of_236)."""
         self.function("Plain", "(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
         ROOM = "roomy(room: room of box.shelf.room)"
         for value, code in (("HasSome(n: box.n)", "function-call"), ("yes since guard", "row-update"), ("Plain(n: box.n)", "expr-kind"),
@@ -150,9 +150,6 @@ class YesNoCallTest(Depot):
                             ("HasSome(n: box.n since guard)", "function-call")):
             with self.subTest(value=value):
                 self.assertEqual(self.said(self.full(value)), (2, [code]))
-        res = self.use((ROW1, WHEN + " Shut | nothing | Said(ok: HasSome(n: box.n) since guard) |"), ("Told, Stored", "Said, Stored"),
-                       vocab=(("event Told", "event Said(box, ok: yes or no)\nevent Told"),))
-        self.assertEqual(self.said(res), (2, ["expr-kind"]), messages(res))
 
 
 class CitedElsewhereTest(Depot):
@@ -179,7 +176,7 @@ class CitedElsewhereTest(Depot):
                     self.assertIn("함수 Half 에 명제 I9 이(가) 없습니다(Half 의 명제: I1)", lost[0]["message"])
 
     def test_what_is_still_taken(self):
-        """있는 명제와, 폴더의 단위가 아닌 이름은 전처럼 받는다(뒤의 것은 PR 의 남은 질문)."""
+        """그 식이 부르지 않는 단위의 있는 명제와, 폴더의 단위가 아닌 이름(결정 408)은 받는다. 부르면 그 명제가 참인지 본다(결정 407)."""
         for ref in ("Half.I1", "Ghost.I1"):
             for what, edits, vocab in self.places(self.DIVIDE + f" since {ref}"):
                 with self.subTest(what, ref=ref):
@@ -275,8 +272,8 @@ class NeverComputedTest(Depot):
                 self.assertFalse([c for c, _ in computed[1] + never[1] if c in READ_ERRORS], (computed, never))
 
     def test_what_only_computing_finds(self):
-        """이름을 엔티티의 인자로 그대로 넘긴 것과 이미 개체인 것을 다시 찾는 조회는 정한 말에 들지 않아 그대로다(PR 의 남은 질문)."""
-        for body, code in (("roomy(room: r1) equals yes", "unknown-field"), ("(count of Told(box of box)) at most 3", "unknown-instance")):
+        """그 엔티티의 이름이 아닌 것으로 찾는 조회는 아직 계산할 때만 오류다(C-74 의 PR 의 남은 질문). 여기 있던 둘은 결정 409 가 정했다."""
+        for body, code in (("roomy(room: room of s1) equals yes", "unknown-instance"), ("(count of Told(box of b1)) at most 3", "unknown-instance")):
             with self.subTest(body=body):
                 computed, never = self.twice(body)
                 self.assertEqual((computed[0], [c for c, _ in computed[1]], never), (2, [code], (0, [])))

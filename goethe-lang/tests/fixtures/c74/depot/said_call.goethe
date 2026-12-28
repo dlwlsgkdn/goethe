@@ -1,0 +1,32 @@
+feature SaidCall                        uses Depot  grammar: 2
+unapproved
+
+-- 결정 406: 거절할 수 있는 함수를 바로 불러 사건의 예·아니오 값에 싣는다. 부름 뒤의 since 가 거절에 닿지 않는다는 근거다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Said, Stored
+  state    : Box.state, Box.best, Box.full, Shelf.used
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Said(ok: HasSome(n: box.n) since guard) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

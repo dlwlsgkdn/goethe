@@ -1,0 +1,2 @@
+# C-74(결정 407): when, 불변식, 기한, 예시가 근거로 든 명제가 그 값에서 거짓이다
+check w/cite_false.goethe --world w/depot.world

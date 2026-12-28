@@ -1,0 +1,27 @@
+feature NoObserves                      uses Depot  grammar: 2
+unapproved
+
+-- 결정 405: observes 절이 통째로 없는 기능은 닫힘 검사의 실패다
+
+assumes
+  none
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -2386,7 +2386,7 @@ def check_observed_state(vocab, feat):
     lines = [(empties, whole) for key, empties, whole, _ in getattr(feat, "observes_blank", ()) if key == "state"]
     if "observes" in feat.present and not lines and not getattr(feat, "observes_unread", False):
         # state 줄이 아예 없는 기능(결정 400, C-73. 예전에는 받았다). 글은 적을 줄을 그대로 보인다. observes 절이 통째로 없으면
-        # 닫힘 검사의 missing-section 이 알리고, 읽지 못한 줄이 있으면(state 의 오타일 수 있음) 그것부터 알린다
+        # 닫힘 검사의 missing-section 이 알리고(결정 405), 읽지 못한 줄이 있으면(state 의 오타일 수 있음) 그것부터 알린다
         out.append(GoetheError("state-missing", dict(at, line=feat.section_lines["observes"]), form="line",
                                state=", ".join(changed_fields(vocab, feat)) or "none"))
     if not out and not any(empties for empties, _ in lines) and feat.observed_state:

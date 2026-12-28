@@ -12,7 +12,7 @@ from .errors import GoetheError, WDViolation
 from .ir import args_of, step_of, walk
 from .core import impossible_pair
 from .fn_cited import claimed
-from .model import View, ev, safe_step, show_value, state_reads
+from .model import View, cites_call, ev, safe_step, show_value, state_reads
 from .registry import diag, part
 from .syntax import rel
 
@@ -53,8 +53,21 @@ def timer_holds(model, w, st, o):
     return False
 
 
+def statement_cites(model, st):
+    """상태 st 에서 불변식과 기한이 근거로 든 다른 단위의 명제 가운데, 그 문장이 넘긴 인자에서 거짓인 것들 [(열쇠, 인스턴스, 진단의
+    값들)](결정 407, C-74). 기한은 기점 사건이 일어난 인스턴스에서만 본다(탐색이 그 조건을 보는 곳과 같음)."""
+    for section, x in model.citing_statements:
+        within = section == "within"
+        for o in (model.order_ids if within else [None]):
+            if within and model.count(st, x["event"], o) < 1:
+                continue
+            for ref, g, given, out in model.cites(x["expr"], x.get("var"), o, st):
+                if not claimed(g, ref, given, out):
+                    yield ("cited", section, x["id"], x.get("line"), ref), o, cited_params(ref, g, given, out)
+
+
 def explore(model, max_states=MAX_STATES):
-    init = model.initial()
+    init, table = model.initial(), getattr(model.f, "table", "lifecycle")
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
@@ -83,6 +96,9 @@ def explore(model, max_states=MAX_STATES):
             if not ok:
                 rep["inv"][inv["id"]] = trace(st)
                 rep["inv_st"][inv["id"]] = st      # 위반한 상태. 그 문장이 읽은 횟수의 포화를 본다(C-48)
+        for key, o, params in statement_cites(model, st):   # 불변식과 기한이 근거로 든 다른 단위의 명제가 거짓인가(결정 407)
+            if key not in rep["errors"]:
+                rep["errors"][key], rep["at"][key] = (params, trace(st)), (st, o)
         for nm, d in model.vocab.defines.items():
             # 옛 꼴은 뺄셈이 있는 정의, 새 꼴은 결과 타입의 한계가 있는 정의(C-37 나, 결정 109, 111)
             if (d["has_sub"] or d.get("bounds")) and nm not in rep["wd"]:
@@ -141,10 +157,10 @@ def explore(model, max_states=MAX_STATES):
                 for sat in model.last_saturated:
                     if sat not in rep["saturated"] and sat not in model.unread:
                         rep["saturated"][sat] = (o, tr())
-                # 이 걸음의 행이 근거로 든 다른 단위의 명제가 넘긴 인자에서 거짓인가(결정 313 의 2, 314. C-60). 값이 정해지지
-                # 않은 걸음(wd)도 그 앞에 셈한 부름은 본다. 근거가 거짓인 것이 탓일 수 있기 때문이다
+                # 이 걸음에서 셈한 when, does, emits 가 근거로 든 다른 단위의 명제가 넘긴 인자에서 거짓인가(결정 313 의 2, 314, 407.
+                # C-60, C-74). 값이 정해지지 않은 걸음(wd)도 그 앞에 셈한 부름은 본다. 근거가 거짓인 것이 탓일 수 있기 때문이다
                 for t, ref, g, given, out in model.last_cited:
-                    key = ("cited", t.id, t.line, ref)
+                    key = ("cited", table, t.id, t.line, ref)
                     if key not in rep["errors"] and not claimed(g, ref, given, out):
                         rep["errors"][key] = (cited_params(ref, g, given, out), tr())
                         rep["at"][key] = (st, o, args)      # 인자가 읽은 횟수의 포화를 본다
@@ -195,7 +211,7 @@ def beyond_bounds(model, st, rep, tr):
     return bool(over)
 
 
-def run_example(model, ex, where=None, skipped=None):
+def run_example(model, ex, where=None, skipped=None, cited=None):
     """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. where 는 그 예시가 적힌 기능의
     자리다. 예시를 그 진술의 모형에서 돌리는 check 와 diff 의 자체 검사가 넘긴다. 그때 모음이 아닌 것을 도는
     식(not-collection)은 식을 잘못 쓴 것이라 사람이 답한 예시와의 충돌이 아니므로, 그 예시의 자리를 붙여 오류 한 줄로
@@ -209,7 +225,10 @@ def run_example(model, ex, where=None, skipped=None):
 
     값이 정해지지 않는 걸음(담는 자리의 한계를 넘음 따위. safe_step 의 wd)은 예전처럼 상태를 바꾸지 않고 지나간다. skipped 에
     목록을 주면 그런 걸음마다 (걸음 번호, 걸음, 까닭)을 더한다. check 가 그 예시의 주의로 적는다(평가 반복 9바퀴의 오류 3,
-    C-50. 예전에는 말없이 건너뛰었다. 판정은 그대로다)."""
+    C-50. 예전에는 말없이 건너뛰었다. 판정은 그대로다).
+
+    cited 에 목록을 주면 expect 가 근거로 든 다른 단위의 명제 가운데 거짓인 것의 진단(cited-false)을 더한다(결정 407, C-74). 답은
+    expect 의 참거짓 그대로다. 그 진술의 예시를 그 진술의 모형에서 보는 check, questions, diff 의 자체 검사가 넘긴다."""
     model = model.uncapped()
     st = model.initial()
     for k, item in enumerate(ex["trace"], 1):
@@ -217,6 +236,13 @@ def run_example(model, ex, where=None, skipped=None):
         if r.kind == "wd" and skipped is not None:
             skipped.append((k, item, r.info))
         st = r.st
+    if cited is not None and cites_call(ex["expect"]):
+        told, at = set(), dict(where or {}, section="examples", statement=ex["id"], line=ex.get("line"))
+        for ref, g, given, out in model.cites(ex["expect"], None, None, st):
+            if ref not in told and not claimed(g, ref, given, out):
+                told.add(ref)
+                cited.append(diag("cited-false", at, who=ex["id"], trace=ex["trace"], form="example",
+                                  **cited_params(ref, g, given, out)))
     try:
         return bool(ev(ex["expect"], {}, View(model, st)))
     except GoetheError as e:
@@ -272,16 +298,20 @@ def exploration_problems(model, rep, notes=True):
         elif key[0] == "impossible":
             who, where = table, at(section=table, row=key[1], line=row_line.get(key[1]))
             more = {"table": table}     # 글이 표의 이름을 쓴다(194-1, C-56. 예전에는 늘 lifecycle #n)
-        elif key[0] == "cited":     # 행이 근거로 든 다른 단위의 명제가 거짓이다(C-60)
-            who, where, more = f"{table} #{key[1]}", at(section=table, row=key[1], line=key[2]), {"form": "row"}
+        elif key[0] == "cited":     # 행(C-60)이나 문장(C-74)이 근거로 든 다른 단위의 명제가 거짓이다
+            _, section, nm, line, _ = key
+            row = section == table
+            who = f"{table} #{nm}" if row else nm
+            where = at(section=section, **{"row" if row else "statement": nm}, line=line)
             # 넘긴 인자가 포화된 횟수를 읽어 난 것이면 값이 정해지지 않는 걸음(wd)처럼 덧붙인다. 판정은 그대로다
-            sat = saturated_cited(model, rep.get("at", {}).get(key), tr, key) if notes else []
-            other = other_cited(model, rep, key) if sat else None
+            here = rep.get("at", {}).get(key)
+            sat = (saturated_cited if row else saturated_statement)(model, here, tr, key) if notes else []
+            other = (other_cited if row else other_statement)(model, rep, key) if sat else None
             if other is not None:
                 params, tr = other
                 sat = []
-            if sat:
-                more = {"form": "row-saturated", "counts": ", ".join(sat)}
+            form = "row" if row else "statement"
+            more = {"form": form + "-saturated", "counts": ", ".join(sat)} if sat else {"form": form}
         elif key[0] == "wd":
             # 값이 정해지지 않는 걸음: 그 걸음을 다시 걸어 조건이 성립한 행을 자리에 적고(포화되지 않았을 때도), 그 행이 포화된
             # 횟수를 읽어 난 것이면 덧붙인다(평가 반복 10바퀴의 오류 4, C-52. 판정은 그대로다). 예전에는 표의 머리만 가리켰다
@@ -455,7 +485,7 @@ def cited_params(ref, g, given, out):
 def false_cites(model, key):
     """마지막 걸음에서 열쇠 key(행, 근거)의 인용이 거짓인 부름들 [(단위, 인자, 결과)]."""
     return [(g, given, out) for t, ref, g, given, out in model.last_cited
-            if ("cited", t.id, t.line, ref) == key and not claimed(g, ref, given, out)]
+            if (t.id, t.line, ref) == key[2:] and not claimed(g, ref, given, out)]
 
 
 def saturated_cited(model, at, tr, key):
@@ -476,6 +506,24 @@ def saturated_cited(model, at, tr, key):
     except GoetheError:
         return []
     if r.kind in ("wd", "guard-error", "impossible") or false_cites(real, key):
+        return []
+    return over_cap(model, reads.seen, st, s) or diverged(model, tr)
+
+
+def saturated_statement(model, at, tr, key):
+    """불변식이나 기한이 인용한 명제가 거짓인 상태(at = 상태, 인스턴스)에서 그 문장이 읽은 횟수 가운데 포화된 것들. 시나리오 tr 을
+    상한 없이 다시 걸은 상태에서 그 문장의 그 인용이 참일 때만 고른다(saturated_cited 와 같음, C-74)."""
+    if at is None or not any(c >= model.CAP for c in at[0][2]):
+        return []
+    st, o = at
+    x = next(x for section, x in model.citing_statements if (section, x["id"], x.get("line")) == key[1:4])
+    reads, real = recording(model), model.uncapped()
+    reads.cites(x["expr"], x.get("var"), o, st)
+    try:
+        s = walk_real(real, tr)
+    except GoetheError:
+        return []
+    if any(ref == key[-1] and not claimed(g, ref, given, out) for ref, g, given, out in real.cites(x["expr"], x.get("var"), o, s)):
         return []
     return over_cap(model, reads.seen, st, s) or diverged(model, tr)
 
@@ -633,10 +681,27 @@ def other_cited(model, rep, key):
                         continue
                     tr = rep["trace"](st) + [step_of(evn, o, args)]
                     if not saturated_cited(model, (st, o, args), tr, key):
-                        return cited_params(key[3], *bad[0]), tr
+                        return cited_params(key[-1], *bad[0]), tr
                     tries += 1
                     if tries >= OTHER_TRIES:
                         return None
+    return None
+
+
+def other_statement(model, rep, key):
+    """불변식이나 기한의 거짓인 인용의 열쇠 key 에서 처음 찾은 것이 포화 때문일 때 실제 횟수로도 거짓인 상태(params, 시나리오)를
+    찾는다(other_cited 와 같음, C-74). 없으면 None."""
+    tries = 0
+    for st in rep["order"]:
+        for k, o, params in statement_cites(model, st):
+            if k != key:
+                continue
+            tr = rep["trace"](st)
+            if not saturated_statement(model, (st, o), tr, key):
+                return params, tr
+            tries += 1
+            if tries >= OTHER_TRIES:
+                return None
     return None
 
 

@@ -495,8 +495,8 @@ def row_stores(vocab, r, at):
                 units.store(a["expr"], inner, t.unit if t else None, what)
                 continue
             got = units.u(a["expr"], inner)
-            if kind[0] == YESNO and units.yes_word(a["expr"], inner):
-                got = YESLIT    # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
+            if kind[0] == YESNO:
+                got = units.yes_value(a["expr"], inner, got)
             # 열거 값은 그 타입의 값이다(결정 173, 174, 200): 맨 이름은 그 값 가운데 하나이고, 경로·값·호출은 그 값의 모임이
             # 모두 그 타입의 값 안에 있다(결정 200의 2. 결정 178의 규칙)
             if (got != ANY and got not in kind) or (got == ENUM and not units.enum_fits(a["expr"], inner,
@@ -763,16 +763,11 @@ class Units:
 
     def store_word(self, e, env, key):
         """does 의 becomes 가 열거 필드나 예·아니오 필드에 담는 새 값(결정 177): 그 필드의 타입의 값이다. 예·아니오
-        필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 다만 거절할 수 있거나 requires 가 있는 단위의 부름에
-        since 를 붙인 것은 담는다(결정 401). 그 부름은 when 에 적을 길이 없어 두 행으로 나누지 못한다. 열거 필드에는 같은 열거의
-        값을 담는다."""
+        필드에는 yes, no, 예·아니오 값을 담고 조건은 담지 않는다(결정 161). 거절할 수 있는 부름은 예외다(yes_value). 열거 필드에는
+        같은 열거의 값을 담는다."""
         got = self.u(e, env)
         if key in self.v.bool_fields:
-            said = outermost(e)
-            if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
-                got = YESLIT
-            elif got == BOOL and said[0] == "since" and basis_call(said[1], self.v):
-                got = YESNO
+            got = self.yes_value(e, env, got)
             word = self.v.field_words.get(key)
             ok, ty = got in (ANY, YESNO, YESLIT), word if word in self.v.bool_types else "yes or no"
         else:
@@ -805,6 +800,15 @@ class Units:
         if not set(av) & set(bv):
             raise GoetheError("expr-kind", self.at, reason=part(
                 "expr-kind", "enum-types", a=show(a), av=", ".join(av), b=show(b), bv=", ".join(bv)))
+
+    def yes_value(self, e, env, got):
+        """행이 예·아니오 필드나 사건의 예·아니오 값에 담는 식 e 의 갈래. got 은 u 가 낸 갈래다. 거절할 수 있거나 requires 가 있는
+        단위의 부름에 since 를 붙인 것은 조건이 아니라 담는 값이다(결정 401, 406). 그 부름은 when 에 적을 길이 없어 두 행으로 나누지
+        못한다."""
+        said = outermost(e)
+        if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
+            return YESLIT
+        return YESNO if got == BOOL and said[0] == "since" and basis_call(said[1], self.v) else got
 
     def yes_word(self, e, env):
         """예·아니오 값의 자리(예·아니오 값과 견주는 equals 의 오른쪽, 예·아니오 필드의 becomes, 예·아니오 타입의 내보내는
@@ -1376,8 +1380,8 @@ def basis_problems(feat, vocab, ids, core=None):
                 fname, dot, sid = ref.rpartition(".")
                 if dot and fname != feat.name:
                     # 행의 does 와 emits 는 그 since 가 감싼 식이 바로 부르는 단위의 명제를 받는다(결정 313 의 2, C-60).
-                    # 그 밖의 자리(when, 불변식 따위)에서는 그 단위에 없는 명제만 알린다(결정 402, C-73). 다른 기능의 문장은
-                    # 아직 보지 않는다(given 과 같다)
+                    # 그 밖의 자리(when, 불변식 따위)에서는 그 단위에 없는 명제만 알린다(결정 402, C-73). 참인지는 두 자리 모두
+                    # 탐색이 본다(결정 407). 다른 기능의 문장은 아직 보지 않는다(given 과 같다)
                     got = row_ref(n[1], ref, functions, names) if row is not None and holder is not row else \
                         lost_ref(ref, functions, names, vocab)
                     if got is not None:
