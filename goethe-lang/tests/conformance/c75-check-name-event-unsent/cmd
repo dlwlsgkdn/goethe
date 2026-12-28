@@ -1,0 +1,2 @@
+# C-75(결정 415): 이름으로 찾는 효과를 둔 사건을 내보내지 않는 기능도 통과한다
+check w/bystander.goethe --world w/depot.world

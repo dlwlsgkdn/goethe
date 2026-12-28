@@ -1,0 +1,10 @@
+function Pick(ok: yes or no) : Small    uses Depot  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when ok equals yes: 3
+  when ok equals no: 1
+always
+  none

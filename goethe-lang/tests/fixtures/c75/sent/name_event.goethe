@@ -1,0 +1,32 @@
+feature NameEvent                       uses Depot  grammar: 2
+unapproved
+
+-- 결정 412: 행이 방의 이름을 실어 보내고 효과가 그 이름으로 방을 찾는다. 매개변수를 늘 개체로 보면 막게 되는 바른 글이다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Moved
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Moved(room: box.shelf.room, by: 1) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.n at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

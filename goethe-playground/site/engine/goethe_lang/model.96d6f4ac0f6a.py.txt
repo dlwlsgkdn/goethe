@@ -16,7 +16,8 @@ from operator import itemgetter
 from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
 from .ir import ITEM, NV, walk
-from .numeric import ROUND, instance_error, is_member, members_text, path_error, show
+from .numeric import ROUND, is_member, members_text, show
+from .reading import Reader, sort_of
 from .syntax import declared_whole, rel
 
 
@@ -41,12 +42,15 @@ def ev(e, env, v):
         base = ev(e[1], env, v)
         try:
             return v.m.field(v.st, base, e[2])
-        except GoetheError:
+        except GoetheError as err:
             if e[1][0] == "field" and isinstance(base, str):    # booking.room.taken: 다른 엔티티를 가리키는 필드의 값은 이름
-                return v.m.through(ev(e[1][1], env, v), e[1], e[2], base, lambda x: ev(x, env, v), v.st)
-            if e[1][0] == "var" and e[1][1] not in env and isinstance(base, str):
-                v.m.other_instance(base, e[2])
-            raise
+                kind = v.m.through(ev(e[1][1], env, v), e[1][2])
+                if kind is not None:
+                    try:
+                        return v.m.field(v.st, v.m.lookup(kind, base), e[2])
+                    except GoetheError as inner:
+                        raise v.m.misread(inner, e, env) from None
+            raise v.m.misread(err, e, env) from None
     if k == "bin":
         a, b = ev(e[2], env, v), ev(e[3], env, v)
         try:
@@ -110,7 +114,11 @@ def ev(e, env, v):
                     raise mismatch("sum of", total, x) from None
         return total
     if k == "lookup":
-        return v.m.lookup(e[1], ev(e[2], env, v))
+        key = ev(e[2], env, v)
+        try:
+            return v.m.lookup(e[1], key)
+        except GoetheError as err:
+            raise v.m.misread(err, e, env) from None
     if k == "call":
         d = v.m.vocab.defines.get(e[1])
         if d is None:
@@ -119,7 +127,7 @@ def ev(e, env, v):
             vocab_text = v.m.calling or getattr(v.m, "in_effect", False)
             fn = None if vocab_text else (getattr(v.m.vocab, "functions", None) or {}).get(e[1])
             if fn is not None:
-                args = [ev(a, env, v) for a in e[2]]
+                args = [yes_no(ev(a, env, v)) for a in e[2]]
                 out = fn["function"].call(args)
                 if getattr(v.m, "citing", None):
                     v.m.cite(fn["function"], args, out)
@@ -132,8 +140,11 @@ def ev(e, env, v):
         # 결정 262 처럼 어휘의 정의의 본문(calling)과 갱신의 대상(in_target)에서는 지금처럼 둔다
         if v.m.vocab.grammar == 2 and not v.m.calling and not getattr(v.m, "in_target", False):
             pts = d.get("ptypes") or {}
-            args = [v.m.lookup(pts[p], x) if a[0] == "field" and isinstance(x, str) and pts.get(p) in v.m.vocab.entities
-                    else x for p, a, x in zip(d["params"], e[2], args)]
+            try:
+                args = [v.m.lookup(pts[p], x) if a[0] == "field" and isinstance(x, str) and pts.get(p) in v.m.vocab.entities
+                        else x for p, a, x in zip(d["params"], e[2], args)]
+            except GoetheError as err:
+                raise v.m.misread(err, e, env) from None
         # 같은 인자로 부르는 중인 정의를 다시 부르면 값이 정해지지 않는다(C-42, 평가 반복 2바퀴의 오류 5). 새 꼴은 읽을 때
         # define-cycle 로 막는다(C-37 다). 옛 꼴은 읽을 때 막지 않고(쓰지 않는 정의의 판정을 바꾸지 않게) 부를 때 알린다.
         # 예전에는 RecursionError 로 멈췄다
@@ -142,12 +153,15 @@ def ev(e, env, v):
             path = [n for n, _ in calling[calling.index(key):]] + [e[1]]
             raise v.m.place(GoetheError("define-cycle", name=e[1], path=" → ".join(path)), v.m.define_at(d))
         calling.append(key)
+        lost = None
         try:
             out = ev(d["expr"], dict(zip(d["params"], args)), v)
-        except GoetheError as err:     # 정의의 본문에서 난 오류는 어휘의 그 정의에 자리를 둔다(발견 13)
-            raise v.m.place(err, v.m.define_at(d))
+        except GoetheError as err:
+            lost = err
         finally:
             calling.pop()
+        if lost is not None:    # 정의의 본문에서 난 오류는 어휘의 그 정의에 자리를 둔다(발견 13). 이름을 넘긴 탓이면 넘긴 곳이다(결정 411)
+            raise v.m.misnamed(lost, e, env) or v.m.place(lost, v.m.define_at(d))
         check_stored(d, e[1], out)
         return out
     raise GoetheError("bad-node", node=k)
@@ -224,7 +238,8 @@ def check_stored(d, name, value):
 
 
 def yes_no(value):
-    """예·아니오를 내는 부름(결정 401, 406)의 값은 참과 거짓이라, 필드와 사건에 담는 yes 와 no 로 맞춘 값. 그 밖의 값은 그대로다."""
+    """예·아니오를 내는 부름(결정 401, 406, 414)의 값은 참과 거짓이라, 필드와 사건과 함수의 입력에 담는 yes 와 no 로 맞춘 값. 그 밖의 값은
+    그대로다."""
     return ("yes" if value else "no") if isinstance(value, bool) else value
 
 
@@ -505,39 +520,30 @@ class Model:
         sp = self.vocab.entities[kind].spec(name) if kind in self.vocab.entities else None
         return sp[1] if sp is not None and sp[0] == "ref" else None
 
-    def through(self, owner, path, name, base, ev1, st):
-        """<경로>.<필드> 의 경로 path(<주인>.<참조 필드>)의 값 base 가 다른 엔티티의 인스턴스 이름일 때 그 인스턴스의 필드 name
-        (결정 262). 2단계의 라부터 읽는 자리에서 한 겹을 읽는다(booking.room.taken). 가장 좁게 두었다(결정 262 의 2):
-        주인 자신이 다른 엔티티의 이름인 두 겹(booking.room.wing.open), 갱신의 대상(효과의 대상, in_target), 어휘의 정의의
-        본문(calling 이 빈 것이 아님. 정의는 인자로 받은 개체의 필드만 읽음, 결정 103)은 지금처럼 unknown-field(꼴 path)다.
-        examples 의 expect 는 읽을 때 example-expect 로 막는다(numeric.expect_names). 가리키는 인스턴스가 범위에 없으면(목록의
-        항목의 참조는 범위를 읽을 때 보지 않음) unknown-instance 다. ev1 은 같은 환경의 ev 다."""
-        deep = isinstance(owner, str) and path[1][0] == "field"
-        if deep:        # 주인도 이름이면 그 위의 참조 필드로 엔티티를 찾는다(글을 내는 데만 씀)
-            up = self.ref_kind(ev1(path[1][1]), path[1][2])
-            owner = (up, owner) if up else owner
-        kind = None if deep or self.in_target or self.calling or self.vocab.grammar != 2 else self.ref_kind(owner, path[2])
-        if kind is not None:
-            return self.field(st, self.lookup(kind, base), name)
-        self.chained(owner, path, name)
-        raise GoetheError("unknown-field", name=name)
+    def through(self, owner, name):
+        """<경로>.<필드> 의 경로(<주인>.<참조 필드 name>)를 한 겹 이어 읽으면 그 값이 가리키는 엔티티, 잇지 않으면 None(결정 262). 2단계의
+        라부터 읽는 자리에서 한 겹을 읽는다(booking.room.taken). 가장 좁게 두었다(결정 262 의 2): 주인 자신이 다른 엔티티의 이름인 두
+        겹(booking.room.wing.open), 갱신의 대상(효과의 대상, in_target), 어휘의 정의의 본문(calling 이 빈 것이 아님. 정의는 인자로 받은
+        개체의 필드만 읽음, 결정 103)은 지금처럼 unknown-field(꼴 path)다. examples 의 expect 는 읽을 때 example-expect 로
+        막는다(numeric.expect_names). 가리키는 인스턴스가 범위에 없으면(목록의 항목의 참조는 범위를 읽을 때 보지 않음) unknown-instance 다."""
+        return None if self.in_target or self.calling or self.vocab.grammar != 2 else self.ref_kind(owner, name)
 
-    def other_instance(self, iid, name):
-        """표의 대상이 아닌 인스턴스 iid 에 바로 붙인 .name(s1.limit)이면, 그 까닭과 길을 expect 의 글(example-expect 의 field)과
-        같게 적은 unknown-field 를 낸다. 예전에는 그 엔티티에 있는 필드도 '알 수 없는 필드' 라고만 적었다(평가 반복 18바퀴의
-        오류 6, C-66. 판정은 그대로다). 인스턴스의 이름이 아니면(열거 값) 아무것도 내지 않는다."""
-        kinds = [k for k, recs in self.world.ents.items() if iid in recs]
-        if kinds:
-            raise instance_error(name, iid, self.subject, kinds[0])
+    def reread(self, e, env):
+        """식 e 를 읽을 때의 검사로 읽어 본 것(reading.Reader.read). 탐색이 멈춘 식의 글을 그 검사와 같게 짓는 데만 쓴다."""
+        place = "define" if self.calling else "target" if self.in_target else "effect" if self.in_effect else "feature"
+        return Reader(self.vocab, self.world).read(e, {n: sort_of(x, self.vocab, self.world) for n, x in env.items()}, place)
 
-    def chained(self, owner, path, name):
-        """경로 path(<경로>.<필드>) 의 필드가 다른 엔티티를 가리키면, 그 값은 인스턴스의 이름이라 .name 을 바로 붙이지
-        못한다는 unknown-field 에 길(정의에 '<엔티티> of <경로>' 를 넘김)을 붙여 낸다. owner 는 path 의 주인의 값이다.
-        다른 엔티티를 가리키는 필드가 아니면 아무것도 내지 않는다(예전의 글 그대로). 2단계의 라부터는 한 겹을 읽으므로
-        (through, 결정 262) 이 글은 두 겹과 갱신의 대상과 어휘의 정의의 본문에서만 난다."""
-        ref = self.ref_kind(owner, path[2])
-        if ref is not None:
-            raise path_error(name, path, ref)
+    def misread(self, err, e, env):
+        """식 e 를 읽지 못해 난 err 대신 낼 오류. 읽을 때의 검사가 같은 식에 내는 것이다(글을 짓는 곳이 하나다. 결정 411). 그 검사가 읽는
+        식이면(값에 따라 멈춘 것) err 그대로다."""
+        got = self.reread(e, env)
+        return got[0].error if got else err
+
+    def misnamed(self, err, e, env):
+        """정의를 부른 e 의 본문에서 난 err 가, 개체를 받는 매개변수에 이름을 넘긴 탓이면 그 오류(자리는 넘긴 곳), 아니면 None."""
+        if err.diagnostics[0].at.get("file") is not None:       # 더 안쪽의 정의의 잘못으로 이미 정해졌다
+            return None
+        return next((x.error for x in self.reread(e, env) if x.kind in ("argument", "param")), None)
 
     def coll(self, st, c, env, v):
         if c[0] == "ents":

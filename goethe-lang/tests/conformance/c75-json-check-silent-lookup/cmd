@@ -1,0 +1,2 @@
+# C-75(결정 411, 412): 같은 오류의 JSON(꼴 entity, other, word, argument-call)
+check w/silent_lookup.goethe --world w/depot.world --json

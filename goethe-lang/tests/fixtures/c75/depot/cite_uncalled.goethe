@@ -1,0 +1,37 @@
+feature CiteUncalled                    uses Depot  grammar: 2
+unapproved
+
+-- 결정 413: does 와 emits 밖의 식이 부르지 않는 함수의 명제를 근거로 든다. 두 칸에서와 같은 실패다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | ((4 divided by (box.n + 1) rounded down to 1) since Half.I1) at least 2 | Shut | nothing | Told(n: 0) |
+  | 2 | Open | Go | not (((4 divided by (box.n + 1) rounded down to 1) since Half.I1) at least 2) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: ((4 divided by (box.n + 1) rounded down to 1) since Half.I1) at most 4
+      requires checked
+
+within
+  L1  within 0 seconds of Told(box): ((4 divided by (box.n + 1) rounded down to 1) since Half.I1) at most 4
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Go(b1)
+      expect: ((4 divided by (b1.n + 1) rounded down to 1) since Half.I1) at most 4

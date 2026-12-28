@@ -1,0 +1,1 @@
+오류: w/depot.goethe:44: 알 수 없는 필드: cap. shelf.room 은(는) Room 의 개체가 아니라 그 이름이라 정의 roomy 이(가) .cap 을(를) 읽지 못합니다. shelf.room 대신 room of shelf.room 이라고 적습니다

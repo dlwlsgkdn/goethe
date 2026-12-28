@@ -1,0 +1,2 @@
+# C-75(결정 412): 탐색이 계산하지 않는 식이 그 엔티티의 이름이 아닌 것으로 찾는다
+check w/silent_lookup.goethe --world w/depot.world

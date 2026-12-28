@@ -632,11 +632,12 @@ class Review(unittest.TestCase):
     def test_kinds_after_fifth_review(self):
         """다섯째 검토: 결과의 one  of, 근거를 붙인 인자, 조회(<엔티티> of <경로>), 필드의 one  of. 다섯째 검토가 함께 보던
         결과의 꼬리(': Item, at least 1')는 1단계의 사부터 define-form 이라(PR #180 남은 질문 4, 결정 221) 정의 b 의 결과
-        타입에서 뗐다. 그 오류는 test_c37_answers3.ResultTypeComma 가 본다."""
+        타입에서 뗐다. 그 오류는 test_c37_answers3.ResultTypeComma 가 본다. 정의 b 는 개체를 낸다. 참조 필드를 그대로 내면 그 값은
+        이름이라 itemok 이 읽지 못한다(결정 412, C-75)."""
         extra = ("\nentity Item\n  sku : Sku\n  maker : one  of Acme, Bolt\n"
                  "\ndefine rich(machine) : yes or no\n  is machine.credit at least 1000\n"
                  "\ndefine itemok(item) : yes or no\n  is item.maker equals Acme\n"
-                 "\ndefine b(machine) : Item\n  is machine.best\n")
+                 "\ndefine b(machine) : Item\n  is item of machine.best\n")
         fields = "  weight : Grams\n  best   : Item\n  label  : Sku"
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
                         .edit("small.world", "weight 200", "weight 200, best i1, label s1")
@@ -700,7 +701,7 @@ class Review(unittest.TestCase):
                  "\ndefine itemok(item) : yes or no\n  is item.sku equals item.sku\n")
         fields = "  weight : Grams\n  items  : list of Item\n  best   : Item\n  label  : Sku\n  mode   : Phase"
         base = lambda: (Files().add("wallet.goethe", extra).edit("wallet.goethe", "  weight : Grams", fields)
-                        .edit("small.world", "weight 200", "weight 200, best i1, label s1, mode Idle")
+                        .edit("small.world", "weight 200", "weight 200, best i1, label i1, mode Idle")
                         .add("small.world", "  item i1: sku s1\n"))
         for src in ["m1.credit at least 0", "m1.mode is one of Idle", "itemok(item: item of i1) equals yes",
                     "(count of CreditAdded(m1)) at least 0", "machine.best equals item of machine.label"]:
@@ -709,6 +710,9 @@ class Review(unittest.TestCase):
         # 개체 대신 넘긴 이름은 종류는 맞지만 계산할 때 필드를 읽지 못하던 것이라 읽을 때의 오류가 되었다(결정 409, C-74)
         errs = base().always("  I9  for every machine in machines: itemok(item: i1) equals yes").errors()
         self.assertEqual(codes(errs), ["unknown-field"])
+        # 이름 타입의 필드로 찾는 조회는 범위가 적은 값이 모두 그 엔티티의 이름이 아니면 읽을 때의 오류다(결정 412, C-75)
+        errs = base().edit("small.world", "label i1", "label s1").always("  I9  for every machine in machines: machine.best equals item of machine.label").errors()
+        self.assertEqual(codes(errs), ["unknown-instance"])
         for src in ["(m1.state + 1) at least 0", "itemok(item: m1) equals yes", "(count of CreditAdded(machine.best)) at least 0",
                     "(count of CreditAdded(machine.items)) at least 0", "(count of CreditAdded(machine.label)) at least 0",
                     "(count of CreditAdded(i1)) at least 0", "machine.best equals item of machine.credit"]:

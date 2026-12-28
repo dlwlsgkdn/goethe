@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "eval",
-      "message": "범위에 없는 Stock: Draft",
+      "message": "stock of Draft: Draft 은(는) Stock 을(를) 가리키지 않는 값입니다. stock of 뒤에는 Stock 의 인스턴스의 이름이나 Stock 을(를) 가리키는 필드를 적습니다",
       "who": null,
       "location": {
         "file": "c06_unknown_instance.goethe",
@@ -27,11 +27,14 @@
       "trace": null,
       "params": {
         "kind": "Stock",
-        "name": "Draft"
+        "name": "Draft",
+        "lookup": "stock",
+        "form": "word"
       },
       "repairs": {
         "allowed": [
-          "예시라면 사람에게 알린다.",
+          "어떻게 적을지 말하는 글이면 그 꼴로 고친다.",
+          "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.",
           "확정받지 않은 글로 범위 파일을 고치지 않는다."
         ],
         "forbidden": [
@@ -45,7 +48,7 @@
           }
         ]
       },
-      "ask_human": "always"
+      "ask_human": "conditional"
     }
   ],
   "errors": [
@@ -54,7 +57,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "eval",
-      "message": "범위에 없는 Stock: Draft",
+      "message": "stock of Draft: Draft 은(는) Stock 을(를) 가리키지 않는 값입니다. stock of 뒤에는 Stock 의 인스턴스의 이름이나 Stock 을(를) 가리키는 필드를 적습니다",
       "who": null,
       "location": {
         "file": "c06_unknown_instance.goethe",
@@ -67,11 +70,14 @@
       "trace": null,
       "params": {
         "kind": "Stock",
-        "name": "Draft"
+        "name": "Draft",
+        "lookup": "stock",
+        "form": "word"
       },
       "repairs": {
         "allowed": [
-          "예시라면 사람에게 알린다.",
+          "어떻게 적을지 말하는 글이면 그 꼴로 고친다.",
+          "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.",
           "확정받지 않은 글로 범위 파일을 고치지 않는다."
         ],
         "forbidden": [
@@ -85,20 +91,8 @@
           }
         ]
       },
-      "ask_human": "always"
+      "ask_human": "conditional"
     }
   ],
-  "warnings": [],
-  "feature": "PlaceOrder",
-  "vocabulary": "Commerce",
-  "world": {
-    "name": "small",
-    "orders": 3,
-    "stocks": 2
-  },
-  "closure": {
-    "states": 4,
-    "received": 5,
-    "problems": []
-  }
+  "warnings": []
 }

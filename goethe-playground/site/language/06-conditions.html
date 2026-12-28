@@ -50,7 +50,7 @@
   I1  for every basket in baskets: for every line in basket.lines: line.quantity at most (shelf of line.item).on_hand
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)</code></p>
-<p>찾은 인스턴스의 필드가 필요하면 그 인스턴스를 정의의 인자로 넘깁니다. 2장의 <code lang="en" translate="no">line_fits(shelf: shelf of line.item, line: line)</code>이 그렇게 합니다. 정의 안에서는 인자 <code lang="en" translate="no">shelf</code>에 필드를 붙일 수 있습니다. 다른 엔티티를 가리키는 필드(3장 5절의 <code lang="en" translate="no">shelf.room</code>) 뒤에는 필드를 한 겹만 더 이을 수 있습니다. <code lang="en" translate="no">shelf.room.floor</code>는 그 선반이 있는 방의 <code lang="en" translate="no">floor</code>입니다. 두 겹을 잇는 것과 정의의 본문에서 잇는 것은 알 수 없는 필드라는 오류입니다. 그때는 <code lang="en" translate="no">room of shelf.room</code>을 정의에 넘깁니다.</p>
+<p>찾은 인스턴스의 필드가 필요하면 그 인스턴스를 정의의 인자로 넘깁니다. 2장의 <code lang="en" translate="no">line_fits(shelf: shelf of line.item, line: line)</code>이 그렇게 합니다. 정의 안에서는 인자 <code lang="en" translate="no">shelf</code>에 필드를 붙일 수 있습니다. 다른 엔티티를 가리키는 필드(3장 5절의 <code lang="en" translate="no">shelf.room</code>) 뒤에는 필드를 한 겹만 더 이을 수 있습니다. <code lang="en" translate="no">shelf.room.floor</code>는 그 선반이 있는 방의 <code lang="en" translate="no">floor</code>입니다. 두 겹을 잇는 것과 정의의 본문에서 잇는 것은 알 수 없는 필드라는 오류입니다. 그때는 <code lang="en" translate="no">room of shelf.room</code>을 정의에 넘깁니다. 개체를 받는 인자에 인스턴스의 이름만 적거나 이미 개체인 변수를 다시 찾아도(<code lang="en" translate="no">shelf of shelf</code>) 오류이고, 그 글이 어떻게 적을지 알려 줍니다.</p>
 <p>식에 쓰는 이름은 영문자, 숫자, <code lang="en" translate="no">_</code>로만 씁니다(2장 4절).</p>
 <h2 id="s3"><span class="no">3.</span> 비교</h2>
 <p>비교는 두 값을 낱말로 견줍니다.</p>
@@ -192,7 +192,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="05-lifecycle.html"><span class="dir">앞 쪽</span> 5장. 생애 주기 표</a><a class="next" rel="next" href="07-invariants.html"><span class="dir">다음 쪽</span> 7장. 불변식</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–321행 (파일의 sha256 <code lang="en" translate="no">99b8bec94341</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/06-conditions.md</code> 1–321행 (파일의 sha256 <code lang="en" translate="no">14775bbf4ecb</code>)</p>
 </footer>
 </article>
 </main>

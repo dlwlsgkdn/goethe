@@ -1,0 +1,22 @@
+기능 PickCall  (어휘 Depot, 범위 depot: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 2 × 수신 사건 1 = 2칸이 모두 채워져 있습니다
+  참고  어휘 Depot 에서 기능 PickCall 과(와) 범위 depot 이(가) 쓰지 않는 선언 8개: event Said, event Moved, define roomy, define same, define home, define found, define light, define heavy. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 4개, 전이 8개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Go(b1)
+       ⇒ b1: Open → Shut, best 0 → 3, emits Told(b1, n: 3)  (lifecycle #1)
+  #2  Go(b2)
+       ⇒ b2: Open → Shut, emits nothing  (lifecycle #2)
+  #3  Go(b1) → Go(b1)
+       ⇒ 무시  (lifecycle #3)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 통과. 'checked up to depot' 증거를 장부에 기록했습니다.

@@ -1,0 +1,2 @@
+# C-75(결정 413): when, 불변식, 기한, 예시가 부르지 않는 함수의 명제를 근거로 든다
+check w/cite_uncalled.goethe --world w/depot.world

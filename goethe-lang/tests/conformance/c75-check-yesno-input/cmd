@@ -1,0 +1,2 @@
+# C-75(결정 414): 거절할 수 있는 함수의 답을 다른 함수의 예·아니오 입력에 바로 준다
+check w/pick_call.goethe --world w/depot.world

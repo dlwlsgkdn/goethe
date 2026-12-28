@@ -1,0 +1,2 @@
+# C-75(결정 412): 정의의 본문이 참조 필드를 다른 정의에 그대로 넘긴다
+check w/field_passed.goethe --world w/depot.world

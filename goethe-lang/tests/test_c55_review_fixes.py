@@ -457,8 +457,9 @@ class GuideTest(unittest.TestCase):
         # 더해 411줄이었다(평가 반복 12바퀴의 오류 1, 3). C-58이 4절에 함수 파일과 결정표 파일의 꼴과 규칙(36줄)을 더하고
         # 10절의 그 설명을 4절을 가리키는 짧은 글로 줄여 447줄이었다(평가 반복 14바퀴의 오류 3). C-54 바가 3절의 본보기에서 policy 절
         # 세 줄을 지워 444줄이었고, C-67이 8절에 쓰지 않는 어휘의 참고 한 줄을 더해 445줄이었다. C-72가
-        # 검사기가 since 를 읽는 자리의 한 줄을 더해 446줄이다(결정 397)
-        self.assertEqual(len(ai.splitlines()), 446)
+        # 검사기가 since 를 읽는 자리의 한 줄을 더해 446줄이었고(결정 397), C-75가 8절의 unknown-instance 를 예시와 로그의 행에서
+        # 떼어 447줄이다(결정 415)
+        self.assertEqual(len(ai.splitlines()), 447)
 
     def test_the_language_guide(self):
         ch9 = read(os.path.join(DOCS, "language", "09-assumptions.md"))

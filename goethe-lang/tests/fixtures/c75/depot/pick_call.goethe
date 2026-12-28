@@ -1,0 +1,32 @@
+feature PickCall                        uses Depot  grammar: 2
+unapproved
+
+-- 결정 414: 거절할 수 있는 함수의 답을 다른 함수의 예·아니오 입력에 바로 준다. 부름 뒤의 since 가 거절에 닿지 않는다는 근거다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state, Box.best, Box.full, Room.cap
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits      |
+  | 1 | Open | Go | box.n at least 1       | Shut | box.best becomes Pick(ok: HasSome(n: box.n) since guard) | Told(n: Pick(ok: HasSome(n: box.n) since guard)) |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | nothing    |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: whenever ((box.state equals Shut) and (box.n at least 1)): box.best equals 3
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

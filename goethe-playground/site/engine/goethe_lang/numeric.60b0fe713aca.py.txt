@@ -208,7 +208,7 @@ def check_new_form(vocab, feat, world):
             if key == "amount":     # 효과의 since 는 어휘를 읽을 때의 effect-target 이다
                 return
             hold = "store" if value_kind((holder.get("result") or "").split(",")[0].strip(), vocab) is None else "word"
-        for n, form in unread_sinces(holder[key], vocab, hold, id(holder) in stores):
+        for n, form in unread_sinces(holder[key], vocab, hold):
             raise GoetheError("since-unread", at, where=who, text=spelled(n[1]), refs=", ".join(n[2]),
                               **({"form": form} if form else {}))
     for (holder, key), env, at, who in places(vocab, feat, world):
@@ -579,21 +579,22 @@ def has_since(e):
     return outermost(e)[0] == "since"
 
 
-def unread_sinces(e, vocab, hold, row=False):
+def unread_sinces(e, vocab, hold):
     """식 e 의 since 가운데 검사기가 근거로 읽지 않는 자리의 것들 [(노드, 글의 꼴)](결정 397, C-72). 예전에는 말없이 받아, 통과가 그
     근거를 보았다는 말로 읽혔다. hold 는 e 의 맨 바깥의 자리다: store 는 수를 담는 자리(does 의 새 값, 내보내는 값, 정의의 결과.
     함수와 결정표의 결과는 function.sinces 가 봄), word 는 수가 아닌 값을 담는 자리, condition 은 조건과 문장, None 은 담는 식의
-    안쪽이다. 뒤의 셋은 글의 꼴이기도 하다. row 는 행의 does 나 emits 의 식인가다. 읽는 자리는 다음이 전부다.
+    안쪽이다. 뒤의 셋은 글의 꼴이기도 하다. 읽는 자리는 다음이 전부다.
       1. 수를 담는 자리의 맨 바깥(as 를 지나): row_basis, 정의의 basis. 함수나 결정표의 수 입력에 준 인자의 맨 바깥도 같다
          (arguments_without_basis)
       2. 거절할 수 있거나 requires 가 있는 함수나 결정표의 부름 바로 뒤(function.covered)
       3. 수 입력을 받는 함수나 결정표의 부름을 감싼 곳: 그 인자들의 근거다(arguments_without_basis)
       4. 리터럴이 아닌 수로 나누는 나눗셈과 나머지를 감싼 곳(divisors_without_basis)
-      5. 행의 does 와 emits 에서 <단위>.<명제> 를 인용하고 그 단위의 부름을 감싼 곳(model.Model.cite)"""
+      5. <단위>.<명제> 를 인용하고 그 단위의 부름을 감싼 곳(model.Model.cite). does 와 emits 밖의 것도 탐색이 참인지 본다(결정 407).
+         그래서 그 밖에서도 같게 읽는다(결정 413. 예전에는 두 칸에서만 읽어, 수 입력이 없는 단위의 명제를 불변식에서 들면 오류였다)"""
     inner = "condition" if hold == "condition" else None
 
     def go(x, hold=inner):
-        return unread_sinces(x, vocab, hold, row)
+        return unread_sinces(x, vocab, hold)
     if isinstance(e, list):
         return [n for x in e for n in go(x)]
     if not isinstance(e, tuple) or not e:
@@ -601,7 +602,7 @@ def unread_sinces(e, vocab, hold, row=False):
     if e[0] == "as":
         return go(e[1], hold)
     if e[0] == "since":
-        return ([] if hold == "store" or since_read(e, vocab, row) else [(e, hold)]) + go(e[1])
+        return ([] if hold == "store" or since_read(e, vocab) else [(e, hold)]) + go(e[1])
     fn = (callee(vocab, e[1]) or {}).get("function") if e[0] == "call" else None
     if fn is not None:
         return [n for p, a in zip(fn.params, e[2])
@@ -626,7 +627,7 @@ def basis_call(e, vocab):
     return fn is not None and (fn.requires is not None or bool(fn.refuses))
 
 
-def since_read(n, vocab, row):
+def since_read(n, vocab):
     """since 노드 n 이 감싼 식 때문에 검사기가 읽는 근거인가(unread_sinces 의 2~5)."""
     if basis_call(n[1], vocab):
         return True
@@ -635,7 +636,7 @@ def since_read(n, vocab, row):
             return True
         fn = (callee(vocab, x[1]) or {}).get("function") if x[0] == "call" else None
         if fn is not None and (any(vocab.types.get(fn.ptypes[p]) is not None for p in fn.params)
-                               or row and any(ref.partition(".")[0] == x[1] and "." in ref for ref in n[2])):
+                               or any(ref.partition(".")[0] == x[1] and "." in ref for ref in n[2])):
             return True
     return False
 
@@ -802,9 +803,9 @@ class Units:
                 "expr-kind", "enum-types", a=show(a), av=", ".join(av), b=show(b), bv=", ".join(bv)))
 
     def yes_value(self, e, env, got):
-        """행이 예·아니오 필드나 사건의 예·아니오 값에 담는 식 e 의 갈래. got 은 u 가 낸 갈래다. 거절할 수 있거나 requires 가 있는
-        단위의 부름에 since 를 붙인 것은 조건이 아니라 담는 값이다(결정 401, 406). 그 부름은 when 에 적을 길이 없어 두 행으로 나누지
-        못한다."""
+        """예·아니오 값을 담는 자리(행의 예·아니오 필드, 사건의 예·아니오 값, 함수와 결정표의 예·아니오 입력)에 적은 식 e 의 갈래. got 은 u 가
+        낸 갈래다. 거절할 수 있거나 requires 가 있는 단위의 부름에 since 를 붙인 것은 조건이 아니라 담는 값이다(결정 401, 406, 414). 그
+        부름은 when 에 적을 길이 없어 두 행으로 나누지 못한다."""
         said = outermost(e)
         if self.yes_word(e, env):   # 같은 이름의 열거 값보다 먼저 예·아니오 값이다(평가 반복 3바퀴의 오류 2의 이웃)
             return YESLIT
@@ -893,7 +894,7 @@ class Units:
 
     def argument(self, name, param, ty, a, env, noun="함수"):
         """함수나 결정표 name 의 입력 param(타입 ty)에 준 인자 a(C-54 가, 나). 수 타입은 담는 자리처럼 단위를 보고(결정 131),
-        예·아니오 타입은 예·아니오 값을, 열거 타입은 그 열거의 값을 받는다(store_word 와 같은 규칙)."""
+        예·아니오 타입은 예·아니오 값(yes_value)을, 열거 타입은 그 열거의 값을 받는다(store_word 와 같은 규칙)."""
         kind = value_kind(ty, self.v)
         if kind is None:
             t = self.v.types.get(ty)
@@ -901,7 +902,7 @@ class Units:
             return
         got = self.u(a, env)
         if kind[0] == YESNO:
-            ok = got in (ANY, YESNO, YESLIT) or self.yes_word(a, env)
+            ok = self.yes_value(a, env, got) in (ANY, YESNO, YESLIT)
         else:
             ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(a, env, self.v.enum_types.get(ty)))
         if not ok:
@@ -1332,30 +1333,17 @@ def show(e):
     return "식"
 
 
-def path_error(name, path, ref):
-    """다른 엔티티 ref 를 가리키는 경로 path 에 바로 붙인 .name 의 unknown-field(꼴 path). 탐색이 계산할 때(model.chained)와 읽을
-    때(unused.broken_reads, 결정 403)가 같은 글을 낸다."""
-    return GoetheError("unknown-field", name=name, form="path", path=show(path), entity=ref, lookup=ref.lower())
-
-
-def instance_error(name, iid, subject, kind):
-    """표의 대상 subject 가 아닌 엔티티 kind 의 인스턴스 iid 에 바로 붙인 .name 의 unknown-field(꼴 instance). 내는 두 곳은
-    path_error 와 같다(model.other_instance)."""
-    return GoetheError("unknown-field", name=name, form="instance", instance=iid, subject=subject, entity=kind,
-                       lookup=kind.lower())
-
-
 def basis_problems(feat, vocab, ids, core=None):
     """새 꼴의 근거의 문제(진단의 사전 목록). ids 는 이 기능의 문장 번호들이다. core 는 펼친 꼴(core.expand)이다."""
-    from .fn_cited import lost_ref, row_ref
+    from .fn_cited import unit_ref
     from .function import folder_index
     out, folder = [], []
     functions = getattr(vocab, "functions", None) or {}
 
-    def names():    # 같은 폴더의 함수와 결정표의 이름과 파일들. 인용한 이름을 부르지 않았을 때만 폴더를 읽는다
+    def names():    # 같은 폴더의 함수와 결정표의 이름들. 인용한 이름을 부르지 않았을 때만 폴더를 읽는다
         if not folder:      # 같은 이름의 기능도 있으면 그 기능의 문장일 수 있어 뺀다(다른 기능의 문장은 보지 않음)
             units, feats = folder_index(feat.path) if feat.path else ({}, set())
-            folder.append({nm: files for nm, files in units.items() if nm not in feats})
+            folder.append(set(units) - set(feats))
         return folder[0]
     rows = [r for r in feat.rows if r.get("form") == 2 and r["kind"] == "transition"]
     # 식이 적힌 곳(holder)마다 그 행. 번호가 같은 행이 여럿이어도 행마다 따로 본다(번호는 lint 가 주의로만 알림. 독립 검토)
@@ -1379,11 +1367,9 @@ def basis_problems(feat, vocab, ids, core=None):
                     continue
                 fname, dot, sid = ref.rpartition(".")
                 if dot and fname != feat.name:
-                    # 행의 does 와 emits 는 그 since 가 감싼 식이 바로 부르는 단위의 명제를 받는다(결정 313 의 2, C-60).
-                    # 그 밖의 자리(when, 불변식 따위)에서는 그 단위에 없는 명제만 알린다(결정 402, C-73). 참인지는 두 자리 모두
-                    # 탐색이 본다(결정 407). 다른 기능의 문장은 아직 보지 않는다(given 과 같다)
-                    got = row_ref(n[1], ref, functions, names) if row is not None and holder is not row else \
-                        lost_ref(ref, functions, names, vocab)
+                    # 그 since 가 감싼 식이 바로 부르는 단위의 명제를 받는다(결정 313 의 2, C-60). 어느 자리에서도 같다(결정 413, C-75).
+                    # 참인지는 탐색이 본다(결정 407). 다른 기능의 문장은 아직 보지 않는다(given 과 같다)
+                    got = unit_ref(n[1], ref, functions, names)
                     if got is not None:
                         out.append(diag("since-unknown", at, where=who, ref=ref, **got))
                     continue

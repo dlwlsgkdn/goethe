@@ -69,12 +69,10 @@ class YesNoEventTest(Depot):
                 self.assertEqual((res["exit"], found(res)), (0, []), messages(res))
 
     def test_what_stays_an_error(self):
-        """그 밖의 예·아니오 값의 since 와, 필드도 사건의 값도 아닌 함수의 예·아니오 입력(PR 의 남은 질문)은 그대로 오류다."""
+        """그 밖의 예·아니오 값의 since 는 그대로 오류다. 함수의 예·아니오 입력은 결정 414 가 넓혔다(test_c75_answers_of_237)."""
         self.function("Plain", "(n: Small) : yes or no", "  when n at least 1: yes\n  when n less than 1: no")
-        self.function("Pick", "(ok: yes or no) : yes or no, refuses Empty", "  when ok equals yes: yes\n  when ok equals no: refused Empty")
         for value, code in (("HasSome(n: box.n)", "function-call"), ("yes since guard", "since-unread"), ("Plain(n: box.n)", "expr-kind"),
-                            ("Plain(n: box.n) since guard", "expr-kind"), ("box.full since guard", "since-unread"),
-                            ("Pick(ok: HasSome(n: box.n) since guard) since guard", "expr-kind")):
+                            ("Plain(n: box.n) since guard", "expr-kind"), ("box.full since guard", "since-unread")):
             with self.subTest(value=value):
                 res = self.event(value)
                 self.assertEqual((res["exit"], self.said(res)[1][-1]), (2, code), messages(res))
@@ -201,19 +199,20 @@ class FalseCitationTest(Depot):
                         self.assertEqual(d["params"]["counts"], "Told(b1)")     # 실제로는 4 다. Stored 는 3 이라 넘지 않았다
 
     def test_what_is_not_looked_at(self):
-        """그 식이 부르지 않는 단위의 명제에는 견줄 값이 없어 그대로 받는다(PR 의 남은 질문). 폴더에 없는 이름도 그대로다(결정 408)."""
+        """폴더에 없는 이름은 그대로 받는다(결정 408). 그 식이 부르지 않는 단위의 명제는 견줄 값이 없어 닫힘 검사가 막는다(결정 413)."""
         self.low()
-        for ref in ("Low.I1", "Ghost.I1"):
+        for ref, want in (("Low.I1", (1, ["since-unknown"])), ("Ghost.I1", (0, []))):
             with self.subTest(ref=ref):
                 res = self.use((INV, f"((4 divided by (box.n + 1) rounded down to 1) since {ref}) at most 4"))
-                self.assertEqual(self.said(res), (0, []))
+                self.assertEqual(self.said(res), want)
 
 
 class SilentEntityTest(Depot):
     """결정 409: 탐색이 계산하지 않는 식에서도 개체와 그 이름을 바꿔 쓴 것은 계산할 때와 같은 코드와 글의 읽을 때의 오류다."""
 
     NAMED, AGAIN = "roomy(room: r1) equals yes", "(count of Told(box of box)) at most 3"
-    CAP, B1 = "알 수 없는 필드: cap", "범위에 없는 Box: ('Box', 'b1')"
+    CAP = "알 수 없는 필드: cap. r1 은(는) Room 의 개체가 아니라 그 이름이라 정의 {} 이(가) .cap 을(를) 읽지 못합니다. r1 대신 room of r1 이라고 적습니다"
+    AGAIN_SAYS = "{0} of {1}: {1} 은(는) 이름이 아니라 이미 {2} 의 개체입니다. {0} of 없이 {1} 이라고만 적습니다"     # 글은 결정 411 의 것이다
 
     def both(self, body, vocab=()):
         """식 body 를 탐색이 계산할 불변식과 계산하지 않을 불변식에 둔 결과. 둘이 같은지도 본다."""
@@ -226,9 +225,11 @@ class SilentEntityTest(Depot):
 
     def test_the_two_shapes(self):
         line = read(os.path.join(DEPOT, "..", "..", "c73", "depot", "use.goethe")).split("\n").index("  I1  for every box in boxs: " + INV) + 1
-        for body, code, says in ((self.NAMED, "unknown-field", self.CAP), (self.AGAIN, "unknown-instance", self.B1),
-                                 ("roomy(room: room of box) equals yes", "unknown-instance", "범위에 없는 Room: ('Box', 'b1')"),
-                                 ("for every x in rooms: roomy(room: room of x) equals yes", "unknown-instance", "범위에 없는 Room: ('Room', 'r1')")):
+        for body, code, says in ((self.NAMED, "unknown-field", self.CAP.format("roomy")),
+                                 (self.AGAIN, "unknown-instance", self.AGAIN_SAYS.format("box", "box", "Box")),
+                                 ("roomy(room: room of box) equals yes", "unknown-instance", "room of box: box 은(는) Room 이(가) 아니라 Box 을(를) 가리킵니다. "
+                                  "room of 뒤에는 Room 의 인스턴스의 이름이나 Room 을(를) 가리키는 필드를 적습니다"),
+                                 ("for every x in rooms: roomy(room: room of x) equals yes", "unknown-instance", self.AGAIN_SAYS.format("room", "x", "Room"))):
             with self.subTest(body=body):
                 exit_, [(got, text, file, at)] = self.both(body)
                 self.assertEqual((exit_, got, text, os.path.basename(file), at), (2, code, says, "use.goethe", line))
@@ -236,12 +237,12 @@ class SilentEntityTest(Depot):
     def test_rows_and_deadlines_and_examples(self):
         never = ((WHEN, "| box.n more than 4 |"), (NOT, "| not (box.n more than 4) |"))
         self.assertEqual(found(self.use((WHEN, f"| (box.n more than 4) and ({self.AGAIN}) |"), (NOT, f"| not ((box.n more than 4) and ({self.AGAIN})) |"))),
-                         [("unknown-instance", None)] * 2)
-        self.assertEqual(found(self.use((ROW1, never[0][1] + " Shut | nothing | Told(n: count of Told(box of box)) |"), never[1])), [("unknown-instance", None)])
-        for body, want in ((self.NAMED, "unknown-field"), (self.AGAIN, "unknown-instance")):
+                         [("unknown-instance", "entity")] * 2)
+        self.assertEqual(found(self.use((ROW1, never[0][1] + " Shut | nothing | Told(n: count of Told(box of box)) |"), never[1])), [("unknown-instance", "entity")])
+        for body, want in ((self.NAMED, ("unknown-field", "argument")), (self.AGAIN, ("unknown-instance", "entity"))):
             with self.subTest(body=body):
-                self.assertEqual(found(self.use(fill(WITHIN, "whenever box.n more than 4: " + body))), [(want, None)])
-        self.assertEqual(found(self.use(fill(EXAMPLES, trace="Go(b1)", expect="whenever b1.n more than 4: " + self.NAMED))), [("unknown-field", None)])
+                self.assertEqual(found(self.use(fill(WITHIN, "whenever box.n more than 4: " + body))), [want])
+        self.assertEqual(found(self.use(fill(EXAMPLES, trace="Go(b1)", expect="whenever b1.n more than 4: " + self.NAMED))), [("unknown-field", "argument")])
 
     def test_vocabulary(self):
         """정의의 본문과 효과의 대상에서 이미 개체인 매개변수를 다시 찾는 것. 쓰이지 않는 정의와 내보내지 않는 사건도 같다."""
@@ -256,8 +257,8 @@ class SilentEntityTest(Depot):
     def test_what_the_definition_reads(self):
         """이름을 넘기면 정의가 다시 넘긴 정의까지 보고 처음 읽는 필드 하나를 알린다. 필드를 읽지 않는 정의는 이름도 받는다."""
         head = "define roomy(room)"
-        for text, want in (("define via(room) : yes or no\n  is roomy(room: room) equals yes", [self.CAP]),
-                           ("define two(room) : yes or no\n  is (room.open equals yes) and (room.cap at least 1)", ["알 수 없는 필드: open"]),
+        for text, want in (("define via(room) : yes or no\n  is roomy(room: room) equals yes", [self.CAP.format("via")]),
+                           ("define two(room) : yes or no\n  is (room.open equals yes) and (room.cap at least 1)", [self.CAP.format("two").replace("cap", "open")]),
                            ("define same(room) : yes or no\n  is room equals room", [])):
             name = text.split("(")[0].split()[1]
             with self.subTest(name):

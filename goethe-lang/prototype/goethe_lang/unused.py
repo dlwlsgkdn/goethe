@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """기능과 범위가 쓰지 않는 어휘의 줄(결정 367, C-67). check 가 참고로만 알린다(unused_notes). 다만 쓰이지 않는 정의가 어휘에 없는 것을
-읽으면 읽을 때의 오류다(결정 386, C-70). 탐색이 읽지 못할 이름과 필드와 정의를 읽는 식도 여기서 함께 본다(broken_reads, 결정 392, 403,
-409).
+읽으면 읽을 때의 오류다(결정 386, C-70). 탐색이 계산하면 읽지 못할 식도 여기서 함께 본다(broken_reads, 결정 392, 403, 409, 412).
 
 어휘는 여러 기능이 함께 쓰므로 한 기능이 쓰지 않는 줄이 있는 것은 잘못이 아니다. 다만 그 줄은 지워도 이 기능과 범위의 check 의 답이
 그대로라, 무엇을 정한 것으로 읽히는데 아무것도 정하지 않는다(원칙 1). 보는 줄은 type, entity, define, event 와, 쓰는 엔티티의 필드다.
@@ -12,9 +11,11 @@
 """
 import re
 
+from .core import EACH, expand
 from .errors import GoetheError
-from .numeric import (Units, callee, effect_env, instance_env, instance_error, param_kinds, path_error, places,
-                      value_env)
+from .ir import walk
+from .numeric import Units, param_kinds, places
+from .reading import FAIL, Reader
 from .registry import diag, part
 from .syntax import emitted_used, read_lines, rel
 
@@ -172,187 +173,121 @@ class Used:
                     and not any(("event", nm) in self.seen for nm in names) for nm in names])
 
 
-def missing(vocab, e, env, bound, world, place="feature"):
-    """식 e 가 읽지 못하는 것의 목록(적힌 차례, 겹침 없이). 어휘에 없는 것: 필드 ("field", 엔티티, 필드), 엔티티가 아닌 값에 붙인 필드
-    ("value", 그 값, 필드), 정의 ("define", 이름), 이름 ("name", 이름), 모음의 자리의 이름 ("collection", 이름). 어휘에는 있지만 정의에
-    넘겨야만 읽는 다른 인스턴스의 필드(결정 403): 대상이 아닌 인스턴스에 붙인 것 ("instance", 인스턴스, 엔티티, 필드), 다른 엔티티를
-    가리키는 경로에 붙인 것 ("path", 경로, 엔티티, 필드). 개체와 그 이름을 바꿔 쓴 것(결정 409): 이름을 그대로 넘겨받은 정의가 읽는
-    필드 ("argument", 필드), 이미 개체인 변수를 열쇠로 쓴 조회 ("lookup", 찾는 엔티티, 그 개체).
-
-    env 는 {변수: 엔티티}(numeric.places)이고, 그 가운데 bound 만 묶인 이름이다(나머지는 범위의 인스턴스). place 는 식이 적힌 곳이다.
-    feature 와 effect(효과의 양)에서는 가리키는 경로를 한 겹 읽고(결정 262), define(정의의 본문)과 target(효과의 대상)에서는 읽지 못한다.
-    같은 폴더의 함수와 결정표는 feature 에서만 부른다(C-54 가). 이름과 필드를 푸는 차례는 탐색(model.ev)과 같다. 주인이 무엇인지
-    모르는 필드는 보지 않는다. 안쪽을 읽지 못하면 그것만 알린다."""
-    units, out = Units(vocab, None), []
-    kinds = {}
-    for k, recs in world.ents.items():
-        for i in recs:
-            kinds.setdefault(i, []).append(k)
-
-    def field(x, env, bound):
-        """필드의 식 x(<주인>.<필드>)를 읽지 못하는 까닭. 읽으면 None, 모르면 None 이다. 주인은 이미 읽었다."""
-        base, name = x[1], x[2]
-
-        def lost(kind):     # 엔티티 kind 에 없는 필드면 그것부터 알린다. 넘겨 읽으라는 글은 있는 필드에만 맞는다
-            return ("field", kind, name) if name != "id" and vocab.entities[kind].spec(name) is None else None
-        if base[0] == "var" and base[1] not in bound:
-            n = base[1]
-            if vocab.subject not in kinds.get(n, ()):
-                return lost(kinds[n][0]) or ("instance", n, kinds[n][0], name) if n in kinds else ("value", n, name)
-        if base[0] == "field":
-            above = units.entity(base[1], env)
-            spec = vocab.entities[above].spec(base[2]) if above else None
-            if spec is not None and spec[0] == "ref" and (place in ("define", "target") or base[1][0] == "field"):
-                return lost(spec[1]) or ("path", base, spec[1], name)
-            if spec is not None and spec[0] not in ("ref", "list"):     # 수나 열거 값에 붙인 필드(box.n.total)
-                return ("value", f"{above}.{base[2]}", name)
-        if base[0] == "var" and isinstance(env.get(base[1]), tuple):    # 받은 값에 붙인 필드
-            return ("value", base[1], name)
-        owner = units.entity(base, env)
-        return lost(owner) if owner else None
-
-    def visit(x, env, bound):
-        """식 x 를 안쪽부터 본다. 다 읽으면 True."""
-        if isinstance(x, list):
-            return all([visit(y, env, bound) for y in x])
-        if not isinstance(x, tuple) or not x:
-            return True
-        tag, got = x[0], None
-        if tag in ("forall", "forsome", "sum"):
-            var, over, inner = (x[1], x[2], x[3:]) if tag != "sum" else (x[2], x[3], (x[1], x[4]))
-            fine = visit(over, env, bound)
-            env = dict(env, **{var: units.coll_entity(over, env)})
-            return visit(list(inner), env, bound | {var}) and fine
-        if tag == "var":
-            n = x[1]
-            if n not in bound and n not in kinds and n not in vocab.enums and n not in ("yes", "no"):
-                got = ("name", n)
-        elif tag == "pathcoll" and x[1][0] == "var":
-            if not visit(x[1], env, bound):
-                out[-1] = ("collection", x[1][1])
-                return False
-        elif not all([visit(y, env, bound) for y in x[1:]]):
-            return False
-        elif tag == "field":
-            got = field(x, env, bound)
-        elif tag == "listof":
-            owner = units.coll_entity(x[2], env)
-            if owner and vocab.entities[owner].spec(x[1]) is None:
-                got = ("field", owner, x[1])
-        elif tag == "call" and x[1] in vocab.defines:
-            d = vocab.defines[x[1]]
-            lost = named_read(vocab, x[1], [p for p, a in zip(d["params"], x[2]) if a[0] == "var" and a[1] not in bound
-                                            and a[1] in kinds and vocab.subject not in kinds[a[1]]])
-            got = lost and ("argument", lost)
-        elif tag == "call" and not (place == "feature" and callee(vocab, x[1])):
-            got = ("define", x[1])
-        elif tag == "lookup" and x[2][0] == "var" and x[2][1] in bound and isinstance(env.get(x[2][1]), str):
-            # 탐색의 글은 처음 셈한 개체를 보인다. 여기서는 범위의 첫 개체이고, 없으면(목록의 항목) 그 변수의 이름이다
-            of = env[x[2][1]]
-            got = ("lookup", x[1], next(((of, i) for i in world.ents.get(of, {})), x[2][1]))
-        if got is not None:
-            out.append(got)
-        return got is None
-    visit(e, env, frozenset(bound))
-    return list(dict.fromkeys(out))
-
-
-def named_read(vocab, name, params, seen=()):
-    """정의 name 의 매개변수 params 에 개체가 아니라 인스턴스의 이름을 넘기면 본문이 처음 읽지 못하는 필드. 그 정의가 다시 그대로 넘긴
-    정의의 본문도 본다. 필드를 읽지 않으면(이름끼리 견주기만 함) 탐색도 멈추지 않으므로 None 이다."""
-    if not params or (name, *params) in seen:
-        return None
-    seen = (*seen, (name, *params))
-
-    def first(x, named):
-        if isinstance(x, list):
-            return next((got for y in x for got in [first(y, named)] if got), None)
-        if not isinstance(x, tuple) or not x:
-            return None
-        if x[0] in ("forall", "forsome", "sum"):    # 도는 변수의 이름이 매개변수와 같으면 그 안에서는 개체다
-            var, over, inner = (x[1], x[2], x[3:]) if x[0] != "sum" else (x[2], x[3], (x[1], x[4]))
-            return first(over, named) or first(list(inner), [p for p in named if p != var])
-        if x[0] == "field" and x[1][0] == "var" and x[1][1] in named:
-            return x[2]
-        got = first(list(x[1:]), named)
-        if got is None and x[0] == "call" and x[1] in vocab.defines:
-            inner = vocab.defines[x[1]]["params"]
-            got = named_read(vocab, x[1], [p for p, a in zip(inner, x[2]) if a[0] == "var" and a[1] in named], seen)
-        return got
-    return first(vocab.defines[name]["expr"], params)
-
-
-def misread(vocab, kind, *names):
-    """missing 의 하나의 오류. 탐색이 계산할 때(model.ev)와 코드도 글도 같다."""
-    if kind in ("name", "collection"):
-        return GoetheError("unknown-name", name=names[0], **({} if kind == "name" else {"form": kind}))
-    if kind == "define":
-        return GoetheError("unknown-define", name=names[0])
-    if kind == "path":
-        return path_error(names[2], names[0], names[1])
-    if kind == "instance":
-        return instance_error(names[2], names[0], vocab.subject, names[1])
-    if kind == "lookup":
-        return GoetheError("unknown-instance", kind=names[0], name=names[1])
-    return GoetheError("unknown-field", name=names[-1])
-
-
-def read_places(vocab, feat, world):
-    """식마다 (식, 환경, 묶인 이름들, 갈래, 자리). numeric.places 의 자리(정의의 본문은 빼고)와, 거기 없는 for every 의 모음과 효과의
-    대상이다. 갈래는 missing 의 place 다. 행의 환경에는 인스턴스가 없어(numeric.value_env) 모두 묶인 이름이다."""
-    out, inst = [], instance_env(vocab, feat, world)
-    for (holder, key), env, at, who in places(vocab, feat, world):
-        if at["role"] == "feature":
-            bound = {"always": (), "examples": (), "within": (holder.get("var"),)}.get(at["section"], env)
-            out.append((holder[key], env, bound, "feature", at))
-    for d in vocab.events.values():
-        eff = d["effect"]
-        if eff:
-            env = effect_env(vocab, d, inst, getattr(feat, "new_table", False))
-            bound = {vocab.subject_var, *d["params"], *(x["name"] for x in d.get("values", []))}
-            at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
-            out += [(eff["target"], env, bound, "target", at), (eff["amount"], env, bound, "effect", at)]
-    table = getattr(feat, "table", "lifecycle")
+def read_places(vocab, feat, reader):
+    """기능의 식마다 (식, 묶인 이름의 꼴, 수를 담는가, 자리). numeric.places 의 자리(어휘의 것은 빼고)와, 거기 없는 for every 의 모음이다."""
+    me = ("entity", vocab.subject)
+    envs, loops, numbers, colls = {}, {}, set(), []     # 식을 담은 것(id)마다 묶인 이름, 그것을 도는 for every, 수를 담는 does
     for r in feat.rows:
-        loops = [x["foreach"][1] for x in r.get("does", []) + r.get("sends", []) if x.get("foreach")]
-        if loops and r.get("form") == 2 and r["kind"] == "transition":
-            env = value_env(vocab, r)
-            out += [(c, env, env, "feature", {"file": rel(feat.path), "role": "feature", "section": table, "row": r["id"],
-                                              "line": r.get("line")}) for c in loops]
+        env = {vocab.subject_var: me}
+        env.update({x["name"]: reader.typed(x["type"]) for e in r["on"] for x in (vocab.events.get(e) or {}).get("values", [])})
+        envs[id(r)] = env
+        if r.get("form") != 2 or r["kind"] != "transition":
+            continue
+        numbers |= {id(u) for u in r["does"] if (vocab.subject, u["field"]) not in vocab.bool_fields | vocab.enum_fields}
+        for x, held in [(u, [u]) for u in r["does"]] + [(s, s["args"]) for s in r["sends"]]:
+            envs.update({id(h): env for h in held})
+            if x["foreach"]:
+                loops.update({id(h): x["foreach"] for h in held})
+                colls.append((x["foreach"][1], env, False, {"file": rel(feat.path), "role": "feature", "section": getattr(
+                    feat, "table", "lifecycle"), "row": r["id"], "line": r.get("line")}))
+    out = []
+    for (holder, key), _, at, _ in places(vocab, feat):
+        if at["role"] == "vocabulary":
+            continue
+        env = {holder["var"]: me} if at["section"] == "within" else envs.get(id(holder), {})
+        if id(holder) in loops:
+            var, over = loops[id(holder)]
+            one = reader.each(over, env, "feature", [])
+            env = dict(env, **{var: None if one == FAIL else one})
+        out.append((holder[key], env, id(holder) in numbers, at))
+    return out + colls
+
+
+def effect_reads(vocab, feat, reader):
+    """사건의 효과에서 읽지 못한 것들 [(목록, 자리)]. 효과는 내보내는 행이 넘긴 것으로 읽는다(model.Model.step). 이름을 넘긴 행은 이름으로
+    찾는 효과(room of room cap)를 읽고, 개체를 넘긴 행은 필드를 읽는다. 이 기능이 내보내지 않는 사건은 어느 쪽으로도 읽지 못할 때만
+    알린다(Reader.passed)."""
+    out, me, sent = [], ("entity", vocab.subject), set()
+
+    def read(d, env, by=reader):
+        eff = d["effect"]
+        return (by.read(eff["target"], env, "target") + by.read(eff["amount"], env, "effect", number=True),
+                {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)})
+    for t in expand(feat, vocab).transitions:
+        row = {"file": rel(feat.path), "role": "feature", "section": getattr(feat, "table", "lifecycle"), "row": t.id, "line": t.line}
+        for e in t.emits:
+            d = vocab.events.get(e.event) or {}
+            if not d.get("effect"):
+                continue
+            sent.add(e.event)
+            env = {vocab.subject_var: me}
+            env.update({x["name"]: reader.typed(x["type"]) for evn in t.cond.events
+                        for x in (vocab.events.get(evn) or {}).get("values", [])})
+            if e.foreach and t.form == 2:
+                env[e.foreach[0]] = reader.each(e.foreach[1], env, "feature", [])
+            elif e.foreach:     # 6칸 행의 per line
+                env[e.foreach[0]] = reader.member(me, e.foreach[1], []) and ("item", vocab.entities[vocab.subject].spec(e.foreach[1])[1])
+            given = {p: (src, env[e.foreach[0]] if src is EACH else reader.sort(src, env, "feature", [])) for p, src in e.args + e.values}
+            held = {p: None if s == FAIL else s for p, (_, s) in given.items()}
+            lost, at = read(d, dict({vocab.subject_var: me} if t.form == 2 else env, **held))
+            named = []
+            reader.named(lost, given, "사건", e.event, env, named)
+            out += [(named, row), ([x for x in lost if x.kind != "param"], at)]
+    for evn, d in vocab.events.items():
+        if d["effect"] and evn not in sent:
+            values = {x["name"]: reader.typed(x["type"]) for x in d.get("values", [])}
+
+            def env(given, d=d, values=values):
+                return dict({vocab.subject_var: me}, **dict(zip(d["params"], given)), **values)
+            given = reader.passed([vocab.names.lookups.get(p) for p in d["params"]], lambda by, x, d=d: read(d, env(x), by)[0])
+            out.append(read(d, env(given)))
     return out
 
 
 LOST = ("field", "value", "define")       # 어휘에 없는 필드와 정의(결정 386)
 
 
-def broken_reads(vocab, feat, world):
-    """탐색이 읽지 못할 식의 오류들. load 가 모아 낸다. 기능의 식과 사건의 효과와 정의의 본문은 탐색이 계산하든 아니든 탐색이 계산할 때와
-    같은 코드와 글의 오류다: 어휘에 없는 필드와 정의(결정 392, C-72), 모르는 맨 이름과 정의에 넘겨야만 읽는 다른 인스턴스의 필드(결정
-    403, C-73), 정의의 인자로 그대로 넘긴 인스턴스의 이름과 이미 개체인 변수를 다시 찾는 조회(결정 409, C-74). 예전에는 탐색이 계산할
-    때만 났고, 앞의 조건이 늘 거짓인 whenever 의 뒤처럼 한 번도 계산하지 않은 식은 통과했다. 쓰이지 않는 정의가 어휘에 없는 것을 읽으면
-    정의마다 unused-define 하나다(결정 386, C-70)."""
-    out, told = [], set()
+def unread(reader, name, given):
+    """정의 name 에 꼴 given 을 넘기면 읽지 못하는가. 그 정의가 부르는 정의까지 본다."""
+    reader.body(name, given)
+    return any(lost for _, lost in reader.bodies.values())
 
-    def add(got, at):
-        for kind, *names in got:
-            # 한 줄의 같은 이름은 한 번만 알린다(행의 여러 칸)
-            key = (at["file"], at["line"], *(("field", names[-1]) if kind in ("field", "value", "argument") else (kind, *names)))
+
+def broken_reads(vocab, feat, world):
+    """탐색이 계산하면 읽지 못할 식의 오류들. load 가 모아 낸다. 기능의 식과 사건의 효과와 정의의 본문은 탐색이 계산하든 아니든 같은 코드와
+    글의 오류다(결정 392, 403, 409, 412. 읽는지는 reading.Reader 가 정한다). 예전에는 탐색이 계산할 때만 났고, 앞의 조건이 늘 거짓인
+    whenever 의 뒤처럼 한 번도 계산하지 않은 식은 통과했다. 정의의 본문은 부르는 곳이 넘긴 것으로 읽는다. 쓰이지 않는 정의가 어휘에 없는
+    것을 읽으면 정의마다 unused-define 하나다(결정 386, C-70)."""
+    out, told, reader = [], set(), Reader(vocab, world)
+
+    def add(lost, at):
+        for x in lost:      # 한 줄의 같은 이름은 한 번만 알린다(행의 여러 칸)
+            key = (at["file"], at["line"], "define" if x.kind == "define" else "field", x.name or str(x.error))
             if key not in told:
                 told.add(key)
-                out.append(misread(vocab, kind, *names).locate(**at))
-    found = {nm: missing(vocab, d["expr"], kinds, kinds, world, "define") for nm, d in vocab.defines.items()
-             for kinds in [param_kinds(d, vocab)]}
-    seen = Used(vocab, feat, world).seen if any(found.values()) else ()
-    for nm, got in found.items():
-        at = {"file": rel(vocab.path), "role": "vocabulary", "line": vocab.defines[nm]["line"]}
-        lost = [x for x in got if x[0] in LOST]
+                out.append(x.error.locate(**at))
+    found = [(reader.read(e, env, number=number), at) for e, env, number, at in read_places(vocab, feat, reader)]
+    found += effect_reads(vocab, feat, reader)
+    # 기능이 부르지 않는 정의는 개체를 넘겨도 이름을 넘겨도 읽지 못할 때만 알린다(Reader.passed). 다른 정의가 부르는 것은 그 정의가 넘긴 것으로
+    # 먼저 본다
+    inner = {nm: {n[1] for n in walk(d["expr"]) if n[0] == "call"} for nm, d in vocab.defines.items()}
+    for roots in (True, False):
+        for nm, d in vocab.defines.items():
+            if not any(n == nm for n, _ in reader.bodies) and not (roots and any(nm in x for x in inner.values())):
+                kinds = param_kinds(d, vocab)
+                reader.body(nm, reader.passed([kinds.get(p) for p in d["params"]], lambda by, x, nm=nm: unread(by, nm, x)))
+    seen = Used(vocab, feat, world).seen if any(lost for _, lost in reader.bodies.values()) else ()
+    for nm, d in vocab.defines.items():
+        at = {"file": rel(vocab.path), "role": "vocabulary", "line": d["line"]}
+        got = [x for (n, _), (_, lost) in reader.bodies.items() if n == nm for x in lost if x.kind != "param"]
+        lost = list(dict.fromkeys((x.kind, x.owner, x.name) for x in got if x.kind in LOST))
         if lost and ("define", nm) not in seen:
-            what = [part("unused-define", x[0], name=x[-1], **({} if x[0] == "define" else {"entity": x[1]})) for x in lost]
+            what = [part("unused-define", kind, name=name, **({} if kind == "define" else {"entity": owner})) for kind, owner, name in lost]
             out.append(GoetheError("unused-define", at, name=nm, what=", ".join(what)))
         else:
             add(got, at)
-    for e, env, bound, place, at in read_places(vocab, feat, world):
-        add(missing(vocab, e, env, bound, world, place), at)
+    for lost, at in found:
+        add(lost, at)
     return out
 
 

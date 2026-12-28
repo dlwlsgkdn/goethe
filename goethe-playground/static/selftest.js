@@ -722,10 +722,11 @@ async function main() {
     row("판정 줄의 고리는 교정지의 그 줄로, 교정지의 자리는 원문 칸의 그 줄로 간다", lands && went && opened && nums,
       `판정 줄의 고리 ${links.map((a) => a.textContent).join(", ") || "없음"} ${lands} · 자리 ${place ? place.dataset.at : "없음"} ${went} · 감춘 줄이면 전문을 폄 ${opened} · 줄 번호 ${nums}`);
     // 닫힘 검사의 오류를 찍은 뒤에 멈춘 판(종료 2): 앞에 찍힌 오류 줄에도 자리가 붙고, 판정은 제가 옮겨 적은 줄로 가며 오류를 모두 센다.
-    // 탐색이 계산할 때만 나는 오류(재고의 이름이 아닌 것으로 재고를 찾는 조회)로 멈춘다. 없는 정의와 모르는 이름, 이미 개체인 변수를 다시 찾는
-    // 조회는 읽을 때의 오류가 되었다(goethe-lang 결정 392, 403, 409)
+    // 값에 따라 갈리는 오류로 멈춘다: 재고를 그 sku 의 값으로 찾는데 재고 B 의 sku 가 재고의 이름이 아니다. 어떤 값에서도 읽지 못하는 식은 모두
+    // 읽을 때의 오류가 되어(goethe-lang 결정 412) 앞의 오류를 찍기 전에 멈춘다
     const cut = api.sampleFiles("order", "place-order");
-    cut.feature.text = examples.files["place_order_missing_row.goethe"].replace("stock.reserved at most stock.on_hand", "stock.reserved at most available(stock: stock of Draft)");
+    cut.feature.text = examples.files["place_order_missing_row.goethe"].replace("stock.reserved at most stock.on_hand", "stock.reserved at most available(stock: stock of stock.sku)");
+    cut.world.text = cut.world.text.replace("stock B: on_hand 1", "stock B: sku C, on_hand 1");
     api.loadFiles(cut);
     const stop = await api.print();
     const spotsOf = (head) => [...doc.querySelectorAll("#runs .l")].filter((l) => head.test(l.textContent))

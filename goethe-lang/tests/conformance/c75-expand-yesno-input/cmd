@@ -1,0 +1,2 @@
+# C-75(결정 414): 펼친 꼴이 그 값을 적은 대로 보인다
+expand w/pick_call.goethe --world w/depot.world

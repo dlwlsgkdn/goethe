@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "eval",
-      "message": "알 수 없는 필드: cap",
+      "message": "알 수 없는 필드: cap. r1 은(는) Room 의 개체가 아니라 그 이름이라 정의 roomy 이(가) .cap 을(를) 읽지 못합니다. r1 대신 room of r1 이라고 적습니다",
       "who": null,
       "location": {
         "file": "w/silent_entity.goethe",
@@ -26,7 +26,13 @@
       },
       "trace": null,
       "params": {
-        "name": "cap"
+        "name": "cap",
+        "form": "argument",
+        "text": "r1",
+        "entity": "Room",
+        "lookup": "room",
+        "noun": "정의",
+        "callee": "roomy"
       },
       "repairs": {
         "allowed": [
@@ -47,7 +53,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "eval",
-      "message": "범위에 없는 Box: ('Box', 'b1')",
+      "message": "box of box: box 은(는) 이름이 아니라 이미 Box 의 개체입니다. box of 없이 box 이라고만 적습니다",
       "who": null,
       "location": {
         "file": "w/silent_entity.goethe",
@@ -60,14 +66,15 @@
       "trace": null,
       "params": {
         "kind": "Box",
-        "name": [
-          "Box",
-          "b1"
-        ]
+        "name": "box",
+        "lookup": "box",
+        "form": "entity",
+        "entity": "Box"
       },
       "repairs": {
         "allowed": [
-          "예시라면 사람에게 알린다.",
+          "어떻게 적을지 말하는 글이면 그 꼴로 고친다.",
+          "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.",
           "확정받지 않은 글로 범위 파일을 고치지 않는다."
         ],
         "forbidden": [
@@ -81,7 +88,7 @@
           }
         ]
       },
-      "ask_human": "always"
+      "ask_human": "conditional"
     }
   ],
   "errors": [
@@ -90,7 +97,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "eval",
-      "message": "알 수 없는 필드: cap",
+      "message": "알 수 없는 필드: cap. r1 은(는) Room 의 개체가 아니라 그 이름이라 정의 roomy 이(가) .cap 을(를) 읽지 못합니다. r1 대신 room of r1 이라고 적습니다",
       "who": null,
       "location": {
         "file": "w/silent_entity.goethe",
@@ -102,7 +109,13 @@
       },
       "trace": null,
       "params": {
-        "name": "cap"
+        "name": "cap",
+        "form": "argument",
+        "text": "r1",
+        "entity": "Room",
+        "lookup": "room",
+        "noun": "정의",
+        "callee": "roomy"
       },
       "repairs": {
         "allowed": [
@@ -123,7 +136,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "eval",
-      "message": "범위에 없는 Box: ('Box', 'b1')",
+      "message": "box of box: box 은(는) 이름이 아니라 이미 Box 의 개체입니다. box of 없이 box 이라고만 적습니다",
       "who": null,
       "location": {
         "file": "w/silent_entity.goethe",
@@ -136,14 +149,15 @@
       "trace": null,
       "params": {
         "kind": "Box",
-        "name": [
-          "Box",
-          "b1"
-        ]
+        "name": "box",
+        "lookup": "box",
+        "form": "entity",
+        "entity": "Box"
       },
       "repairs": {
         "allowed": [
-          "예시라면 사람에게 알린다.",
+          "어떻게 적을지 말하는 글이면 그 꼴로 고친다.",
+          "그 이름의 개체가 범위에 있어야 하면 사람에게 알린다.",
           "확정받지 않은 글로 범위 파일을 고치지 않는다."
         ],
         "forbidden": [
@@ -157,7 +171,7 @@
           }
         ]
       },
-      "ask_human": "always"
+      "ask_human": "conditional"
     }
   ],
   "warnings": []

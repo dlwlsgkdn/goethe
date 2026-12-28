@@ -172,23 +172,25 @@ class CitedElsewhereTest(Depot):
                 with self.subTest(what, e=e):
                     res = self.use(*edits, vocab=vocab)
                     lost = [d for d in res["diagnostics"] if d["code"] == "since-unknown"]
-                    self.assertEqual((res["exit"], {d["params"]["form"] for d in lost}), (1, {"unit-statement"}), messages(res))
-                    self.assertIn("함수 Half 에 명제 I9 이(가) 없습니다(Half 의 명제: I1)", lost[0]["message"])
+                    form = "unit-statement" if e == self.CALL else "unit-uncalled"      # 부르지 않는 단위는 그것부터 알린다(결정 413)
+                    self.assertEqual((res["exit"], {d["params"]["form"] for d in lost}), (1, {form}), messages(res))
+                    if e == self.CALL:
+                        self.assertIn("함수 Half 에 명제 I9 이(가) 없습니다(Half 의 명제: I1)", lost[0]["message"])
 
     def test_what_is_still_taken(self):
-        """그 식이 부르지 않는 단위의 있는 명제와, 폴더의 단위가 아닌 이름(결정 408)은 받는다. 부르면 그 명제가 참인지 본다(결정 407)."""
-        for ref in ("Half.I1", "Ghost.I1"):
-            for what, edits, vocab in self.places(self.DIVIDE + f" since {ref}"):
-                with self.subTest(what, ref=ref):
-                    self.assertNotIn("since-unknown", self.said(self.use(*edits, vocab=vocab))[1])
+        """폴더의 단위가 아닌 이름(결정 408)은 받는다. 부르지 않는 단위의 있는 명제는 결정 413 부터 실패다(test_c75_answers_of_237)."""
+        for what, edits, vocab in self.places(self.DIVIDE + " since Ghost.I1"):
+            with self.subTest(what):
+                self.assertNotIn("since-unknown", self.said(self.use(*edits, vocab=vocab))[1])
 
     def test_which_file_is_read(self):
-        """부르지 않은 단위는 그 파일의 명제를 본다. 읽지 못하는 파일은 넘기고, 같은 이름의 기능이 있으면 그 기능의 문장일 수 있어 넘긴다."""
+        """부르지 않은 단위는 파일의 이름만 본다(결정 413. 예전에는 그 파일의 명제를 읽었다). 같은 이름의 기능이 있으면 그 기능의 문장일 수 있어
+        넘긴다."""
         cite = (INV, f"({self.DIVIDE} since Grid.I9) at most 4")
         table = ("decision Grid(n: Small, m: Small) : Small  uses Depot  grammar: 2\nunapproved\n\ntable\n  | # | n           | m           | result |\n"
                  "  | 1 | at least 1  | at least 1  | 1      |\n  | 2 | at least 1  | less than 1 | 0      |\n"
                  "  | 3 | less than 1 | any         | 0      |\nalways\n  I1  result at most 1\n      requires checked\n")
-        for what, text, want in (("결정표", table, (1, ["since-unknown"])), ("읽지 못하는 파일", table.replace("| any  ", "| anny "), (0, [])),
+        for what, text, want in (("결정표", table, (1, ["since-unknown"])), ("읽지 못하는 파일", table.replace("| any  ", "| anny "), (1, ["since-unknown"])),
                                  ("같은 이름의 기능", None, (0, []))):
             with self.subTest(what):
                 self.unit("grid", table if text is None else text)
@@ -197,7 +199,7 @@ class CitedElsewhereTest(Depot):
                 res = self.use(cite)
                 self.assertEqual(self.said(res), want, messages(res))
                 if text == table:
-                    self.assertIn("결정표 Grid 에 명제 I9", messages(res)[0])
+                    self.assertIn("근거 Grid.I9 의 Grid 을(를) 그 since 가 감싼 식이 부르지 않습니다", messages(res)[0])
 
 
 class NeverComputedTest(Depot):
@@ -271,12 +273,13 @@ class NeverComputedTest(Depot):
                 computed, never = self.twice(body)
                 self.assertFalse([c for c, _ in computed[1] + never[1] if c in READ_ERRORS], (computed, never))
 
-    def test_what_only_computing_finds(self):
-        """그 엔티티의 이름이 아닌 것으로 찾는 조회는 아직 계산할 때만 오류다(C-74 의 PR 의 남은 질문). 여기 있던 둘은 결정 409 가 정했다."""
-        for body, code in (("roomy(room: room of s1) equals yes", "unknown-instance"), ("(count of Told(box of b1)) at most 3", "unknown-instance")):
+    def test_lookups_by_another_name(self):
+        """그 엔티티의 이름이 아닌 것으로 찾는 조회도 같다(결정 412). 예전에는 계산할 때만 오류였다."""
+        for body in ("roomy(room: room of s1) equals yes", "(count of Told(box of b1)) at most 3"):
             with self.subTest(body=body):
                 computed, never = self.twice(body)
-                self.assertEqual((computed[0], [c for c, _ in computed[1]], never), (2, [code], (0, [])))
+                self.assertEqual(computed, never)
+                self.assertEqual((never[0], [c for c, _ in never[1]]), (2, ["unknown-instance"]))
 
 
 if __name__ == "__main__":
