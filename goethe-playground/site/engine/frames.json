@@ -449,9 +449,9 @@
           "id": "three-way",
           "outcome": {
             "crash": null,
-            "exit": 1,
+            "exit": 2,
             "lines": [
-              "  오류  [lifecycle] Requested × Request: 조건이 정확히 하나만 성립해야 하는데 2개가 성립합니다 (#2, #2b)"
+              "오류: reserve_room.goethe:19: lifecycle: 행의 번호 '2b' 은(는) 1 이상의 정수가 아닙니다"
             ]
           },
           "sample": "rooms",

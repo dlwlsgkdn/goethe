@@ -391,8 +391,9 @@ def run_monitor(args):
                     for c in model.constraints_for.get(evn, ()):   # 그 사건에 걸린 가정과 타이머 모두
                         exercised.add(c["id"])
                         if not model.constraint_ok(st, c, o):
-                            findings.append(diag("assumption-broken", log_at(no, c["id"], "observes" if c in feat.timers else "assumes"), t=t,
-                                                 event=fmt_ev(step), id=c["id"]))
+                            timer = c in feat.timers
+                            findings.append(diag("assumption-broken", log_at(no, c["id"], "observes" if timer else "assumes"), t=t,
+                                                 event=fmt_ev(step), id=c["id"], **({"form": "timer"} if timer else {})))
                     r = safe_step(model, st, evn, o, model.own(evn, vals))   # 모델에는 표가 읽는 값만 넣는다
                     if r.kind in ("wd", "guard-error"):
                         raise undefined_step(model, st, o, r, step, no, log_at(no))
