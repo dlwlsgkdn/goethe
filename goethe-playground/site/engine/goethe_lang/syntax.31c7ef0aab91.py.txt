@@ -1976,6 +1976,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 continue
             if first is None:
                 first = (cells[0], l)
+            if f.grammar == 2 and not cells[0]:     # 예전에는 받고, 예시가 지나간 행도 닿지 않는다고 했다(평가 반복 22바퀴의 오류 2, C-79)
+                raise GoetheError("row-form", at_line(l, section=f.table), place=f.table, reason=part("row-form", "row-id", text=table_row(cells)))
             where = at_line(l, section=f.table, row=cells[0])
             if f.grammar == 2:      # 7칸 행과 reactions 표의 행(C-37 라). 4칸 행(끝)은 아래에서 지금처럼 읽는다
                 from .table import parse_row, form_error

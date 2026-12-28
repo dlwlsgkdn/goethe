@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>12장. 증거와 장부 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/12-evidence.md 의 1–271행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/12-evidence.md 의 1–273행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/12-evidence.md:1-271">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/12-evidence.md:1-273">
 <h1>12장. 증거와 장부</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 다섯 가지 증거</a></li><li><a href="#s2">2. requires</a></li><li><a href="#s3">3. 장부</a></li><li><a href="#s4">4. test</a></li><li><a href="#s5">5. monitor</a></li><li><a href="#s6">6. audit</a></li><li><a href="#s7">7. 요구할 수 없는 증거</a></li><li><a href="#s8">8. 정확한 규칙</a></li><li><a href="#s9">9. 이 장의 요약</a></li><li><a href="#s10">10. 해 볼 것</a></li></ol></nav>
 <p>지금까지는 <code lang="en" translate="no">check</code> 하나로 진술을 검사했습니다. 그런데 진술이 옳아도 구현이 진술대로 움직이는지, 운영 중에 바깥이 가정을 지키는지는 <code lang="en" translate="no">check</code>가 알 수 없습니다. 이 장에서는 문장마다 무엇으로 뒷받침되기를 요구하는지 적는 법(<code lang="en" translate="no">requires</code>)과, 그 증거를 쌓는 세 명령(<code lang="en" translate="no">check</code>, <code lang="en" translate="no">test</code>, <code lang="en" translate="no">monitor</code>), 그리고 쌓인 증거를 감사하는 <code lang="en" translate="no">audit</code>을 봅니다.</p>
@@ -84,7 +84,7 @@
     def handle(self, event, basket_id):
         return getattr(self, "_on_" + event)(basket_id, self.baskets[basket_id])
 </code></pre></div>
-<p><code lang="en" translate="no">Service(world)</code>는 범위 파일의 값을 받아 처음 상태를 만듭니다. <code lang="en" translate="no">handle(event, basket_id)</code>는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. 줄을 싣는 사건은 <code lang="en" translate="no">("ItemHeld", "b1", "rice", 2)</code>처럼 줄의 값을 붙입니다. 대상 말고 다른 엔티티 인자를 싣는 사건은 <code lang="en" translate="no">("Withdrawn", "t1", "a")</code>처럼 그 인스턴스의 이름을 선언한 차례대로 붙입니다. <code lang="en" translate="no">observe()</code>는 관찰할 수 있는 상태를 <code translate="no">"&lt;엔티티&gt;.&lt;필드&gt;"</code> 열쇠로 돌려줍니다. 꼭 돌려줘야 하는 것은 기능의 <code lang="en" translate="no">state</code> 줄(5장 4절)에 적은 필드입니다. 어휘의 다른 사건의 효과가 바꾸는 필드도 돌려주면 견줍니다. 돌려주지 않으면 실패가 아니라 견주지 않았다고 출력에 적습니다. 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 7절에 있습니다.</p>
+<p><code lang="en" translate="no">Service(world)</code>는 범위 파일의 값을 받아 처음 상태를 만듭니다. <code lang="en" translate="no">handle(event, basket_id)</code>는 꾸러미 하나에 사건 하나를 넣고 내보낸 사건의 목록을 돌려줍니다. 줄을 싣는 사건은 <code lang="en" translate="no">("ItemHeld", "b1", "rice", 2)</code>처럼 줄의 값을 붙입니다. 대상 말고 다른 엔티티 인자를 싣는 사건은 <code lang="en" translate="no">("Withdrawn", "t1", "a")</code>처럼 그 인스턴스의 이름을 선언한 차례대로 붙입니다. <code lang="en" translate="no">observe()</code>는 관찰할 수 있는 상태를 <code translate="no">"&lt;엔티티&gt;.&lt;필드&gt;"</code> 열쇠로 돌려줍니다. 꼭 돌려줘야 하는 것은 기능의 <code lang="en" translate="no">state</code> 줄(5장 4절)에 적은 필드입니다. 그 가운데 이 기능이 바꾸지 않는 필드는 범위의 값 그대로 돌려줍니다(목록 필드는 받은 목록 그대로). 어휘의 다른 사건의 효과가 바꾸는 필드도 돌려주면 견줍니다. 돌려주지 않으면 실패가 아니라 견주지 않았다고 출력에 적습니다. <code lang="en" translate="no">audit</code>도 그 필드의 이름을 적습니다(6절). 구현은 검사기를 부르지 않는 평범한 코드이고, 위임된 항목에서 무엇을 골랐는지 주석으로 남깁니다. 구현의 계약 전체는 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 7절에 있습니다.</p>
 <p>구현은 가정이 깨진 사건도 받아야 합니다. 검사기는 그런 사건도 넣어 봅니다. 위 구현은 알림 없이 온 <code lang="en" translate="no">Collect</code>를 <code lang="en" translate="no">if broken: drop, emit Alarm</code>대로 버리고 경보를 냅니다.</p>
 <p><code lang="en" translate="no">test</code>를 돌립니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE test share_basket.goethe --impl basket_service.py
@@ -147,7 +147,7 @@ $ python3 $GOETHE audit share_basket.goethe
   A2        assumed             신뢰  [증거 없음]
   L1        checked, monitored  충족  [checked up to pantry_small; monitored, log_ok.jsonl]
 이 단위가 기대는 것
-  가정      A1, A2   (그중 기계가 확인할 수 없는 것: A2)
+  가정      A1, A2, T1   (그중 기계가 확인할 수 없는 것: A2)
   위임      D2
   관할 밖   O1, O2
   넘긴 칸   없음
@@ -157,7 +157,8 @@ $ python3 $GOETHE audit share_basket.goethe
   주의  승인되지 않은 진술입니다.
 결과: 실패. 승인되지 않은 진술입니다.
 </code></pre></div>
-<p>요구한 증거는 모두 충족되었습니다. A2는 <code lang="en" translate="no">assumed</code>라서 충족이 아니라 신뢰로 나옵니다. 아래의 "이 단위가 기대는 것"은 검사가 닿지 않는 곳입니다. 가정, 위임, 관할 밖, 다른 기능에 넘긴 칸, 다른 기능의 문장에 기댄 것을 모아 둡니다. AI가 보고할 때 적는 "검사가 닿지 않는 곳"과 같은 것들입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 9절). 진술을 승인하는 사람은 이 목록을 따로 읽습니다.</p>
+<p>요구한 증거는 모두 충족되었습니다. A2는 <code lang="en" translate="no">assumed</code>라서 충족이 아니라 신뢰로 나옵니다. 아래의 "이 단위가 기대는 것"은 검사가 닿지 않는 곳입니다. 가정과 타이머, 위임, 관할 밖, 다른 기능에 넘긴 칸, 다른 기능의 문장에 기댄 것을 모아 둡니다. AI가 보고할 때 적는 "검사가 닿지 않는 곳"과 같은 것들입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 9절). 진술을 승인하는 사람은 이 목록을 따로 읽습니다.</p>
+<p><code lang="en" translate="no">test</code>가 견주지 않은 필드(4절)가 있으면 문장의 표 바로 아래에 <code translate="no">견주지 않음: Shelf.given …</code>처럼 그 이름이 한 줄로 나옵니다. <code lang="en" translate="no">tested</code> 증거가 그 필드에 대해서는 말하지 않는다는 뜻이고, 감사의 결과는 바꾸지 않습니다. 지킬 필드이면 <code lang="en" translate="no">state</code> 줄에 더 적습니다.</p>
 <p>"적지 않음" 두 줄은 진술과 범위에 적지 않았지만 정해져 있는 것입니다. 행의 <code lang="en" translate="no">does</code>에도 내보낸 사건의 효과에도 적지 않은 <code lang="en" translate="no">(changes)</code> 필드는 그대로입니다. 이 기능의 행이나 사건의 효과가 바꾸는 수 필드는 범위 파일에 적지 않으면 0에서 시작합니다(그 밖의 수 필드를 빼면 읽지 못합니다). 앞의 것은 <code lang="en" translate="no">(changes)</code> 필드가 있는 기능마다 같고(없으면 두 줄 모두 적지 않습니다), 뒤의 것은 이 범위에서 그런 필드의 이름을 댑니다. 어떤 필드의 첫 값을 깜빡 잊고 적지 않았으면 여기서 보입니다. <code lang="en" translate="no">expand</code>도 맨 앞에 같은 두 줄을 적습니다.</p>
 <p>감사는 아직 실패입니다. 진술이 승인되지 않았기 때문입니다. 승인은 13장에서 봅니다.</p>
 <p>위반이 관측된 기록이 장부에 있으면, 감사는 그 기록을 다시 대조해 위반을 찾고 실패합니다. 위반이 관측된 문장의 <code lang="en" translate="no">monitored</code>는 다른 기록이 있어도 무효입니다. 가장 나쁜 결과가 이깁니다.</p>
@@ -204,7 +205,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–271행 (파일의 sha256 <code lang="en" translate="no">3c2fdf23da01</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–273행 (파일의 sha256 <code lang="en" translate="no">160889327be8</code>)</p>
 </footer>
 </article>
 </main>
