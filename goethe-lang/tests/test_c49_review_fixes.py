@@ -645,7 +645,8 @@ class TableCountTest(unittest.TestCase):
         냈는데 오류 1을 고쳐 멈추지 않게 되었다(독립 검토가 찾음). fixtures/c49/offpath-halt/ 는 Frozen 의 행의 조건에
         평가할 때만 나는 오류를 두어 그 갈래를 다시 지킨다. 처음에는 counter.value.zzz 였는데 읽을 때의 오류가 되어(결정 392,
         C-72) 정의에 넘겨야만 읽는 counter.box.bin.full 로 바꿨고, 그것도 읽을 때의 오류가 되어(결정 403, C-73) 이미 개체인 것을
-        다시 찾는 조회(counter of counter, unknown-instance)로 바꿨다."""
+        다시 찾는 조회(counter of counter, unknown-instance)로, 그것도 읽을 때의 오류가 되어(결정 409, C-74) 상태의 이름으로 찾는
+        조회(counter of Active, unknown-instance)로 바꿨다."""
         c = Copy(self, ("freeze_counter.goethe", "counter.goethe", "counter.world"), os.path.join(C49, "offpath-halt"))
         res = c.check("freeze_counter.goethe", "--world", "counter.world")
         self.assertEqual((res["exit"], codes(res)), (1, ["invariant-broken"] + ["vacuous"] * 4), res["diagnostics"])

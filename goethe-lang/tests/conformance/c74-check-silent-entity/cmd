@@ -1,0 +1,2 @@
+# C-74(결정 409): 탐색이 계산하지 않는 식이 개체와 그 이름을 바꿔 쓴다
+check w/silent_entity.goethe --world w/depot.world

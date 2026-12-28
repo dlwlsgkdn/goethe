@@ -1,0 +1,2 @@
+# C-74(결정 406): 거절할 수 있는 함수를 바로 부른 값을 사건의 예·아니오 값에 싣는다
+check w/said_call.goethe --world w/depot.world

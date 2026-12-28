@@ -1,0 +1,2 @@
+# C-74(결정 406): 같은 값이 거절하는 갈래에 닿으면 탐색에서 실패한다
+check w/said_call_refused.goethe --world w/depot.world

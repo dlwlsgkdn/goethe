@@ -1,0 +1,11 @@
+function Lower(n: Small) : Small          uses Depot  grammar: 2
+-- I1 은 n 이 0 이나 1 일 때만 참이다. small.world 는 그 둘만 열어 이 파일의 check 가 통과한다
+unapproved
+
+requires
+  none
+gives
+  n divided by 2 rounded down to 1
+always
+  I1  result at most 0
+      requires checked

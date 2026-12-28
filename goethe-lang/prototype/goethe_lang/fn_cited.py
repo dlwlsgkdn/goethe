@@ -224,8 +224,8 @@ def row_ref(e, ref, functions, names):
 
 def lost_ref(ref, functions, entries, vocab):
     """행의 does 와 emits 밖(when, 불변식, 정의의 본문 따위)의 since 에 적은 근거 ref('<이름>.<명제>')의 문제(결정 402, C-73): 이름이
-    같은 폴더의 함수나 결정표인데 그 단위에 그 명제가 없으면 since-unknown 의 값들이다. 예전에는 말없이 받았다. 명제가 있으면 그 식이
-    그 단위를 부르는지와 그 명제가 그 값에서 참인지는 여기서 보지 않는다(정한 말은 없는 명제만이다). entries 는 폴더의 단위의 이름과
+    같은 폴더의 함수나 결정표인데 그 단위에 그 명제가 없으면 since-unknown 의 값들이다. 예전에는 말없이 받았다. 그 식이 그 단위를
+    부르지 않는 것은 row_ref 와 달리 받는다. 부르면 그 명제가 그 값에서 참인지는 탐색이 본다(explore, 결정 407). entries 는 폴더의 단위의 이름과
     파일들({이름: [(경로, 어휘)…]}, function.folder_index)을 내는 함수다. 부르지 않은 단위는 그 파일을 읽어 본다. 읽지 못하는 파일의
     잘못은 그 파일을 검사할 때 알리므로 넘긴다."""
     from .function import read_unit

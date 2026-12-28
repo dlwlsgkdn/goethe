@@ -1,0 +1,32 @@
+feature CiteUnreached                   uses Depot  grammar: 2
+unapproved
+
+-- 결정 407: 명제가 거짓인 값(b1 의 n 2)에서는 그 부름을 계산하지 않는다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Stored
+  state    : Box.state, Box.best, Box.full, Shelf.used
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | box.n at least 1       | Shut | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not (box.n at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: whenever box.n at most 1: (Lower(n: box.n) since Lower.I1) at most 4
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

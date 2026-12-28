@@ -1,0 +1,37 @@
+feature CiteFalse                       uses Depot  grammar: 2
+unapproved
+
+-- 결정 407: when, 불변식, 기한, 예시가 근거로 든 명제가 그 값(b1 의 n 2)에서 거짓이다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Stored
+  state    : Box.state, Box.best, Box.full, Shelf.used
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when                   | next | does    | emits        |
+  | 1 | Open | Go | (Lower(n: box.n) since Lower.I1) at least 1       | Shut | nothing | Told(n: 0)   |
+  | 2 | Open | Go | not ((Lower(n: box.n) since Lower.I1) at least 1) | Shut | nothing | Stored(n: 0) |
+  | 3 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: (Lower(n: box.n) since Lower.I1) at most 4
+      requires checked
+
+within
+  L1  within 0 seconds of Told(box): (Lower(n: box.n) since Lower.I1) at most 4
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Go(b1)
+      expect: (Lower(n: b1.n) since Lower.I1) at most 4

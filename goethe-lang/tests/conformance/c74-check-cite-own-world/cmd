@@ -1,0 +1,2 @@
+# C-74(결정 407): 그 단위의 check 는 자기 범위가 연 입력만 보아 통과한다
+check w/lower.goethe --world w/small.world
