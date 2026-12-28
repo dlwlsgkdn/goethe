@@ -192,7 +192,7 @@ NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
 
 def ev_new(e, env, v):
     k = e[0]
-    if k == "since" and getattr(v.m, "citing", None) is not None:     # 행의 does 와 emits: 그 안에서 부른 단위를 적어 둔다(Model.cite)
+    if k == "since" and getattr(v.m, "citing", None) is not None:     # 인용을 적어 두는 식: 그 안에서 부른 단위를 적어 둔다(Model.cite)
         v.m.citing.append(e[2])
         try:
             return ev(e[1], env, v)
@@ -223,6 +223,11 @@ def check_stored(d, name, value):
     stored_member(ty, f"정의 {name}", value)
 
 
+def yes_no(value):
+    """예·아니오를 내는 부름(결정 401, 406)의 값은 참과 거짓이라, 필드와 사건에 담는 yes 와 no 로 맞춘 값. 그 밖의 값은 그대로다."""
+    return ("yes" if value else "no") if isinstance(value, bool) else value
+
+
 def stored_member(ty, what, value):
     """새 꼴의 담는 자리의 값은 한계 안일 뿐 아니라 그 타입의 값(step 의 눈금, one of)이다(결정 173)."""
     if ty is not None and isinstance(value, int) and not is_member(ty, value):
@@ -230,6 +235,12 @@ def stored_member(ty, what, value):
 
 
 # ───────────────────────── 모델 ─────────────────────────
+
+def cites_call(e):
+    """식 e 의 since 가 자기가 감싼 식이 부르는 단위의 명제를 근거로 드는가(Half(n: box.n) since Half.I1)."""
+    return any(n[0] == "since" and {ref.partition(".")[0] for ref in n[2] if "." in ref} & {x[1] for x in walk(n[1]) if x[0] == "call"}
+               for n in walk(e))
+
 
 def raised_caps(constraints):
     """가정과 타이머들 constraints 가 CAP 보다 큰 수로 제약하는 사건마다의 상한 {사건: 적힌 수 가운데 가장 큰 것}. 문장이
@@ -365,7 +376,13 @@ class Model:
                     self.constraints_for[e].append(c)
         self.last_saturated = []   # 마지막 step 에서 상한 CAP 에 이른 뒤에도 일어난 사건들(포화). 탐색이 보고한다
         self.last_cited = []       # 마지막 step 의 행이 다른 단위의 명제를 근거로 든 부름들(cite)
-        self.citing = None         # 행의 does 와 emits 를 셈하는 동안 그 값을 감싼 since 의 근거들(step_new). 그 밖에는 None
+        # 인용을 적어 두는 식(행의 when, does, emits 와 cites 가 보는 문장)을 셈하는 동안 그 값을 감싼 since 의 근거들. 그 밖에는 None
+        self.citing = self.citing_row = None
+        # 인용한 부름이 든 when 칸들과 불변식·기한들. 거의 모든 진술에서 비어 있어 탐색이 느려지지 않는다(결정 407)
+        self.citing_guards = {id(t.cond.guard) for t in self.core.transitions
+                              if t.kind == "transition" and t.cond.guard is not None and cites_call(t.cond.guard)}
+        self.citing_statements = [(k, x) for k, xs in (("always", feat.invariants), ("within", feat.within)) for x in xs
+                                  if cites_call(x["expr"])]
         self.where = expr_places(feat)
         # 받는 사건마다 표가 읽는 값의 이름(C-37 라, table.check_rows). 탐색은 이 값만 열린 값마다 가른다
         self.reads = dict(getattr(feat, "reads", {}) or {})
@@ -574,7 +591,7 @@ class Model:
         if var:
             env[var] = self.ref(o)
         memo = self.own_memo if self.memo is None else self.memo
-        if memo is None:
+        if memo is None or self.citing is not None:     # 인용을 적어 두려면 모아 둔 참거짓을 꺼내지 않고 셈한다(guarded)
             return bool(ev(expr, env, View(self, st)))
         got = self._ekeys.get(id(expr))
         if got is None:     # 식을 함께 들고 있어 그 id 가 다른 식에 다시 쓰이지 않는다
@@ -756,8 +773,7 @@ class Model:
             if t.form != 2:
                 return args
             return tuple(x for x in args if x[0] in t.binds)
-        hit = [t for t in entries if t.kind == "transition"
-               and (t.cond.guard is None or self.truth(t.cond.guard, self.subj_var, o, st, mine(t)))]
+        hit = [t for t in entries if t.kind == "transition" and (t.cond.guard is None or self.guarded(t, o, st, mine(t)))]
         if not hit and rest is not None:
             return Res(st, [], rest.id, rest.kind, rest.handler)
         if len(hit) != 1:
@@ -814,8 +830,31 @@ class Model:
             stored_member(ty, what, rs[i])
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
+    def guarded(self, t, o, st, args):
+        """행 t 의 when 이 성립하는가. 그 식이 다른 단위의 명제를 인용한 부름을 담으면 does 와 emits 처럼 그 부름을 last_cited 에
+        적는다(결정 407, C-74)."""
+        if id(t.cond.guard) not in self.citing_guards:
+            return self.truth(t.cond.guard, self.subj_var, o, st, args)
+        self.citing, self.citing_row = [], t
+        try:
+            return self.truth(t.cond.guard, self.subj_var, o, st, args)
+        finally:
+            self.citing = None
+
+    def cites(self, expr, var, o, st):
+        """표 밖의 식(불변식, 기한, 예시의 expect)을 상태 st 에서 셈할 때 다른 단위의 명제를 근거로 든 부름들 [(근거, 단위, 인자,
+        결과)](결정 407, C-74). 셈하다 멈추면 그때까지의 것이다. 그 멈춤과 식의 참거짓은 truth 가 본다."""
+        kept, self.last_cited, self.citing, self.citing_row = self.last_cited, [], [], None
+        try:
+            ev(expr, {var: self.ref(o)} if var else {}, View(self, st))
+        except (WDViolation, GoetheError):
+            pass
+        finally:
+            got, self.last_cited, self.citing = self.last_cited, kept, None
+        return [x[1:] for x in got]
+
     def cite(self, g, args, out):
-        """행의 does 나 emits 의 since 안에서 부른 함수나 결정표 g 가 인자 args 에 out 을 냈다. 그 since 가 g 의 명제를 근거로
+        """인용을 적어 두는 식(citing)의 since 안에서 부른 함수나 결정표 g 가 인자 args 에 out 을 냈다. 그 since 가 g 의 명제를 근거로
         들었으면(since Discount.I1) 근거마다 last_cited 에 더한다. 그 명제가 참인지는 탐색이 본다(explore, fn_cited.claimed.
         결정 313 의 2, C-60)."""
         for refs in self.citing:
@@ -848,8 +887,7 @@ class Model:
             for u in (u for u in t.updates if u.via is None):
                 i = self.didx[(self.subject, me[1], u.field)]
                 if u.op == "=":
-                    got = ev(u.amount, env, v)      # 예·아니오를 내는 부름(결정 401)의 값은 참과 거짓이라 필드의 값으로 맞춘다
-                    set_to[i] = ("yes" if got else "no") if isinstance(got, bool) else got
+                    set_to[i] = yes_no(ev(u.amount, env, v))
                 else:
                     sign = 1 if u.op == "+" else -1
                     rs[i] += sum(sign * ev(u.amount, e2, v) for e2 in each(u.foreach, env))
@@ -867,7 +905,7 @@ class Model:
             for e2 in envs:
                 try:
                     ents = [(p, ev(src, e2, v)) for p, src in e.args]
-                    vals = [NV(n, ev(x, e2, v)) for n, x in e.values]
+                    vals = [NV(n, yes_no(ev(x, e2, v))) for n, x in e.values]
                 except GoetheError as err:
                     raise self.place(err, where())
                 # 사건의 첫 엔티티 인자가 표의 대상 엔티티의 인스턴스이면 그 인스턴스가 사건의 대상이다. 인스턴스 자리와

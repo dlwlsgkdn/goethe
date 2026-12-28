@@ -257,7 +257,7 @@ always
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p>기능에서도 인자마다 입력의 이름을 붙여 부릅니다. <code lang="en" translate="no">Allowance(people: basket.people)</code>은 이 꾸러미의 식구 수를 넘겨 몫을 얻습니다.</p>
-<p><code lang="en" translate="no">Left</code>는 거절할 수 있는 함수라서, 부르는 쪽이 <code lang="en" translate="no">refused TooMany</code> 갈래에 닿지 않는다는 근거를 부름 바로 뒤에 적습니다. 여기의 <code lang="en" translate="no">since guard</code>는 이 행의 <code lang="en" translate="no">when</code>이 그 근거라는 뜻입니다. <code lang="en" translate="no">requires</code>가 있는 함수를 부를 때도 그 조건을 지킨다는 근거를 이렇게 적습니다. 결과가 수가 아니라 열거 값이나 예·아니오여도 같습니다.</p>
+<p><code lang="en" translate="no">Left</code>는 거절할 수 있는 함수라서, 부르는 쪽이 <code lang="en" translate="no">refused TooMany</code> 갈래에 닿지 않는다는 근거를 부름 바로 뒤에 적습니다. 여기의 <code lang="en" translate="no">since guard</code>는 이 행의 <code lang="en" translate="no">when</code>이 그 근거라는 뜻입니다. <code lang="en" translate="no">requires</code>가 있는 함수를 부를 때도 그 조건을 지킨다는 근거를 이렇게 적습니다. 결과가 수가 아니라 열거 값이나 예·아니오여도 같습니다. 그 결과로 필드를 바꿀 때도, 내보내는 사건에 실을 때도 부름 바로 뒤에 적습니다.</p>
 <p>남은 몫이 맞는지를 불변식으로 적습니다.</p>
 <div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  I6  for every basket in baskets in Ready, Collected:
       (basket.left + (sum of line.quantity for line in basket.lines)) equals Allowance(people: basket.people)
@@ -369,7 +369,7 @@ $ python3 $GOETHE test place.goethe --impl rules_buggy.py
 <p>이 안내서의 진술을 다 따라왔다면, 저장소의 주문 접수 예시를 읽어 보십시오. <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code>(어휘), <code lang="en" translate="no">small.world</code>(범위), <code lang="en" translate="no">place_order.goethe</code>(기능), <code lang="en" translate="no">order_service.py</code>(구현)입니다. 나눔 창고와 뼈대가 같고, 결제사라는 바깥과 주고받는 사건, 결제된 주문의 취소를 환불 기능에 넘기는 칸(<code lang="en" translate="no">handled by RefundOrder</code>), 다른 기능의 문장에 기대는 불변식(<code lang="en" translate="no">given Inventory.I2</code>)이 더 있습니다. 도서 대출(<code lang="en" translate="no">lend_book.goethe</code>)과 환불(<code lang="en" translate="no">refund_order.goethe</code>)도 같은 폴더에 있습니다. 함수와 결정표는 <code lang="en" translate="no">goethe-lang/docs/proposals/goethe-2-examples/</code>에 더 있습니다. 학점 등급(<code lang="en" translate="no">school/</code>)은 함수, 영화 관람료(<code lang="en" translate="no">cinema/</code>)는 결정표이고, 택배(<code lang="en" translate="no">parcel/</code>)는 결정표와 그것을 부르는 기능입니다. 다른 사람이 쓴 진술을 검토하는 순서는 <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code>가 다룹니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="14-mistakes.html"><span class="dir">앞 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a><a class="next" rel="next" href="appendix-a-grammar.html"><span class="dir">다음 쪽</span> 부록 가. 문법 요약</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/15-functions.md</code> 1–544행 (파일의 sha256 <code lang="en" translate="no">65f7a57b13f7</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/15-functions.md</code> 1–544행 (파일의 sha256 <code lang="en" translate="no">4913d2b91b10</code>)</p>
 </footer>
 </article>
 </main>
