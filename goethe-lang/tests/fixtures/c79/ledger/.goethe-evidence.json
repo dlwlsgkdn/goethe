@@ -1,0 +1,25 @@
+{
+  "Watch": {
+    "spec_hash": "ff59b452ca4f",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small",
+        "tested": "tested 1204 cases, service.py@3ddc28bf7d49"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "tested_impl": {
+      "path": "service.py",
+      "hash": "3ddc28bf7d49",
+      "walks": 20,
+      "length": 60,
+      "seed": 0,
+      "max_states": 200000,
+      "unseen": [
+        "Desk.alarms"
+      ]
+    }
+  }
+}

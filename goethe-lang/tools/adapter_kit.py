@@ -107,10 +107,17 @@ class Kit:
         return self.call(ask)
 
 
+def item_names(model, key):
+    """목록 필드 key('<엔티티>.<필드>')의 항목이 가진 필드의 이름들. 목록 필드가 아니면 빈 집합."""
+    kind, _, field = key.partition(".")
+    spec = model.vocab.entities[kind].spec(field)
+    return {nm for nm, _ in model.vocab.entities[spec[1]].fields} if spec[0] == "list" else set()
+
+
 def state_form(model, state):
     """관찰의 꼴이 틀린 곳의 글들. 진술이 보는 열쇠마다 범위의 인스턴스를 모두 가지고 값이 진술의 값과 같은 꼴이어야 한다. state 줄에 없는
     필드는 test 에서처럼 돌려주지 않아도 된다(결정 427, C-78)."""
-    states, dyn = watched(model, model.initial())
+    states, dyn = watched(model, model.initial(), True)
     want = dict(dyn)
     if model.state_field is not None:
         want[f"{model.subject}.{model.state_field}"] = states
@@ -126,9 +133,10 @@ def state_form(model, state):
             bad.append(f"{key} 의 인스턴스는 {', '.join(sorted(inits)) or '없음'} 이어야 합니다"
                        f"(받은 것: {', '.join(sorted(map(str, got))) or '없음'})")
             continue
+        items = item_names(model, key)
         for inst, v in sorted(inits.items()):
-            if typed(got[inst])[0] != typed(v)[0]:
-                kind = "가장 작은 단위로 센 정수" if typed(v)[0] == "int" else "값의 이름(글)"
+            if typed(got[inst])[0] != typed(v)[0] or items and not all(isinstance(x, dict) and set(x) == items for x in got[inst]):
+                kind = {"int": "가장 작은 단위로 센 정수", "list": "항목의 필드를 이름으로 가진 사전의 목록"}.get(typed(v)[0], "값의 이름(글)")
                 bad.append(f"{key} 의 {inst} 은(는) {kind} 이어야 합니다"
                            f"(받은 값: {json.dumps(got[inst], ensure_ascii=False)})")
     return bad

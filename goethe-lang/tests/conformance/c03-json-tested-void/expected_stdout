@@ -1221,7 +1221,8 @@
   "trust": {
     "assumptions": [
       "A1",
-      "A2"
+      "A2",
+      "T1"
     ],
     "opaque": [
       "A2"

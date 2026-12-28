@@ -1,0 +1,2 @@
+# C-79 오류 3: 기대는 것의 가정에 타이머의 번호를 적는다
+audit w/auto.goethe --world w/small.world

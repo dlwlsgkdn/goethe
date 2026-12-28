@@ -1,0 +1,24 @@
+feature Lonely                           uses Ticks  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press, Tick
+  state    : none
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

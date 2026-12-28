@@ -1,0 +1,2 @@
+# C-79 소유자의 결정 430: test 가 견주지 않은 필드를 시험 증거 곁에 적는다
+audit w/watch.goethe --world w/small.world

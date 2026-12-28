@@ -1,0 +1,11 @@
+vocabulary Refunds                         owner: human  grammar: 2
+
+entity Order
+  state : one of Paid, Cancelled
+
+entity Refund
+  order : Order
+  state : one of New, Done
+
+event Ask(refund)
+event Sent(refund)

@@ -1,0 +1,2 @@
+# C-79 오류 1(결정 429): 어댑터는 목록 필드를 항목의 필드를 이름으로 가진 사전의 목록으로 돌려준다
+test w/send_pack.goethe --impl w/pack_adapter --world w/small.world --walks 20

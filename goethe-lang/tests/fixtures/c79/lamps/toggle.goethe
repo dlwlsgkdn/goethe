@@ -1,0 +1,31 @@
+feature Toggle                           uses Lamps  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  state    : Lamp.lit
+
+reactions Lamp
+  | # | on    | when                | does                 | emits   |
+  | 1 | Press | lamp.lit equals no  | lamp.lit becomes yes | nothing |
+  |   | Press | lamp.lit equals yes | lamp.lit becomes no  | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Press(l1), Press(l1)
+      expect: l1.lit equals no

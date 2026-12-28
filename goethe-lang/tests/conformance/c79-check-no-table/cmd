@@ -1,0 +1,2 @@
+# C-79 오류 5: 표가 없는 기능에 none 이 아니라 두 표를 보인다
+check w/lonely.goethe --world w/small.world

@@ -1,0 +1,5 @@
+world small
+  good rice: -
+  good egg: -
+  shelf s1: cap 3, free yes
+  pack p1: shelf s1, rice x 2, egg x 1

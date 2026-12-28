@@ -1469,6 +1469,26 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c37_log.py`는 `if broken`에서 효과가 있는 사건 대신 효과가 없는 새 사건을 냅니다(결정 426). `test_c73_answers_of_235.py`와 `test_c77_owner_rules.py`는 정의의 예·아니오 답을 담는 쪽으로 옮겼습니다(결정 425). `test_c72_review_loop_19.py`와 `test_c77_owner_rules.py`는 `since`의 바뀐 글을 보고, `test_c76_review_loop_20.py`는 조건과 불변식에서도 읽는 자리를 셋으로 셉니다(오류 3). `test_c58_review_fixes.py`는 6장의 바뀐 글을 봅니다(오류 5). `test_c54_switch.py`의 견주지 않은 부름 찾기는 부름 뒤의 `since`를 건너뜁니다(오류 1).
 
+### 평가 22바퀴의 반영 (C-79)
+
+`cmd`의 주석이 `C-79`로 시작하는 사례 10개입니다. 평가 22바퀴의 오류 1, 2, 3, 5, 7과 결정 429, 430을 고정합니다. 고정 자료는 `fixtures/c79/`입니다(`refunds/`와 `packs/`는 오류 1, `lamps/`는 오류 2, `ticks/`는 오류 3, 5, 7, `ledger/`는 결정 430의 증거 장부. 그 진술과 구현은 `fixtures/c78/locker/`). 고치기 전(`ecb6d8f6`의 검사기)에는 8개가 실패하고, 나머지 둘(`c79-test-state-line`, `c79-test-adapter-line`)은 같은 출력을 냅니다. 이 둘은 바른 구현이 그대로 통과하는지를 짝으로 둔 것입니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c79-test-still-field` | 오류 1. `state` 줄에 적었고 `(changes)`가 없는 필드를 구현이 바꿈. 1 | 통과(0) |
+| `c79-test-state-line`, `c79-test-adapter-line` | 오류 1. 목록, 다른 엔티티, 수, 예·아니오, 이름의 필드를 범위의 값 그대로 돌려준 클래스와 어댑터. 0 | 같음(0) |
+| `c79-check-row-blank`, `c79-json-check-row-blank` | 오류 2. 번호 칸이 빈 행. 2 | `공허함`(1) |
+| `c79-audit-timer` | 오류 3. 기대는 것의 가정에 타이머의 번호를 적음. 1 | 같음(1). `가정      없음` |
+| `c79-check-no-table` | 오류 5. 표가 없는 기능에 두 표를 보임. 1 | 같음(1). `none`을 적으라고 함 |
+| `c79-json-monitor-timer` | 오류 7. 타이머를 깬 사건의 `section`이 `observes`. 1 | 같음(1). `assumes` |
+| `c79-audit-unseen`, `c79-json-audit-unseen` | 결정 430. `test`가 견주지 않은 필드를 `audit`에 적음. 1 | 같음(1). 적지 않음 |
+
+기대 출력이 바뀐 기존 사례는 스물넷이고 종료 코드는 모두 그대로입니다. 스물셋은 타이머가 있는 기능(주문 접수, 방 예약, 문서 승인)의 `audit`이고, 가정에 `T1`이 더해진 것만 다릅니다(오류 3). `c03-json-closure`는 `missing-section`의 할 일의 글이 바뀌었습니다(오류 5). `prototype/demo_output.txt`도 가정의 줄에 `T1`이 더해진 것만 다릅니다.
+
+`test_c79_review_loop_22.py`가 단위 시험입니다(19개). `EveryKindTest`는 필드의 갈래마다 바른 값과 틀린 값을 Python 클래스와 어댑터로 넣고, 어댑터 적합성 키트가 목록의 항목의 꼴을 보는지 봅니다. `BlankRowTest`는 두 표의 행마다 번호를 비우고, 번호가 정수가 아니어도 되는 것은 그대로인지 봅니다. `NoTableTest`는 오류가 보인 두 표를 그대로 적으면 그 오류가 없어지는지 봅니다. `AuditUnseenTest`는 그 항목이 없는 옛 장부와 무효인 증거도 봅니다. `GrammarTest`는 부록 가에 더한 두 꼴을 검사기가 받는지 봅니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c78_review_loop_21.py`의 견본을 고쳐 돌리는 틀이 고정 자료의 폴더를 고르게 했습니다(판정은 그대로).
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

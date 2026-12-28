@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""꾸러미 보내기(send_pack.goethe)의 어댑터(C-79 의 시험 자료). 어댑터 프로토콜 jsonl 2 로 주고받는다. 이름이 .py 로 끝나지 않으므로
+검사기는 이 파일을 직접 실행한다.
+
+C79_KIND 가 observe 의 결함을 고른다(tests/test_c79_review_loop_22.py): 없으면 범위에서 받은 값 그대로 돌려준다. short 는 목록의 끝
+항목을 빼고, pairs 는 목록의 항목을 사전이 아니라 [이름, 수]로 적고, text 는 수를 글로 적고, gone 은 목록 필드를 돌려주지 않는다.
+"""
+import json
+import os
+import sys
+
+KIND = os.environ.get("C79_KIND", "")
+state, world = {}, {}
+for line in sys.stdin:
+    msg = json.loads(line)
+    reply = {"v": 2, "op": msg["op"]}
+    if msg["op"] == "reset":
+        world = msg["world"]
+        state = dict.fromkeys(world["Pack"], "New")
+    elif msg["op"] == "handle":
+        rec = msg["record"]
+        pack = rec["args"]["pack"]
+        first, state[pack] = state[pack] == "New", "Done"
+        reply["records"] = [{"v": 2, "seq": rec["seq"] + 1, "t": rec["t"], "dir": "out", "event": "Sent", "args": {"pack": pack}}] if first else []
+    else:
+        seen = {f"{kind}.{field}": {i: f[field] for i, f in world[kind].items()}
+                for kind, field in (("Pack", "lines"), ("Pack", "shelf"), ("Shelf", "cap"), ("Shelf", "free"))}
+        if KIND == "short":
+            seen["Pack.lines"] = {i: v[:-1] for i, v in seen["Pack.lines"].items()}
+        elif KIND == "pairs":
+            seen["Pack.lines"] = {i: [list(x.values()) for x in v] for i, v in seen["Pack.lines"].items()}
+        elif KIND == "text":
+            seen["Shelf.cap"] = {i: str(v) for i, v in seen["Shelf.cap"].items()}
+        elif KIND == "gone":
+            del seen["Pack.lines"]
+        reply["state"] = {"Pack.state": state, "Good.sku": {i: f.get("sku", i) for i, f in world["Good"].items()}, **seen}
+    print(json.dumps(reply), flush=True)

@@ -1,0 +1,2 @@
+# C-79 오류 7: 타이머를 깬 사건의 section 은 observes 다
+monitor w/auto.goethe w/early.jsonl --world w/small.world --json

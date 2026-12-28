@@ -1,0 +1,31 @@
+feature SendPack                           uses Packs  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ask
+  emitted  : Sent
+  state    : Pack.state, Pack.lines, Pack.shelf, Shelf.cap, Shelf.free, Good.sku
+
+lifecycle Pack.state                  resting: New, Done
+  | # | in   | on  | when | next | does    | emits  |
+  | 1 | New  | Ask | any  | Done | nothing | Sent() |
+  | 2 | Done | Ask | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

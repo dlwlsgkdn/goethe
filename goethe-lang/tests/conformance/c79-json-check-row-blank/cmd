@@ -1,0 +1,2 @@
+# C-79 오류 2: 번호 칸이 빈 행의 진단
+check w/toggle.goethe --world w/small.world --json

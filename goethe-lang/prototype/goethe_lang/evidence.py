@@ -850,11 +850,14 @@ def run_audit(args):
         elif status == "trusted":
             on_trust.append(sid)
         res["rows"].append(row)
+    if any("tested" in got for got in items.values()) and runs["tested"].get("unseen"):
+        res["unseen"] = runs["tested"]["unseen"]       # 다시 돌린 test 가 견주지 않은 필드. 있을 때만 둔다(결정 430, C-79)
     res["taken_on_trust"] = on_trust
     res["unmet"] = unmet
     handed = [(r["id"], r["handler"]) for r in feat.rows if r["kind"] == "handled"]
     res["trust"] = {
-        "assumptions": [a["id"] for a in feat.assumptions],
+        # 타이머도 환경에 거는 약속이다. 예전에는 빼고 "없음" 이라 적었다(평가 반복 22바퀴의 오류 3, C-79)
+        "assumptions": [c["id"] for c in feat.assumptions + feat.timers],
         "opaque": [a["id"] for a in feat.assumptions if a["opaque"]],
         "delegated": [d["id"] for d in feat.delegated], "outside": [d["id"] for d in feat.outside],
         "handed": [{"row": i, "feature": h} for i, h in handed],
@@ -890,6 +893,8 @@ def print_audit(res):
         shown = "; ".join(r["evidence"]) or ("증거 없음" if r["status"] == "trusted" else "없음")
         state = {"met": "충족", "trusted": "신뢰", "unmet": "미달"}[r["status"]]
         print(f"  {r['statement']:<10}{', '.join(r['requires']) or '-':<20}{state}  [{shown}]")
+    if "unseen" in res:
+        print(f"  견주지 않음: {', '.join(res['unseen'])} 은(는) state 줄에 없고 구현이 돌려주지 않아 test 가 견주지 않았습니다")
     empty = [r["diagnostic"] for r in res["rows"]
              if r["diagnostic"] and r["diagnostic"]["code"] in ("requires-empty", "assumed-not-allowed")]
     if empty:

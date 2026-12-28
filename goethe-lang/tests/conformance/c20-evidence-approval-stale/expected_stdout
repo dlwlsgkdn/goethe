@@ -16,7 +16,7 @@
   L1        checked, monitored  충족  [checked up to small; monitored, c20_log_late_ignored.jsonl]
 
 이 단위가 기대는 것
-  가정      A1, A2   (그중 기계가 확인할 수 없는 것: A2)
+  가정      A1, A2, T1   (그중 기계가 확인할 수 없는 것: A2)
   위임      D1, D2
   관할 밖   O1
   넘긴 칸   #8 → RefundOrder

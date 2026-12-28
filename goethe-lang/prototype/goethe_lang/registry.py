@@ -260,7 +260,8 @@ guide("limit", "`탐색이 상태 상한 … 에 걸려 끝나지 않았습니�
        "`at most`의 수가 크다는 글이면 그 수를 스스로 줄이지 말고 사람에게 묻는다."],
       ["edit-human-files"], "conditional")
 guide("section", "`절 '…' 이(가) 없습니다`", "있어야 하는 절이 빠졌다.",
-      ["절을 더한다.", "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`)."], ["move-out"])
+      ["절을 더한다.", "내용이 없으면 `none`이라고 적는다(`observes`는 `state : none`). `lifecycle`이 없다는 글이면 `none`이 아니라 표를 "
+       "더한다. 상태를 다루면 `lifecycle <엔티티>.<필드>`, 이름 붙은 상태가 없으면 `reactions <엔티티>`다."], ["move-out"])
 guide("references", "`어휘에 없는 상태`, `observes 에 없는 …`, `근거 … 이(가) 이 기능에 없습니다`, `내보내는 행이 없습니다`",
       "표, `observes`, 문장 번호가 서로 맞지 않는다.",
       ["이름의 오타를 고치거나 `observes`에 사건을 더한다.", "근거로 든 번호를 실제 문장의 번호로 고친다.",
@@ -1158,6 +1159,8 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
              "head-missing": "표에 머리 행이 없습니다. 행 {rid} 보다 먼저 머리 행 '{want}' 을(를) 적습니다. 행의 칸은 "
                              "머리 행의 차례로 읽습니다",
              "head-after": "머리 행 '{text}' 이(가) 행 {rid} 뒤에 있습니다. 머리 행은 표의 첫 행보다 먼저 적습니다",
+             # C-79(평가 반복 22바퀴의 오류 2)
+             "row-id": "행 '{text}' 의 번호가 비었습니다. 첫 칸에 표 안에서 겹치지 않는 번호를 적습니다",
              "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
              # 1단계의 사(PR #172의 남은 질문 (1)5의 권고)
              "path": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: {text!r}",
@@ -1354,7 +1357,10 @@ entry("per-line-list", "error", "오류", "lifecycle #{rid}: {entity} 에 목록
 zone("closure")
 entry("missing-section", "error", "오류", "절 '{section}' 이(가) 없습니다. 내용이 없으면 none 이라고 적어야 합니다.", "section",
       # observes 의 맨 none 은 읽지 않는다(observes-line, 결정 336, C-64)
-      forms={"observes": "절 'observes' 이(가) 없습니다. 바꾸는 필드가 없으면 'state : none' 이라고 적어야 합니다."})
+      # 표의 절은 none 을 받지 않는다. 예전에는 none 을 적으라고 했고, 그대로 적으면 읽지 못했다(평가 반복 22바퀴의 오류 5, C-79)
+      forms={"observes": "절 'observes' 이(가) 없습니다. 바꾸는 필드가 없으면 'state : none' 이라고 적어야 합니다.",
+             "table": "절 'lifecycle' 이(가) 없습니다. 기능에는 표가 하나 있어야 하고, 표의 자리에는 none 을 적지 못합니다. 상태를 다루면 "
+                      "'lifecycle <엔티티>.<필드>  resting: <상태>, …' 표를, 이름 붙은 상태가 없으면 'reactions <엔티티>' 표를 적습니다."})
 # 1단계의 사(PR #180 남은 질문 31, 결정 224): 새 꼴은 in 칸의 모르는 상태를 읽을 때 이 코드로 알린다(table.check_rows, 종료
 # 코드 2, 갈래 syntax). 결정 214 의 next-unknown-state 와 맞춰 글이 상태의 목록을 알린다. 닫힘 검사의 이 검사(closure.py)는
 # 옛 자리에 그대로 두었다(새 꼴의 입력으로는 닿지 않음)
@@ -1694,6 +1700,8 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
       parts={"alert-due": "{step}. 그 기능의 동작은 견주지 않지만, {ids} 이(가) 깨졌으므로 emits {emits} 은(는) 있어야 합니다",
              "emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
+             # C-79(결정 429): state 줄에 적었고 이 기능이 바꾸지 않는 필드가 범위의 값과 다름
+             "fields-still": "사건은 같지만 상태가 다릅니다: {fields}. 이 기능이 바꾸지 않는 필드는 범위의 값 그대로여야 합니다: {still}",
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
              "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",
              # 2단계의 마(fn_impl): 함수는 상태가 없으므로 같은 프로세스에서 한 번 더 부른 결과도 같아야 한다
