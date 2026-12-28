@@ -1958,10 +1958,17 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 stray = True
                 raise GoetheError("lifecycle-line", at_line(l, section=f.table), table=f.table, text=l)
             stray = False
-            cells = [c.strip() for c in l.strip().strip("|").split("|")]
+            line = l.strip()
+            cells = [c.strip() for c in line.strip("|").split("|")]
             if cells[0] == "#":
-                if head is None:
-                    head = l
+                head = head or l
+            else:
+                first = first or (cells[0], l)
+            # 새 꼴의 표의 줄(머리 행도)은 결정표처럼 막대 하나로 열고 하나로 닫는다(22-1 의 답, 사용자가 2026-12-29 에 정함. 결정 432).
+            # 예전에는 끝 막대가 없거나 막대가 여럿이어도 받았다
+            if f.grammar == 2 and (len(line) < 2 or line[-1] != "|" or "||" in (line[:2], line[-2:])):
+                raise GoetheError("row-form", at_line(l, section=f.table), place=f.table, reason=part("row-form", "row-bar", text=line))
+            if cells[0] == "#":
                 # 새 꼴의 표는 머리 행을 행보다 먼저 적는다(203-1 의 답 (가), 사용자가 2026-12-22 에 정함. 결정 293 의
                 # 이웃). 예전에는 행 뒤의 머리 행도 받았다
                 if f.grammar == 2 and first is not None:
@@ -1974,11 +1981,13 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                                       reason=part("row-form", "head-row", text=table_row(cells),
                                                   want=table_row(HEAD_ROWS[f.table])))
                 continue
-            if first is None:
-                first = (cells[0], l)
             if f.grammar == 2 and not cells[0]:     # 예전에는 받고, 예시가 지나간 행도 닿지 않는다고 했다(평가 반복 22바퀴의 오류 2, C-79)
                 raise GoetheError("row-form", at_line(l, section=f.table), place=f.table, reason=part("row-form", "row-id", text=table_row(cells)))
             where = at_line(l, section=f.table, row=cells[0])
+            if f.grammar == 2:      # 번호는 결정표처럼 1 이상의 정수다(결정 432). 예전에는 '?', '0', '1a' 와 글도 받았다
+                if not re.fullmatch("[1-9][0-9]*", cells[0]):
+                    raise GoetheError("row-form", where, place=f.table, reason=part("row-form", "row-number", text=cells[0]))
+                whole(cells[0], where)
             if f.grammar == 2:      # 7칸 행과 reactions 표의 행(C-37 라). 4칸 행(끝)은 아래에서 지금처럼 읽는다
                 from .table import parse_row, form_error
                 row = parse_row(cells, f, enums, names, where, f.table)

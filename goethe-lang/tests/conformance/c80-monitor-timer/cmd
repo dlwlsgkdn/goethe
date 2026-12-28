@@ -1,0 +1,2 @@
+# C-80 규칙 3(결정 434): 깨진 타이머를 타이머라고 적는다
+monitor w/auto.goethe w/early.jsonl --world w/small.world

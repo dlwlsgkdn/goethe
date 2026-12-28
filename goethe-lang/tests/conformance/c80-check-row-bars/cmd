@@ -1,0 +1,2 @@
+# C-80 규칙 1(결정 432): 끝 막대가 없는 머리 행, 막대 둘로 연 행, 막대 둘로 닫은 행. 읽을 때의 오류다
+check w/bars.goethe --world w/small.world

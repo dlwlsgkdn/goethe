@@ -175,6 +175,8 @@ def jsonable(v):
 
 forbidden("weaken-invariant", "깨지는 불변식을 지우거나 조건을 느슨하게 고친다.")
 forbidden("lower-requires", "`requires`를 낮춘다.")
+# 22-2 의 답(사용자가 2026-12-29 에 정함, 결정 433): state 줄의 필드는 test 가 꼭 견주는 보증이다(결정 427, 429)
+forbidden("drop-state", "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다.")
 forbidden("fill-unknown-cell", "답을 모르는 칸을 `ignored`나 `impossible`로 채운다.")
 forbidden("opaque-assumption", "고정된 꼴로 쓸 수 있는 가정을 `opaque`로 쓴다.")
 forbidden("move-out", "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다.")
@@ -232,7 +234,7 @@ guide("mismatch", "`불일치 발견` (test)", "구현이 진술과 다르다.",
       ["구현을 고친다.", "진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다.",
        # C-50(평가 반복 9바퀴의 오류 1): 진술이 요구하는 것이 포화된 횟수를 읽었다. C-51(결정 250)부터 전수 대조에서만 난다
        "불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다."],
-      ["weaken-invariant", "lower-requires"], "conditional")
+      ["weaken-invariant", "lower-requires", "drop-state"], "conditional")
 guide("unmet", "`미달` (audit)", "요구한 증거가 없다.",
       ["해당 명령을 실행해 증거를 쌓는다."], ["lower-requires"])
 guide("expr", "`식을 해석하지 못했습니다`", "문법 오류.",
@@ -309,7 +311,7 @@ guide("question", "`사람이 답해야 하는 질문` (questions)", "진술과 
       ["edit-examples"], "always")
 guide("weakened", "`약화` (diff)", "보증이 약해졌다. diff 는 종료 코드 1로 끝난다.",
       ["의도한 변경이 아니면 되돌린다.", "의도한 변경이면 이유와 함께 사람에게 보고한다."],
-      ["lower-requires", "weaken-invariant", "edit-examples", "move-out"], "always")
+      ["lower-requires", "weaken-invariant", "edit-examples", "move-out", "drop-state"], "always")
 guide("changed", "`강화`, `추가`, `변경`, 동작의 차이 (diff)", "진술이 허용하는 동작이나 보증이 달라졌다.",
       ["달라진 것을 사람에게 보고하고 다시 승인을 받는다."], ["edit-human-files"], "always")
 guide("approval-reset", "`참고  approved: 줄이 바뀌었습니다` (diff)",
@@ -1161,6 +1163,9 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
              "head-after": "머리 행 '{text}' 이(가) 행 {rid} 뒤에 있습니다. 머리 행은 표의 첫 행보다 먼저 적습니다",
              # C-79(평가 반복 22바퀴의 오류 2)
              "row-id": "행 '{text}' 의 번호가 비었습니다. 첫 칸에 표 안에서 겹치지 않는 번호를 적습니다",
+             # 22-1 의 답(사용자가 2026-12-29 에 정함, 결정 432): 표의 행의 규칙은 세 표에서 같다. 번호의 글은 decision-form 의 것과 같다
+             "row-bar": "행 '{text}' 은(는) 세로 막대 하나로 열고 하나로 닫아야 합니다",
+             "row-number": "행의 번호 {text!r} 은(는) 1 이상의 정수가 아닙니다",
              "header": "reactions 표의 머리는 'reactions <엔티티>' 입니다: {text!r}",
              # 1단계의 사(PR #172의 남은 질문 (1)5의 권고)
              "path": "새 꼴의 lifecycle 머리줄은 대상을 'lifecycle <엔티티>.<필드>' 로 적습니다: {text!r}",
@@ -1783,6 +1788,9 @@ entry("statement-changed", "note", "변경", "{id}: 문장이 바뀌었습니다
 # C-31(결정 88의 4): within 의 기한을 초로 견주어 늘어난 기한은 약화다. 줄어든 기한은 statement-changed 다
 entry("deadline-extended", "warning", "약화", "{id}: 기한이 늘었습니다: {before} → {after}", "weakened")
 entry("clause-changed", "note", "변경", "{id}: {clause} 이(가) 바뀌었습니다: {before} → {after}", "changed")
+# 22-2 의 답(결정 433): observes 의 state 줄의 필드. 예전에는 clause-changed 였다. 표의 대상이 바뀌면 지금도 그렇다
+entry("state-field-removed", "warning", "약화", "{id}: state 에서 {fields} 이(가) 빠졌습니다. test 가 더는 꼭 견주지 않습니다", "weakened")
+entry("state-field-added", "note", "강화", "{id}: state 에 {fields} 이(가) 추가되었습니다. test 가 꼭 견줍니다", "changed")
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
@@ -1840,7 +1848,9 @@ zone("monitor")
 # 읽지 않는다
 entry("missing-output", "error", "발견", "t={t}s {event}: 진술이 요구한 출력이 없습니다: {missing}", "observed")
 entry("unexpected-output", "error", "발견", "t={t}s: 진술에 없는 출력 {event}", "observed")
-entry("assumption-broken", "error", "발견", "t={t}s {event}: 가정 {id} 이(가) 깨진 것이 관측되었습니다", "observed")
+entry("assumption-broken", "error", "발견", "t={t}s {event}: 가정 {id} 이(가) 깨진 것이 관측되었습니다", "observed",
+      # 사용자가 2026-12-29 에 정함(PR #243 의 남은 질문 1, 결정 434). 예전에는 타이머도 가정이라고 적었다
+      forms={"timer": "t={t}s {event}: 타이머 {id} 이(가) 깨진 것이 관측되었습니다"})
 entry("deadline-missed", "error", "발견",
       # C-72(평가 반복 19바퀴의 오류 5): 기한은 그동안 한 번 성립했는가가 아니라 끝나는 때에 성립하는가다(결정 62)
       "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 성립하지 "

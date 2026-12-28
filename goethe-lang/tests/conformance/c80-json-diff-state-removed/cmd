@@ -1,0 +1,2 @@
+# C-80 규칙 2(결정 433): 위와 같은 것의 --json
+diff w/send_refund.goethe w/send_refund_less.goethe --world w/small.world --json

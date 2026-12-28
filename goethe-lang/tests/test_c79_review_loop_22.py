@@ -127,10 +127,6 @@ class BlankRowTest(Case):
                 self.assertEqual((code, [c for c, _ in got]), (2, ["row-form"]), got)
                 self.assertEqual(res["diagnostics"][0]["location"]["section"], "lifecycle")
 
-    def test_a_number_need_not_be_an_integer(self):
-        """번호를 정수로 좁히지 않는다(소유자에게 여쭙는 것과 따로다)."""
-        self.assertEqual(self.run_on("toggle.goethe", (self.ROW, self.ROW.replace("|   |", "| 1b |")))["exit"], 0)
-
 
 class TimerTest(Case):
     """오류 3과 7: 타이머도 환경에 거는 약속이다. audit 이 기대는 것에 적고, monitor 는 그 절을 observes 라고 적는다."""

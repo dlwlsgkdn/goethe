@@ -129,9 +129,8 @@ class TextTest(FixDiff):
         self.assertEqual((code, verdict), (0, "판정: 동치"), out)
 
     def test_observes_state(self):
-        self.changed("observes_state.goethe",
-                     "  변경  observes: state 이(가) 바뀌었습니다: Order.state, Stock.reserved → "
-                     "Order.state, Stock.on_hand, Stock.reserved")
+        # C-80 전에는 '변경'이었다(결정 433)
+        self.changed("observes_state.goethe", "  강화  observes: state 에 Stock.on_hand 이(가) 추가되었습니다. test 가 꼭 견줍니다")
 
     def test_observes_received(self):
         # 새 꼴의 unreceived_example 도 Recall 을 받으므로(위의 VerdictTest), received 를 바꾼 짝은 예시 진술과 refund_received 다

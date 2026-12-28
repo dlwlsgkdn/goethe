@@ -131,7 +131,7 @@ $ python3 $GOETHE diff before.goethe share_basket.goethe
 판정: 보증이 약해졌습니다 (I5) (사람의 재승인이 필요합니다)
 ```
 
-검사를 통과하려고 진술을 약하게 만드는 것은 금지된 수리입니다. 깨지는 불변식을 지우거나 느슨하게 고치는 것, `requires`를 낮추는 것이 그렇습니다(`goethe-lang/docs/guide-ai.md` 8절). 의도한 약화라면 이유와 함께 사람에게 보고합니다. 저장소의 작업 규칙도 같은 생각을 따릅니다. 보증을 약하게 하는 변경은 변경 기록에 "약화"로 따로 남깁니다(`CONVENTIONS.md`).
+검사를 통과하려고 진술을 약하게 만드는 것은 금지된 수리입니다. 깨지는 불변식을 지우거나 느슨하게 고치는 것, `requires`를 낮추는 것, `state` 줄에서 필드를 빼는 것이 그렇습니다(`goethe-lang/docs/guide-ai.md` 8절). 의도한 약화라면 이유와 함께 사람에게 보고합니다. 저장소의 작업 규칙도 같은 생각을 따릅니다. 보증을 약하게 하는 변경은 변경 기록에 "약화"로 따로 남깁니다(`CONVENTIONS.md`).
 
 ## 5. 동작이 달라질 때
 
@@ -201,8 +201,8 @@ $ python3 $GOETHE audit share_basket.goethe
 
 | diff의 분류 | 무엇 |
 | --- | --- |
-| 약화 | 문장의 삭제, `requires`를 낮춤, `impossible`로 끝나던 칸을 다른 끝으로, 문장을 `delegated`나 `outside`로 옮김, 예시의 삭제, 기한을 늘림 |
-| 강화 | `requires`를 높임, 칸이 새로 `impossible`이 됨, 문장을 `delegated`나 `outside`에서 검사하는 절로 옮김 |
+| 약화 | 문장의 삭제, `requires`를 낮춤, `observes`의 `state` 줄에서 필드를 뺌(`test`가 그 필드를 더는 꼭 견주지 않음), `impossible`로 끝나던 칸을 다른 끝으로, 문장을 `delegated`나 `outside`로 옮김, 예시의 삭제, 기한을 늘림 |
+| 강화 | `requires`를 높임, `state` 줄에 필드를 더함, 칸이 새로 `impossible`이 됨, 문장을 `delegated`나 `outside`에서 검사하는 절로 옮김 |
 | 추가 | 문장이나 예시를 더함 |
 | 변경 | 그 밖의 글의 차이. 기한을 줄인 것, 표의 `does`나 `emits` 칸과 `impossible since`의 근거가 바뀐 것, 어휘나 범위 파일의 내용이 바뀐 것도 여기에 듭니다. 기한의 초가 같고 단위만 다른 것은 차이가 아닙니다 |
 | 참고 | 승인 줄을 `unapproved`로 되돌림. 표의 글이 바뀌었지만 이전 범위에서 동작의 차이가 드러나지 않음 |

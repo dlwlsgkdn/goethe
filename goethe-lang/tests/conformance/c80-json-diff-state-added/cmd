@@ -1,0 +1,2 @@
+# C-80 규칙 2(결정 433): c80-diff-state-added 와 같은 것의 --json
+diff w/send_refund_less.goethe w/send_refund.goethe --world w/small.world --json
