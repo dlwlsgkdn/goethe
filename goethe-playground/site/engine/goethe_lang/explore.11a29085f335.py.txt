@@ -35,6 +35,14 @@ def define_args(model, d):
     return model.entities_for(d["params"][0], kinds.get(d["params"][0]))
 
 
+def passed_over(model, name, err):
+    """상태마다 정의 name 의 결과를 계산해 보다 난 err 가 이 기능의 잘못이 아닌가. 이 기능이 쓰지 않는 정의가 찾는 이름이 이 범위에 없는 것(결정 422,
+    C-77)과, 이름을 받아 room of room 으로 찾는 정의에 개체를 넣어 본 것이다. 뒤엣것은 이 기능이 넘긴 꼴로는 읽는다고 읽을 때 이미 보았다."""
+    d = err.diagnostics[0]
+    return d.code in ("unknown-instance", "unknown-stock") and (
+        name in getattr(model.f, "idle_defines", ()) or d.params.get("form") == "entity")
+
+
 def within_holds(model, w, st, o):
     try:
         return model.truth(w["expr"], w["var"], o, st)
@@ -147,6 +155,9 @@ def explore(model, max_states=MAX_STATES):
                     except WDViolation as w:
                         rep["wd"][nm] = (str(w), trace(st))
                         break
+                    except GoetheError as err:
+                        if not passed_over(model, nm, err):
+                            raise
         for o in model.order_ids:
             cur = model.ostate(st, o)
             if cur in model.f.resting or ("timer-exit", cur) in rep["errors"]:

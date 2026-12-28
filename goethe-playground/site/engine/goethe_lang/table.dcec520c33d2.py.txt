@@ -252,7 +252,7 @@ def row_exprs(r):
 def check_rows(vocab, feat):
     """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads, binds 와 내보냄의
     entities, values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
-    from .numeric import Units, basis_call, has_since, outermost
+    from .numeric import Units, core, has_since
     from .syntax import rel
     errors = []
     fat = {"file": rel(feat.path), "role": "feature"}
@@ -359,11 +359,9 @@ def check_rows(vocab, feat):
                 bad("number", entity=subj, field=u["field"])
             elif sp[0] != "num" and u["op"] != "=":     # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
                 bad("becomes", entity=subj, field=u["field"])
-            elif (sp[0] != "num" and has_since(u["amount"])
-                  and not basis_call(outermost(u["amount"])[1], vocab)):
-                # since 는 담는 수의 근거다(결정 109, 169). 다만 거절할 수 있거나 requires 가 있는 함수나 결정표를 바로 불러 열거
-                # 필드(결정 395, C-72)나 예·아니오 필드(결정 401, C-73)를 바꾸면, 부름 바로 뒤의 since 는 거절하는 갈래에 닿지
-                # 않는다는 근거다
+            elif sp[0] != "num" and has_since(u["amount"]) and core(u["amount"])[0] != "call":
+                # since 는 담는 수의 근거다(결정 109, 169, 182). 부름을 감싼 since 는 emits 에서처럼 numeric.unread_sinces 가 본다(결정
+                # 420, C-77. 예전에는 거절할 수 있거나 requires 가 있는 단위의 부름만 받았다. 결정 395, 401)
                 bad("word-since", entity=subj, field=u["field"])
             elif u["field"] in seen:
                 bad("twice", field=u["field"])

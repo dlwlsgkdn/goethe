@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>7장. 불변식 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/07-invariants.md 의 1–181행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/07-invariants.md 의 1–183행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/07-invariants.md:1-181">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/07-invariants.md:1-183">
 <h1>7장. 불변식</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 불변식은 무엇을 지키는가</a></li><li><a href="#s2">2. always 절</a></li><li><a href="#s3">3. 불변식이 잡는 실수</a></li><li><a href="#s4">4. given</a></li><li><a href="#s5">5. 뺄셈의 근거</a></li><li><a href="#s6">6. 이 장의 진술</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li><li><a href="#s9">9. 해 볼 것</a></li></ol></nav>
 <p>생애 주기 표는 칸마다 무엇을 하는지 적습니다. 그러나 5장 11절에서 보았듯이, 표가 닫혀 있어도 틀린 진술일 수 있습니다. 물린 꾸러미의 물건을 풀지 않는 표도 통과했습니다. 그런 실수를 잡는 것이 불변식입니다. 불변식은 어느 때에도 성립해야 하는 조건이고, <code lang="en" translate="no">always</code> 절에 문장으로 적습니다.</p>
@@ -111,6 +111,7 @@ define line_fits(shelf, line) : yes or no
 <li>0일 수 있는 수로 나누는 나눗셈과 나머지를 감싼 자리(6장 4절). 조건과 불변식에서도 읽습니다.</li>
 <li>부르는 함수나 결정표의 명제를 근거로 들며 그 부름을 감싼 자리. 조건과 불변식에서도 읽습니다.</li>
 </ol>
+<p>열거 값과 예·아니오 값을 담는 자리(필드의 새 값, 내보내는 사건의 값, 함수나 결정표에 넘기는 값)에는 그 값이 둘째, 셋째, 다섯째의 부름일 때만 적습니다(15장 7절).</p>
 <p>불변식 안의 뺄셈은 담는 자리가 아니므로 근거를 적지 않습니다.</p>
 <div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  I6  for every shelf in shelfs: ((shelf.on_hand - shelf.set_aside) since I1) at least 0
       requires checked
@@ -147,7 +148,7 @@ define line_fits(shelf, line) : yes or no
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="06-conditions.html"><span class="dir">앞 쪽</span> 6장. 조건식</a><a class="next" rel="next" href="08-deadlines.html"><span class="dir">다음 쪽</span> 8장. 기한과 타이머</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–181행 (파일의 sha256 <code lang="en" translate="no">7d45b70d401f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/07-invariants.md</code> 1–183행 (파일의 sha256 <code lang="en" translate="no">0fa5569924dd</code>)</p>
 </footer>
 </article>
 </main>
