@@ -10,7 +10,7 @@ from . import function
 from .closure import closure
 from .errors import GoetheError
 from .explore import (bound_unreached_notes, conflict, exploration_problems, explore, invariant_notes, limit_notes, run_example,
-                      saturation_notes, scope_edge_notes, unreached_cell_notes)
+                      saturation_notes, scope_edge_notes, uncompared_notes, unreached_cell_notes)
 from .fmt import describe, fmt_ev, fmt_trace
 from .ir import trace_json
 from .ledger import hashes, ledger_record
@@ -71,6 +71,7 @@ def run_check(args):
         add(res, d)
     for d in unreached_cell_notes(model, rep):    # 행이 묶는 칸 가운데 닿지 않은 칸(10-1의 답 (나), 결정 254, C-52)
         add(res, d)
+    idle = [add(res, d)["location"]["statement"] for d in uncompared_notes(model, rep)]     # 한 번도 견주지 않은 문장(결정 450, C-85)
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
@@ -117,12 +118,12 @@ def run_check(args):
         res["evidence"] = None
         return finish(res, 1)
     # 표의 증거는 표의 이름으로 적는다. reactions 표의 기능도 lifecycle 로 적던 것을 고쳤다(4바퀴의 오류 5, 1단계의 사)
-    ids = [feat.table] + [i["id"] for i in feat.invariants] + [w["id"] for w in feat.within]
+    ids = [feat.table] + [i["id"] for i in feat.invariants if i["id"] not in idle] + [w["id"] for w in feat.within]
     res["evidence"] = {"kind": "checked", "detail": f"checked up to {world.name}", "statements": ids}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
                       "checked", res["evidence"]["detail"], ids,
-                      meta={"checked_run": {"max_states": args.max_states}})   # 감사가 다시 돌릴 때 쓴다
+                      meta={"checked_run": {"max_states": args.max_states}}, idle=idle)   # 감사가 다시 돌릴 때 쓴다
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)
@@ -164,15 +165,16 @@ def print_check(res):
         print(f"  오류  [{p['who']}] {p['message']}")
         if p["trace"] is not None:
             print(f"        시나리오: {fmt_trace(p['trace'])}")
+    idle = [d for d in res["diagnostics"] if d["code"] == "statement-uncompared"]
     if not x["problems"] and not capped:
-        print(f"  통과  불변식 {x['invariants']}개, 기한 {x['within']}개의 조건, impossible 주장, 타이머 탈출, "
+        print(f"  통과  불변식 {x['invariants'] - len(idle)}개, 기한 {x['within']}개의 조건, impossible 주장, 타이머 탈출, "
               f"담는 자리의 한계와 근거가 모든 상태에서 성립합니다")
     for d in [d for d in res["diagnostics"] if d["code"] in ("saturated", "scope-edge")]:
         print(f"  {d['label']}  {d['message']}")
         print(f"        시나리오: {fmt_trace(d['trace'])}")
     for d in [d for d in res["diagnostics"] if d["code"] == "bound-unreached"]:
         print(f"  {d['label']}  [{d['who']}] {d['message']}")
-    for d in [d for d in res["diagnostics"] if d["code"] == "unreached-cells"]:     # 글이 행을 적는다(C-52)
+    for d in [d for d in res["diagnostics"] if d["code"] == "unreached-cells"] + idle:     # 글이 행이나 문장을 적는다(C-52)
         print(f"  {d['label']}  {d['message']}")
     for d in x["frontier"]:
         print(f"  {d['label']}  {d['message']}")

@@ -74,6 +74,18 @@ def args_of(x):
     return getattr(x, "args", ())
 
 
+def held_back(e, env, true, items, depth=0):
+    """always 의 문장 e 를 환경 env 에서 견주었으면 None, 아니면 막은 곳 (깊이, 갈래)(결정 450, C-85). 문장은 바깥의 for every 와 whenever 의
+    조건을 지나 그 뒤의 조건을 계산했을 때 견준 것이다. 그 안쪽의 and, or 가 일부만 계산되었어도 견준 것으로 센다. 갈래는 every(볼 것이 없음)와
+    whenever(조건이 거짓)이고, true(식, 환경)와 items(모음, 환경)는 부른 쪽의 평가다."""
+    if e[0] == "forall":
+        got = [held_back(e[3], {**env, e[1]: x}, true, items, depth + 1) for x in items(e[2], env)]
+        return None if None in got else max(got, default=(depth, "every"))
+    if e[0] == "implies":
+        return held_back(e[2], env, true, items, depth + 1) if true(e[1], env) else (depth, "whenever")
+    return None
+
+
 def trace_json(tr):
     """--json 에 싣는 시나리오: 걸음마다 [사건, 인스턴스] 이고, 값이 있으면 셋째에 {이름: 값} 을 싣는다."""
     return [list(x) + ([dict(args_of(x))] if args_of(x) else []) for x in tr]
@@ -87,6 +99,8 @@ class NV(namedtuple("NV", "name value")):
 
     __str__ = __repr__
 
+
+EVIDENCE = ("proved", "checked", "tested", "monitored", "assumed")     # requires 에 적는 증거의 종류
 
 SECTIONS = ["assumes", "observes", "lifecycle", "always", "within",
             "policy", "delegated", "outside", "examples"]

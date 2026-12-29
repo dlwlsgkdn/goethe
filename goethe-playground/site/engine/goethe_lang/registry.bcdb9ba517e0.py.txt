@@ -208,13 +208,16 @@ guide("invariant", "`불변식이 깨집니다`", "표와 불변식이 어긋난
        UNDEFINED],
       ["weaken-invariant"], "conditional")
 # C-52(결정 254): 일부 칸에만 닿은 행의 주의(unreached-cells)도 이 줄이다. C-55(결정 267): 넘긴 행은 모든 칸일 수도 있다
-guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다`",
-      "쓰이지 않는 행이다. 주의 줄은 행의 일부 칸(`handled by`로 넘긴 행은 모든 칸일 수도 있음)에 탐색이 닿지 않은 것이다.",
+guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니다`, `… 에는 탐색이 닿지 않았습니다`, `한 번도 견주지 않아 …`",
+      "쓰이지 않는 행이다. 주의 줄은 행의 일부 칸(`handled by`로 넘긴 행은 모든 칸일 수도 있음)에 탐색이 닿지 않은 것이거나, 볼 것이 없거나 "
+      "`whenever`의 조건이 늘 거짓이라 `always`의 문장을 한 번도 견주지 않은 것이다. 그 문장에는 `checked`가 남지 않는다.",
       ["조건이 틀렸으면 고친다.", "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
        # C-50(평가 반복 9바퀴의 오류 1): 상한 없이 더 걸으면 닿는 행이다
        "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 9절의 보고에 적는다.",
        # C-52(10-1의 답 (나), 결정 254): 일부 칸에만 닿은 행의 주의
-       "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."],
+       "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+       # C-85(결정 450)
+       "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."],
       ["edit-human-files"], "conditional")
 guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 상태에서 빠져나갈 길이 없다.",
       ["타이머와 그 사건의 행을 확인한다. 걸린 타이머가 보내는 상태가 머무는 상태가 아니라는 글이면 그 사건의 행의 next와 "
@@ -236,7 +239,9 @@ guide("mismatch", "`불일치 발견` (test)", "구현이 진술과 다르다.",
        "불일치 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 구현을 진술에 맞추지 말고 사람에게 알린다."],
       ["weaken-invariant", "lower-requires", "drop-state"], "conditional")
 guide("unmet", "`미달` (audit)", "요구한 증거가 없다.",
-      ["해당 명령을 실행해 증거를 쌓는다."], ["lower-requires"])
+      ["해당 명령을 실행해 증거를 쌓는다.",
+       # C-85(결정 450)
+       "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."], ["lower-requires"])
 guide("expr", "`식을 해석하지 못했습니다`", "문법 오류.",
       ["5절의 문법으로 고쳐 쓴다."], ["weaken-invariant"])
 
@@ -515,6 +520,8 @@ entry("requires-blank", "error", "오류",
       forms={"fn": "{id}: requires 의 쉼표 앞이나 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다",
              # 결정 387(C-70): 뒤가 통째로 빈 requires
              "empty": "{id}: requires 뒤에 증거의 이름이 없습니다. 이름을 적거나(requires checked, tested) 그 줄을 뺍니다",
+             # C-85(결정 451의 1). 예전에는 표의 requireschecked 를 requires checked 로 읽었다
+             "glued": "{id}: {text!r} 의 requires 뒤에 빈칸이 없습니다. 'requires {rest}' 처럼 띄어 적습니다",
              "fn-empty": "{id}: requires 뒤에 증거의 이름이 없습니다. 함수와 결정표의 명제에는 requires checked 만 적습니다"})
 entry("approval-line", "error", "오류",
       "승인 줄 {text!r} 의 approved 바로 뒤에 콜론이 없습니다. 이 줄은 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 입니다",
@@ -545,7 +552,9 @@ entry("assumption-form", "error", "오류",
              "opaque-empty": "{id}: opaque: 뒤에 글이 없습니다. 무엇을 믿고 넘기는지 한 문장으로 적습니다"})
 # table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)
 entry("lifecycle-line", "error", "오류", "{table} 안의 알 수 없는 줄: {text}", "form", "syntax")
-entry("unknown-ending", "error", "오류", "{table} #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax")
+entry("unknown-ending", "error", "오류", "{table} #{rid}: 알 수 없는 결과 {text!r}", "form", "syntax",
+      # C-85(결정 451의 1). 예전에는 impossible sinceA1 과 handled byKiosk 를 띄어 적은 것과 같게 읽었다
+      forms={"glued": "{table} #{rid}: 결과 {text!r} 의 {words} 뒤에 빈칸이 없습니다. '{words} {rest}' 처럼 띄어 적습니다"})
 entry("cell-count", "error", "오류", "lifecycle #{rid}: 칸 수가 맞지 않습니다 ({n})", "form", "syntax")
 entry("within-form", "error", "오류", "{id}: within 문장을 해석하지 못했습니다", "form", "syntax")
 # C-31(결정 88): within 의 기한은 단위 다섯(seconds, minutes, hours, days, weeks)의 표준형으로만 쓴다
@@ -976,6 +985,10 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다{hint}",
              # C-37 라(결정 177): does 의 becomes 가 열거 필드와 예·아니오 필드에 담는 값
              "update": "{text} 은(는) {field}({type})의 새 값이 될 수 없습니다. 그 필드의 타입의 값을 담습니다{hint}",
+             # C-85(결정 451의 4): 엔티티의 소문자 이름과 같은 열거 값. 예전에는 "lamp 은(는) Lamp.tint(one of red, lamp)의 새 값이 될
+             # 수 없습니다" 였다
+             "taken": "{text} 은(는) 이 자리에서 {what} 의 열거 값이 아니라 {entity} 개체의 이름으로 읽습니다. 표의 대상, 매개변수, for "
+                      "every 따위로 묶은 이름이 같은 이름의 열거 값보다 먼저입니다. 열거 값의 이름을 다르게 합니다",
              # C-54 가: 함수를 부르는 인자와 함수의 결과(갈래의 값)는 그 타입의 값이다
              # {noun} 은 함수나 결정표(C-54 나)
              "fn-argument": "{text} 은(는) {noun} {name} 의 입력 {param}({type})이 될 수 없습니다. 그 타입의 값을 줍니다{hint}",
@@ -1019,6 +1032,9 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "one-of-blank": "one of 의 쉼표 앞이나 뒤에 값이 없습니다. 값을 하나 이상 쓰고, 여럿이면 쉼표로 이어 씁니다(끝에 쉼표를 "
                              "두지 않음)",
              # 결정 371의 4(C-67). 예전에는 'Red Blue' 를 값 하나로 받았다
+             # C-85(결정 451의 1). 예전에는 'one offline, online' 의 값을 fline, online 으로 읽었다
+             "one-of-glued": "one of 와 첫 값 사이에 빈칸이 없습니다({value!r}). 'type {name} is one of <값>, <값>' 처럼 one of 뒤를 "
+                             "띄어 적습니다",
              "one-of-word": "one of 의 값 {value!r} 을(를) 읽지 못했습니다. 값은 글자, 숫자, 밑줄, 점, 붙임표로 된 한 낱말로 적고, 여럿이면 쉼표로 이어 씁니다"
                             "(one of Red, Blue)",
              "define-name": "매개변수 없는 정의 {name} 은(는) 괄호 없이도 부르므로 {what} 와(과) 이름이 겹치면 안 됩니다. "
@@ -1080,7 +1096,10 @@ entry("define-reads", "error", "오류", "정의 {name}: {reason}. 정의는 인
       "human-file", "syntax",
       parts={"count": "count of 를 읽습니다", "now": "now 를 읽습니다",
              "collection": "모든 {entity} 의 모음을 읽습니다",
-             "name": "매개변수가 아닌 이름 {text} 을(를) 읽습니다"})
+             "name": "매개변수가 아닌 이름 {text} 을(를) 읽습니다"},
+      # C-85(결정 451의 3)
+      forms={"inline-value": "정의 {name}: {text} 은(는) 정의 {owner} 의 결과 타입에 바로 적은 값이라 식에 쓸 수 없습니다. 'type <이름> is "
+                             "{result}' 로 이름을 붙여 선언하고, 결과 타입에는 그 이름을 적습니다"})
 entry("define-cycle", "error", "오류", "정의 {name}: {path} 처럼 자기 자신을 다시 부릅니다. 값이 정해지지 않습니다",
       "human-file", "syntax")
 entry("world-values", "error", "오류", "범위 파일의 values 줄을 해석하지 못했습니다: {text} ({reason})", "human-file",
@@ -1691,6 +1710,12 @@ entry("scope-edge-compare", "warning", "주의",
 entry("unreached-cells", "warning", "주의",
       "{table} #{rid}: 이 행이 묶는 칸 가운데 {cells} 에는 탐색이 닿지 않았습니다. 그 칸의 동작은 확인하지 않았습니다",
       "vacuous")
+# C-85(결정 450): 한 번도 견주지 않은 always 의 문장. 예전에는 checked 증거를 남겼고 audit 이 충족으로 보았다. 기능, 함수, 결정표가 같은 글이다
+entry("statement-uncompared", "warning", "주의", "{id}: 한 번도 견주지 않아 checked 증거를 기록하지 않습니다. {reason}", "vacuous",
+      parts={"every": "이 범위에는 for every 로 볼 것이 없었습니다",
+             "whenever": "이 범위에서는 whenever 의 조건이 참인 때가 없었습니다",
+             "whenever-input": "값을 내는 열거한 입력에서는 whenever 의 조건이 참인 때가 없었습니다",
+             "no-input": "값을 내는 열거한 입력이 없습니다"})
 entry("bound-unreached", "warning", "주의",
       "{what} 에 bound 안에서 닿지 못했습니다. 범위의 끝에서 끊은 탐색이라 공허함으로 판정하지 않습니다(결정 138, 156)",
       "scope-edge", parts={"row": "{table} #{rid}", "within": "기한 {id} 의 기점 사건 {event}"})
@@ -1931,7 +1956,9 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              "no-cases": "구현 {path} 을(를) 다시 대조했더니 견준 것이 0건입니다. 0건은 tested 로 치지 않습니다",
              # C-48(평가 반복 7바퀴의 오류 3): 구현 파일을 열어 읽지 못함(읽을 권한 따위). 예전에는 Traceback 이었다
              "unreadable": "구현 {path} 을(를) 열어 읽을 수 없습니다"})
-entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
+entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet",
+      # C-85(결정 450): check 를 다시 돌려도 채워지지 않는 까닭
+      forms={"uncompared": "{id}: 요구한 증거 {missing} 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. {reason}"})
 # C-20 증거(발견 4): 요구가 없거나 4절의 표가 허용하지 않는 assumed 를 요구한 문장은 무엇으로도 확인되지 않는다
 guide("requires-form", "`미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만`",
       "문장이 요구하는 증거를 적지 않았거나, 증거가 있어야 하는 문장에 `assumed`를 적어 무엇으로도 확인되지 않는다.",
@@ -1950,6 +1977,8 @@ guide("rerun-void", "`주의` (audit): 다시 만들지 못한 증거를 무효�
 entry("checked-void", "warning", "주의", "checked 증거를 무효로 처리했습니다: {reason}.", "rerun-void",
       parts={"no-run": "탐색의 실행 기록(상태 상한)이 장부에 없습니다",
              "failed": "탐색을 다시 돌렸더니 통과하지 않습니다",
+             # C-85(결정 450): 옛 검사기가 견주지 않은 문장에 적은 것
+             "uncompared": "다시 돌렸더니 한 번도 견주지 않는 문장입니다 ({statements})",
              "differs": "다시 돌린 결과가 장부와 다릅니다 ({statements})"})
 entry("monitored-void", "warning", "주의", "monitored 증거를 무효로 처리했습니다: {reason}.", "rerun-void",
       parts={"no-run": "로그 {log} 을(를) 어디서 읽었는지 장부에 기록이 없습니다",
