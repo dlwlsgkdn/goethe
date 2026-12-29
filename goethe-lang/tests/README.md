@@ -1632,6 +1632,23 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c86_uncompared_rest.py`가 단위 시험입니다(25개). `DeadlineTest`는 기한의 조건을 견준 것으로 세는 꼴과 세지 않는 꼴을 하나씩 돌립니다. `FeatureTestTest`와 `UnitTestTest`는 무작위 실행과 예시의 입력에서만 견준 문장도 봅니다. `OldLedgerTest`는 옛 장부의 감사와, 명령마다 제 증거만 지우는지를 봅니다. `DefinitionValueTest`는 결과 타입과 본문의 짝을 하나씩 돌립니다.
 
+### `test`에서 성립하지 않은 문장 (C-87)
+
+`cmd`의 주석이 `C-87`로 시작하는 사례 9개입니다. 소유자가 카드에서 정한 결정 454를 고정합니다. 고정 자료는 `fixtures/c87/`입니다. 그 안의 `old_ledger/`와 `old_ledger_units/`는 고치기 전의 검사기가 적은 장부입니다. 고치기 전(`fa431e03`의 검사기)에는 다음과 같았습니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c87-test-unheld`, `c87-json-test-unheld` | 결정 454의 1과 7. 탐색에서는 성립하고 무작위 실행에서는 성립하지 않는 불변식. 0 | 같음(0). 알리지 않고 `tested`를 적음 |
+| `c87-test-unheld-assumption` | 결정 454의 4. 가정을 깬 사건이 있어야만 성립하지 않는 불변식에는 남기고, 그 사건이 없어도 성립하지 않는 것에만 남기지 않음. 0 | 같음(0). 모두 적음 |
+| `c87-test-unheld-function` | 결정 454의 2. 예시의 입력에서 성립하지 않는 함수의 명제. 0 | 같음(0). 열거한 입력에서 성립한 I1에는 알리지 않고 `tested`를 적음 |
+| `c87-test-unheld-decision`, `c87-json-test-unheld-decision` | 결정 454의 2. 결정표. 모두 성립한 I2에는 남김. 0 | 같음(0). 알리지 않고 둘 다 적음 |
+| `c87-audit-unheld`, `c87-json-audit-unheld` | 결정 454의 3과 5. 옛 장부의 `tested`. 무효이고 미달. 1 | I1이 충족(I2, I3의 미달로 1) |
+| `c87-audit-unheld-decision` | 결정 454의 5. 결정표의 옛 장부. `checked`만 요구하므로 미달은 아님. 승인되지 않아 1 | 무효로 치지 않음(1) |
+
+기대 출력이 바뀐 기존 사례는 22개이고 종료 코드는 그대로입니다. `c51-test-walk-undefined`는 상한을 넘은 횟수에서 깨지는 I1을 새로 알립니다. C-86의 셋(`c86-test-uncompared-walks`, `c86-test-uncompared-function`, `c86-audit-uncompared-function`)은 성립하지 않는다는 글이 바뀌고 시나리오나 예시의 번호가 더해졌습니다. 나머지 18개는 `--json`이고, `vacuous` 행의 고치는 법에서 새 행 `unheld`로 옮긴 줄 하나가 빠졌습니다.
+
+`test_c87_unheld.py`가 단위 시험입니다(16개). `WalkTest`는 상한을 넘은 횟수에서 깨지는 꼴과 모두 성립하는 꼴을, `AssumptionTest`는 가정을 깬 사건이 섞인 걸음을 사건의 차례를 손으로 적어 돌립니다. `UnitTest`는 함수와 결정표를, `OldLedgerTest`는 옛 장부의 감사와 다시 돌린 `test`를 봅니다. `test_c86_uncompared_rest.py`는 새 코드와 꼴에 맞췄고, `test_c55_review_fixes.py`의 `guide-ai.md` 줄 수는 450으로 고쳤습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

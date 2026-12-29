@@ -1,0 +1,2 @@
+# C-87(결정 454): 결정표의 옛 장부. 명제는 checked 만 요구하므로 미달은 아니고 옛 tested 만 무효다
+audit w/pick.goethe --world w/small.world

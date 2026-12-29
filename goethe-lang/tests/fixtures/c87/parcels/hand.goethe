@@ -1,0 +1,45 @@
+feature HandOver                              uses Parcels  grammar: 2
+unapproved
+
+assumes
+  A1  Collect: only after Notify, at most 1 in total
+      if broken: drop, emit Alarm
+      requires monitored
+  A2  Weigh: only after Notify, at most 2 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : Notify, Collect, Weigh, Ring
+  emitted  : Alarm
+  state    : Parcel.n
+
+reactions Parcel
+  | # | on      | when | does               | emits   |
+  | 1 | Notify  | ignored |
+  | 2 | Collect | any  | parcel.n becomes 1 | nothing |
+  | 3 | Weigh   | any  | nothing            | nothing |
+  | 4 | Ring    | any  | nothing            | nothing |
+  requires checked, tested
+
+always
+  I1  (count of Collect(p1)) at most 1
+      requires checked, tested
+  I2  (count of Weigh(p1)) at most 2
+      requires checked, tested
+  I3  (count of Alarm(p1)) equals 0
+      requires checked, tested
+  I4  (count of Ring(p1)) at most 3
+      requires checked, tested
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

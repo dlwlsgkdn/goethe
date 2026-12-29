@@ -1,0 +1,2 @@
+# C-87(결정 454): 같은 것의 진단. 코드는 statement-unheld 이고 trace 가 그 상태까지의 걸음이다
+test w/fill.goethe --impl w/service.py --world w/small.world --json

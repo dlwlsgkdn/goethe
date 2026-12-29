@@ -1,0 +1,2 @@
+# C-87(결정 454): 함수의 test. 열거한 입력에서는 성립한 I1 과 견주지 않은 I2 가 예시의 입력에서 성립하지 않는다
+test w/half.goethe --impl w/units.py --world w/small.world

@@ -1,0 +1,33 @@
+{
+  "BoxFill": {
+    "spec_hash": "a4c79d66abd1",
+    "items": {
+      "reactions": {
+        "checked": "checked up to small",
+        "tested": "tested 120004 cases, service.py@3bfdb36b17e7"
+      },
+      "I1": {
+        "checked": "checked up to small",
+        "tested": "tested 120004 cases, service.py@3bfdb36b17e7"
+      },
+      "I4": {
+        "checked": "checked up to small",
+        "tested": "tested 120004 cases, service.py@3bfdb36b17e7"
+      },
+      "I3": {
+        "tested": "tested 120004 cases, service.py@3bfdb36b17e7"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "tested_impl": {
+      "path": "service.py",
+      "hash": "3bfdb36b17e7",
+      "walks": 2000,
+      "length": 60,
+      "seed": 0,
+      "max_states": 200000
+    }
+  }
+}

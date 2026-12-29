@@ -1,0 +1,2 @@
+# C-87(결정 454): 결정표의 test. 두 입력에서 모두 성립한 I2 에는 tested 가 남는다
+test w/pick.goethe --impl w/units.py --world w/small.world

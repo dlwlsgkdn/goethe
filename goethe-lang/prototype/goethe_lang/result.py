@@ -100,6 +100,9 @@
      값(statement-unexercised 의 form uncompared 와 reason, log-no-evidence 의 form uncompared 와 timers-uncompared, evidence-unmet 의 by 와
      form broken. 결정 452). define-result 의 form
      enum-value, enum-values 와 text, values, got(결정 453)
+    C-87 이 판을 올리지 않고 더한 것. test 의 새 진단 코드 statement-unheld(kind, form 과 reason, examples. 기능이면 trace 도)와 evidence-unmet 의 form
+    unheld. C-86 이 statement-uncompared 와 evidence-unmet 의 form 에 둔 broken, broken-input 은 여기로 옮겼다(그 사이에 낸 판은 없음). 그
+    문장은 evidence 의 statements 에 들지 않는다(결정 454)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

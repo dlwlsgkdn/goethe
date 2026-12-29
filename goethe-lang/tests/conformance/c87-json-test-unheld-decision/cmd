@@ -1,0 +1,2 @@
+# C-87(결정 454): 같은 것의 진단. params 의 examples 가 그 예시다
+test w/pick.goethe --impl w/units.py --world w/small.world --json

@@ -1,0 +1,2 @@
+# C-87(결정 454): 탐색에서는 성립한 I1 이 무작위 실행에서는 성립하지 않는다. tested 를 남기지 않고 시나리오와 함께 알린다. 예전에는 말없이 남겼다
+test w/fill.goethe --impl w/service.py --world w/small.world
