@@ -71,7 +71,7 @@ def run_check(args):
         add(res, d)
     for d in unreached_cell_notes(model, rep):    # 행이 묶는 칸 가운데 닿지 않은 칸(10-1의 답 (나), 결정 254, C-52)
         add(res, d)
-    idle = [add(res, d)["location"]["statement"] for d in uncompared_notes(model, rep)]     # 한 번도 견주지 않은 문장(결정 450, C-85)
+    idle = [add(res, d)["location"]["statement"] for d in uncompared_notes(model, rep)]     # 한 번도 견주지 않은 문장(결정 450, 452)
     fpath = rel(feat.path)
     row_line = {r["id"]: r.get("line") for r in feat.rows}
     frontier = []
@@ -118,7 +118,7 @@ def run_check(args):
         res["evidence"] = None
         return finish(res, 1)
     # 표의 증거는 표의 이름으로 적는다. reactions 표의 기능도 lifecycle 로 적던 것을 고쳤다(4바퀴의 오류 5, 1단계의 사)
-    ids = [feat.table] + [i["id"] for i in feat.invariants if i["id"] not in idle] + [w["id"] for w in feat.within]
+    ids = [feat.table] + [s["id"] for s in feat.invariants + feat.within if s["id"] not in idle]
     res["evidence"] = {"kind": "checked", "detail": f"checked up to {world.name}", "statements": ids}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world),
@@ -167,7 +167,8 @@ def print_check(res):
             print(f"        시나리오: {fmt_trace(p['trace'])}")
     idle = [d for d in res["diagnostics"] if d["code"] == "statement-uncompared"]
     if not x["problems"] and not capped:
-        print(f"  통과  불변식 {x['invariants'] - len(idle)}개, 기한 {x['within']}개의 조건, impossible 주장, 타이머 탈출, "
+        late = sum(1 for d in idle if d["location"]["section"] == "within")
+        print(f"  통과  불변식 {x['invariants'] - len(idle) + late}개, 기한 {x['within'] - late}개의 조건, impossible 주장, 타이머 탈출, "
               f"담는 자리의 한계와 근거가 모든 상태에서 성립합니다")
     for d in [d for d in res["diagnostics"] if d["code"] in ("saturated", "scope-edge")]:
         print(f"  {d['label']}  {d['message']}")
