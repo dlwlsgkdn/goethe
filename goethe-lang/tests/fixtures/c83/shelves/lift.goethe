@@ -1,0 +1,30 @@
+feature LiftShelf                             uses Store  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Lift, Drop
+  state    : Shelf.state, Shelf.size
+
+lifecycle Shelf.state                         resting: Shut, Open
+  | # | in   | on   | when                            | next | does                    | emits   |
+  | 1 | Shut | Lift | crowd(shelf: shelf) equals Few  | Open | shelf.size becomes Many | nothing |
+  | 2 | Shut | Lift | crowd(shelf: shelf) equals Many | Shut | nothing                 | nothing |
+  | 3 | Shut | Drop | ignored |
+  | 4 | Open | Lift | ignored |
+  | 5 | Open | Drop | any                             | Shut | shelf.size becomes Few  | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

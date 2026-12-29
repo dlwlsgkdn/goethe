@@ -257,7 +257,8 @@ class YesNoCallTest(unittest.TestCase):
         res = run(self, "yesno_call_errors.goethe")
         self.assertEqual(res["exit"], 2)
         got = messages(res)
-        call = "예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)"
+        call = ("예·아니오를 내는 부름은 yes 나 no 와는 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260). "
+                "부름끼리는 equals 와 is not 으로 견줍니다(결정 275)")
         path = "예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)"
         want = {"I1": call, "I2": call, "I3": call, "I4": path, "I5": path, "I6": path,
                 "I7": "yes 은(는) 조건이 아닙니다", "I8": "no 은(는) 조건이 아닙니다", "I9": "held(…)"}

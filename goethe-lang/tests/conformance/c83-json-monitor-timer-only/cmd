@@ -1,0 +1,2 @@
+# C-83(결정 446): 같은 로그의 진단. timers 에 시험한 타이머의 번호가 있다
+monitor w/timer_alarm.goethe w/ok.jsonl --world w/lend.world --json

@@ -482,10 +482,20 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
         # 진술이 요구하는 것의 글은 이 걸음이 바꾸는 것만 적으므로, 이 걸음이 바꾸지 않는 필드가 다르면 있어야 할 값을 여기에 적는다(C-79).
         # 이 기능이 다른 걸음에서 바꾸는 필드와 표의 대상의 상태도 같다(결정 440, C-82. 예전에는 이 기능이 바꾸지 않는 필드만 적었다)
         was = {} if pre is None else expected_of(model, *watched(model, pre[0], records))
-        still = [k for k in keys if k in exp and k in was and exp[k] == was[k] and off(k, exp[k])]
+        still = [x for k in keys if k in exp and k in was and off(k, exp[k]) for x in kept(k, was[k])]
         if not still:
             return part("test-mismatch", "fields", fields=text)
-        return part("test-mismatch", "fields-still", fields=text, still=", ".join(f"{k} {shown_value(exp[k], records)}" for k in still))
+        return part("test-mismatch", "fields-still", fields=text, still=", ".join(still))
+
+    def kept(k, old):
+        """다르게 관찰한 필드 k 에서 이 걸음이 바꾸지 않는 값의 글들. old 는 걸음 앞의 값이다. 이 걸음이 다른 인스턴스의 k 를 바꾸면,
+        바꾸지 않는 인스턴스 가운데 다른 것만 적는다(결정 445, C-83. 예전에는 그 필드를 통째로 빼고 적지 않았다)."""
+        if exp[k] == old:
+            return [f"{k} {shown_value(exp[k], records)}"]
+        have = obs.get(k) if isinstance(obs.get(k), dict) else {}
+        same_as = (lambda a, b: typed(a) == typed(b)) if records else (lambda a, b: a == b)
+        return [f"{i}.{k.partition('.')[2]} {shown_value(v, records)}" for i, v in exp[k].items()
+                if i in old and v == old[i] and not (i in have and same_as(have[i], v))]
 
     exp, loose = expected_of(model, states, dyn), unseen(model, dyn, obs, records)
     if loose and cache is not None:
@@ -857,6 +867,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
         n = fault["at"][1] + 1 if fault is not None else (died[2] or len(steps))
         return steps[:n]
 
+    if not feat.received:       # 넣을 사건이 없다. monitor 의 log-no-evidence 처럼 통과(0)이고 증거를 남기지 않는다(결정 444, C-83)
+        res["no_evidence"] = add(res, diag("test-no-evidence", {"file": rel(feat.path), "role": "feature"}, name=feat.name))
+        return finish(res, 0)
     # 받은 사건의 값의 조합(표가 읽지 않는 값까지). 값을 싣지 않는 사건과, 값을 읽거나 싣지 않는 기능은 [()] 하나다
     combos = {evn: model.inputs(evn, names_of(model, evn)) for evn in feat.received}
     cases = []                                   # 너비 우선 순서라 처음 찾은 반례가 가장 짧다
@@ -1060,6 +1073,10 @@ def print_test(res):
         print("\n결과: 실패. 증거를 기록하지 않았습니다.")
         return
     if res["errors"]:
+        return
+    if "no_evidence" in res:
+        print(f"  {res['no_evidence']['message']}")
+        print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
         return
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")

@@ -32,5 +32,11 @@
   "exercised": [
     "A1",
     "L1"
-  ]
+  ],
+  "timers": {
+    "exercised": [
+      "T1"
+    ],
+    "unexercised": []
+  }
 }

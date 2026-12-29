@@ -1,0 +1,11 @@
+function Side(wide: Metre, tall: Metre) : Metre      uses Hall  grammar: 2
+unapproved
+
+requires
+  ((wide times tall) as m2) at most 4
+
+gives
+  wide
+
+always
+  none

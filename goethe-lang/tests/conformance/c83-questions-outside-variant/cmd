@@ -1,0 +1,2 @@
+# C-83(오류 3): 변이가 받지 않는 입력을 묻는 질문에도, 받지 않는다는 답은 예시가 아니라 requires 를 고칠 일이라고 적는다
+questions w/side.goethe --world w/hall.world

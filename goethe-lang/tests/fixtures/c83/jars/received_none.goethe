@@ -1,0 +1,25 @@
+feature DropCoin                        uses Jars  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : none
+  state    : none
+
+lifecycle Visitor.state                 resting: Waiting, Gone
+  | # | in | on | when | next | does | emits |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

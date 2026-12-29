@@ -1,0 +1,2 @@
+# C-83(결정 444): 받는 사건이 없는 기능의 test. 시험할 것이 없다고 알리고 증거를 남기지 않는다. 예전에는 IndexError 로 멈췄다
+test w/quiet.goethe --impl w/service.py --world w/small.world

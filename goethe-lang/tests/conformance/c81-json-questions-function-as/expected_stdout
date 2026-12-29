@@ -276,6 +276,7 @@
       "input_text": "(wide 1, deep 2)",
       "current": "Small  (갈래 1)",
       "mutant": "받지 않음  (requires)",
+      "note": "변이를 고르면 예시를 남기지 않고 requires 를 고칩니다. 이 입력을 받지 않는다는 답은 예시로 남길 수 없습니다. 현재 진술의 결과는 예시로 남길 수 있습니다",
       "diagnostic": {
         "code": "open-question",
         "severity": "note",

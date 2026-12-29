@@ -1,0 +1,4 @@
+vocabulary Hall                              grammar: 2
+
+type Metre is integer m, between 1 and 5 inclusive
+type Area is integer m2, between 1 and 25 inclusive

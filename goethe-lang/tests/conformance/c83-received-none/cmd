@@ -1,0 +1,2 @@
+# C-83(오류 5): received 에 적은 none 은 사건 이름이 아니다. 예전에는 event none 을 어휘에 선언하라고 했다
+check w/received_none.goethe --world w/small.world

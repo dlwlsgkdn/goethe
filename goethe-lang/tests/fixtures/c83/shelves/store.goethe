@@ -1,0 +1,13 @@
+vocabulary Store                              grammar: 2
+
+type Count is one of Few, Many
+
+entity Shelf
+  size  : Count   (changes)
+  state : one of Shut, Open   (changes)
+
+define crowd(shelf) : Count
+  is shelf.size
+
+event Lift(shelf)
+event Drop(shelf)

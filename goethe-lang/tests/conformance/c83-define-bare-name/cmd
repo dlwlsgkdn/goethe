@@ -1,0 +1,2 @@
+# C-83(오류 1): 열거 값이 아닌 정의의 이름은 전처럼 본문에서 괄호 없이 쓰지 못한다(결정 158의 4)
+check w/press.goethe --world w/small.world

@@ -84,6 +84,10 @@
      form blank, unknown-subject 의 table 과 form not-one-of). 진단 코드 no-lifecycle-field 는 없어졌다(missing-section 이 맡음)
      C-82 가 판을 올리지 않고 더한 것. 기능의 audit 의 trust 의 timers(그 assumptions 가운데 타이머의 번호. 있을 때만 있음, 결정 443)와,
      진단의 params 의 새 값(observes-empty 의 form 넷과 events, 경보를 판정한 log-no-row 와 log-impossible-row 의 whose)
+     C-83 이 판을 올리지 않고 더한 것(평가 반복 24바퀴). 받는 사건이 없는 기능의 test 의 no_evidence(새 진단 코드 test-no-evidence.
+     그때만 있고 evidence 는 None, states 와 cases 따위는 없음, 결정 444). 타이머가 있는 기능의 위반이 없는 monitor 의 timers({exercised,
+     unexercised}. 증거로 세지 않음, 결정 446). 함수의 questions 의 open 의 항목에서 변이가 받지 않는 입력을 묻는 것의 note(recordable 은
+     없음, 결정 447). 진단의 params 의 새 값(received-undeclared 의 form none, log-no-evidence 의 form 둘과 timers)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

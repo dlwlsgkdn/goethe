@@ -1,0 +1,28 @@
+feature PressLamp                             uses House  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  emitted  : Shone
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dark, Bright
+  | # | in     | on    | when                          | next   | does    | emits   |
+  | 1 | Dark   | Press | any                           | Bright | nothing | Shone() |
+  | 2 | Bright | Press | Bright(lamp: lamp) equals yes | Dark   | nothing | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

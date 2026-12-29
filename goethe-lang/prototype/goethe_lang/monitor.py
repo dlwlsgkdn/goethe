@@ -27,7 +27,7 @@ from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
 from .model import Model, View, ev, item_entities, safe_step
-from .registry import diag, guard_count, part
+from .registry import TIMER_KEPT, TIMER_UNEXERCISED, diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member, members_text
 from .syntax import UNIT_KO, declared_whole, need_file, rel, utf8_file
@@ -469,9 +469,14 @@ def run_monitor(args):
     unseen = [i for i in ids if i not in exercised]
     res["exercised"] = seen
     waiting = {d["w"]["id"] for d in deadlines}     # 기점 사건은 있었으나 기한이 끝나기 전에 로그가 끝난 문장(C-72)
+    timers = [t["id"] for t in feat.timers if t["id"] in exercised]
+    if feat.timers:     # 증거로 세지 않지만 시험되었는지는 알린다(결정 446, C-83). 타이머가 있을 때만 둔다
+        res["timers"] = {"exercised": timers, "unexercised": [t["id"] for t in feat.timers if t["id"] not in exercised]}
     if not seen:
-        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"},
-                                           **({"form": "undecided"} if waiting else {})))
+        form = {"form": "undecided"} if waiting else {}
+        if timers:
+            form = {"form": "timers-undecided" if waiting else "timers", "timers": ", ".join(timers)}
+        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}, **form))
         return finish(res, 0)
     for i in unseen:
         sec = "within" if i in {w["id"] for w in feat.within} else "assumes"
@@ -503,6 +508,15 @@ def beyond_line(n):
     return f"bound 를 넘은 걸음 {n}개를 진술과 대조함"
 
 
+def print_timers(res, kept=True):
+    """위반이 없는 로그가 타이머를 시험했는지의 줄(결정 446, C-83). 예전에는 타이머를 지킨 로그에도 타이머의 말이 없었다.
+    증거의 문장이 아니고 할 일도 없으므로 진단이 아니고, 진단의 표지를 붙이지 않는다(test 의 견주지 않음 줄과 같음)."""
+    timers = res.get("timers", {})
+    for key, text in (("exercised", TIMER_KEPT), ("unexercised", TIMER_UNEXERCISED)):
+        if timers.get(key) and (kept or key != "exercised"):
+            print(f"  {text.format(ids=', '.join(timers[key]))}")
+
+
 def print_monitor(res):
     if "log" not in res:
         return
@@ -522,6 +536,7 @@ def print_monitor(res):
         return
     if res["no_evidence"]:
         print(f"  {res['no_evidence']['message']}")
+        print_timers(res, kept=False)       # 시험한 타이머는 위의 글에 있다
         print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
         return
     # 시험하지 못한 문장이나 판정하지 못한 기한이 있으면 지켜졌다는 말을 시험한 것에만 붙인다(C-72, 평가 반복 19바퀴의 오류 5)
@@ -529,6 +544,7 @@ def print_monitor(res):
     print(f"  위반 없음. 동작이 진술과 일치하고, {partly}가정과 기한이 지켜졌습니다.")
     for d in res["unexercised"]:
         print(f"  {d['label']}  {d['message']}")
+    print_timers(res)
     if res["errors"]:
         return
     seen = res["evidence"]["statements"]

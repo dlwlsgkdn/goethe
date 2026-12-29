@@ -384,6 +384,8 @@ def run_unit_questions(args, progress=None):
                      "mutant": told(g, answers[diff])}
                 if was[diff] == OUTSIDE:
                     q["recordable"], q["note"] = False, part("open-question", "outside")
+                elif answers[diff] == OUTSIDE:
+                    q["note"] = part("open-question", "outside-variant")
                 found.append((m.get("cut"), (diff, q["current"], q["mutant"]), m["target"], dict(x, n=0, **q)))
         if progress is not None:
             progress({"command": "questions", "done": n, "total": len(ms), "target": m["target"],
