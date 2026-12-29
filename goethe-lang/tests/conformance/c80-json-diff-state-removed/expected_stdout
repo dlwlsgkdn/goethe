@@ -1,0 +1,128 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "state-field-removed",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "observes: state 에서 Order.state 이(가) 빠졌습니다. test 가 더는 꼭 견주지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/send_refund_less.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "fields": "Order.state"
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          },
+          {
+            "id": "drop-state",
+            "text": "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "send_refund.goethe",
+  "new": "send_refund_less.goethe",
+  "behaviour": [],
+  "rules_only": null,
+  "scope_edges": 0,
+  "guarantees": [
+    {
+      "code": "state-field-removed",
+      "severity": "warning",
+      "label": "약화",
+      "kind": null,
+      "message": "observes: state 에서 Order.state 이(가) 빠졌습니다. test 가 더는 꼭 견주지 않습니다",
+      "who": null,
+      "location": {
+        "file": "w/send_refund_less.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "fields": "Order.state"
+      },
+      "repairs": {
+        "allowed": [
+          "의도한 변경이 아니면 되돌린다.",
+          "의도한 변경이면 이유와 함께 사람에게 보고한다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          },
+          {
+            "id": "drop-state",
+            "text": "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": [
+    "observes"
+  ]
+}

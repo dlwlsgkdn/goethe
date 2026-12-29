@@ -1,0 +1,2 @@
+# C-80 규칙 2(결정 433): state 줄에서 Order.state 를 뺐다. 약화이고 종료 코드 1이다
+diff w/send_refund.goethe w/send_refund_less.goethe --world w/small.world

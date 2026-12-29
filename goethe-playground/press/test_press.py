@@ -2573,7 +2573,7 @@ class GuideTest(unittest.TestCase):
             ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
             ("<!-- /generated -->\n\n검사를", "\n검사를", 375, "다시 엽니다"),
-            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 389, "절이 바뀝니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 390, "절이 바뀝니다"),
             ("```python", "```py thon", 284, "언어 표시"),
         ]
         for old, new, line, what in cases:
@@ -3336,10 +3336,14 @@ class TypesetTest(unittest.TestCase):
                                          rf'<td colspan="4" class="end">{re.escape(end)}(<a class="mn"[^>]*>.*?</a>)?</td></tr>')
 
     def test_cells_keep_the_words_of_the_source(self):
-        """조판된 칸의 낱말이 원문의 칸과 같다(조판 원칙 1). 읽히는 진술 모두에서 본다."""
+        """조판된 칸의 낱말이 원문의 칸과 같다(조판 원칙 1). 읽히는 진술 모두에서 본다. reactions 표는 조판하지 않으므로 파서가
+        읽은 칸만 견주고, 언어 안내서의 견본이면 그 표가 안내서의 쪽에 코드 토막으로 원문 그대로 실렸는지 본다."""
         import glob
         import goethe
-        seen = 0
+        seen, blocks = 0, []
+        guide = os.path.join(build.LANGUAGE, "examples") + os.sep
+        pres = [text_of(m) for data in build.build_language().values()
+                for m in re.findall(r"<pre[^>]*>(.*?)</pre>", data.decode("utf-8"), re.S)]
         for path in sorted(glob.glob(os.path.join(build.REPO, "goethe-lang", "**", "*.goethe"), recursive=True)
                            + glob.glob(os.path.join(build.FRAMES, "**", "*.goethe"), recursive=True)):
             try:
@@ -3352,9 +3356,58 @@ class TypesetTest(unittest.TestCase):
             with self.subTest(path=build.rel(path)):
                 lines = build.read_text(path).split("\n")
                 build.check_words(feat, lines, 1, build.rel(path))
+                if feat.table == "reactions":
+                    if path.startswith(guide):
+                        block = self.table_block(lines)
+                        self.assertEqual(sum(t.strip("\n") == block for t in pres), 1, "안내서의 코드 토막")
+                        blocks.append(build.rel(path))
+                    continue
                 build.check_words(feat, lines, 1, build.rel(path), typeset.lifecycle_table(feat, {}, "", "fig-x"))
                 seen += 1
         self.assertGreaterEqual(seen, 10)
+        self.assertEqual(blocks, ["goethe-lang/docs/language/examples/ch05-ticket/issue_ticket.goethe"])
+
+    @staticmethod
+    def table_block(lines):
+        """원문에서 reactions 절의 줄들(머리줄부터 다음 빈 줄 앞까지)."""
+        start = next(k for k, t in enumerate(lines) if t.startswith("reactions "))
+        end = next(k for k in range(start, len(lines)) if not lines[k].strip())
+        return "\n".join(lines[start:end])
+
+    def test_reactions_cells_are_checked_without_the_filled_ones(self):
+        """reactions 표의 대조: 검사기가 채워 읽는 두 칸(in, next)을 빼고 견준다. 세 칸짜리 행도 본다. 원문의 낱말이 하나라도 다르면
+        멈추고, 조판한 표를 주어도 멈춘다. 견본은 제안 문서의 예제와, 세 칸짜리 행이 있는 검사기의 고정 자료 하나다."""
+        import glob
+        import goethe
+        kinds, seen = set(), 0
+        lang = os.path.join(build.REPO, "goethe-lang")
+        cells = os.path.join(lang, "tests", "fixtures", "c54", "cells")
+        worlds = {p: sorted(glob.glob(os.path.join(os.path.dirname(p), "*.world")))[0]
+                  for p in glob.glob(os.path.join(lang, "docs", "proposals", "goethe-2-examples", "*", "*.goethe"))}
+        worlds[os.path.join(cells, "react_impossible.goethe")] = os.path.join(cells, "stand.world")
+        for path, world in sorted(worlds.items()):
+            lines = build.read_text(path).split("\n")
+            if not any(t.startswith("reactions ") for t in lines):
+                continue
+            with self.subTest(path=build.rel(path)):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    _v, feat, _w = goethe.load(path, world)
+                self.assertEqual(feat.table, "reactions")
+                build.check_words(feat, lines, 1, "견본")
+                with self.assertRaisesRegex(build.BuildError, "조판하지 않습니다"):
+                    build.check_words(feat, lines, 1, "견본", "<table></table>")
+                for r in feat.rows:
+                    cells = build.source_cells(lines[r["line"] - 1])
+                    self.assertEqual(len(cells), 5 if r["kind"] == "transition" else 3)
+                    for k in range(len(cells)):       # 칸마다 원문의 낱말을 바꿔 본다
+                        changed = list(lines)
+                        changed[r["line"] - 1] = "  | " + " | ".join(cells[:k] + [cells[k] + " x"] + cells[k + 1:]) + " |"
+                        with self.assertRaisesRegex(build.BuildError, "원문과 다릅니다"):
+                            build.check_words(feat, changed, 1, "견본")
+                    kinds.add(r["kind"])
+                seen += 1
+        self.assertGreaterEqual(seen, 10)
+        self.assertEqual(kinds, {"transition", "impossible", "ignored"})
 
     def test_source_cells_drop_comments(self):
         self.assertEqual(build.source_cells("  | 7  | A | Submit | ignored |   -- 주석 | 둘"), ["7", "A", "Submit", "ignored"])

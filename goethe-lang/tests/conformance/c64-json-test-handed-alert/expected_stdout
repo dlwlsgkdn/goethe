@@ -63,6 +63,10 @@
           {
             "id": "lower-requires",
             "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "drop-state",
+            "text": "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다."
           }
         ]
       },
@@ -127,6 +131,10 @@
         {
           "id": "lower-requires",
           "text": "`requires`를 낮춘다."
+        },
+        {
+          "id": "drop-state",
+          "text": "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다."
         }
       ]
     },

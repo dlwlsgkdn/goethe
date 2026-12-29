@@ -52,6 +52,10 @@
           {
             "id": "move-out",
             "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          },
+          {
+            "id": "drop-state",
+            "text": "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다."
           }
         ]
       },
@@ -109,6 +113,10 @@
           {
             "id": "move-out",
             "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          },
+          {
+            "id": "drop-state",
+            "text": "`observes`의 `state` 줄에서 필드를 빼서 통과시킨다."
           }
         ]
       },

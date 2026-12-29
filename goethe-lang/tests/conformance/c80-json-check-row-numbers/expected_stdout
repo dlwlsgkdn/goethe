@@ -1,0 +1,280 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 4,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '?' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "?",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '?' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '0' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "0",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '0' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '1a' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "1a",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '1a' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '첫째' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": "첫째",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '첫째' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '?' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 14,
+        "section": "lifecycle",
+        "row": "?",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '?' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '0' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": "0",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '0' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '1a' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 16,
+        "section": "lifecycle",
+        "row": "1a",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '1a' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "row-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "lifecycle: 행의 번호 '첫째' 은(는) 1 이상의 정수가 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/numbers.goethe",
+        "role": "feature",
+        "line": 17,
+        "section": "lifecycle",
+        "row": "첫째",
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "place": "lifecycle",
+        "reason": "행의 번호 '첫째' 은(는) 1 이상의 정수가 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

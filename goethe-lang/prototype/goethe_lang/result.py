@@ -77,6 +77,8 @@
      않은 필드. 있을 때만 있음, 결정 427)
      C-79 가 판을 올리지 않고 더한 것(평가 반복 22바퀴). 기능의 audit 의 unseen(다시 돌린 test 의 unseen 과 같은 꼴. 있을 때만 있음,
      결정 430). audit 의 trust 의 assumptions 에는 타이머의 번호도 든다
+     C-80 이 판을 올리지 않고 더한 것. 새 진단 코드 둘(diff 의 state-field-removed 와 state-field-added)과, 진단의 params 의 새 값
+     (row-form 의 part 둘, 타이머를 깬 assumption-broken 의 form)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

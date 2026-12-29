@@ -1,0 +1,2 @@
+# C-80 규칙 1(결정 432): 번호가 1 이상의 정수가 아닌 행. 읽을 때의 오류다
+check w/numbers.goethe --world w/small.world

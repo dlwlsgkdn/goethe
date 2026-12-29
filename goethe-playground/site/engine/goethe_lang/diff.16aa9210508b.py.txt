@@ -84,8 +84,9 @@ def stmt_index(feat, subject=None):
     resting = None if getattr(feat, "table", "lifecycle") == "reactions" else names(feat.resting)
     put("lifecycle", None, ("lifecycle", feat.lifecycle_requires, {"resting": resting, "subject": subject}))
     # 동작의 비교가 보지 않는 글도 견준다(PR #45 의 구멍 2). 기능의 머리, observes 의 목록, 예시다.
-    # observes 의 state 는 검사기가 쓰지 않고, received 는 동작의 비교가 이전 진술의 것만 넣으며, emitted 는 닫힘
-    # 검사만 본다. 그래서 목록이 바뀌면 동작이 같아도 '변경'으로 보인다. approved: 줄은 approval_change 가 본다
+    # received 는 동작의 비교가 이전 진술의 것만 넣고, emitted 는 닫힘 검사만 본다. 그래서 목록이 바뀌면 동작이 같아도 '변경'으로
+    # 보인다. state 의 필드는 test 가 꼭 견주는 보증이라 빠지면 '약화', 더해지면 '강화'다(state_change). approved: 줄은
+    # approval_change 가 본다
     put("feature", None, ("feature", set(), {"name": feat.name, "uses": feat.uses}))
     put("observes", "observes", ("observes", set(), {"received": names(feat.received), "emitted": names(feat.emitted),
                                                      "state": names(feat.observed_state)}))
@@ -388,10 +389,24 @@ def guarantee_changes(old, new, at, subjects, vocabs):
                 out += text_change(io[key], inw[key], where, name)
             for clause in sorted(set(io[key][2]) | set(inw[key][2])):
                 before, after = io[key][2].get(clause), inw[key][2].get(clause)
-                if before != after:
+                if (sid, clause) == ("observes", "state") and subjects[0] == subjects[1]:
+                    out += state_change(old, new, where, name)
+                elif before != after:
                     out.append(diag("clause-changed", where, id=name, clause=clause,
                                     before=before or "(없음)", after=after or "(없음)"))
     return out + approval_change(old, new, at) + ending_changes(old, new, at, vocabs) + since_changes(old, new, at, vocabs)
+
+
+def state_change(old, new, where, name):
+    """observes 의 state 줄의 변경의 진단. 그 줄의 필드는 test 가 꼭 견주는 보증이므로(결정 427, 429) 빠지면 약화, 더해지면 강화다(결정
+    433). none 은 필드가 아니다. 표의 대상이 바뀐 진술은 줄 전체가 다른 표의 것이라 부른 쪽이 변경으로 둔다."""
+    was, now = ({x for x in f.observed_state if "." in x} for f in (old, new))
+    out = []
+    if was - now:
+        out.append(diag("state-field-removed", where, id=name, fields=", ".join(sorted(was - now))))
+    if now - was:
+        out.append(diag("state-field-added", where, id=name, fields=", ".join(sorted(now - was))))
+    return out
 
 
 def text_change(before, after, where, name):

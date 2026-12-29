@@ -460,7 +460,7 @@ def format_feature(path, feat, vocab):
             continue
         _, line, _ = m.src.split(r["line"])
         cells = line.split("|")
-        k = at + len(line) - len(line.lstrip("|"))      # 줄머리의 | 는 몇 개이든 하나로 읽는다(syntax)
+        k = at + 1      # 줄은 | 하나로 연다(syntax)
         old = cells[k]
         cells[k] = " " + text + " " * max(1, width(old) - 1 - width(text))
         m.src.replace([r["line"]], [line], "|".join(cells))

@@ -718,7 +718,13 @@ def check_words(feat, lines, start, where, table=None):
     """조판된 표의 칸이 원문의 칸과 낱말까지 같은지 본다(설계 3.2절 조판 원칙 1). 다르면 멈춘다.
 
     table(조판기가 찍은 표의 HTML)을 주면 실제로 찍힌 칸을 견준다. 행이 빠졌거나 칸의 차례가 바뀌어도 잡는다.
-    주지 않으면 조판기가 칸을 짓는 중간값(row_cells)을 견준다."""
+    주지 않으면 조판기가 칸을 짓는 중간값(row_cells)을 견준다.
+
+    reactions 표에는 in 칸과 next 칸이 없다. 검사기는 그 두 자리를 채워 읽으므로(goethe_lang/table.py 의 REST) 빼고
+    견준다. 이 표는 조판하지 않고 코드 토막으로 싣는다(typeset.lifecycle_table). 그래서 table 을 주면 멈춘다."""
+    reactions = getattr(feat, "table", None) == "reactions"
+    if reactions and table is not None:
+        raise BuildError(f"{where}: reactions 표는 조판하지 않습니다. 코드 토막으로 싣습니다.")
     printed = printed_rows(table) if table is not None else None
     if printed is not None and sorted(printed) != sorted(str(r["id"]) for r in feat.rows):
         raise BuildError(f"{where}: 조판된 표의 행이 진술의 행과 다릅니다: {sorted(printed)}")
@@ -727,7 +733,10 @@ def check_words(feat, lines, start, where, table=None):
         if printed is not None:
             got = printed[str(r["id"])]
         else:
-            got = [str(r["id"]), ", ".join(r["in"])] + typeset.cell_words(typeset.row_cells(r))
+            cells = typeset.row_cells(r)
+            got = [str(r["id"]), ", ".join(r["in"])] + typeset.cell_words(cells)
+            if reactions:       # [번호, in, on, 끝] 이거나 [번호, in, on, when, next, does, emits]
+                got = [g for k, g in enumerate(got) if k != 1 and (k != 4 or "end" in cells)]
         if src != got:
             raise BuildError(f"{where}: 조판된 {r['id']}행의 칸이 원문과 다릅니다: {got} / 원문 {src}")
 
