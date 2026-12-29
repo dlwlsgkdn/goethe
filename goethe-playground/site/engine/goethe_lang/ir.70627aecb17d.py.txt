@@ -31,7 +31,7 @@ ITEM = "@item"     # 목록 항목 튜플의 꼬리표. 엔티티 이름과 겹�
 # 엔티티와 그 필드는 어휘가 선언한 것만 있다. 예전에는 어휘가 선언하지 않은 Stock 과 OrderLine(PRELUDE)과
 # 대상 엔티티의 'lines : list of OrderLine' 을 검사기가 두었는데, 2026-11-24의 소유자 결정으로 없앴다
 # (평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 실험 x2).
-NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입(새 꼴에서 그 이름의 엔티티를 선언하면 엔티티다, C-81)
+NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입(새 꼴에서 그 이름의 엔티티나 열거·예·아니오 타입을 선언하면 그것이다, C-81, C-83)
 
 # 새 꼴(grammar: 2) 어휘의 수 타입 하나(C-37 나). unit 은 단위(없으면 None), lo 와 hi 는 아래와 위 한계,
 # step 은 1 이상의 정수, values 는 'one of' 의 값들(없으면 None), line 은 선언 줄이다.
