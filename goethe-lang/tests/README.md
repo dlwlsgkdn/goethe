@@ -1705,7 +1705,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c91-check-event-name` | 어휘의 `event 123(basket)`. 2 | 0 |
 | `c91-check-broken-undeclared` | 이름 꼴이지만 선언하지 않은 사건. 0 | 같음(0). 그대로 두기로 한 짝 |
 
-기존 사례의 기대 출력은 바뀌지 않습니다. `test_c91_review_loop_29.py`가 단위 시험입니다(15개). `BrokenEmitTest`는 `if broken`의 세 자리를, `ObservesTest`는 `received`와 `emitted`를, `VocabularyEventTest`는 `event` 줄을, `PlacesTest`는 사건의 이름이 드는 다른 자리가 이름이 아닌 글을 말없이 받지 않는 것을, `DeclaredIdTest`는 안내서의 `id`의 글을 봅니다.
+기존 사례의 기대 출력은 바뀌지 않습니다. `test_c91_review_loop_29.py`가 단위 시험입니다(16개). `BrokenEmitTest`는 `if broken`의 세 자리를, `ObservesTest`는 `received`와 `emitted`를, `VocabularyEventTest`는 `event` 줄을, `PlacesTest`는 사건의 이름이 드는 다른 자리가 이름이 아닌 글을 말없이 받지 않는 것을, `DeclaredIdTest`는 안내서의 `id`의 글을 봅니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

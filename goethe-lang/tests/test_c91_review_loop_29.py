@@ -166,10 +166,19 @@ class PlacesTest(Sample):
         "타이머의 only after 뒤": lambda x: (STATE, TIMER.replace("after Out", f"after {x}")),
         "표의 on 칸": lambda x: ("| Out | ignored", f"| Out, {x} | ignored"),
         "표의 emits 칸": lambda x: ("| Done() ", f"| Done(), {x} "),
-        "count of": lambda x: ("b.lit at most 9", f"(count of {x} for b) at most 3"),
+        "count of": lambda x: ("b.lit at most 9", f"(count of {x}(b)) at most 3"),
         "within 의 of": lambda x: ("within\n  none", f"within\n  W1  within 5 minutes of {x}(b): b.state equals Full\n      requires monitored"),
         "trace": lambda x: ("trace: Out(b1)", f"trace: {x}, Out(b1)"),
     }
+
+    RIGHT = {"가정의 only after 뒤": "Out", "타이머의 only after 뒤": "Out", "표의 emits 칸": "Alarm()", "within 의 of": "Done", "trace": "Out(b1)"}
+
+    def test_every_place_takes_a_name(self):
+        """바른 이름(표의 on 칸과 가정의 콜론 앞에는 받는 사건 Go 와 Out)이면 읽는다. 아래 시험이 다른 까닭으로 떨어지는 것이 아님을 지킨다."""
+        for place, edit in self.PLACES.items():
+            with self.subTest(place=place):
+                code, got = self.told(self.changed(edit(self.RIGHT.get(place, "Go"))))
+                self.assertNotEqual(code, 2, got)
 
     def test_no_place_takes_it_silently(self):
         for place, edit in self.PLACES.items():
