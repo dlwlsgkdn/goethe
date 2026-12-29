@@ -1,0 +1,36 @@
+feature BoxFill                               uses Boxes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+  state    : Box.n
+
+reactions Box
+  | # | on   | when | does            | emits   |
+  | 1 | Fill | any  | box.n becomes 1 | nothing |
+  requires checked, tested
+
+always
+  I1  (count of Fill(b1)) at most 3
+      requires checked, tested
+  I2  whenever (count of Fill(b1)) at least 5: b1.n equals 0
+      requires checked, tested
+  I3  whenever (count of Fill(b1)) at least 5: b1.n equals 1
+      requires checked, tested
+  I4  for every box in boxs: box.n at most 1
+      requires checked, tested
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

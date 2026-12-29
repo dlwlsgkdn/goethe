@@ -200,7 +200,7 @@ def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
     (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다.
     runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163). 다시 돌린 check 가 한 번도
-    견주지 않은 문장은 runs["idle"] 에 {종류: {문장: 그 진단}} 으로 둔다(결정 450, 452. test 와 monitor 도 같다).
+    견주지 않은 문장은 runs["idle"] 에 {종류: {문장: 그 진단}} 으로 둔다(결정 450, 452. test 와 monitor 도 같고, test 에서 성립하지 않은 문장도 든다, 결정 454).
     다시 대조한 로그가 bound 를 넘은 걸음을 대조했으면 runs["log_edges"] 에 [{"log", "count"}, …] 로 둔다(결정 188)."""
     claimed = {}
     for sid, got in items.items():
@@ -294,11 +294,14 @@ def rerun(args, entry, items, runs=None):
 
 
 def _unmade(kind, sids, idle):
-    """장부에 있지만 다시 만들지 못한 문장 sids 의 무효의 이유들. 다시 돌린 명령이 한 번도 견주지 않은 문장(idle: {문장: 그 진단})은 따로 적는다
-    (결정 450, 452)."""
-    never = [s for s in sids if s in idle and not idle[s]["params"].get("form", "").startswith("broken")]
-    differ = [s for s in sids if s not in never]
+    """장부에 있지만 다시 만들지 못한 문장 sids 의 무효의 이유들. 다시 돌린 명령이 한 번도 견주지 않았거나 성립하지 않는 것을 본 문장(idle: {문장: 그
+    진단})은 따로 적는다(결정 450, 452, 454)."""
+    unheld = [s for s in sids if s in idle and idle[s]["code"] == "statement-unheld"]
+    never = [s for s in sids if s in idle and s not in unheld]
+    differ = [s for s in sids if s not in idle]
     return ([(kind, _never(kind, ", ".join(never)))] if never else []) \
+        + ([(kind, part("tested-void", "unheld-input" if "examples" in idle[unheld[0]]["params"] else "unheld", statements=", ".join(unheld)))]
+           if unheld else []) \
         + ([(kind, _differs(kind, ", ".join(differ)))] if differ else [])
 
 

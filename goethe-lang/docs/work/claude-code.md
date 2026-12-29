@@ -322,6 +322,7 @@ goethe/                        저장소 최상위
 | C-84 | PR #248의 남은 질문에 소유자가 준 답: 견준 것이 0건인 `test`는 증거를 남기지 않음(결정 448). 다른 자리(어댑터, 생애 주기 표, 함수와 결정표, 인스턴스가 없는 범위, 옛 장부의 `audit`)도 함께 봄 | 0 | C-83 | 대기 |
 | C-85 | 평가 반복 25바퀴의 오류 넷(결정 451: 붙은 앞말, 낱말이 여럿인 타입, 글 둘)과, 25-1에 소유자가 준 답: 한 번도 견주지 않은 `always`의 문장에는 `checked` 증거를 남기지 않음(결정 450) | 0 | C-84 | 대기 |
 | C-86 | PR #250의 남은 질문에 준 답: 한 번도 견주지 않은 문장에 증거를 남기지 않는 규칙을 `within`의 기한과 `test`, `monitor`에도 대고(결정 452), 결과 타입에 없는 열거 값을 내는 정의를 읽을 때의 오류로 막음(결정 453) | 0 | C-85 | 대기 |
+| C-87 | PR #251의 남은 질문에 준 답: `test`가 돌린 입력에서 성립하지 않은 문장에는 탐색에서 성립했더라도 `tested`를 남기지 않고 알림(결정 454) | 0 | C-86 | 대기 |
 
 아래는 goethe-playground의 작업이다. "단계"는 그 모듈의 설계 문서 10절의 단계다. 위 표의 단계와 다른 축이다. PG-11의 "새 어휘"는 10절의 소절 "새 어휘 틀"이고, PG-12, PG-17, PG-18, PG-19의 "유지"는 10절의 단계 밖의 작은 작업이다(PG-17은 2026-11-29의 결정 79, PG-18은 2026-11-30의 결정 85, PG-19는 2026-12-01에 프로젝트 세션이 정한 PR #152의 남은 질문 3). PG-13~PG-15의 "문서"도 10절의 단계 밖의 작업이고, 소유자가 2026-11-26에 3단계 뒤, 작업실 본판 앞에 두었다(결정 66). PG-16의 "안내서"도 10절의 단계 밖의 작업이고, 프로젝트 세션이 2026-11-28에 두었다(결정 74). 행은 PG-16 하나이고 단위 둘(PG-16a, PG-16b)은 `claude-code-done.md`의 PG-16 절에 있다. PG-20의 "양식"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-18에 직접 청했다(결정 258). PG-21의 "유지"도 10절의 단계 밖의 작업이고, 프로젝트 세션이 2026-12-25에 두었다(글은 결정 144와 274가, 넓은 표의 판면은 결정 230이 뒤의 PG 작업으로 미뤘다). PG-22의 "평가"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-25에 직접 청했다. PG-23의 "유지"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-26에 직접 골랐다. PG-24의 "유지"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-27에 직접 골랐다. PG-25의 "안내서"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-27에 장의 자리와 수를 직접 정했다.
 
@@ -781,6 +782,15 @@ goethe/                        저장소 최상위
 - **맡는 파일.** §5.3의 C-86 행이다.
 - **상태 칸.** 조각에 `상태: C-86 완료`를 적는다. 조각에는 `## 모듈: goethe-lang (끝자리)`와 `## 모듈: goethe-playground (끝자리)` 절과, 두 작업 문서의 `## 문서:` 절을 둔다.
 
+### C-87 `test`에서 성립하지 않은 문장
+
+- **정한 것.** PR #251의 남은 질문 1에 준 답이다. 소유자가 카드에서 "병합하고 권고대로"로 직접 정했다. `test`가 돌린 입력(무작위 실행이 지난 상태, 예시의 입력)에서 성립하지 않은 문장에는 탐색이나 열거한 입력에서 성립했더라도 `tested`를 남기지 않고 알린다(결정 454). 결정 452의 "다시 열 조건"을 닫았다.
+- **산출물.** 검사기 `prototype/goethe_lang/`의 고침, 시험 `tests/test_c87_unheld.py`, 고정 자료 `tests/fixtures/c87/`, 적합성 사례 `c87-*`, 기대 출력이 바뀐 기존 사례, 언어 안내서 6장, 7장, 12장, 15장과 부록 다, `guide-ai.md`(8절의 표 포함), `guide-human.md`, 치트북, `design.md` §7의 줄, 결정 기록 454, 다시 찍은 `goethe-playground/site/`, 변경 조각.
+- **지키는 것.** 새 문법은 없다. `check`의 판정과 주의, `test`와 `check`의 종료 코드, 기한은 그대로다. `test`가 걸리는 시간을 앞뒤로 재고, 정확함을 줄여서 빠르게 하지 않는다. 진술과 `requires`, 승인 기록(`.approval`)을 결과에 맞춰 고치지 않고 새 예제를 넣지 않는다.
+- **완료 조건.** 위 산출물이 들어가고, 기능의 불변식, 함수와 결정표의 명제, 모두 성립하는 짝, 옛 장부, 감사의 까닭마다 단위 시험이나 적합성 사례가 있다. 저장소의 진술을 앞뒤로 돌린 결과와 `test`의 시간이 PR 본문에 있다. `scripts/check.sh --changed`와 고친 곳의 시험, 조판 시험이 통과한다.
+- **맡는 파일.** §5.3의 C-87 행이다.
+- **상태 칸.** 조각에 `상태: C-87 완료`를 적는다. 조각에는 `## 모듈: goethe-lang (끝자리)`와 `## 모듈: goethe-playground (끝자리)` 절과, 두 작업 문서의 `## 문서:` 절을 둔다.
+
 ### PG 작업의 읽는 법
 
 PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10절의 그 단계에 있다. 아래에는 세션이 따로 알아야 할 것만 적는다. 범위, 선행, 설계 문서와 달라진 점이다. §2의 11이 공통 규칙이다. 10절의 단계 밖의 작업 가운데 PG-12~PG-15와 PG-17은 할 일과 완료 조건이 `claude-code-done.md`의 그 절에 있다.
@@ -1119,6 +1129,7 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | C-84 | `goethe-lang/prototype/goethe_lang/`의 `evidence.py`, `impl.py`, `registry.py`, `result.py`(머리글), `goethe-lang/tests/`의 `test_c84_zero_cases.py`(새로), `fixtures/c84/`(새로), `c84-` 적합성 사례, 기대 출력이 바뀐 기존 사례 하나, `README.md`, `goethe-lang/docs/`의 `cheatsheet.md`, `decisions.md`, `guide-ai.md`, `guide-human.md`, `language/`(12장), 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/c84-zero-cases.md` |
 | C-85 | `goethe-lang/prototype/goethe_lang/`의 `check.py`, `errors.py`, `evidence.py`, `explore.py`, `fn_audit.py`, `function.py`, `ir.py`, `ledger.py`, `lint.py`, `numeric.py`, `registry.py`, `result.py`(머리글), `syntax.py`, `table.py`, `goethe-lang/tests/`의 `test_c85_review_loop_25.py`(새로), `test_c50_review_fixes.py`(행의 이름), `fixtures/c85/`(새로), `c85-` 적합성 사례, 기대 출력이 바뀐 기존 사례 26개, `README.md`, `goethe-lang/docs/`의 `cheatsheet.md`, `decisions.md`, `design.md`(§7의 줄), `guide-ai.md`, `guide-human.md`, `language/`(2장, 7장, 12장, 15장, 부록 나, 다, 라), `reviews/2026-12-29-review-loop-25.md`(새로), 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/c85-review-loop-25.md` |
 | C-86 | `goethe-lang/prototype/goethe_lang/`의 `check.py`, `evidence.py`, `explore.py`, `fn_audit.py`, `fn_impl.py`, `function.py`, `impl.py`, `ir.py`(주석), `ledger.py`, `monitor.py`, `registry.py`, `result.py`(머리글), `syntax.py`, `goethe-lang/tests/`의 `test_c86_uncompared_rest.py`(새로), `test_c85_review_loop_25.py`(한 줄), `fixtures/c86/`(새로), `c86-` 적합성 사례, 기대 출력이 바뀐 기존 사례 17개, `README.md`, `goethe-lang/docs/`의 `cheatsheet.md`, `decisions.md`, `design.md`(§7의 줄), `guide-ai.md`, `guide-human.md`, `language/`(2장, 7장, 8장, 12장, 15장, 부록 다), 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/c86-uncompared-rest.md` |
+| C-87 | `goethe-lang/prototype/goethe_lang/`의 `evidence.py`, `explore.py`, `fn_audit.py`, `fn_impl.py`, `function.py`, `impl.py`, `registry.py`, `result.py`(머리글), `goethe-lang/tests/`의 `test_c87_unheld.py`(새로), `test_c86_uncompared_rest.py`와 `test_c55_review_fixes.py`(몇 줄), `fixtures/c87/`(새로), `c87-` 적합성 사례, 기대 출력이 바뀐 기존 사례, `README.md`, `goethe-lang/docs/`의 `cheatsheet.md`, `decisions.md`, `design.md`(§7의 줄), `guide-ai.md`, `guide-human.md`, `language/`(6장, 7장, 12장, 15장, 부록 다), 두 작업 문서, `goethe-playground/press/test_press.py`(두 줄), 다시 찍은 `goethe-playground/site/`, `changes/c87-unheld-in-test.md` |
 | 없음(CI 축소) | 최상위 `scripts/`(`check.sh`, `check.py`, `unit_shards.py`, `test_check.py`), `.githooks/pre-push`, `.github/workflows/`의 세 워크플로, `CONVENTIONS.md`의 "검사", 검사를 적은 문서의 문장 |
 | 넘겨받은 P 작업의 결과 | 넘긴 내용이 정한 파일. `project-session.md` §4의 그 작업 상태와 §7 변경 기록은 조각으로 고친다 |
 | 묶음 PR(§5.6) | `tools/changes.py bundle`이 고치는 파일만: 모듈의 `VERSION`과 `CHANGELOG.md`, 작업 문서의 문서 버전 줄·변경 기록 절·상태 칸, `changes/`의 묶은 조각 |
@@ -1192,7 +1203,7 @@ Claude Code의 작업은 단계에 이렇게 놓인다.
 
 | 단계 | 작업 |
 | --- | --- |
-| 0. 기반 | C-00~C-07, C-20, C-21, C-23(옛 P-01), C-24, C-25~C-86, C-18(goethe 2 1단계 뒤, 결정 105) |
+| 0. 기반 | C-00~C-07, C-20, C-21, C-23(옛 P-01), C-24, C-25~C-87, C-18(goethe 2 1단계 뒤, 결정 105) |
 | 1. 형성 연구와 AI 기준선 | C-08~C-13, C-22(상시, 옛 P-12) |
 | 2. 실험적 공개 | C-14 |
 | 4. 표준형, 버전, 결정표 | C-15~C-17 |

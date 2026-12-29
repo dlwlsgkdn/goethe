@@ -1024,27 +1024,82 @@ def uncompared_notes(model, rep):
     return [uncompared_note(model, s, far[1], "checked") for s, far in left_uncompared(model, rep["order"], seen).values()]
 
 
-def uncompared_in_test(model, rep, real, walked):
-    """test 가 tested 증거를 남기지 않을 불변식의 주의(결정 452, C-86): 탐색의 상태와 무작위 실행이 지난 상태 walked(상한 없는 사본 real 의 것) 어디에서도
-    한 번도 견주지 않은 것이다. 범위의 끝(bound)을 넘은 상태는 탐색처럼 보지 않는다. 무작위 실행에서만 견준 불변식은 여기서 처음 계산되므로,
-    그때 성립하지 않은 것도 증거를 남기지 않는다. 기한은 test 가 견주지 않고 tested 도 남기지 않는다."""
-    left, out = left_uncompared(model, rep["order"], model.f.invariants), []
-    states = [st for st in dict.fromkeys(walked) if not real.beyond(st)] if left else []
+def untested_notes(model, rep, real, walks):
+    """test 가 tested 증거를 남기지 않을 불변식의 주의(결정 452, 454). walks 는 상한 없는 사본 real 로 걸은 무작위 실행들의 걸음 (사건, 인스턴스, 앞 상태,
+    결과, 값)이다. 범위의 끝(bound)을 넘은 상태는 탐색처럼 보지 않는다. 기한은 test 가 견주지 않고 tested 도 남기지 않는다.
+
+    탐색이 견주지 않은 불변식은 무작위 실행이 지난 상태에서도 견준 것이 없거나, 견주었지만 성립하지 않은 것이 있으면 남기지 않는다(C-86). 탐색에서 성립한
+    불변식은 무작위 실행에서 성립하지 않으면(unheld) 남기지 않는다(C-87)."""
+    left, notes = left_uncompared(model, rep["order"], model.f.invariants), {}
+    at = {}             # 무작위 실행이 지난 상태 → 거기에 처음(가장 적은 걸음으로) 이른 자리
+    for w, n in by_depth(walks) if left else ():
+        st = walks[w][n][3].st
+        if st not in at and not real.beyond(st):
+            at[st] = (w, n)
+    bad = unheld(model, rep, real, walks, [s for s in model.f.invariants if s["id"] not in left])
     for s, far in left.values():
-        seen = None         # 무작위 실행에서 견준 것이 모두 성립했는가. 견주지 않았으면 None
-        for st in states:
+        seen = False    # 무작위 실행에서 견준 것이 있는가
+        for st, where in at.items():
             try:
                 held = held_at(real, s, st)[0]
-                if held is None:
-                    seen = holds(real, s["expr"], st)
+                ok = held is not None or holds(real, s["expr"], st)
             except GoetheError:     # 탐색이 닿지 않은 상태에서 난 평가 오류. 견준 것으로 세지 않는다
                 continue
-            far = far if held is None else max(far, held)
-            if seen is False:
+            far, seen = far if held is None else max(far, held), seen or held is None
+            if not ok:
+                bad[s["id"]] = where
                 break
         if not seen:
-            out.append(uncompared_note(model, s, far[1], "tested", **({} if seen is None else {"form": "broken"})))
-    return out
+            notes[s["id"]] = uncompared_note(model, s, far[1], "tested")
+        elif s["id"] in bad:
+            notes[s["id"]] = unheld_note(model, s, walks, bad[s["id"]], form="walks-only", reason=part("statement-uncompared", far[1]))
+    for s in model.f.invariants:
+        if s["id"] in bad and s["id"] not in left:
+            notes[s["id"]] = unheld_note(model, s, walks, bad[s["id"]])
+    return [notes[s["id"]] for s in model.f.invariants if s["id"] in notes]
+
+
+def by_depth(walks):
+    """무작위 실행들의 걸음의 자리 (실행, 걸음)를 걸음의 수가 적은 것부터. 처음 찾은 자리의 시나리오가 그 실행들 가운데 가장 짧다."""
+    return ((w, n) for n in range(max(map(len, walks), default=0)) for w in range(len(walks)) if n < len(walks[w]))
+
+
+def unheld(model, rep, real, walks, invariants):
+    """탐색에서 성립한 불변식들 invariants 가운데 무작위 실행이 지난 상태에서 성립하지 않는 것 {이름: (실행, 걸음)}(결정 454, C-87).
+
+    불변식은 가정 아래의 주장인데 무작위 실행은 가정과 타이머를 깨는 사건도 넣는다. 그래서 지난 상태에서도, 같은 걸음에서 그런 사건을 뺀 상태(kept)에서도
+    성립하지 않는 것만 센다. 뺀 걸음은 가정 아래의 것이라 탐색과 다른 것은 횟수의 상한뿐이다. 식이 읽는 횟수가 상한에 걸린 적이 없는
+    탐색(rep["saturated"]가 빔)은 그 걸음을 모두 지났으므로 다시 보지 않는다."""
+    if not rep["saturated"]:
+        return {}
+    def false_at(s, st):
+        try:
+            return not holds(real, s["expr"], st)
+        except GoetheError:     # 탐색이 닿지 않은 상태에서 난 평가 오류. 견준 것으로 세지 않는다
+            return False
+    kept, bad, false = [real.initial()] * len(walks), {}, {}        # false: 뺀 상태마다 거기서 성립하지 않는 것들
+    for w, n in by_depth(walks):
+        if len(bad) == len(invariants):
+            break
+        evn, o, pre, r, vals = walks[w][n]
+        if real.allowed(kept[w], evn, o):
+            own = r if kept[w] == pre else safe_step(real, kept[w], evn, o, real.own(evn, vals))
+            if own.kind in ("transition", "ignored"):
+                kept[w] = own.st
+        st = kept[w]
+        if st not in false:
+            false[st] = [] if real.beyond(st) else [s for s in invariants if s["id"] not in bad and false_at(s, st)]
+        for s in false[st]:
+            if s["id"] not in bad and (r.st == st or not real.beyond(r.st) and false_at(s, r.st)):
+                bad[s["id"]] = (w, n)
+    return bad
+
+
+def unheld_note(model, s, walks, where, **more):
+    """불변식 s 가 무작위 실행의 자리 where(실행, 걸음)의 상태에서 성립하지 않아 tested 증거를 남기지 않는다는 주의. 시나리오는 그 상태까지다."""
+    w, n = where
+    return diag("statement-unheld", {"file": rel(model.f.path), "role": "feature", "section": "always", "statement": s["id"], "line": s.get("line")},
+                who=s["id"], trace=[step_of(evn, o, vals) for evn, o, _, _, vals in walks[w][:n + 1]], id=s["id"], kind="tested", **more)
 
 
 def unreached_cells(model, rep):

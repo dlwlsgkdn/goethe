@@ -527,6 +527,7 @@
 | [451](#d451) | 평가 25바퀴의 오류와 결정 450을 넣으며 정한 세부 | 채택 | 2026-12-29 |
 | [452](#d452) | 견주지 않은 문장에 증거를 남기지 않는 규칙을 증거를 남기는 모든 자리에 댄다 | 채택 | 2026-12-29 |
 | [453](#d453) | 정의의 본문이 내는 열거 값은 모두 결과 타입의 값이다 | 채택 | 2026-12-29 |
+| [454](#d454) | `test`가 돌린 입력에서 성립하지 않은 문장에는 `tested`를 남기지 않는다 | 채택 | 2026-12-29 |
 | [처음 방향 1](#o1) | AI가 쓰므로 장황함은 공짜다 | 대체됨 | 2026-11-21~22 |
 | [고침 1](#f1) | 암묵 규칙은 없애되 분량은 줄인다 | 채택 | 2026-11-21~22 |
 | [처음 방향 2](#o2) | 구현과의 결속은 정제 증명으로 | 대체됨 | 2026-11-21~22 |
@@ -7913,8 +7914,8 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 - 상태: 채택. 날짜: 2026-12-29. 누가: 기한과 `test`에도 대는 것은 사용자가 직접 정했다(카드의 "병합하고 권고대로"). 8은 프로젝트 세션이 PR #250의 권고대로 정했다. `monitor`는 증거를 남기는 모든 자리를 보라는 지시에 따라, 4와 7의 세부는 C-86의 세션이 정했다.
 - 이유: `requires tested`나 `requires monitored`를 아무것도 견주지 않고 채울 수 있었다. 감사의 `충족`이 확인한 만큼만 말하게 한다(`principles.md`의 원칙 8). 4에서 남기면 성립하지 않는 것을 본 실행이 그 문장의 증거가 된다.
 - 버린 대안: 견주지 않은 문장이 있으면 `test`를 실패로 두는 것(구현은 진술과 어긋나지 않았다). 4를 실패로 두는 것(깨진 것은 구현이 아니라 진술이고, `check`가 상한을 넘은 횟수에서 깨지는 것을 이미 주의로 알린다).
-- 확인 방법: `prototype/goethe_lang/explore.py`의 `left_uncompared`, `uncompared_notes`, `uncompared_in_test`, `function.py`의 `uncompared`, `monitor.py`의 `check_deadlines`, `evidence.py`의 `_unmade`, `fn_audit.py`의 `unmet_diag`. 진단 `statement-uncompared`의 `kind`, `statement-unexercised`와 `log-no-evidence`의 꼴 `uncompared`. `tests/test_c86_uncompared_rest.py`. 적합성 사례 `c86-*uncompared*`, `c86-check-within-no-anchor`.
-- 다시 열 조건: `test`가 탐색에서도 견준 문장이 무작위 실행이나 예시의 입력에서 성립하지 않을 때를 정할 때(PR의 남은 질문).
+- 확인 방법: `prototype/goethe_lang/explore.py`의 `left_uncompared`, `uncompared_notes`, `untested_notes`, `function.py`의 `uncompared`, `untested_notes`, `monitor.py`의 `check_deadlines`, `evidence.py`의 `_unmade`, `fn_audit.py`의 `unmet_diag`. 진단 `statement-uncompared`의 `kind`, `statement-unexercised`와 `log-no-evidence`의 꼴 `uncompared`. `tests/test_c86_uncompared_rest.py`. 적합성 사례 `c86-*uncompared*`, `c86-check-within-no-anchor`.
+- 다시 열 조건: 적지 않음. PR #251의 남은 질문 1(탐색에서도 견준 문장이 무작위 실행이나 예시의 입력에서 성립하지 않을 때)은 소유자가 2026-12-29에 [결정 454](#d454)로 정했다.
 - 대체 관계: [결정 450](#d450)을 넓히고 [결정 451](#d451)의 8 가운데 기한과 `tested`를 대체한다.
 - 근거 문서: PR #250의 남은 질문 1과 2, C-86의 지시.
 
@@ -7933,6 +7934,27 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 - 다시 열 조건: 적지 않음.
 - 대체 관계: [결정 177](#d177)의 담는 자리에 정의의 결과를 더한다.
 - 근거 문서: PR #250의 남은 질문 3, C-86의 지시.
+
+<a id="d454"></a>
+#### 454. `test`가 돌린 입력에서 성립하지 않은 문장에는 `tested`를 남기지 않는다
+
+[결정 452](#d452)의 4는 `test`에서 처음 견준 문장만 다루었다. 탐색이나 열거한 입력에서 이미 견주어 성립한 문장에도 같은 규칙을 댄다.
+
+1. **불변식.** 무작위 실행이 지난 상태에서 성립하지 않은 불변식에는 탐색에서 성립했더라도 `tested`를 남기지 않는다. `test`는 그 문장과, 성립하지 않는 상태까지의 가장 짧은 시나리오(그 무작위 실행들 가운데)를 `주의`로 알린다.
+2. **명제.** 함수와 결정표에서는 예시의 입력에서 성립하지 않은 명제가 그렇다. 열거한 입력에서 성립하지 않는 명제는 전처럼 `check`의 오류다. 남길 명제가 하나도 없으면 장부에 적지 않는다.
+3. **종료 코드와 감사.** `test`의 종료 코드는 0 그대로다. `tested`를 요구한 문장은 `audit`에서 미달이고, `test`의 무작위 실행이 그 문장이 성립하지 않는 상태에 닿는다고 적는다.
+4. **가정을 깬 사건.** 무작위 실행은 가정과 타이머를 깨는 사건도 넣는다. 탐색에서 성립한 불변식은 그런 사건이 있어야만 성립하지 않으면 세지 않는다. 같은 걸음에서 그런 사건을 뺀 상태에서도 성립하지 않아야 센다. 탐색이 견주지 않은 불변식은 전처럼([결정 452](#d452)의 4) 무작위 실행이 지난 상태를 모두 본다.
+5. **옛 장부.** 결정 452의 7과 같다. `audit`은 다시 돌려 그 까닭으로 무효로 치고, `test`를 다시 돌리면 지운다.
+6. **그대로 둔 것.** `check`의 판정과 주의([결정 334](#d334)의 4), 범위의 끝(`bound`)을 넘은 상태를 보지 않는 것, 탐색이 닿지 않은 상태에서 난 평가 오류를 견준 것으로 세지 않는 것, 기한.
+7. **진단.** 견주지 않은 것(`statement-uncompared`)과 성립하지 않은 것은 다른 일이므로 코드를 나눈다. 새 코드는 `statement-unheld`이고, 452의 4가 알리던 것도 이리로 옮긴다.
+
+- 상태: 채택. 날짜: 2026-12-29. 누가: 1~3과 5, 6은 사용자가 직접 정했다(카드의 "병합하고 권고대로"). 4와 7의 세부는 C-87의 세션이 정했다.
+- 이유: 성립하지 않는 것을 본 실행이 그 문장의 증거가 되고 `audit`이 충족이라고 했다. 탐색은 사건의 횟수를 상한에서 멈춰 세므로(`(count of Go(b1)) at most 3`은 탐색에서 늘 참이다) 무작위 실행만 보는 상태가 있다. 증거는 확인한 만큼만 말한다(`principles.md`의 원칙 8). 4는 불변식이 가정 아래의 주장이기 때문이다. 세면 `Collect: at most 1 in total`을 가정한 기능의 `(count of Collect(p1)) at most 1`이 늘 미달이 된다.
+- 버린 대안: `test`를 실패로 두는 것(구현은 진술과 어긋나지 않았다). `check`의 `checked`도 거두는 것(결정 334의 4를 바꾼다). 가정을 깬 사건을 가리지 않는 것(위의 이유).
+- 확인 방법: `prototype/goethe_lang/explore.py`의 `untested_notes`, `unheld`, `function.py`의 `untested_notes`, `evidence.py`의 `_unmade`, `fn_audit.py`의 `unmet_diag`. 진단 `statement-unheld`, `tested-void`의 조각 `unheld`와 `unheld-input`, `evidence-unmet`의 꼴 `unheld`. `tests/test_c87_unheld.py`. 적합성 사례 `c87-*`.
+- 다시 열 조건: 가정을 깬 사건 뒤에서만 성립하지 않는 불변식(4)과, 예시의 입력에서 성립하지 않는 명제의 `checked`를 소유자가 정할 때(PR의 남은 질문).
+- 대체 관계: [결정 452](#d452)의 4를 넓힌다.
+- 근거 문서: PR #251의 남은 질문 1, C-87의 지시.
 
 ## 조사로 고친 것
 

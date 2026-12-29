@@ -1,0 +1,2 @@
+# C-87(결정 454): 가정을 깬 사건 때문에만 성립하지 않는 I2, I3 에는 tested 가 남는다. 가정과 상관없이 성립하지 않는 I4 에만 남지 않는다
+test w/hand.goethe --impl w/service.py --world w/small.world

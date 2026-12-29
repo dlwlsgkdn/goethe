@@ -14,7 +14,7 @@ from tests.test_c42_review_fixes import read
 from tests.test_c63_review_fixes import FIX
 from tests.test_c85_review_loop_25 import LEDGER, Here
 
-CODE = "statement-uncompared"
+CODE, UNHELD = "statement-uncompared", "statement-unheld"     # 견주었지만 성립하지 않은 것은 C-87 부터 뒤엣것이다(결정 454)
 
 
 class Rest(Here):
@@ -26,7 +26,8 @@ class Rest(Here):
     def left(self, res):
         """(종료 코드, 증거를 얻은 문장들, 견주지 않았다고 알린 문장들)."""
         self.assertEqual(res["format"], 4)
-        return res["exit"], (res["evidence"] or {"statements": None})["statements"], [i for i, _ in self.warned(res, CODE)]
+        return res["exit"], (res["evidence"] or {"statements": None})["statements"], [d["location"]["statement"] for d in res["diagnostics"]
+                                                                                      if d["code"] in (CODE, UNHELD)]
 
     def items(self, name):
         with open(self.c.path(LEDGER), encoding="utf-8") as fh:
@@ -123,8 +124,8 @@ class FeatureTestTest(Rest):
 
     def test_walks_reach_further(self):
         """무작위 실행에서만 견준 불변식은 성립할 때만 증거를 얻는다. 걷지 않으면 견주지 않은 것이다."""
-        forms = {d["location"]["statement"]: d["params"].get("form") for d in self.go("test", "fill.goethe", *self.IMPL)["diagnostics"] if d["code"] == CODE}
-        self.assertEqual(forms, {"I1": None, "I2": "broken"})
+        forms = {d["location"]["statement"]: d["params"].get("form") for d in self.go("test", "fill.goethe", *self.IMPL)["diagnostics"] if d["code"] in (CODE, UNHELD)}
+        self.assertEqual(forms, {"I1": None, "I2": "walks-only"})
         self.assertEqual(self.left(self.go("test", "fill.goethe", *self.IMPL, "--walks", "0")), (0, ["reactions", "I4"], ["I1", "I2", "I3"]))
 
     def test_compared_as_before(self):
@@ -147,7 +148,7 @@ class UnitTestTest(Rest):
     def test_units(self):
         res = self.go("test", "half.goethe", *self.IMPL)
         self.assertEqual(self.left(res), (0, ["I2", "I4"], ["I1", "I3"]))
-        self.assertEqual([d["params"].get("form") for d in res["diagnostics"] if d["code"] == CODE], [None, "broken-input"])
+        self.assertEqual([d["params"].get("form") for d in res["diagnostics"] if d["code"] in (CODE, UNHELD)], [None, "input-only"])
         self.assertEqual(self.left(self.go("test", "never.goethe", *self.IMPL)), (0, [], ["I1"]))
 
     def test_no_ledger_for_nothing(self):

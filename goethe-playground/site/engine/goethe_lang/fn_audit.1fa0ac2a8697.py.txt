@@ -178,26 +178,27 @@ def from_ledger(res, args, entry, checked, idle=()):
 
 
 def uncompared(diagnostics):
-    """check, test, monitor 의 진단에서 견주지 않아 증거를 남기지 않은 문장들 {문장: 그 진단}(결정 450, 452)."""
+    """check, test, monitor 의 진단에서 견주지 않았거나 성립하지 않아 증거를 남기지 않은 문장들 {문장: 그 진단}(결정 450, 452, 454)."""
     return {d["location"]["statement"]: d for d in diagnostics
-            if d["code"] == "statement-uncompared" or d["code"] == "statement-unexercised" and "reason" in d["params"]}
+            if d["code"] in ("statement-uncompared", "statement-unheld") or d["code"] == "statement-unexercised" and "reason" in d["params"]}
 
 
 def unmet_diag(where, sid, missing, idle):
-    """요구한 증거 missing 이 없는 문장 sid 의 미달. 다시 돌린 명령이 그 문장을 견주지 않았으면(idle: {종류: uncompared 의 답}) 그 까닭도
-    적는다(결정 450, 452). 까닭은 증거의 차례로 앞의 것이다."""
-    why = [(MAKERS[k], idle[k][sid]["params"]) for k in MAKERS if k in missing and sid in idle.get(k, {})]
+    """요구한 증거 missing 이 없는 문장 sid 의 미달. 다시 돌린 명령이 그 문장을 견주지 않았거나 성립하지 않는 것을 보았으면(idle: {종류: uncompared 의
+    답}) 그 까닭도 적는다(결정 450, 452, 454). 견주지 않은 까닭은 증거의 차례로 앞의 것이다."""
+    why = [(MAKERS[k], idle[k][sid]) for k in MAKERS if k in missing and sid in idle.get(k, {})]
+    never = [(c, d["params"]["reason"]) for c, d in why if d["code"] != "statement-unheld"]
     more = {}
-    if why:
-        never = [c for c, p in why if not p.get("form", "").startswith("broken")]
-        more = {"form": "uncompared", "by": " 와 ".join(never)} if never else {"form": "broken"}
-        more["reason"] = why[0][1]["reason"]
+    if never:
+        more = {"form": "uncompared", "by": " 와 ".join(c for c, _ in never), "reason": never[0][1]}
+    elif why:
+        more = {"form": "unheld"}
     return diag("evidence-unmet", where, id=sid, missing=", ".join(missing), kinds=missing, **more)
 
 
 def explained(d):
-    """미달의 진단 d 가 표 아래에 까닭을 적는 것인가(견주지 않은 문장, 결정 450, 452)."""
-    return d is not None and "reason" in d["params"]
+    """미달의 진단 d 가 표 아래에 까닭을 적는 것인가(견주지 않았거나 성립하지 않은 문장, 결정 450, 452, 454)."""
+    return d is not None and "form" in d["params"]
 
 
 def approvals(res, path, where, approved, record, ahash, form):

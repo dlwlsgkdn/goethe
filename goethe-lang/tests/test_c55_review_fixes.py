@@ -459,8 +459,8 @@ class GuideTest(unittest.TestCase):
         # 세 줄을 지워 444줄이었고, C-67이 8절에 쓰지 않는 어휘의 참고 한 줄을 더해 445줄이었다. C-72가
         # 검사기가 since 를 읽는 자리의 한 줄을 더해 446줄이었고(결정 397), C-75가 8절의 unknown-instance 를 예시와 로그의 행에서
         # 떼어 447줄이었다(결정 415). C-80이 8절의 금지된 수리에 state 줄에서 필드를 빼는 것을 더해 448줄이었고(결정 433),
-        # C-83이 8절에 시험할 것이 없는 test 의 한 줄을 더해 449줄이다(결정 444)
-        self.assertEqual(len(ai.splitlines()), 449)
+        # C-83이 8절에 시험할 것이 없는 test 의 한 줄을(결정 444), C-87이 test 에서 성립하지 않은 문장의 한 줄을(결정 454) 더해 450줄이다
+        self.assertEqual(len(ai.splitlines()), 450)
 
     def test_the_language_guide(self):
         ch9 = read(os.path.join(DOCS, "language", "09-assumptions.md"))
