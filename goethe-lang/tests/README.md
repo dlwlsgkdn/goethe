@@ -1649,6 +1649,36 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c87_unheld.py`가 단위 시험입니다(16개). `WalkTest`는 상한을 넘은 횟수에서 깨지는 꼴과 모두 성립하는 꼴을, `AssumptionTest`는 가정을 깬 사건이 섞인 걸음을 사건의 차례를 손으로 적어 돌립니다. `UnitTest`는 함수와 결정표를, `OldLedgerTest`는 옛 장부의 감사와 다시 돌린 `test`를 봅니다. `test_c86_uncompared_rest.py`는 새 코드와 꼴에 맞췄고, `test_c55_review_fixes.py`의 `guide-ai.md` 줄 수는 450으로 고쳤습니다.
 
+### 예시의 입력에서 성립하지 않는 명제 (C-88)
+
+`cmd`의 주석이 `C-88(결정 455`로 시작하는 사례 5개입니다. 소유자가 카드에서 정한 결정 455를 고정합니다. 진술은 `fixtures/c87/units/`의 것과, 성립하는 짝인 `fixtures/c88/half.goethe`입니다. 고치기 전(`b7acc622`의 검사기)에는 다음과 같았습니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c88-check-example-function`, `c88-json-check-example` | 결정 455의 1, 4, 6. 열거한 입력에서 성립한 I1과 견주지 않은 I2가 예시의 입력에서 성립하지 않음. 0 | 같음(0). I1은 말없이 통과하고, I2는 견주지 않았다고만 함 |
+| `c88-check-example-decision` | 결정 455의 1과 3. 결정표. 거절하는 예시(E2)는 견주지 않음. 0 | 같음(0). 알리지 않음 |
+| `c88-check-example-held` | 예시의 입력에서 성립하는 짝과 거절하는 예시. 알림이 없음. 0 | 같음(0). I2의 글에 "열거한 입력에서"가 없음 |
+| `c88-audit-example` | 결정 455의 2와 4. I1은 충족 그대로. 1 | 같음(1). I2와 I3의 까닭의 글에 "열거한 입력에서"가 없음 |
+
+기대 출력이 바뀐 기존 사례는 3개이고 종료 코드는 그대로입니다. `c86-audit-uncompared-function`은 예시의 입력에서만 견준 두 명제의 글에 "열거한 입력에서"가 들어갔고, `c87-json-test-unheld`와 `c87-json-test-unheld-decision`은 고치는 법의 "표"에 "(함수는 갈래)"가 붙었습니다.
+
+`test_c88_example_input.py`가 단위 시험입니다(13개). `NoteTest`는 알리는 꼴과 알리지 않는 꼴을, `AsBeforeTest`는 판정과 장부와 감사가 그대로인 것, 다른 명령이 이 알림을 싣지 않는 것, `check`와 `test`가 같은 명제와 같은 예시를 드는 것을 봅니다.
+
+### 평가 반복 26바퀴의 반영 (C-88)
+
+`cmd`의 주석이 `C-88(결정 456`으로 시작하는 사례 5개입니다. 오류 다섯과 글 하나의 고친 꼴을 고정합니다. 고정 자료는 `fixtures/c88/`의 `logs/`, `boxes/`, `lamps/`, `units/`이고, `ledgers/`는 고친 검사기가 적은 장부입니다. 고치기 전(`b7acc622`의 검사기)에는 다음과 같았습니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c88-audit-violated-log` | 결정 456의 3. 한 로그가 위반을 보고 다른 로그가 견주지 않은 기한. 1 | 같음(1). 위반과 함께 "한 번도 견주지 않습니다"를 적음 |
+| `c88-audit-two-reasons` | 결정 456의 4. `check`는 견주지 않고 `test`는 성립하지 않는 것을 본 불변식. 1 | 같음(1). 앞의 까닭만 적음 |
+| `c88-test-walk-reason` | 결정 456의 5. 탐색이 견주지 않은 까닭. 0 | 같음(0). 무작위 실행이 막힌 까닭을 적음 |
+| `c88-requires-tested-function`, `c88-requires-tested-decision` | 결정 456의 6. 명제에 `tested`를 요구함. 2 | 같음(2). "아직 check 로만 확인합니다"라고 함 |
+
+기대 출력이 바뀐 기존 사례는 `c87-audit-unheld`와 `c87-json-audit-unheld` 2개이고 종료 코드는 그대로입니다. I2의 미달에 `test`가 성립하지 않는 상태에 닿는다는 까닭이 더해졌습니다.
+
+`test_c88_review_loop_26.py`가 단위 시험입니다(18개). `SameNameTest`(오류 1)와 `NothingLeftTest`(오류 2)는 로그를 바꿔 가며 장부에 남는 것을, `ViolatedLogTest`(오류 3)는 어느 로그에서든 견준 문장을, `TwoReasonsTest`와 `TwoGatesTest`(오류 4와 그 형제)는 까닭이 둘인 미달을, `WalkReasonTest`(오류 5)는 `check`와 `test`의 까닭이 같은 것을 봅니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

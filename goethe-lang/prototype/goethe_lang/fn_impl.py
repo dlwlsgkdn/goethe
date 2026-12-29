@@ -20,7 +20,7 @@ from .adapter import HostDied, is_adapter
 from .errors import GoetheError
 from .fn_examples import answer_text
 from .fn_questions import required
-from .function import examine, load, problems, recorded, recorded_line, untested_notes
+from .function import examine, load, problems, recorded, recorded_line, unopened, untested_notes
 from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess, print_untested
 from .ledger import impl_hash, ledger_path
 from .registry import clean, diag, part
@@ -130,8 +130,7 @@ def run_unit_test(args):
     if extra:
         res["example_inputs"] = len(extra)
     path = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
-    valued = [([e["id"] for e in f.examples if tuple(e["args"]) == x], x, f.call(x, own=True)) for x in extra if f.answer(x)[0] == "value"]
-    idle = [add(res, d)["location"]["statement"] for d in untested_notes(f, got["inputs"], valued)]     # 결정 452, 454
+    idle = [add(res, d)["location"]["statement"] for d in untested_notes(f, got["inputs"], unopened(f, inputs))]     # 결정 452, 454
     return recorded(res, args.feature, f, world, "tested", f"tested {len(once)} cases, {res['impl']}@{ih}", impl_hash=ih,
                     meta={"tested_impl": {"path": path, "hash": ih}}, idle=idle)
 

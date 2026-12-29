@@ -1584,33 +1584,69 @@ def compared_at(f, s, args, got):
         return False
 
 
-def uncompared(f, inputs, broken=()):
-    """always 의 명제 가운데 값을 내는 열거한 입력에서 한 번도 견주지 않아 checked 증거를 남기지 않는 것의 주의(결정 450. 기능의
-    explore.uncompared_notes). broken 은 성립하지 않은 명제들이다."""
-    return [uncompared_note(f, s, "checked", inputs) for s in f.always
-            if s["id"] not in broken and all(compared_at(f, s, *x) is None for x in inputs)]
+def unopened(f, opened):
+    """범위가 연 입력 opened 에 없는 예시의 입력들 가운데 진술이 값을 내는 것: [(예시의 번호들, 입력, 결과)]. 거절하거나 값이 정해지지 않는 입력에는 견줄
+    결과가 없다."""
+    out = {}
+    for x in f.examples:
+        given = tuple(x["args"])
+        if given not in opened and f.answer(given)[0] == "value":
+            out.setdefault(given, []).append(x["id"])
+    return [(ids, given, f.call(given, own=True)) for given, ids in out.items()]
 
 
-def uncompared_note(f, s, kind, inputs):
+def fails_at(f, s, extra):
+    """명제 s 가 성립하지 않는 예시의 번호들. extra 는 unopened 의 답이다."""
+    return [i for ids, args, got in extra if compared_at(f, s, args, got) is False for i in ids]
+
+
+def proposition_notes(f, inputs, extra, broken=()):
+    """통과한 명제의 주의들(적힌 차례). 값을 내는 열거한 입력 inputs 에서 한 번도 견주지 않아 checked 증거를 남기지 않는 것(결정 450. 기능의
+    explore.uncompared_notes)과, 범위가 열지 않은 예시의 입력 extra 에서 성립하지 않는 것(결정 455)이다. 뒤의 것은 알리기만 하고 증거를 거두지 않는다.
+    둘 다인 명제에는 한 줄로 적는다. 꼴 input-only 는 extra 에서만 견준 명제다. broken 은 열거한 입력에서 성립하지 않은 명제들이다."""
+    out = []
+    for s in f.always:
+        if s["id"] in broken:
+            continue
+        idle = all(compared_at(f, s, *x) is None for x in inputs)
+        bad = fails_at(f, s, extra)
+        if bad:
+            form = {"form": "input-only", "kind": "checked", "reason": why_uncompared(inputs)} if idle else {}
+            out.append(diag("statement-unheld-example", f.at(s["line"], section="always", statement=s["id"]), who=s["id"], id=s["id"],
+                            examples=", ".join(bad), **form))
+        elif idle:
+            only = any(compared_at(f, s, args, got) is not None for _, args, got in extra)
+            out.append(uncompared_note(f, s, "checked", inputs, **({"form": "input-only"} if only else {})))
+    return out
+
+
+def unrecorded(notes):
+    """proposition_notes 의 진단들 가운데 checked 증거를 남기지 않는 명제의 번호들. 견주지 않은 까닭(reason)이 든 것이다."""
+    return [d["location"]["statement"] for d in notes if "reason" in d["params"]]
+
+
+def why_uncompared(inputs):
+    return part("statement-uncompared", "whenever-input" if inputs else "no-input")
+
+
+def uncompared_note(f, s, kind, inputs, **form):
     return diag("statement-uncompared", f.at(s["line"], section="always", statement=s["id"]), who=s["id"], id=s["id"], kind=kind,
-                reason=part("statement-uncompared", "whenever-input" if inputs else "no-input"))
+                reason=why_uncompared(inputs), **form)
 
 
 def untested_notes(f, inputs, extra):
     """test 가 tested 증거를 남기지 않을 명제의 주의(결정 452, 454. 기능의 explore.untested_notes). extra 는 test 가 더 견주는, 범위가 열지 않은 예시의
-    입력마다 (예시의 번호들, 입력, 결과)다. 거기서 성립하지 않은 명제와, 열거한 입력에서도 거기서도 견주지 않은 명제에는 남기지 않는다. 열거한
+    입력들(unopened)이다. 거기서 성립하지 않은 명제와, 열거한 입력에서도 거기서도 견주지 않은 명제에는 남기지 않는다. 열거한
     입력에서 성립하지 않는 명제는 check 가 막으므로 여기에 오지 않는다."""
     out = []
     for s in f.always:
         seen = any(compared_at(f, s, *x) is not None for x in inputs)
-        more = [(ids, compared_at(f, s, args, got)) for ids, args, got in extra]
-        bad = [i for ids, ok in more if ok is False for i in ids]
+        bad = fails_at(f, s, extra)
         if bad:
-            form = {"form": "input"} if seen else {
-                "form": "input-only", "reason": part("statement-uncompared", "whenever-input" if inputs else "no-input")}
+            form = {"form": "input"} if seen else {"form": "input-only", "reason": why_uncompared(inputs)}
             out.append(diag("statement-unheld", f.at(s["line"], section="always", statement=s["id"]), who=s["id"], id=s["id"], kind="tested",
                             examples=", ".join(bad), **form))
-        elif not seen and all(ok is None for _, ok in more):
+        elif not seen and all(compared_at(f, s, args, got) is None for _, args, got in extra):
             out.append(uncompared_note(f, s, "tested", inputs or extra))
     return out
 
@@ -1620,7 +1656,7 @@ def examine(f, world):
     명령(2단계의 마의 questions, test, diff, audit)이 함께 쓴다. 문제마다 진단이고, values 가 None 이면 조건을 평가하지 못해
     멈춘 것이다."""
     probs, summary, values = branches(f, world)
-    out = {"branches": probs, "summary": summary, "values": values, "places": [], "done": [], "inputs": [], "always": [], "idle": [],
+    out = {"branches": probs, "summary": summary, "values": values, "places": [], "done": [], "inputs": [], "always": [], "notes": [],
            "cited": {}, "examples": [(x, None if example_holds(f, x) else conflict(f, x)) for x in f.examples]}
     if values is None:
         return out
@@ -1635,7 +1671,7 @@ def examine(f, world):
     out["places"] = bprobs + cprobs + oprobs + wrong
     out["inputs"] = inputs
     out["always"] = propositions(f, inputs, summary["refused"])
-    out["idle"] = uncompared(f, inputs, {p["location"]["statement"] for p in out["always"]})
+    out["notes"] = proposition_notes(f, inputs, unopened(f, values), {p["location"]["statement"] for p in out["always"]})
     return out
 
 
@@ -1661,7 +1697,7 @@ def run_check(args):
     res["places"] = {"checked": got["done"], "problems": [add(res, p) for p in got["places"]]}
     res["always"] = {"statements": len(f.always), "inputs": len(got["inputs"]),
                      "problems": [add(res, p) for p in got["always"]]}
-    idle = [add(res, d)["location"]["statement"] for d in got["idle"]]
+    idle = unrecorded([add(res, d) for d in got["notes"]])
     if f.examples:      # 예시가 있을 때만 싣는다(2단계의 마. 예전 JSON 은 그대로)
         res["examples"] = [example_item(res, x, d) for x, d in got["examples"]]
     if problems(got):
@@ -1770,10 +1806,11 @@ def print_rest(res, dc=False):
     a = res["always"]
     for p in a["problems"]:
         print(f"  오류  [{p['who']}] {p['message']}")
-    idle = [d for d in res["diagnostics"] if d["code"] == "statement-uncompared"]
-    if not a["problems"] and a["statements"] > len(idle):
-        print(f"  통과  명제 {a['statements'] - len(idle)}개가 값을 내는 입력 {a['inputs']}가지에서 성립합니다")
-    for d in idle:
+    notes = [d for d in res["diagnostics"] if d["code"] in ("statement-uncompared", "statement-unheld-example")]
+    held = a["statements"] - len(unrecorded(notes))
+    if not a["problems"] and held:
+        print(f"  통과  명제 {held}개가 값을 내는 입력 {a['inputs']}가지에서 성립합니다")
+    for d in notes:
         print(f"  {d['label']}  {d['message']}")
     if not a["statements"]:
         print("  (없음)")

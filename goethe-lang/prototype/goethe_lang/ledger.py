@@ -244,7 +244,7 @@ NO_LEDGER = "GOETHE_NO_LEDGER"   # 감사가 test 를 별도 프로세스로 다
 
 def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None, noun="기능", idle=()):
     """문장 stmt_ids 의 kind 증거를 적는다. idle 은 이 실행이 견주지 않아 그 증거를 남기지 않는 문장들이고, 장부에 남아 있던 것도 지운다(결정 450,
-    452). monitored 는 로그마다의 증거이므로 이 로그가 남긴 것만 지운다."""
+    452. _forget)."""
     if _DRY or os.environ.get(NO_LEDGER):
         return
     led = ledger_load(feature_path, feat_name, noun)
@@ -260,13 +260,36 @@ def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=N
             entry[k] = v
     for sid in stmt_ids:
         entry["items"].setdefault(sid, {})[kind] = detail
-    for sid in idle:
-        if kind != "monitored" or entry["items"].get(sid, {}).get(kind) == detail:
-            entry["items"].get(sid, {}).pop(kind, None)
-        if not entry["items"].get(sid, True):
-            del entry["items"][sid]
+    _forget(entry, kind, detail, idle, (meta or {}).get("monitored_logs", ()))
     led[feat_name] = entry
     ledger_write(feature_path, led)
+
+
+def ledger_forget(feature_path, feat_name, shash, kind, detail, idle, logs):
+    """적을 증거가 하나도 없는 실행이, 견주지 않은 문장들 idle 의 옛 증거만 지운다(결정 452의 7, 평가 반복 26바퀴의 오류 2). 지울 것이 없으면
+    장부를 건드리지 않는다. 다른 판의 진술에 대한 장부는 이미 모두 무효다."""
+    if _DRY or os.environ.get(NO_LEDGER):
+        return
+    led = ledger_load(feature_path, feat_name)
+    entry = led.get(feat_name)
+    if entry and entry.get("spec_hash") == shash and _forget(entry, kind, detail, idle, logs):
+        ledger_write(feature_path, led)
+
+
+def _forget(entry, kind, detail, idle, logs):
+    """장부의 항목 entry 에서 문장들 idle 의 kind 증거를 지우고, 지운 것이 있는지 돌려준다. monitored 는 로그마다의 증거이므로 이 로그(logs: 장부
+    폴더에서 본 경로)가 남긴 것만 지운다. 증거의 글에는 로그의 파일 이름만 있어, 이름이 같은 다른 경로의 로그가 기록되어 있으면 어느 로그의 것인지
+    모르므로 두고 감사에 맡긴다. 감사는 기록된 로그를 모두 다시 대조한다(평가 반복 26바퀴의 오류 1)."""
+    if kind == "monitored":
+        names = {os.path.basename(p) for p in logs}
+        if any(os.path.basename(p) in names for p in entry.get("monitored_logs", ()) if p not in logs):
+            return False
+    gone = [sid for sid in idle if kind in entry["items"].get(sid, {}) and (kind != "monitored" or entry["items"][sid][kind] == detail)]
+    for sid in gone:
+        del entry["items"][sid][kind]
+        if not entry["items"][sid]:
+            del entry["items"][sid]
+    return bool(gone)
 
 
 def ledger_write(feature_path, led):

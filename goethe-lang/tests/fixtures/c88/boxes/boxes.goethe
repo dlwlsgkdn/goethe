@@ -1,0 +1,8 @@
+vocabulary Boxes                              grammar: 2
+
+type N is integer, between 0 and 1 inclusive
+
+entity Box
+  n : N              (changes)
+
+event Fill(box)

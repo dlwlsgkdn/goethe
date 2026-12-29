@@ -1,0 +1,6 @@
+tests/fixtures/c88/logs/jobs.goethe w/jobs.goethe
+tests/fixtures/c88/logs/small.world w/small.world
+tests/fixtures/c88/logs/late.goethe w/late.goethe
+tests/fixtures/c88/logs/a.jsonl w/a.jsonl
+tests/fixtures/c88/logs/b.jsonl w/b.jsonl
+tests/fixtures/c88/ledgers/violated.json w/.goethe-evidence.json

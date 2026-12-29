@@ -1,0 +1,2 @@
+# C-88(결정 455): 결정표의 check. 거절하는 예시(E2)의 입력에서는 견주지 않는다
+check w/pick.goethe --world w/small.world

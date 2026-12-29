@@ -1,0 +1,5 @@
+tests/fixtures/c88/boxes/boxes.goethe w/boxes.goethe
+tests/fixtures/c88/boxes/small.world w/small.world
+tests/fixtures/c88/boxes/fill.goethe w/fill.goethe
+tests/fixtures/c88/boxes/service.py w/service.py
+tests/fixtures/c88/ledgers/two_reasons.json w/.goethe-evidence.json

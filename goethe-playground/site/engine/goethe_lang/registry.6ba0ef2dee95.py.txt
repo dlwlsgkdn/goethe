@@ -220,11 +220,13 @@ guide("vacuous", "`공허함: 이 행에 도달하는 시나리오가 없습니�
        # C-85(결정 450)
        "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."],
       ["edit-human-files"], "conditional")
-# C-87(결정 454). C-86 은 탐색이 견주지 않은 문장의 것(walks-only, input-only)을 위의 행에 두었다
-guide("unheld", "`성립하지 않는 상태에 닿아 … 증거를 기록하지 않습니다`, `예시 E1 의 입력에서 성립하지 않아 …` (test)",
+# C-87(결정 454). C-86 은 탐색이 견주지 않은 문장의 것(walks-only, input-only)을 위의 행에 두었다. C-88(결정 455): check 의 주의
+guide("unheld", "`성립하지 않는 상태에 닿아 … 증거를 기록하지 않습니다`, `예시 E1 의 입력에서 성립하지 않아 …` (test), `예시 E1 의 입력에서는 성립하지 않습니다` "
+      "(check)",
       "구현은 진술과 맞지만, `test`의 무작위 실행이 지난 상태나 예시의 입력에서 그 문장이 성립하지 않는다. 그 문장에는 `tested`가 남지 않는다. `check`는 "
-      "사건의 횟수를 상한에서 멈춰 세고 범위의 입력만 보므로 통과할 수 있다.",
-      ["문장과 표 가운데 어느 쪽이 틀렸는지 확인하고 9절의 보고에 적는다."], ["weaken-invariant", "lower-requires"], "conditional")
+      "사건의 횟수를 상한에서 멈춰 세고 범위가 연 입력으로만 판정하므로 통과할 수 있다. 함수와 결정표의 `check`는 범위가 열지 않은 예시의 입력에서 "
+      "성립하지 않는 명제를 알리기만 한다. 판정과 `checked`는 그대로다.",
+      ["문장과 표(함수는 갈래) 가운데 어느 쪽이 틀렸는지 확인하고 9절의 보고에 적는다."], ["weaken-invariant", "lower-requires"], "conditional")
 guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 상태에서 빠져나갈 길이 없다.",
       ["타이머와 그 사건의 행을 확인한다. 걸린 타이머가 보내는 상태가 머무는 상태가 아니라는 글이면 그 사건의 행의 next와 "
        "`resting:`을 확인하고, 그 상태에 머물 수 있는지는 사람에게 묻는다.",
@@ -1729,7 +1731,9 @@ entry("statement-uncompared", "warning", "주의", "{id}: 한 번도 견주지 �
              "whenever-after": "이 범위에서는 기점 사건 {event} 뒤에 whenever 의 조건이 참인 때가 없었습니다",
              "anchor": "이 범위에서는 기점 사건 {event} 이(가) 일어나지 않았습니다",
              "whenever-input": "값을 내는 열거한 입력에서는 whenever 의 조건이 참인 때가 없었습니다",
-             "no-input": "값을 내는 열거한 입력이 없습니다"})
+             "no-input": "값을 내는 열거한 입력이 없습니다"},
+      # C-88(결정 455): 함수와 결정표의 check 가 범위가 열지 않은 예시의 입력에서만 견준 명제(거기서 성립함). "한 번도"는 열거한 입력의 말이다
+      forms={"input-only": "{id}: 열거한 입력에서 한 번도 견주지 않아 {kind} 증거를 기록하지 않습니다. {reason}"})
 # C-87(결정 454): test 가 돌린 상태나 입력에서 성립하지 않은 always 의 문장. 예전에는 탐색이나 열거한 입력에서 성립했으면 말없이 tested 를 남겼다
 entry("statement-unheld", "warning", "주의",
       "{id}: 무작위 실행이 성립하지 않는 상태에 닿아 {kind} 증거를 기록하지 않습니다. 횟수를 상한에서 멈춰 센 탐색에서는 성립했습니다", "unheld",
@@ -1738,6 +1742,12 @@ entry("statement-unheld", "warning", "주의",
              "input": "{id}: 예시 {examples} 의 입력에서 성립하지 않아 {kind} 증거를 기록하지 않습니다. 열거한 입력에서는 성립했습니다",
              "input-only": "{id}: 예시 {examples} 의 입력에서 성립하지 않아 {kind} 증거를 기록하지 않습니다. 열거한 입력에서는 견주지 않은 명제입니다. "
                            "{reason}"})
+# C-88(결정 455): 함수와 결정표의 check. 범위가 열지 않은 예시의 입력에서 성립하지 않는 명제. 그 까닭으로 증거를 거두지는 않는다. 예전에는 말없이 통과했고,
+# 구현을 넣은 test 만 알렸다. input-only 는 열거한 입력에서 견주지 않아 checked 가 남지 않는 명제다(결정 450)
+entry("statement-unheld-example", "warning", "주의",
+      "{id}: 열거한 입력에서는 성립하지만, 범위가 열지 않은 예시 {examples} 의 입력에서는 성립하지 않습니다", "unheld",
+      forms={"input-only": "{id}: 열거한 입력에서 한 번도 견주지 않아 {kind} 증거를 기록하지 않습니다. {reason}. "
+                           "범위가 열지 않은 예시 {examples} 의 입력에서는 성립하지 않습니다"})
 entry("bound-unreached", "warning", "주의",
       "{what} 에 bound 안에서 닿지 못했습니다. 범위의 끝에서 끊은 탐색이라 공허함으로 판정하지 않습니다(결정 138, 156)",
       "scope-edge", parts={"row": "{table} #{rid}", "within": "기한 {id} 의 기점 사건 {event}"})
@@ -1994,7 +2004,14 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet",
       # C-85, C-86(결정 450, 452): 그 명령을 다시 돌려도 채워지지 않는 까닭
       forms={"uncompared": "{id}: 요구한 증거 {missing} 이(가) 없습니다. {by} 가 이 문장을 한 번도 견주지 않습니다. {reason}",
-             "unheld": "{id}: 요구한 증거 {missing} 이(가) 없습니다. test 의 무작위 실행이 이 문장이 성립하지 않는 상태에 닿습니다"})
+             # C-88(결정 455): 함수와 결정표의 check 가 예시의 입력에서만 견준 명제
+             "input-only": "{id}: 요구한 증거 {missing} 이(가) 없습니다. {by} 가 열거한 입력에서 이 문장을 한 번도 견주지 않습니다. {reason}",
+             "unheld": "{id}: 요구한 증거 {missing} 이(가) 없습니다. test 의 무작위 실행이 이 문장이 성립하지 않는 상태에 닿습니다",
+             # C-88(평가 반복 26바퀴의 오류 4와 그 형제): 두 명령의 까닭이 다르면 둘 다 적는다
+             "uncompared-unheld": "{id}: 요구한 증거 {missing} 이(가) 없습니다. {by} 가 이 문장을 한 번도 견주지 않습니다. {reason}. "
+                                  "test 의 무작위 실행은 이 문장이 성립하지 않는 상태에 닿습니다",
+             "uncompared-apart": "{id}: 요구한 증거 {missing} 이(가) 없습니다. {by} 가 이 문장을 한 번도 견주지 않습니다. {reason}. "
+                                 "{other} 도 견주지 않습니다. {other_reason}"})
 # C-20 증거(발견 4): 요구가 없거나 4절의 표가 허용하지 않는 assumed 를 요구한 문장은 무엇으로도 확인되지 않는다
 guide("requires-form", "`미달` (audit): `요구하는 증거(requires)가 없습니다`, `assumed 는 opaque 가정에만`",
       "문장이 요구하는 증거를 적지 않았거나, 증거가 있어야 하는 문장에 `assumed`를 적어 무엇으로도 확인되지 않는다.",
@@ -2123,7 +2140,7 @@ entry("function-form", "error", "오류", "함수 파일을 해석하지 못했�
              "since-place": "since 는 갈래의 값에만 적습니다({where})",
              "since-inner": "since {refs} 는 갈래의 값 전체의 근거라 값의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
                             "않습니다",
-             "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 함수의 명제는 아직 check 로만 확인합니다",
+             "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 함수의 명제에 요구할 수 있는 증거는 checked 뿐입니다",
              "clause": "명제 {id} 에는 {clause} 절을 쓸 수 없습니다",
              "twice": "함수 {name} 이(가) 같은 폴더에 둘 있습니다({files})",
              # C-57(13-1 의 답 (가), 결정 278): 부록의 function 은 입력을 하나 이상 받는다
@@ -2342,7 +2359,7 @@ entry("decision-form", "error", "오류", "결정표 파일을 해석하지 못�
              "since-place": "since 는 result 칸에만 적습니다({where})",
              "since-inner": "since {refs} 는 result 칸 전체의 근거라 칸의 맨 끝에 하나만 적습니다. 식 안쪽의 since 는 받지 "
                             "않습니다",
-             "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 결정표의 명제는 아직 check 로만 확인합니다",
+             "evidence": "명제 {id} 의 증거 줄은 requires checked 여야 합니다. 결정표의 명제에 요구할 수 있는 증거는 checked 뿐입니다",
              "twice": "함수나 결정표 {name} 이(가) 같은 폴더에 둘 있습니다({files})",
              "no-param": "결정표 {name} 에 입력이 없습니다. 결정표는 입력을 하나 이상 받습니다(언어 안내서 15장). 입력 없는 값은 "
                          "어휘에 매개변수 없는 define 으로 적습니다",

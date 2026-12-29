@@ -1,0 +1,28 @@
+{
+  "JobRun": {
+    "spec_hash": "34772a393f69",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small"
+      },
+      "W1": {
+        "checked": "checked up to small"
+      },
+      "W2": {
+        "checked": "checked up to small",
+        "monitored": "monitored, b.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "a.jsonl": {
+        "path": "a.jsonl"
+      },
+      "b.jsonl": {
+        "path": "b.jsonl"
+      }
+    }
+  }
+}

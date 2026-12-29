@@ -1,0 +1,22 @@
+{
+  "BoxFill": {
+    "spec_hash": "30d16c81c9d7",
+    "items": {
+      "reactions": {
+        "checked": "checked up to small",
+        "tested": "tested 120004 cases, service.py@e6dde9431e03"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "tested_impl": {
+      "path": "service.py",
+      "hash": "e6dde9431e03",
+      "walks": 2000,
+      "length": 60,
+      "seed": 0,
+      "max_states": 200000
+    }
+  }
+}

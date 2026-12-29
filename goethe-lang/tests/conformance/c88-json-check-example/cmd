@@ -1,0 +1,2 @@
+# C-88(결정 455): 같은 것의 진단. 견주지 않은 I2 는 form 이 uncompared 이고 kind 와 reason 이 있다
+check w/half.goethe --world w/small.world --json

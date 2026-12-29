@@ -528,6 +528,8 @@
 | [452](#d452) | 견주지 않은 문장에 증거를 남기지 않는 규칙을 증거를 남기는 모든 자리에 댄다 | 채택 | 2026-12-29 |
 | [453](#d453) | 정의의 본문이 내는 열거 값은 모두 결과 타입의 값이다 | 채택 | 2026-12-29 |
 | [454](#d454) | `test`가 돌린 입력에서 성립하지 않은 문장에는 `tested`를 남기지 않는다 | 채택 | 2026-12-29 |
+| [455](#d455) | 함수와 결정표의 `check`가 예시의 입력에서 성립하지 않는 명제를 알린다 | 채택 | 2026-12-30 |
+| [456](#d456) | 평가 26바퀴의 오류를 고치며 정한 세부 | 채택 | 2026-12-30 |
 | [처음 방향 1](#o1) | AI가 쓰므로 장황함은 공짜다 | 대체됨 | 2026-11-21~22 |
 | [고침 1](#f1) | 암묵 규칙은 없애되 분량은 줄인다 | 채택 | 2026-11-21~22 |
 | [처음 방향 2](#o2) | 구현과의 결속은 정제 증명으로 | 대체됨 | 2026-11-21~22 |
@@ -7872,7 +7874,7 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 - 상태: 채택. 날짜: 2026-12-29. 누가: 사용자가 직접 정했다(카드의 "증거를 주지 않고 알리기"). 2의 끝(일부만 계산된 문장)은 프로젝트 세션이 가장 좁은 꼴로 정했다.
 - 이유: `A이면 B`에서 A가 한 번도 일어나지 않아도 `checked`가 남아, `requires checked`를 아무것도 견주지 않고 채울 수 있었다. [결정 448](#d448)의 원칙(증거는 견준 것에만 남긴다)을 남은 자리에 댄다. 확인한 만큼만 말한다(`principles.md`의 원칙 8).
 - 버린 대안: 전처럼 증거를 남기는 것. 공허한 행처럼 실패(1)로 두는 것(깨진 것이 없고, 범위가 좁은 것일 수 있다).
-- 확인 방법: `prototype/goethe_lang/ir.py`의 `held_back`, `explore.py`의 `uncompared_notes`, `function.py`의 `uncompared`, 진단 `statement-uncompared`. `tests/test_c85_review_loop_25.py`의 `NeverComparedTest`, `LedgerTest`. 적합성 사례 `c85-*uncompared*`.
+- 확인 방법: `prototype/goethe_lang/ir.py`의 `held_back`, `explore.py`의 `uncompared_notes`, `function.py`의 `proposition_notes`, 진단 `statement-uncompared`. `tests/test_c85_review_loop_25.py`의 `NeverComparedTest`, `LedgerTest`. 적합성 사례 `c85-*uncompared*`.
 - 다시 열 조건: 적지 않음. PR #250의 남은 질문(`within`의 문장과 `test`의 `tested`)에도 같은 규칙을 대는 것으로 소유자가 2026-12-29에 정했다([결정 452](#d452)).
 - 대체 관계: [결정 448](#d448)의 원칙을 `check`로 넓힌다.
 - 근거 문서: `docs/reviews/2026-12-29-review-loop-25.md`의 25-1, C-85의 지시.
@@ -7914,7 +7916,7 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 - 상태: 채택. 날짜: 2026-12-29. 누가: 기한과 `test`에도 대는 것은 사용자가 직접 정했다(카드의 "병합하고 권고대로"). 8은 프로젝트 세션이 PR #250의 권고대로 정했다. `monitor`는 증거를 남기는 모든 자리를 보라는 지시에 따라, 4와 7의 세부는 C-86의 세션이 정했다.
 - 이유: `requires tested`나 `requires monitored`를 아무것도 견주지 않고 채울 수 있었다. 감사의 `충족`이 확인한 만큼만 말하게 한다(`principles.md`의 원칙 8). 4에서 남기면 성립하지 않는 것을 본 실행이 그 문장의 증거가 된다.
 - 버린 대안: 견주지 않은 문장이 있으면 `test`를 실패로 두는 것(구현은 진술과 어긋나지 않았다). 4를 실패로 두는 것(깨진 것은 구현이 아니라 진술이고, `check`가 상한을 넘은 횟수에서 깨지는 것을 이미 주의로 알린다).
-- 확인 방법: `prototype/goethe_lang/explore.py`의 `left_uncompared`, `uncompared_notes`, `untested_notes`, `function.py`의 `uncompared`, `untested_notes`, `monitor.py`의 `check_deadlines`, `evidence.py`의 `_unmade`, `fn_audit.py`의 `unmet_diag`. 진단 `statement-uncompared`의 `kind`, `statement-unexercised`와 `log-no-evidence`의 꼴 `uncompared`. `tests/test_c86_uncompared_rest.py`. 적합성 사례 `c86-*uncompared*`, `c86-check-within-no-anchor`.
+- 확인 방법: `prototype/goethe_lang/explore.py`의 `left_uncompared`, `uncompared_notes`, `untested_notes`, `function.py`의 `proposition_notes`, `untested_notes`, `monitor.py`의 `check_deadlines`, `evidence.py`의 `_unmade`, `fn_audit.py`의 `unmet_diag`. 진단 `statement-uncompared`의 `kind`, `statement-unexercised`와 `log-no-evidence`의 꼴 `uncompared`. `tests/test_c86_uncompared_rest.py`. 적합성 사례 `c86-*uncompared*`, `c86-check-within-no-anchor`.
 - 다시 열 조건: 적지 않음. PR #251의 남은 질문 1(탐색에서도 견준 문장이 무작위 실행이나 예시의 입력에서 성립하지 않을 때)은 소유자가 2026-12-29에 [결정 454](#d454)로 정했다.
 - 대체 관계: [결정 450](#d450)을 넓히고 [결정 451](#d451)의 8 가운데 기한과 `tested`를 대체한다.
 - 근거 문서: PR #250의 남은 질문 1과 2, C-86의 지시.
@@ -7948,13 +7950,51 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 6. **그대로 둔 것.** `check`의 판정과 주의([결정 334](#d334)의 4), 범위의 끝(`bound`)을 넘은 상태를 보지 않는 것, 탐색이 닿지 않은 상태에서 난 평가 오류를 견준 것으로 세지 않는 것, 기한.
 7. **진단.** 견주지 않은 것(`statement-uncompared`)과 성립하지 않은 것은 다른 일이므로 코드를 나눈다. 새 코드는 `statement-unheld`이고, 452의 4가 알리던 것도 이리로 옮긴다.
 
-- 상태: 채택. 날짜: 2026-12-29. 누가: 1~3과 5, 6은 사용자가 직접 정했다(카드의 "병합하고 권고대로"). 4와 7의 세부는 C-87의 세션이 정했다.
+- 상태: 채택. 날짜: 2026-12-29. 누가: 1~3과 5, 6은 사용자가 직접 정했다(카드의 "병합하고 권고대로"). 4도 사용자가 직접 정했다(2026-12-30, PR #252를 병합하는 카드의 "병합하고 권고대로"). 7의 세부는 C-87의 세션이 정했다.
 - 이유: 성립하지 않는 것을 본 실행이 그 문장의 증거가 되고 `audit`이 충족이라고 했다. 탐색은 사건의 횟수를 상한에서 멈춰 세므로(`(count of Go(b1)) at most 3`은 탐색에서 늘 참이다) 무작위 실행만 보는 상태가 있다. 증거는 확인한 만큼만 말한다(`principles.md`의 원칙 8). 4는 불변식이 가정 아래의 주장이기 때문이다. 세면 `Collect: at most 1 in total`을 가정한 기능의 `(count of Collect(p1)) at most 1`이 늘 미달이 된다.
 - 버린 대안: `test`를 실패로 두는 것(구현은 진술과 어긋나지 않았다). `check`의 `checked`도 거두는 것(결정 334의 4를 바꾼다). 가정을 깬 사건을 가리지 않는 것(위의 이유).
 - 확인 방법: `prototype/goethe_lang/explore.py`의 `untested_notes`, `unheld`, `function.py`의 `untested_notes`, `evidence.py`의 `_unmade`, `fn_audit.py`의 `unmet_diag`. 진단 `statement-unheld`, `tested-void`의 조각 `unheld`와 `unheld-input`, `evidence-unmet`의 꼴 `unheld`. `tests/test_c87_unheld.py`. 적합성 사례 `c87-*`.
-- 다시 열 조건: 가정을 깬 사건 뒤에서만 성립하지 않는 불변식(4)과, 예시의 입력에서 성립하지 않는 명제의 `checked`를 소유자가 정할 때(PR의 남은 질문).
+- 다시 열 조건: 적지 않음. PR #252의 남은 질문 둘은 소유자가 2026-12-30에 정했다. 가정이나 타이머를 깬 사건 뒤에서만 성립하지 않는 불변식에는 4대로 `tested`를 남기고, 예시의 입력에서 성립하지 않는 명제는 `check`도 알린다([결정 455](#d455)).
 - 대체 관계: [결정 452](#d452)의 4를 넓힌다.
 - 근거 문서: PR #251의 남은 질문 1, C-87의 지시.
+
+<a id="d455"></a>
+#### 455. 함수와 결정표의 `check`가 예시의 입력에서 성립하지 않는 명제를 알린다
+
+`always`의 명제는 범위가 연 입력에서만 본다. 예시에는 범위가 열지 않은 입력도 적을 수 있는데, 그 입력에서 명제가 성립하지 않아도 `check`는 말없이 통과했다. 구현을 넣은 `test`만 알렸다([결정 454](#d454)의 2).
+
+1. **알림.** 함수와 결정표의 `check`는 범위가 열지 않은 예시의 입력에서 성립하지 않는 명제를, 예시의 번호와 함께 `주의`로 알린다.
+2. **그대로 둔 것.** `check`의 종료 코드, `checked` 증거, `audit`의 충족. `checked up to <범위>`는 범위가 연 입력을 두고 하는 말이다. 열거한 입력에서 성립하지 않는 명제는 전처럼 오류이고, 이 알림을 덧붙이지 않는다.
+3. **셈.** `test`(결정 454)와 같다. 예시의 결과는 진술이 내는 값으로 본다. 진술이 거절하거나 값을 내지 못하는 입력에서는 견주지 않는다. `whenever`의 조건이 거짓이면 견주지 않은 것이고, 값이 정해지지 않는 명제는 성립하지 않은 것이다.
+4. **글.** 명제마다 한 줄이다. 열거한 입력에서 성립한 명제에는 그렇다고 적고 증거를 말하지 않는다. 열거한 입력에서 한 번도 견주지 않은 명제([결정 450](#d450))에는 `checked`가 남지 않는 까닭과 예시를 함께 적는다. 예시의 입력에서만 견준 명제에는 `check`도 `audit`도 "한 번도 견주지 않았다"고만 하지 않고 "열거한 입력에서 한 번도"라고 적는다.
+5. **다른 명령.** `audit`, `questions`, `test`는 이 알림을 싣지 않는다. `test`는 제 알림(`statement-unheld`)을 전처럼 낸다.
+6. **진단.** 새 코드는 `statement-unheld-example`이다. `statement-unheld`는 증거를 거둔다는 뜻이므로 나눈다. 열거한 입력에서 견주지 않은 명제이면 꼴이 `input-only`이고 `kind`와 `reason`이 있다.
+
+- 상태: 채택. 날짜: 2026-12-30. 누가: 1과 2는 사용자가 직접 정했다(카드의 "병합하고 권고대로"). 3과 4의 뼈대는 프로젝트 세션이 지시했고, 5와 6의 세부는 C-88의 세션이 정했다.
+- 이유: 사람이 답한 예시와 명제가 어긋나는 것은 구현이 없어도 보인다. 검사기가 이미 셈할 수 있는 것을 말하지 않고 통과하면, 읽는 사람은 명제가 예시에서도 성립한다고 여긴다(`principles.md`의 원칙 8).
+- 버린 대안: 오류로 두는 것(판정이 범위 밖의 입력에 달려, `checked up to <범위>`의 뜻이 바뀐다). `checked`를 거두는 것(범위가 연 입력에서는 성립했다). 기능의 예시에도 대는 것(PR의 남은 질문).
+- 확인 방법: `prototype/goethe_lang/function.py`의 `unopened`, `fails_at`, `proposition_notes`, `fn_audit.py`의 `uncompared`와 `unmet_diag`. 진단 `statement-unheld-example`, `statement-uncompared`와 `evidence-unmet`의 꼴 `input-only`. `tests/test_c88_example_input.py`. 적합성 사례 `c88-*`.
+- 다시 열 조건: 기능의 예시(`trace`)가 지난 상태에서 성립하지 않는 불변식을 소유자가 정할 때(PR의 남은 질문).
+- 대체 관계: [결정 454](#d454)의 2를 `check`의 알림으로 넓힌다.
+- 근거 문서: PR #252의 남은 질문 2, C-88의 지시.
+
+<a id="d456"></a>
+#### 456. 평가 26바퀴의 오류를 고치며 정한 세부
+
+1. **이름이 같은 로그(오류 1).** [결정 452](#d452)의 7대로 `monitored`는 같은 로그가 남긴 것만 지운다. 로그는 경로로 가르지만 장부의 증거의 글에는 파일 이름만 있다. 그래서 이름이 같고 경로가 다른 로그가 장부에 기록되어 있으면 어느 로그가 남긴 것인지 모르므로 지우지 않는다. `audit`이 기록된 로그를 모두 다시 대조하므로, 남은 글만으로 충족이 되지 않는다. 장부의 꼴은 그대로다.
+2. **시험한 문장이 없는 로그(오류 2).** 그런 로그도 자기가 예전에 남긴 `monitored`를 결정 452의 7대로 지운다. 그 밖에는 전처럼 장부에 적지 않는다. 지울 것이 없거나 장부가 다른 판의 진술에 대한 것이면 장부를 건드리지 않는다. 기한이 되었지만 견주지 않은 문장이 있는데 장부를 읽지 못하면, 증거를 적는 실행처럼 오류(2)다.
+3. **견준 로그가 있는 문장(오류 3).** 장부에 기록된 로그 가운데 하나라도 견준 문장에는 `audit`이 견주지 않는다고 적지 않는다. 위반을 보았거나 읽다가 멈춘 로그가 견준 것도 센다. 미달의 판정은 그대로다.
+4. **까닭이 둘인 미달(오류 4).** `check`는 견주지 않고 `test`는 성립하지 않는 상태에 닿은 문장에는 둘 다 적는다. 두 명령이 모두 견주지 않았어도 막힌 곳(`for every`, `whenever`, 기점 사건)이 다르면 까닭을 따로 적는다. 앞의 까닭이 뒤의 명령에는 거짓이기 때문이다. 요구하지 않은 증거의 까닭은 전처럼 적지 않는다.
+5. **탐색이 견주지 않은 까닭(오류 5).** `test`가 "탐색에서는 견주지 않은 문장입니다" 뒤에 적는 까닭은 탐색의 것이고 `check`의 글과 같다. 무작위 실행에서도 견주지 않은 문장의 까닭은 전처럼 두 실행에서 가장 멀리 이른 자리의 것이다([결정 451](#d451)의 5).
+6. **함수와 결정표의 명제의 증거.** `requires checked, tested`를 막는 것은 그대로다. 글은 요구할 수 있는 증거가 `checked`뿐이라고 한다. `test`도 명제에 `tested`를 남기므로 "아직 check 로만 확인합니다"는 사실이 아니다.
+
+- 상태: 채택. 날짜: 2026-12-30. 누가: 고칠 꼴은 프로젝트 세션이 정했고, 1과 2의 장부를 건드리지 않는 때, 4의 막힌 곳이 다른 짝은 C-88의 세션이 정했다.
+- 이유: 1과 2는 정한 규칙([결정 452](#d452)의 7)과 구현을 맞춘다(`principles.md`의 원칙 7). 3~6은 보고가 확인한 것과 다른 말을 하지 않게 한다(원칙 8).
+- 버린 대안: 1에서 증거의 글에 경로를 적는 것(장부의 꼴이 바뀌고, 옛 장부의 증거가 모두 무효가 된다). 5에서 두 실행의 까닭을 늘 따로 적는 것(대부분 같다).
+- 확인 방법: `prototype/goethe_lang/ledger.py`의 `ledger_forget`과 `_forget`, `monitor.py`의 `run_monitor`, `evidence.py`의 `rerun`, `fn_audit.py`의 `unmet_diag`, `explore.py`의 `untested_notes`. `evidence-unmet`의 꼴 `uncompared-unheld`와 `uncompared-apart`. `tests/test_c88_review_loop_26.py`. 적합성 사례 `c88-audit-violated-log`, `c88-audit-two-reasons`, `c88-test-walk-reason`, `c88-requires-tested-*`.
+- 다시 열 조건: 문장 하나의 `monitored`를 로그마다 남기거나, 감사가 장부에 적힌 것과 다른 로그의 `monitored`도 받게 할 때(PR의 남은 질문).
+- 대체 관계: [결정 452](#d452)의 7과 [결정 454](#d454)의 3을 채운다.
+- 근거 문서: `docs/reviews/2026-12-30-review-loop-26.md`, C-88의 지시와 PR.
 
 ## 조사로 고친 것
 

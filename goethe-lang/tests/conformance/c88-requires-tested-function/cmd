@@ -1,0 +1,2 @@
+# C-88(결정 456의 6): 함수의 명제에 요구할 수 있는 증거는 checked 뿐이다. 예전에는 아직 check 로만 확인한다고 했다
+check w/half.goethe --world w/small.world

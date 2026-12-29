@@ -24,7 +24,7 @@ from .errors import GoetheError, WDViolation, whole
 from .explore import broken_form
 from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text
 from .ir import NV, NumType, held_back, step_of
-from .ledger import hashes, ledger_path, ledger_record
+from .ledger import hashes, ledger_forget, ledger_path, ledger_record
 from .lint import load
 from .model import Model, View, ev, item_entities, safe_step
 from .registry import TIMER_KEPT, TIMER_UNEXERCISED, diag, guard_count, part
@@ -299,7 +299,8 @@ def run_monitor(args):
     st, expected, last_in, findings = model.initial(), Counter(), None, []
     deadlines, t = [], 0
     n_in = n_out = 0
-    exercised = set()   # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다.
+    # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다. 감사는 제 집합을 넣어, 위반을 보았거나 도중에 멈춘 로그가 견준 문장도 안다
+    exercised = vars(args).get("exercised", set())
     gates = {}      # 기한이 되었지만 뒤의 조건을 견주지 않은 기한 문장 → 막은 곳(held_back). 시험한 것으로 치지 않는다(결정 452, C-86)
     fpath, lpath = rel(feat.path), rel(args.log)
     stmt_line = {s["id"]: s.get("line") for s in feat.assumptions + feat.within}
@@ -473,6 +474,7 @@ def run_monitor(args):
     seen = [i for i in ids if i in exercised]
     unseen = [i for i in ids if i not in exercised]
     res["exercised"] = seen
+    detail = f"monitored, {os.path.basename(args.log)}"
     waiting = {d["w"]["id"] for d in deadlines}     # 기점 사건은 있었으나 기한이 끝나기 전에 로그가 끝난 문장(C-72)
     timers = [t["id"] for t in feat.timers if t["id"] in exercised]
     if feat.timers:     # 증거로 세지 않지만 시험되었는지는 알린다(결정 446, C-83). 타이머가 있을 때만 둔다
@@ -491,13 +493,18 @@ def run_monitor(args):
             form = {"form": "timers-undecided" if waiting else "timers-uncompared" if gates else "timers", "timers": ", ".join(timers)}
         res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}, **form))
         res["unexercised"] = [add(res, out[i]) for i in unseen if i in gates]
+        try:        # 이 로그가 예전에 남긴 증거는 지운다(결정 452의 7)
+            if gates:
+                ledger_forget(args.feature, feat.name, hashes(feat, vocab, world), "monitored", detail, [i for i in unseen if i in gates],
+                              _log_run(args))
+        except GoetheError as e:
+            return failed(res, e)
         return finish(res, 0)
     res["unexercised"] = [add(res, d) for d in out.values()]
-    res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
-                       "statements": seen}
+    res["evidence"] = {"kind": "monitored", "detail": detail, "statements": seen}
     try:
-        ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                      res["evidence"]["detail"], seen, meta={"monitored_logs": _log_run(args)}, idle=[i for i in unseen if i in gates])
+        ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored", detail, seen,
+                      meta={"monitored_logs": _log_run(args)}, idle=[i for i in unseen if i in gates])
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)

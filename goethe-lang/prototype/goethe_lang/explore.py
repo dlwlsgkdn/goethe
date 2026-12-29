@@ -1038,7 +1038,7 @@ def untested_notes(model, rep, real, walks):
             at[st] = (w, n)
     bad = unheld(model, rep, real, walks, [s for s in model.f.invariants if s["id"] not in left])
     for s, far in left.values():
-        seen = False    # 무작위 실행에서 견준 것이 있는가
+        seen, first = False, far[1]     # 무작위 실행에서 견준 것이 있는가. 탐색이 견주지 않은 까닭(26바퀴의 오류 5. 아래에서 far 는 더 멀리 간다)
         for st, where in at.items():
             try:
                 held = held_at(real, s, st)[0]
@@ -1052,7 +1052,7 @@ def untested_notes(model, rep, real, walks):
         if not seen:
             notes[s["id"]] = uncompared_note(model, s, far[1], "tested")
         elif s["id"] in bad:
-            notes[s["id"]] = unheld_note(model, s, walks, bad[s["id"]], form="walks-only", reason=part("statement-uncompared", far[1]))
+            notes[s["id"]] = unheld_note(model, s, walks, bad[s["id"]], form="walks-only", reason=part("statement-uncompared", first))
     for s in model.f.invariants:
         if s["id"] in bad and s["id"] not in left:
             notes[s["id"]] = unheld_note(model, s, walks, bad[s["id"]])

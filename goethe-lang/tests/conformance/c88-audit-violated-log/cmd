@@ -1,0 +1,2 @@
+# C-88(결정 456의 3): a.jsonl 은 W1 의 위반을 보았고 b.jsonl 은 W1 을 견주지 않는다. 견주지 않는다고 하지 않는다. 예전에는 위반과 함께 적었다
+audit w/late.goethe --world w/small.world

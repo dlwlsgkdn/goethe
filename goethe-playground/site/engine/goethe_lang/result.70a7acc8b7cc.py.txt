@@ -103,6 +103,10 @@
     C-87 이 판을 올리지 않고 더한 것. test 의 새 진단 코드 statement-unheld(kind, form 과 reason, examples. 기능이면 trace 도)와 evidence-unmet 의 form
     unheld. C-86 이 statement-uncompared 와 evidence-unmet 의 form 에 둔 broken, broken-input 은 여기로 옮겼다(그 사이에 낸 판은 없음). 그
     문장은 evidence 의 statements 에 들지 않는다(결정 454)
+    C-88 이 판을 올리지 않고 더한 것. 함수와 결정표의 check 의 새 진단 코드 statement-unheld-example(examples). 그 명제는 전처럼 evidence 의
+    statements 에 든다. form 이 input-only 이면 열거한 입력에서 견주지 않은 것이라 들지 않고 kind 와 reason 이 있다. statement-uncompared 와
+    evidence-unmet 의 form 에 input-only(예시의 입력에서만 견준 명제)가 늘었다(결정 455). evidence-unmet 의 form uncompared-unheld(check 는 견주지
+    않고 test 는 성립하지 않는 것을 봄)와 uncompared-apart(두 명령이 막힌 곳이 다름. other 와 other_reason 이 뒤의 명령의 것)도 늘었다(결정 456)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4
