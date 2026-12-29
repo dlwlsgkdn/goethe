@@ -134,7 +134,7 @@ def run_unit_audit(args):
     broken = [u for u, _ in units.values() if not u["ok"]]
     ok = not wrong and not broken
     where = {"file": rel(f.path), "role": f.KIND, "section": "always"}
-    idle = {} if wrong else uncompared(got["idle"])      # 한 번도 견주지 않은 명제(결정 450, C-85)
+    idle = {} if wrong else uncompared(got["notes"])      # 한 번도 견주지 않은 명제(결정 450, C-85)
     again = {s["id"]: f"checked up to {world.name}" for s in f.always if not wrong and s["id"] not in idle}
     checked = again if ok else {}       # 부른 단위의 check 가 실패하면 이 단위의 문장도 미달이다. 장부의 글은 again 과 견준다
     tested = from_ledger(res, args, entry, again, idle)
@@ -178,19 +178,34 @@ def from_ledger(res, args, entry, checked, idle=()):
 
 
 def uncompared(diagnostics):
-    """check, test, monitor 의 진단에서 견주지 않았거나 성립하지 않아 증거를 남기지 않은 문장들 {문장: 그 진단}(결정 450, 452, 454)."""
+    """check, test, monitor 의 진단에서 견주지 않았거나 성립하지 않아 증거를 남기지 않은 문장들 {문장: 그 진단}(결정 450, 452, 454). 뒤의 두 코드는
+    견주지 않은 까닭이 있을 때만 그렇다(statement-unheld-example 은 check 의 checked 를 거두지 않는다, 결정 455)."""
     return {d["location"]["statement"]: d for d in diagnostics
-            if d["code"] in ("statement-uncompared", "statement-unheld") or d["code"] == "statement-unexercised" and "reason" in d["params"]}
+            if d["code"] in ("statement-uncompared", "statement-unheld")
+            or d["code"] in ("statement-unexercised", "statement-unheld-example") and "reason" in d["params"]}
+
+
+def gate(reason):
+    """견주지 않은 까닭의 글이 말하는 막은 곳(ir.held_back 의 갈래). 다시 돌린 test 의 결과는 JSON 으로만 오므로 글에서 읽는다."""
+    return next((g for g in ("whenever 의", "for every 로") if g in reason), None)
 
 
 def unmet_diag(where, sid, missing, idle):
     """요구한 증거 missing 이 없는 문장 sid 의 미달. 다시 돌린 명령이 그 문장을 견주지 않았거나 성립하지 않는 것을 보았으면(idle: {종류: uncompared 의
-    답}) 그 까닭도 적는다(결정 450, 452, 454). 견주지 않은 까닭은 증거의 차례로 앞의 것이다."""
+    답}) 그 까닭도 적는다(결정 450, 452, 454). 견주지 않은 까닭은 증거의 차례로 앞의 것이다. 뒤의 명령이 다른 곳에서 막혔으면 앞의 까닭은 그 명령에
+    맞지 않으므로 따로 적는다. 앞의 명령은 견주지 않고 test 는 성립하지 않는 것을 보았으면 둘 다 적는다(평가 반복 26바퀴의 오류 4)."""
     why = [(MAKERS[k], idle[k][sid]) for k in MAKERS if k in missing and sid in idle.get(k, {})]
-    never = [(c, d["params"]["reason"]) for c, d in why if d["code"] != "statement-unheld"]
+    never = [(c, d["params"]) for c, d in why if d["code"] != "statement-unheld"]
     more = {}
     if never:
-        more = {"form": "uncompared", "by": " 와 ".join(c for c, _ in never), "reason": never[0][1]}
+        first = never[0][1]
+        more = {"form": "uncompared", "by": " 와 ".join(c for c, _ in never), "reason": first["reason"]}
+        if first.get("form") == "input-only":     # 함수와 결정표의 check 가 예시의 입력에서만 견준 명제(결정 455)
+            more["form"] = "input-only"
+        elif len(never) < len(why):
+            more["form"] = "uncompared-unheld"
+        elif gate(never[-1][1]["reason"]) != gate(first["reason"]):
+            more.update(form="uncompared-apart", by=never[0][0], other=never[-1][0], other_reason=never[-1][1]["reason"])
     elif why:
         more = {"form": "unheld"}
     return diag("evidence-unmet", where, id=sid, missing=", ".join(missing), kinds=missing, **more)
