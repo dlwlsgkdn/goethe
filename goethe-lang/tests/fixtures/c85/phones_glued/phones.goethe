@@ -1,0 +1,11 @@
+vocabulary Phones                             grammar: 2
+
+type Link is one offline, online
+
+entity Phone
+  link : Link   (changes)
+
+event Drop(phone)
+event Join(phone)
+event Ring(phone)
+event Nap(phone)

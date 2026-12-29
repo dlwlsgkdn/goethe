@@ -242,11 +242,14 @@ def dry_run():
 NO_LEDGER = "GOETHE_NO_LEDGER"   # 감사가 test 를 별도 프로세스로 다시 돌릴 때 그 프로세스가 장부를 쓰지 않게 한다
 
 
-def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None, noun="기능"):
+def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=None, noun="기능", idle=()):
+    """문장 stmt_ids 의 kind 증거를 적는다. idle 은 이 실행이 견주지 않아 그 증거를 남기지 않는 문장들이고, 장부에 남아 있던 것도 지운다(결정 450, C-85)."""
     if _DRY or os.environ.get(NO_LEDGER):
         return
     led = ledger_load(feature_path, feat_name, noun)
     entry = led.get(feat_name)
+    if idle and not entry and not stmt_ids:     # 견준 문장이 없고 지울 것도 없다
+        return
     if not entry or entry.get("spec_hash") != shash:
         entry = {"spec_hash": shash, "items": {}}   # 진술이 바뀌면 이전 증거는 무효
     for k, v in (meta or {}).items():
@@ -256,6 +259,10 @@ def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=N
             entry[k] = v
     for sid in stmt_ids:
         entry["items"].setdefault(sid, {})[kind] = detail
+    for sid in idle:
+        entry["items"].get(sid, {}).pop(kind, None)
+        if not entry["items"].get(sid, True):
+            del entry["items"][sid]
     led[feat_name] = entry
     ledger_write(feature_path, led)
 

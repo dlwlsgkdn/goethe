@@ -32,7 +32,7 @@ from itertools import product
 
 from .errors import GoetheError, WDViolation
 from .expr import Parser2
-from .ir import walk
+from .ir import held_back, walk
 from .ledger import ledger_record, unit_hashes
 from .model import View, ev, show_value
 from .numeric import (ANY, CONDS, ENUM, VALUE_OF, Units, arguments_without_basis, callee, divisors_without_basis, fits,
@@ -1574,12 +1574,29 @@ def propositions(f, inputs, refused=0):
     return probs
 
 
+def uncompared(f, inputs, broken):
+    """always 의 명제 가운데 값을 내는 열거한 입력에서 한 번도 견주지 않은 것의 주의(결정 450, C-85. 기능의 explore.uncompared_notes). broken 은
+    성립하지 않은 명제들이다. 함수와 결정표에는 도는 모음이 없어 whenever 의 조건만 본다."""
+    out = []
+    for s in f.always:
+        held = [] if s["id"] not in broken else [None]
+        for args, got in inputs if not held else ():
+            env = dict(zip(f.params, args), result=("yes" if got else "no") if isinstance(got, bool) else got)
+            held.append(held_back(s["expr"], env, f.holds, lambda c, env: ()))
+            if held[-1] is None:
+                break
+        if None not in held:
+            out.append(diag("statement-uncompared", f.at(s["line"], section="always", statement=s["id"]), who=s["id"],
+                            id=s["id"], reason=part("statement-uncompared", "whenever-input" if held else "no-input")))
+    return out
+
+
 def examine(f, world):
     """함수나 결정표 하나의 판정 전부([1/3], [2/3], [3/3], 예시). check 와, 원본이나 두 진술이 check 를 통과하는지 보는 다른
     명령(2단계의 마의 questions, test, diff, audit)이 함께 쓴다. 문제마다 진단이고, values 가 None 이면 조건을 평가하지 못해
     멈춘 것이다."""
     probs, summary, values = branches(f, world)
-    out = {"branches": probs, "summary": summary, "values": values, "places": [], "done": [], "inputs": [], "always": [],
+    out = {"branches": probs, "summary": summary, "values": values, "places": [], "done": [], "inputs": [], "always": [], "idle": [],
            "cited": {}, "examples": [(x, None if example_holds(f, x) else conflict(f, x)) for x in f.examples]}
     if values is None:
         return out
@@ -1594,6 +1611,7 @@ def examine(f, world):
     out["places"] = bprobs + cprobs + oprobs + wrong
     out["inputs"] = inputs
     out["always"] = propositions(f, inputs, summary["refused"])
+    out["idle"] = uncompared(f, inputs, {p["location"]["statement"] for p in out["always"]})
     return out
 
 
@@ -1619,33 +1637,35 @@ def run_check(args):
     res["places"] = {"checked": got["done"], "problems": [add(res, p) for p in got["places"]]}
     res["always"] = {"statements": len(f.always), "inputs": len(got["inputs"]),
                      "problems": [add(res, p) for p in got["always"]]}
+    idle = [add(res, d)["location"]["statement"] for d in got["idle"]]
     if f.examples:      # 예시가 있을 때만 싣는다(2단계의 마. 예전 JSON 은 그대로)
         res["examples"] = [example_item(res, x, d) for x, d in got["examples"]]
     if problems(got):
         res["evidence"] = None
         return finish(res, 1)
-    return recorded(res, args.feature, f, world, "checked", f"checked up to {world.name}")
+    return recorded(res, args.feature, f, world, "checked", f"checked up to {world.name}", idle=idle)
 
 
 def recorded(res, path, f, world, kind, detail, **more):
     """통과한 check 나 test 의 증거를 결과와 장부에 적고 결과를 끝낸다(결정 316, C-60. 기능의 것과 같은 장부, 같은 꼴이고 이름은
     단위의 이름이다). 문장은 always 의 명제들이다. 명제가 없으면 적을 증거가 없으므로 장부를 건드리지 않는다. more 는 impl_hash(결과에
-    실음)와 meta(다시 돌릴 실행의 기록)다."""
-    ids = [s["id"] for s in f.always]
-    meta = more.pop("meta", None)
+    실음)와 meta(다시 돌릴 실행의 기록), idle(한 번도 견주지 않아 증거를 남기지 않는 명제들, 결정 450)이다."""
+    meta, idle = more.pop("meta", None), more.pop("idle", ())
+    ids = [s["id"] for s in f.always if s["id"] not in idle]
     res["evidence"] = {"kind": kind, "detail": detail, "statements": ids, **more}
     try:
-        if ids:
-            ledger_record(path, f.name, unit_hashes(f, unit_calls(f), world), kind, detail, ids, meta=meta, noun=f.NOUN)
+        if f.always:
+            ledger_record(path, f.name, unit_hashes(f, unit_calls(f), world), kind, detail, ids, meta=meta, noun=f.NOUN,
+                          idle=idle)
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)
 
 
-def recorded_line(ev):
-    """통과한 check 나 test 의 결과 줄."""
+def recorded_line(ev, stated=0):
+    """통과한 check 나 test 의 결과 줄. stated 는 적힌 명제의 수다."""
     if not ev["statements"]:
-        return "\n결과: 통과. 명제가 없어 장부에 기록할 증거가 없습니다."
+        return f"\n결과: 통과. {'견준 ' if stated else ''}명제가 없어 장부에 기록할 증거가 없습니다."
     return f"\n결과: 통과. '{ev['detail']}' 증거를 장부에 기록했습니다."
 
 
@@ -1673,7 +1693,8 @@ def print_check(res):
         print("\n예시 (사람이 답한 판별 질문)")
         print_examples(res["examples"])
     if not res["errors"]:       # 장부에 쓰지 못했으면(ledger-write) 기능의 check 처럼 결과 줄을 찍지 않는다
-        print("\n결과: 실패. 위 오류를 해결해야 합니다." if res["exit"] else recorded_line(res["evidence"]))
+        print("\n결과: 실패. 위 오류를 해결해야 합니다." if res["exit"] else
+              recorded_line(res["evidence"], res["always"]["statements"]))
 
 
 def resting_on(c):
@@ -1723,8 +1744,11 @@ def print_rest(res, dc=False):
     a = res["always"]
     for p in a["problems"]:
         print(f"  오류  [{p['who']}] {p['message']}")
-    if not a["problems"] and a["statements"]:
-        print(f"  통과  명제 {a['statements']}개가 값을 내는 입력 {a['inputs']}가지에서 성립합니다")
+    idle = [d for d in res["diagnostics"] if d["code"] == "statement-uncompared"]
+    if not a["problems"] and a["statements"] > len(idle):
+        print(f"  통과  명제 {a['statements'] - len(idle)}개가 값을 내는 입력 {a['inputs']}가지에서 성립합니다")
+    for d in idle:
+        print(f"  {d['label']}  {d['message']}")
     if not a["statements"]:
         print("  (없음)")
 

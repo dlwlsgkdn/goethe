@@ -1,0 +1,2 @@
+# C-85(결정 451의 1): 표와 문장의 requires, impossible since, handled by 뒤의 빈칸이 빠짐. 예전에는 문장의 requires 만 알렸고, 표의 셋은 받았다)
+check w/glued.goethe --world w/small.world

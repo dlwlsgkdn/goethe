@@ -5,6 +5,8 @@ GoetheError: 입력을 해석하거나 평가하지 못함. 명령줄에서 '오
   진단 하나 이상을 담는다(diagnostics). 자리(at)는 파일을 읽는 쪽이 나중에 채울 수 있다(locate).
 WDViolation: 잘 정의되지 않은 산술(뺄셈이 음수가 됨). 탐색이 잡아 '잘 정의되지 않음'으로 보고한다.
 """
+import re
+
 from .registry import Diagnostic, part
 
 MAX_DIGITS = 4300   # 파일에 적은 정수의 자릿수의 상한(whole)
@@ -41,6 +43,12 @@ class WDViolation(Exception):
 
     def __init__(self, piece, **params):
         super().__init__(part("negative", piece, **params))
+
+
+def glued(text, words):
+    """글 text 가 앞말 words 로 시작하는데 그 뒤에 이름이 빈칸 없이 붙었는가: one offline, requireschecked, impossible sinceA1,
+    handled byKiosk. 예전에는 앞말만 떼고 나머지를 값이나 이름으로 읽었다(결정 451의 1, C-85). 이름은 글자, 숫자, 밑줄, 점, 붙임표로 시작하는 것으로 본다."""
+    return re.match(re.escape(words) + r"[\w.-]", text) is not None
 
 
 def whole(text, at=None):

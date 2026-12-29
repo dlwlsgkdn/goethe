@@ -1,0 +1,13 @@
+vocabulary Lamps                              grammar: 2
+
+type Shade is one of dim, lamp
+
+entity Lamp
+  tint   : one of red, lamp   (changes)
+  shade  : Shade              (changes)
+
+define Same(lamp) : yes or no
+  is lamp.tint equals red
+
+event Paint(lamp)
+event Told(lamp, what: Shade)

@@ -1,0 +1,28 @@
+vocabulary Lamps                              grammar: 2
+
+type one is one of Warm, Cold
+type yes is one of Few, Many
+type list is integer GRAM, between 0 and 9 inclusive
+
+entity Shop
+  bulbs  : list of Bulb
+entity Bulb
+  size   : list
+  kind   : yes
+entity Lamp
+  tint   : one of Red, Blue   (changes)
+  locked : yes or no          (changes)
+  extra  : one                (changes)
+  load   : list               (changes)
+
+define Tone(lamp) : one of Red, Blue
+  is lamp.tint
+define Shut(lamp) : yes or no
+  is lamp.locked equals yes
+define Xtra(lamp) : one
+  is lamp.extra
+
+event Paint(lamp, tone: one)
+event Lock(lamp, shut: yes or no)
+event Weigh(lamp, mass: list)
+event Told(lamp, what: one, shut: yes or no)

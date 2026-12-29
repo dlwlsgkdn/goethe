@@ -1593,6 +1593,25 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c84_zero_cases.py`가 단위 시험입니다(20개). 장부에 `tested`가 적히지 않는 것과, 구현이 넘긴 칸에서 무엇을 하든(만들어지다 멈춰도) 같은 것, 한 건만 견주어도 전처럼 적는 것, 경보를 빠뜨린 구현이 전처럼 실패하는 것을 봅니다. `UnitTest`는 함수에 0건이 없는 까닭(받는 입력이 없으면 `check`가 막음)을 봅니다. 기존 시험은 바꾸지 않았습니다.
 
+### 평가 반복 25바퀴의 반영 (C-85)
+
+`cmd`의 주석이 `C-85`로 시작하는 사례 12개입니다. 오류 넷(결정 451)과, 소유자가 카드에서 정한 것(결정 450. 한 번도 견주지 않은 `always`의 문장에 증거를 주지 않음)을 고정합니다. 고정 자료는 `fixtures/c85/`이고, 그 안의 `old_ledger/`는 고치기 전의 검사기가 적은 장부입니다. 고치기 전(`5d8c86b2`의 검사기)에는 12개 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c85-glued-one-of` | 결정 451의 1. `type … is one offline, online`. 그 줄을 가리킴. 2 | 같음(2). 표의 `offline`을 탓함 |
+| `c85-glued-words` | 결정 451의 1. `requireschecked`(표와 문장), `impossible sinceA1`, `handled byBed`. 2 | 같음(2). 문장의 `requires`만 해석 오류로 알리고 셋은 받음 |
+| `c85-types-named-words` | 결정 451의 2. 타입의 이름이 `one`, `yes`, `list`. 0 | 관계없는 필드의 값이 막힘(2) |
+| `c85-define-inline-value` | 결정 451의 3. 결과 타입에 바로 적은 값. 2 | 같음(2). 매개변수가 아닌 이름이라고만 함 |
+| `c85-enum-named-entity` | 결정 451의 4. 엔티티의 소문자 이름과 같은 열거 값. 2 | 같음(2). `one of red, lamp`의 새 값이 될 수 없다고 함 |
+| `c85-check-uncompared`, `c85-json-check-uncompared` | 결정 450. 기능의 불변식. `whenever`의 조건이 거짓인 것과 볼 것이 없는 것. 0 | 같음(0). 알리지 않고 증거를 적음 |
+| `c85-check-uncompared-function`, `c85-check-uncompared-decision` | 결정 450. 함수와 결정표. 0 | 같음(0). 증거를 적음 |
+| `c85-audit-uncompared`, `c85-audit-uncompared-function`, `c85-json-audit-uncompared` | 결정 450. 옛 장부의 `checked`. 무효이고 미달. 1 | 충족(승인되지 않아 1) |
+
+기대 출력이 바뀐 기존 사례는 26개이고 종료 코드는 모두 그대로입니다. 다섯(`c01-example-conflict`, `c06-json-per-line-list`, `c42-yesno-equals`, `c44-division-rounding`, `c51-json-count-unobserved`)은 결정 450의 알림이 더해졌습니다. 나머지 21개는 `vacuous`와 `unmet` 행의 고치는 법에 줄이 더해진 `--json`의 사례입니다.
+
+`test_c85_review_loop_25.py`가 단위 시험입니다(28개). `GluedWordsTest`는 빈칸이 여럿이거나 탭인 것, `one of` 뒤에 값이 없는 것의 답이 전과 같은지도 봅니다. `NamedLikeWordsTest`는 세 타입의 이름을 무엇으로 바꾸어도 답이 같은지 봅니다. `NeverComparedTest`는 견준 것으로 세는 꼴과 세지 않는 꼴을 하나씩 돌리고, 그 문장을 `since`로 인용하는 자리의 답이 그대로인지 봅니다. `LedgerTest`는 옛 장부를 `audit`이 읽는 것과 `check`가 옛 항목을 지우는 것을 봅니다. 기존 시험에서는 `test_c50_review_fixes.py`가 찾는 `guide-ai.md` 8절의 행의 이름만 바꿨습니다(그 행에 `statement-uncompared`가 더해짐).
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

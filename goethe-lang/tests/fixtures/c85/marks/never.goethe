@@ -1,0 +1,12 @@
+decision Never(n: N, m: N) : N, refuses No     uses Marks  grammar: 2
+unapproved
+
+table
+  | # | n          | m          | result     |
+  | 1 | at most 4  | any        | refused No |
+  | 2 | at least 5 | at most 4  | refused No |
+  | 3 | at least 5 | at least 5 | refused No |
+
+always
+  I1  result equals n
+      requires checked

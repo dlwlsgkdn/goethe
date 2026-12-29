@@ -1,0 +1,2 @@
+# C-85(결정 450): 함수의 명제는 값을 내는 입력에서만 본다. 거절하는 입력에서만 조건이 참인 명제)
+check w/half.goethe --world w/small.world

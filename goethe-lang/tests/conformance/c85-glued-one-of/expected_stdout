@@ -1,0 +1,1 @@
+오류: w/phones.goethe:3: 어휘의 머리를 해석하지 못했습니다: one of 와 첫 값 사이에 빈칸이 없습니다('one offline'). 'type Link is one of <값>, <값>' 처럼 one of 뒤를 띄어 적습니다: type Link is one offline, online

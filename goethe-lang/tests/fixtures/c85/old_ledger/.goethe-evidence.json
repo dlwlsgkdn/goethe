@@ -1,0 +1,41 @@
+{
+  "Half": {
+    "spec_hash": "b5a81e4b89dc",
+    "items": {
+      "I1": {
+        "checked": "checked up to small"
+      },
+      "I2": {
+        "checked": "checked up to small"
+      }
+    }
+  },
+  "Never": {
+    "spec_hash": "ca97db4cebb6",
+    "items": {
+      "I1": {
+        "checked": "checked up to small"
+      }
+    }
+  },
+  "CardMark": {
+    "spec_hash": "2dcd06e5997b",
+    "items": {
+      "reactions": {
+        "checked": "checked up to small"
+      },
+      "I1": {
+        "checked": "checked up to small"
+      },
+      "I2": {
+        "checked": "checked up to small"
+      },
+      "I3": {
+        "checked": "checked up to small"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    }
+  }
+}

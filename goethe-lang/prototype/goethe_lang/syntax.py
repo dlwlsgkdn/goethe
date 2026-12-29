@@ -9,9 +9,9 @@ import io
 import os
 import re
 
-from .errors import GoetheError, whole
+from .errors import GoetheError, glued, whole
 from .expr import Parser, Parser2
-from .ir import NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
+from .ir import EVIDENCE, NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
 from .numeric import bare_reason, check_new_form, param_kinds, show, yesno_call
 from .registry import part
 
@@ -510,6 +510,17 @@ def parse_vocab(path, errs=None):
                         declared.add(named.group(1))
                     m = re.match(r"type\s+(\w+)\s+is\s+(.*\S)\s*$", head.split("--")[0])
                     base = " ".join(m.group(2).split()) if m else ""     # 낱말 사이의 빈칸 수는 가리지 않는다
+                    if glued(base, "one of"):
+                        # one of 뒤의 빈칸을 빠뜨린 줄(one ofoffline)과 of 를 빠뜨린 줄(one offline). 예전에는 앞의 여섯 글자를 떼고
+                        # 받았다(결정 451의 1, C-85). 두 읽기의 값을 모두 등록해 두어, 그 값을 쓰는 곳에 오류를 덧붙이지 않는다
+                        v.numeric.discard(m.group(1))
+                        vals = list(dict.fromkeys(x.strip(" .") for text in (base[len("one of"):], base[len("one "):])
+                                                  for x in text.split(",") if x.strip(" .")))
+                        v.enum_types[m.group(1)] = vals
+                        v.enums.update(vals)
+                        raise GoetheError("vocab-head", at_line(head), text=head,
+                                          reason=part("vocab-head", "one-of-glued", name=m.group(1),
+                                                      value=base.split(",")[0].strip()))
                     if base == "yes or no" or base.startswith("one of"):
                         # 선언한 타입이 기본 수 타입의 이름(Count)보다 먼저다. 엔티티와 같다(결정 438의 6, 평가 반복 24바퀴의
                         # 오류 2, C-83)
@@ -674,21 +685,21 @@ def parse_vocab(path, errs=None):
             errs.errors.append(GoetheError("entity-form", at_line(f), text=f,
                                            reason=part("entity-form", "field", entity=ent.name, field=nm)))
         ent.fields.append((nm, field_kind(ty, v)))
-        words = ty.split(",")[0].split()
+        word = type_word(ty, v)
         base = " ".join(ty.split(",")[0].replace("(changes)", " ").split())   # 부록: Name ":" Type [ "(changes)" ]
-        if base == "yes or no" or (words and words[0] in v.bool_types):
+        if base == "yes or no" or word in v.bool_types:
             v.bool_fields.add((ent.name, nm))      # 조건인 필드(새 꼴의 조건과 수의 자리, numeric.Units)
-        elif base.startswith("one of") or (words and words[0] in v.enum_types):
+        elif base.startswith("one of") or word in v.enum_types:
             v.enum_fields.add((ent.name, nm))      # 열거인 필드(is one of 의 왼쪽, numeric.Units)
         if marked:      # 쓰는 곳은 범위의 bound 다
             v.changes.add((ent.name, nm))
-        if v.grammar == 2 and words:
-            v.field_words[(ent.name, nm)] = words[0]
-        if words and words[0] in v.types:
-            v.field_types[(ent.name, nm)] = words[0]
-        elif words and v.grammar == 2 and words[0] in UNBOUNDED and words[0] not in declared:
+        if v.grammar == 2 and word:
+            v.field_words[(ent.name, nm)] = word
+        if word in v.types:
+            v.field_types[(ent.name, nm)] = word
+        elif v.grammar == 2 and word in UNBOUNDED and word not in declared:
             with errs.item():
-                builtin_type(words[0], f)
+                builtin_type(word, f)
     first_enum = [(e, nm, sp[1]) for e in v.entities.values() for nm, sp in e.fields if sp[0] == "enum"]
     # lifecycle 머리줄이 대상을 적지 않았을 때의 대상(옛 꼴의 머리줄과, lifecycle 절이 없는 기능). bind_subject 가 머리줄로
     # 다시 정한다. 새 꼴의 경로 없는 머리줄은 오류이고 load 는 그때 이 대상으로 검사하지 않는다(f.no_path)
@@ -710,6 +721,9 @@ def parse_vocab(path, errs=None):
                 except GoetheError:
                     clashed.add(nm)
                     raise
+    # 결과 타입에 바로 적은 one of 의 값 → (정의, 그 글). 어휘의 열거 값으로 거두지 않으므로 식에서 읽지 못한다(define_reads 의 글)
+    inline = {x.strip(): (d[0], " ".join(d[5].split())) for d in raw_defs if re.match(r"one\s+of\s", d[5] or "")
+              for x in re.sub(r"^one\s+of\s", "", d[5]).split(",")}
     for nm, raw, text, since, head, result in raw_defs:
         with errs.item():
             params = [p for p, _ in raw]
@@ -718,7 +732,7 @@ def parse_vocab(path, errs=None):
             e = parse_expr(text, v.enums, head, names=v.names, grammar=v.grammar, cond=False, bound=params)
             check_place(e, "define", at_line(head), name=nm)
             if v.grammar == 2:      # 정의는 인자로 받은 개체의 필드만 읽는다(결정 103, C-37 다)
-                define_reads(nm, e, set(params), v, head, {d[0] for d in raw_defs})
+                define_reads(nm, e, set(params), v, head, {d[0] for d in raw_defs}, inline)
             # 옛 꼴의 뺄셈의 근거(sub-no-since). 새 꼴의 근거는 담는 자리마다 numeric 이 본다(결정 109, 133)
             has_sub = v.grammar == 1 and any(n[0] == "bin" and n[1] == "-" for n in walk(e))
             # ptypes: 매개변수마다 그 엔티티(모르면 None). 옛 꼴과 타입을 적지 않은 매개변수는 지금처럼 이름이
@@ -917,7 +931,7 @@ def value_type_problem(ty, v):
         return None
     if ty in v.entities:
         return "entity"
-    first = ty.split()[0]
+    first = type_word(ty, v)
     if ty.startswith("one of") or first in v.types or first in v.bool_types or first in v.enum_types:
         return "inline"     # 선언한 타입의 이름 뒤에 한계 따위를 덧붙인 글도 괄호 안에 적는 한계다
     if first in UNBOUNDED or first in v.numeric:
@@ -988,7 +1002,7 @@ def define_params(name, raw, v, head):
     return out
 
 
-def define_reads(name, e, bound, v, head, defs=()):
+def define_reads(name, e, bound, v, head, defs=(), inline=()):
     """새 꼴의 정의가 인자로 받은 개체의 필드만 읽는지(결정 103). count of 와 now, 모든 개체의 모음, 매개변수가 아닌 이름
     (범위의 인스턴스 이름 따위)은 오류다. 매개변수의 경로에서 찾아가는 조회(stock of line.sku)는 지금처럼 받는다(15절)."""
     def bad(why, **kw):
@@ -1013,6 +1027,11 @@ def define_reads(name, e, bound, v, head, defs=()):
             if x[1] in defs and x[1] not in names and x[1] not in v.enums:
                 raise GoetheError("unknown-name", at_line(head), name=x[1])
             # yes, no 를 어떻게 읽는지는 결정 103 의 일이 아니라 지금처럼 둔다(검토의 발견)
+            if x[1] not in names and x[1] not in v.enums and x[1] in inline:
+                # 예전에는 어휘에 적힌 값인데 매개변수가 아닌 이름이라고만 했다(결정 451의 3, C-85)
+                owner, result = inline[x[1]]
+                raise GoetheError("define-reads", at_line(head), name=name, form="inline-value", text=x[1], owner=owner,
+                                  result=result)
             if x[1] not in names and x[1] not in v.enums and x[1] not in ("yes", "no"):
                 raise bad("name", text=x[1])
             return
@@ -1121,6 +1140,15 @@ def parse_num_type(name, rest, head):
     return NumType(name, unit, lo, hi, step, tuple(values) if values else None, head.no)
 
 
+def type_word(ty, v):
+    """타입 글이 가리키는 이름(첫 낱말). 새 꼴의 낱말이 여럿인 타입(yes or no, one of …, list of …)은 이름이 아니라 "" 다. 예전에는
+    그 첫 낱말과 같은 이름으로 선언한 타입이나 엔티티(type one is …, entity yes)로 읽었다(결정 451의 2, C-85)."""
+    words = ty.split(",")[0].split()    # "Count, at least 0" 의 제약은 타입이 아니다
+    if v.grammar == 2 and (words == ["yes", "or", "no"] or words[:2] in (["one", "of"], ["list", "of"], ["set", "of"])):
+        return ""
+    return words[0] if words else ""
+
+
 def field_kind(ty, v):
     """어휘의 필드 타입 글을 ir.Entity 의 종류로 바꾼다."""
     if ty.startswith("one of"):
@@ -1129,8 +1157,7 @@ def field_kind(ty, v):
         return ("enum", vals)
     if ty.startswith("list of"):
         return ("list", ty[len("list of"):].split(",")[0].strip())
-    words = ty.split(",")[0].split()   # "Count, at least 0" 의 제약은 타입이 아니다
-    head = words[0] if words else ""
+    head = type_word(ty, v)
     if head in v.numeric:
         return ("num",)
     if head in v.entities:
@@ -1385,10 +1412,11 @@ def target_kind(e, binds, vocab):
     return None
 
 
-def parse_stmts(lines, section=None, errs=None):
+def parse_stmts(lines, section=None, errs=None, new=True):
     """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다. 같은 부속 절을 두 번 적으면 clauses 에는
     뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄, 글)로 둔다(check_clauses, C-64). 이어 쓴 줄은 예전처럼
-    문장의 글에 붙이고 loose 에도 둔다(check_opaque_next, C-67. C-70 부터 부속 절의 앞에 이어 쓴 줄도)."""
+    문장의 글에 붙이고 loose 에도 둔다(check_opaque_next, C-67. C-70 부터 부속 절의 앞에 이어 쓴 줄도).
+    새 꼴(new)에서 requires 와 증거의 이름을 붙여 쓴 줄(requireschecked)은 그 줄의 오류로 알리고 requires 줄로 읽어 둔다(결정 451의 1)."""
     stmts, cur, orphan = [], None, False
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
@@ -1406,6 +1434,13 @@ def parse_stmts(lines, section=None, errs=None):
             if not orphan:          # 번호 없는 줄이 이어지면 첫 줄만 보고한다
                 errs.errors.append(err)
             orphan = True
+            continue
+        rest = s[len("requires"):]
+        if new and errs is not None and glued(s, "requires") and {x.strip(" .-") for x in rest.split(",")} <= {*EVIDENCE, ""}:
+            # 예전에는 문장의 글에 붙어 식의 오류가 되었고, opaque 가정에서는 말없이 가정의 글이 되었다
+            errs.errors.append(GoetheError("requires-blank", at_line(s, section=section, statement=cur["id"]), id=cur["id"],
+                                           form="glued", text=s, rest=rest.lstrip(".-")))
+            cur["clauses"]["requires"], cur["clause_lines"]["requires"] = rest, getattr(s, "no", None)
             continue
         mc = re.match(r"^(if broken|requires|given|expect|since)\b\s*:?\s*(.*)$", s)
         if mc:
@@ -1832,7 +1867,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
         errs.errors.append(GoetheError("approval-line", {"line": 1}, name=f.name, form="missing"))
 
     def stmts_of(sec):
-        got = parse_stmts(buf[sec], sec, errs)
+        got = parse_stmts(buf[sec], sec, errs, f.grammar == 2)
         if f.grammar == 2:      # 옛 꼴은 이전 도구만 읽고 예전처럼 말없이 버린다
             if f.present.count(sec) < 2:        # 두 번 적은 절은 section-twice 하나로 알린다(한쪽에만 none 이 있을 수 있다)
                 check_none(buf[sec], sec, errs)
@@ -1965,6 +2000,9 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 f.lifecycle_requires = req_set(l[len("requires"):])
                 if f.grammar == 2 and wrote:        # 표의 둘째 requires 줄(결정 361의 3, C-66)
                     raise GoetheError("clause-twice", at_line(l, section=f.table), id=f.table, form="requires")
+                if f.grammar == 2 and glued(l, "requires"):    # 예전에는 requires checked 로 읽었다(결정 451의 1, C-85)
+                    raise GoetheError("requires-blank", at_line(l, section=f.table), id=f.table, form="glued", text=l,
+                                      rest=l[len("requires"):].lstrip(".-"))
                 if f.grammar == 2:
                     check_requires(f.table, re.sub(r"^\s*:", "", l[len("requires"):]), at_line(l, section=f.table), errs)
                 wrote = True
@@ -2033,6 +2071,9 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                         row["emits"].append((item[:-len(" per line")].strip() if per else item, per))
             elif len(cells) == 4:
                 out = cells[3]
+                if f.grammar == 2:
+                    from .table import check_glued
+                    check_glued(out, where, f.table, cells[0])
                 if out == "ignored":
                     row["kind"] = "ignored"
                 elif out.startswith("impossible since"):

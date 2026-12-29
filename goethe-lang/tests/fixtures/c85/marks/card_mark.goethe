@@ -1,0 +1,34 @@
+feature CardMark                              uses Marks  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Mark
+  state    : Card.marks
+
+reactions Card
+  | # | on   | when | does                 | emits   |
+  | 1 | Mark | any  | card.marks becomes 0 | nothing |
+  requires checked
+
+always
+  I1  for every card in cards: whenever card.marks equals 9: card.marks equals 1
+      requires checked
+  I2  for every crate in crates: crate.held at most 5
+      requires checked
+  I3  for every card in cards: card.marks at most 5
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

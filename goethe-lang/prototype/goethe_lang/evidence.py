@@ -30,7 +30,8 @@ from .check import run_check
 from .closure import other_pair
 from .errors import GoetheError
 from .explore import explore, unreached_cells
-from .fn_audit import approvals, hidden, hidden_lines, print_unit_audit, run_unit_audit, sinces
+from .fn_audit import (approvals, explained, hidden, hidden_lines, print_unit_audit, run_unit_audit, sinces, uncompared,
+                       unmet_diag)
 from .fn_questions import reached_text
 from .function import is_unit, resting_on
 from .ir import sentence_texts
@@ -198,14 +199,15 @@ def child_groups(pid):
 def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
     (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다.
-    runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163).
+    runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163). 다시 돌린 check 가 한 번도
+    견주지 않은 문장은 runs["idle"] 에 {문장: 까닭} 으로 둔다(결정 450).
     다시 대조한 로그가 bound 를 넘은 걸음을 대조했으면 runs["log_edges"] 에 [{"log", "count"}, …] 로 둔다(결정 188)."""
     claimed = {}
     for sid, got in items.items():
         for k, d in got.items():
             claimed.setdefault(k, {})[sid] = d
     base = os.path.dirname(ledger_path(args.feature))
-    made, voids, violated = {}, [], []
+    made, voids, violated, idle = {}, [], [], {}
 
     def confirm(kind, res, sids=None):
         ev = res["evidence"]
@@ -226,6 +228,9 @@ def rerun(args, entry, items, runs=None):
                                                        max_states=run["max_states"], json=True))
             if _ok(r):
                 confirm("checked", r)
+                idle.update(uncompared(r["diagnostics"]))
+                if runs is not None:
+                    runs["idle"] = idle
             else:
                 voids.append(("checked", part("checked-void", "failed")))
     if "tested" in claimed:
@@ -281,22 +286,27 @@ def rerun(args, entry, items, runs=None):
     for kind in sorted(claimed):
         if kind not in ("checked", "tested", "monitored") or any(k == kind for k, _ in voids):
             continue
-        differ = unconfirmed(kind)
-        if differ:
-            voids.append((kind, _differs(kind, ", ".join(differ))))
+        voids += _unmade(kind, unconfirmed(kind), idle if kind == "checked" else ())
     return made, voids, violated
 
 
-def rerun_unit(args, entry, items, checked):
+def _unmade(kind, sids, idle):
+    """장부에 있지만 다시 만들지 못한 문장 sids 의 무효의 이유들. check 가 한 번도 견주지 않은 문장(idle)은 따로 적는다(결정 450, C-85)."""
+    never, differ = [s for s in sids if s in idle], [s for s in sids if s not in idle]
+    return ([(kind, part("checked-void", "uncompared", statements=", ".join(never)))] if never else []) \
+        + ([(kind, _differs(kind, ", ".join(differ)))] if differ else [])
+
+
+def rerun_unit(args, entry, items, checked, idle=()):
     """함수나 결정표의 장부의 증거를 다시 만든다: ({문장: tested 의 글}, [(종류, 무효의 이유)]). checked 는 그 자리에서 다시 돌린
-    check 가 만든 {문장: 글}이라(run_unit_audit) 장부에 적힌 것과 견주기만 한다. tested 는 기능처럼 별도 프로세스에서 다시
-    돌린다(결정 316, C-60). 함수와 결정표는 monitor 를 받지 않으므로 그 밖의 종류는 보지 않는다."""
+    check 가 만든 {문장: 글}이라(run_unit_audit) 장부에 적힌 것과 견주기만 한다. idle 은 그 check 가 견주지 않은 문장이다.
+    tested 는 기능처럼 별도 프로세스에서 다시 돌린다(결정 316, C-60). 함수와 결정표는 monitor 를 받지 않으므로 그 밖의 종류는 보지 않는다."""
     def claims(kind):
         return {sid: got[kind] for sid, got in items.items() if kind in got}
 
     def differ(kind, made):
-        got = sorted(sid for sid, d in claims(kind).items() if made.get(sid) != d)
-        return [(kind, _differs(kind, ", ".join(got)))] if got else []
+        return _unmade(kind, sorted(sid for sid, d in claims(kind).items() if made.get(sid) != d),
+                       idle if kind == "checked" else ())
     voids, tested = differ("checked", checked), {}
     if claims("tested"):
         run = entry["tested_impl"]
@@ -849,8 +859,7 @@ def run_audit(args):
         elif not ok:
             unmet += 1
             missing = sorted(k for k in req if k not in got and k != "assumed")
-            row["diagnostic"] = add(res, diag("evidence-unmet", where, id=sid, missing=", ".join(missing),
-                                              kinds=missing))
+            row["diagnostic"] = add(res, unmet_diag(where, sid, missing, runs.get("idle") or {}))
         elif status == "trusted":
             on_trust.append(sid)
         res["rows"].append(row)
@@ -901,7 +910,7 @@ def print_audit(res):
     if "unseen" in res:
         print(f"  견주지 않음: {', '.join(res['unseen'])} 은(는) state 줄에 없고 구현이 돌려주지 않아 test 가 견주지 않았습니다")
     empty = [r["diagnostic"] for r in res["rows"]
-             if r["diagnostic"] and r["diagnostic"]["code"] in ("requires-empty", "assumed-not-allowed")]
+             if r["diagnostic"] and (r["diagnostic"]["code"] in ("requires-empty", "assumed-not-allowed") or explained(r["diagnostic"]))]
     if empty:
         print()
     for d in empty:

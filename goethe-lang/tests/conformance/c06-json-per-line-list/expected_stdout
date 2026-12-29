@@ -5,7 +5,7 @@
   "summary": {
     "result": "fail",
     "errors": 2,
-    "warnings": 1,
+    "warnings": 5,
     "notes": 2
   },
   "diagnostics": [
@@ -148,7 +148,156 @@
           "조건이 틀렸으면 고친다.",
           "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
           "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
-          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "statement-uncompared",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I7: 한 번도 견주지 않아 checked 증거를 기록하지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다",
+      "who": "I7",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 51,
+        "section": "always",
+        "row": null,
+        "statement": "I7"
+      },
+      "trace": null,
+      "params": {
+        "id": "I7",
+        "reason": "이 범위에는 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "statement-uncompared",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I8: 한 번도 견주지 않아 checked 증거를 기록하지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다",
+      "who": "I8",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 54,
+        "section": "always",
+        "row": null,
+        "statement": "I8"
+      },
+      "trace": null,
+      "params": {
+        "id": "I8",
+        "reason": "이 범위에는 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "statement-uncompared",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I9: 한 번도 견주지 않아 checked 증거를 기록하지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다",
+      "who": "I9",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 56,
+        "section": "always",
+        "row": null,
+        "statement": "I9"
+      },
+      "trace": null,
+      "params": {
+        "id": "I9",
+        "reason": "이 범위에는 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "statement-uncompared",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I10: 한 번도 견주지 않아 checked 증거를 기록하지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다",
+      "who": "I10",
+      "location": {
+        "file": "place_order.goethe",
+        "role": "feature",
+        "line": 59,
+        "section": "always",
+        "row": null,
+        "statement": "I10"
+      },
+      "trace": null,
+      "params": {
+        "id": "I10",
+        "reason": "이 범위에는 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
         ],
         "forbidden": [
           {
@@ -307,7 +456,8 @@
             "조건이 틀렸으면 고친다.",
             "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
             "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
-            "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다."
+            "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+            "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
           ],
           "forbidden": [
             {

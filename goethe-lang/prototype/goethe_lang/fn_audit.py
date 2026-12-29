@@ -133,30 +133,32 @@ def run_unit_audit(args):
     broken = [u for u, _ in units.values() if not u["ok"]]
     ok = not wrong and not broken
     where = {"file": rel(f.path), "role": f.KIND, "section": "always"}
-    again = {s["id"]: f"checked up to {world.name}" for s in f.always if not wrong}
+    idle = {} if wrong else uncompared(got["idle"])      # 한 번도 견주지 않은 명제(결정 450, C-85)
+    again = {s["id"]: f"checked up to {world.name}" for s in f.always if not wrong and s["id"] not in idle}
     checked = again if ok else {}       # 부른 단위의 check 가 실패하면 이 단위의 문장도 미달이다. 장부의 글은 again 과 견준다
-    tested = from_ledger(res, args, entry, again)
+    tested = from_ledger(res, args, entry, again, idle)
     res["verified"] = [k for k, m in (("checked", checked), ("tested", tested)) if m]
     res["problems"] = [add(res, d) for d in wrong]      # 사람용 출력처럼 장부의 주의 뒤다
     res["rows"] = []
     for s in f.always:
-        row = {"statement": s["id"], "requires": ["checked"], "ok": ok, "status": "met" if ok else "unmet",
+        met = s["id"] in checked
+        row = {"statement": s["id"], "requires": ["checked"], "ok": met, "status": "met" if met else "unmet",
                "evidence": [m[s["id"]] for m in (checked, tested) if s["id"] in m], "diagnostic": None}
-        if not ok:
-            row["diagnostic"] = add(res, diag("evidence-unmet", dict(where, line=s["line"], statement=s["id"]),
-                                              id=s["id"], missing="checked", kinds=["checked"]))
+        if not met:
+            row["diagnostic"] = add(res, unmet_diag(dict(where, line=s["line"], statement=s["id"]), s["id"], ["checked"], idle))
         res["rows"].append(row)
     res["unmet"] = sum(1 for r in res["rows"] if not r["ok"])
     if not wrong:
         res["reliance"] = unit_reliance(f, world, got, units)
     approvals(res, args.feature, {"file": rel(f.path), "role": f.KIND, "line": None}, approved, record, ahash,
               "unit" if called else None)
-    return finish(res, 0 if ok and approved and not res["approval_stale"] else 1)
+    return finish(res, 0 if ok and not res["unmet"] and approved and not res["approval_stale"] else 1)
 
 
-def from_ledger(res, args, entry, checked):
+def from_ledger(res, args, entry, checked, idle=()):
     """장부의 항목 entry 를 다시 만든 것과 견주어 무효로 한 것(stale, void, voids)을 결과에 적고, 다시 만든 tested 의 {문장: 글}을
-    돌려준다. checked 는 그 자리에서 다시 돌린 이 단위만의 check 가 만든 것이다(부른 단위의 실패는 장부의 탓이 아니다)."""
+    돌려준다. checked 는 그 자리에서 다시 돌린 이 단위만의 check 가 만든 것이고(부른 단위의 실패는 장부의 탓이 아니다), idle 은 그 check 가 견주지
+    않은 명제다."""
     from .evidence import rerun_unit, _void
     at = {"file": rel(ledger_path(args.feature)), "role": "ledger"}
     res.update(stale=None, void=None, voids=[])
@@ -169,9 +171,25 @@ def from_ledger(res, args, entry, checked):
         res["void"] = add(res, diag("tested-void", at, reason=why))
         items = {sid: {k: d for k, d in got.items() if k != "tested"} for sid, got in items.items()}
     if items:
-        tested, voids = rerun_unit(args, entry, items, checked)
+        tested, voids = rerun_unit(args, entry, items, checked, idle)
         res["voids"] = [add(res, _void(kind, at, w)) for kind, w in voids]
     return tested
+
+
+def uncompared(diagnostics):
+    """check 의 진단에서 한 번도 견주지 않은 문장들 {문장: 까닭}(결정 450)."""
+    return {d["location"]["statement"]: d["params"]["reason"] for d in diagnostics if d["code"] == "statement-uncompared"}
+
+
+def unmet_diag(where, sid, missing, idle):
+    """요구한 증거 missing 이 없는 문장 sid 의 미달. check 가 한 번도 견주지 않은 문장(idle)이면 그 까닭도 적는다(결정 450)."""
+    more = {"form": "uncompared", "reason": idle[sid]} if "checked" in missing and sid in idle else {}
+    return diag("evidence-unmet", where, id=sid, missing=", ".join(missing), kinds=missing, **more)
+
+
+def explained(d):
+    """미달의 진단 d 가 표 아래에 까닭을 적는 것인가(한 번도 견주지 않은 문장, 결정 450)."""
+    return d is not None and d["params"].get("form") == "uncompared"
 
 
 def approvals(res, path, where, approved, record, ahash, form):
@@ -260,6 +278,11 @@ def print_unit_audit(res):
               f"[{'; '.join(r['evidence']) or '없음'}]")
     if not res["rows"]:
         print("  (없음)")
+    why = [r["diagnostic"] for r in res["rows"] if explained(r["diagnostic"])]
+    if why:
+        print()
+    for d in why:
+        print(f"  {d['label']}  {d['message']}")
     r = res.get("reliance")
     if r:
         print_reliance(r, noun, res["unit"]["kind"])
