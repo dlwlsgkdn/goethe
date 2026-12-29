@@ -1610,7 +1610,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기대 출력이 바뀐 기존 사례는 26개이고 종료 코드는 모두 그대로입니다. 다섯(`c01-example-conflict`, `c06-json-per-line-list`, `c42-yesno-equals`, `c44-division-rounding`, `c51-json-count-unobserved`)은 결정 450의 알림이 더해졌습니다. 나머지 21개는 `vacuous`와 `unmet` 행의 고치는 법에 줄이 더해진 `--json`의 사례입니다.
 
-`test_c85_review_loop_25.py`가 단위 시험입니다(28개). `GluedWordsTest`는 빈칸이 여럿이거나 탭인 것, `one of` 뒤에 값이 없는 것의 답이 전과 같은지도 봅니다. `NamedLikeWordsTest`는 세 타입의 이름을 무엇으로 바꾸어도 답이 같은지 봅니다. `NeverComparedTest`는 견준 것으로 세는 꼴과 세지 않는 꼴을 하나씩 돌리고, 그 문장을 `since`로 인용하는 자리의 답이 그대로인지 봅니다. `LedgerTest`는 옛 장부를 `audit`이 읽는 것과 `check`가 옛 항목을 지우는 것을 봅니다. 기존 시험은 바꾸지 않았습니다.
+`test_c85_review_loop_25.py`가 단위 시험입니다(28개). `GluedWordsTest`는 빈칸이 여럿이거나 탭인 것, `one of` 뒤에 값이 없는 것의 답이 전과 같은지도 봅니다. `NamedLikeWordsTest`는 세 타입의 이름을 무엇으로 바꾸어도 답이 같은지 봅니다. `NeverComparedTest`는 견준 것으로 세는 꼴과 세지 않는 꼴을 하나씩 돌리고, 그 문장을 `since`로 인용하는 자리의 답이 그대로인지 봅니다. `LedgerTest`는 옛 장부를 `audit`이 읽는 것과 `check`가 옛 항목을 지우는 것을 봅니다. 기존 시험에서는 `test_c50_review_fixes.py`가 찾는 `guide-ai.md` 8절의 행의 이름만 바꿨습니다(그 행에 `statement-uncompared`가 더해짐).
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 
