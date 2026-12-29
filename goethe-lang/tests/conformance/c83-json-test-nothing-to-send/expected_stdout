@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "test",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "test-no-evidence",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "기능 DropCoin 은(는) 받는 사건이 없어 구현에 보낼 사건이 없습니다. 시험할 것이 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/quiet.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "DropCoin"
+      },
+      "repairs": {
+        "allowed": [
+          "받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.",
+          "받는 사건이 없는 것이 맞으면 `test`로 남길 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "DropCoin",
+  "impl": "service.py",
+  "mismatch": null,
+  "evidence": null,
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  },
+  "no_evidence": {
+    "code": "test-no-evidence",
+    "severity": "note",
+    "label": null,
+    "kind": null,
+    "message": "기능 DropCoin 은(는) 받는 사건이 없어 구현에 보낼 사건이 없습니다. 시험할 것이 없습니다",
+    "who": null,
+    "location": {
+      "file": "w/quiet.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "name": "DropCoin"
+    },
+    "repairs": {
+      "allowed": [
+        "받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.",
+        "받는 사건이 없는 것이 맞으면 `test`로 남길 증거가 없다고 보고한다."
+      ],
+      "forbidden": []
+    },
+    "ask_human": "never"
+  }
+}

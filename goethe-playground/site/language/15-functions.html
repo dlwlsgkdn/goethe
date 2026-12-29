@@ -315,7 +315,7 @@ always
       expect: result equals 5
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">통과  E1  Allowance(people: 2)  ⇒  result equals 3</code></p>
-<p>단위를 바꿔 붙인 식(<code lang="en" translate="no">as</code>, 6장 14절)이 있으면 <code lang="en" translate="no">questions</code>가 변이보다 먼저 그 자리를 모두 늘어놓고, 자리마다 변이를 만듭니다. <code lang="en" translate="no">requires</code>의 <code lang="en" translate="no">as</code>를 바꾼 변이는 어떤 입력을 받을지를 묻습니다. 받지 않는다는 답은 예시로 남길 수 없고, 질문에도 그렇게 적혀 나옵니다.</p>
+<p>단위를 바꿔 붙인 식(<code lang="en" translate="no">as</code>, 6장 14절)이 있으면 <code lang="en" translate="no">questions</code>가 변이보다 먼저 그 자리를 모두 늘어놓고, 자리마다 변이를 만듭니다. <code lang="en" translate="no">requires</code>의 <code lang="en" translate="no">as</code>를 바꾼 변이는 어떤 입력을 받을지를 묻습니다. 받지 않는다는 답은 예시로 남길 수 없습니다. 지금 진술이 받지 않는 입력을 묻는 질문과 변이가 받지 않는 입력을 묻는 질문에 모두 그렇게 적혀 나옵니다. 뒤의 질문에서 변이를 고르면 예시를 남기지 않고 <code lang="en" translate="no">requires</code>를 고칩니다. 지금 진술을 고르면 그 결과를 예시로 남깁니다.</p>
 <p>구현은 Python 파일에 진술과 이름이 같은 함수로 둡니다. 인자의 이름은 입력의 이름입니다. 수는 정수로, <code lang="en" translate="no">one of</code> 타입과 예·아니오의 값은 그 이름의 문자열(<code lang="en" translate="no">"Cold"</code>, <code lang="en" translate="no">"yes"</code>)로 주고받습니다. 거절할 때는 사유와 이름이 같은 예외를 냅니다. <code lang="en" translate="no">examples/ch15/rules.py</code>에 세 규칙의 구현이 있습니다. 그 가운데 <code lang="en" translate="no">Place</code>입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>def Place(kind, days):
     if days == 0:
@@ -373,7 +373,7 @@ $ python3 $GOETHE test place.goethe --impl rules_buggy.py
 <p>이 안내서의 진술을 다 따라왔다면, 저장소의 주문 접수 예시를 읽어 보십시오. <code lang="en" translate="no">goethe-lang/prototype/commerce.goethe</code>(어휘), <code lang="en" translate="no">small.world</code>(범위), <code lang="en" translate="no">place_order.goethe</code>(기능), <code lang="en" translate="no">order_service.py</code>(구현)입니다. 나눔 창고와 뼈대가 같고, 결제사라는 바깥과 주고받는 사건, 결제된 주문의 취소를 환불 기능에 넘기는 칸(<code lang="en" translate="no">handled by RefundOrder</code>), 다른 기능의 문장에 기대는 불변식(<code lang="en" translate="no">given Inventory.I2</code>)이 더 있습니다. 도서 대출(<code lang="en" translate="no">lend_book.goethe</code>)과 환불(<code lang="en" translate="no">refund_order.goethe</code>)도 같은 폴더에 있습니다. 함수와 결정표는 <code lang="en" translate="no">goethe-lang/docs/proposals/goethe-2-examples/</code>에 더 있습니다. 학점 등급(<code lang="en" translate="no">school/</code>)은 함수, 영화 관람료(<code lang="en" translate="no">cinema/</code>)는 결정표이고, 택배(<code lang="en" translate="no">parcel/</code>)는 결정표와 그것을 부르는 기능입니다. 다른 사람이 쓴 진술을 검토하는 순서는 <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code>가 다룹니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="14-mistakes.html"><span class="dir">앞 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a><a class="next" rel="next" href="appendix-a-grammar.html"><span class="dir">다음 쪽</span> 부록 가. 문법 요약</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/15-functions.md</code> 1–555행 (파일의 sha256 <code lang="en" translate="no">ae8f9a70085f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/15-functions.md</code> 1–555행 (파일의 sha256 <code lang="en" translate="no">8ee20e7e5511</code>)</p>
 </footer>
 </article>
 </main>

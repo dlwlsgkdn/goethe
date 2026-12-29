@@ -1,0 +1,2 @@
+# C-83(결정 445): 이 걸음이 s1.signs 를 바꾸고 구현이 s2.signs 도 바꿨을 때, 그대로여야 할 s2.signs 의 값을 적는다
+test w/open_shop.goethe --impl w/both.py --world w/two.world --walks 10

@@ -1,0 +1,13 @@
+vocabulary House                              grammar: 2
+
+entity Lamp
+  state : one of Dark, Bright   (changes)
+
+define glows(lamp) : yes or no
+  is lamp.state equals Bright
+
+define Bright(lamp) : yes or no
+  is glows equals yes
+
+event Press(lamp)
+event Shone(lamp)

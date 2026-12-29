@@ -145,5 +145,11 @@
   "unopened_values": 0,
   "exercised": [
     "A1"
-  ]
+  ],
+  "timers": {
+    "exercised": [],
+    "unexercised": [
+      "T1"
+    ]
+  }
 }

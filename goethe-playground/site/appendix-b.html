@@ -239,8 +239,9 @@
 <section class="step" id="b-7" aria-labelledby="b-7-h"><h2 id="b-7-h">7. 운영 로그 감시: 정상 로그</h2><div class="results"></div><p class="verdict" role="status"><span class="lab">결과: 통과</span></p><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py monitor place_order.goethe log_ok.jsonl</code> · 종료 코드 0 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="b-7-proof"><span class="pl" id="b-7-p1">로그 log_ok.jsonl: 수신 사건 5개, 송신 사건 8개를 기능 PlaceOrder 와(과) 대조
 </span><span class="pl" id="b-7-p2">
 </span><span class="pl" id="b-7-p3">  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.
-</span><span class="pl" id="b-7-p4">
-</span><span class="pl" id="b-7-p5">결과: 통과. &#x27;monitored&#x27; 증거를 장부에 기록했습니다.
+</span><span class="pl" id="b-7-p4">  타이머 T1: 이 로그가 시험했고 지켜졌습니다. 타이머는 증거로 세지 않습니다
+</span><span class="pl" id="b-7-p5">
+</span><span class="pl" id="b-7-p6">결과: 통과. &#x27;monitored&#x27; 증거를 장부에 기록했습니다.
 </span></pre></div></section>
 <section class="step" id="b-8" aria-labelledby="b-8-h"><h2 id="b-8-h">8. 운영 로그 감시: 타임아웃이 늦게 발화하고 가정이 깨진 로그</h2><div class="results"><div class="places"><div class="place" id="b-8-at1" data-place="stmt within L1"><p class="pk"><code lang="en" translate="no">within L1</code></p><a class="mn" href="#b-8-at1" lang="ko" data-marks="1"><span class="lab spot">발견</span></a><div class="res" lang="ko"><p class="msg"><a href="#b-8-p3"><span class="lab spot">발견</span></a> 기한 L1 위반: o1 의 PaymentRequested(t=0s)에서 35초 뒤인 t=35s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 AwaitingPayment)</p></div></div><div class="place" id="b-8-at2" data-place="stmt assumes A1"><p class="pk"><code lang="en" translate="no">assumes A1</code></p><a class="mn" href="#b-8-at2" lang="ko" data-marks="1"><span class="lab spot">발견</span></a><div class="res" lang="ko"><p class="msg"><a href="#b-8-p4"><span class="lab spot">발견</span></a> t=55s PaymentApproved(o3): 가정 A1 이(가) 깨진 것이 관측되었습니다</p></div></div></div></div><p class="verdict" role="status"><span class="lab">결과: 실패</span> · <a href="#b-8-p3"><span class="lab spot">발견 2</span></a></p><div class="proof"><p class="ph">교정지 · <code lang="en" translate="no">python3 goethe.py monitor place_order.goethe log_late.jsonl</code> · 종료 코드 1 · <a class="legend" href="reading.html#legend">범례</a></p><pre class="out" id="b-8-proof"><span class="pl" id="b-8-p1">로그 log_late.jsonl: 수신 사건 3개, 송신 사건 6개를 기능 PlaceOrder 와(과) 대조
 </span><span class="pl" id="b-8-p2">
@@ -300,7 +301,7 @@
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-a.html"><span class="dir">앞 쪽</span> 부록 가 예시 전문</a><a class="next" rel="next" href="colophon.html"><span class="dir">다음 쪽</span> 판권</a></nav>
 <footer class="colophon" id="colophon">
 <p>데모의 명령 · <code lang="en" translate="no">goethe-lang/prototype/run_demo.sh</code> (파일의 sha256 <code lang="en" translate="no">693cef2c99c0</code>)</p>
-<p>데모의 기대 출력 · <code lang="en" translate="no">goethe-lang/prototype/demo_output.txt</code> (파일의 sha256 <code lang="en" translate="no">513d77dfc136</code>)</p>
+<p>데모의 기대 출력 · <code lang="en" translate="no">goethe-lang/prototype/demo_output.txt</code> (파일의 sha256 <code lang="en" translate="no">f5687be970d7</code>)</p>
 </footer>
 </article>
 </main>

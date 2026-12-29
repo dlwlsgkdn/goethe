@@ -1552,6 +1552,29 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c79_review_loop_22.py`와 `test_c81_review_loop_23.py`는 `test`의 불일치의 새 글을 기대합니다. `test_c81_review_loop_23.py`의 `StillValueTest`에서 이 기능이 바꾸는 필드에는 값을 덧붙이지 않는다고 한 시험은 이제 덧붙이는 것을 봅니다(결정 440이 바꿈). `test_c55_review_fixes.py`는 타이머의 꼴의 새 글을 기대합니다. `test_c78_review_loop_21.py`의 `Sample`에 견본의 자리를 정하는 `source`를 두었습니다.
 
+### 평가 반복 24바퀴의 반영 (C-83)
+
+`cmd`의 주석이 `C-83`으로 시작하는 사례 13개입니다. 고정 자료는 `fixtures/c83/`이고, 일부는 `fixtures/c81/`과 `fixtures/c82/`의 것을 씁니다. 고치기 전(`9c2933a5`의 검사기)에는 `c83-define-bare-name`까지 13개 모두 실패합니다(이 사례는 앞의 정의 `Bright`에서 먼저 막힘).
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c83-define-enum-value` | 오류 1. 정의의 이름과 같은 열거 값을 그 정의의 본문에서 읽음. 0 | 알 수 없는 이름(2) |
+| `c83-define-bare-name` | 오류 1. 열거 값이 아닌 정의의 이름은 본문에서 괄호 없이 쓰지 못함(결정 158의 4). 2 | 다른 줄의 `Bright`를 탓함(2) |
+| `c83-type-named-count` | 오류 2. 열거로 선언한 `type Count`를 필드와 정의의 결과에 씀. 0 | 선언하지 않은 기본 타입(2) |
+| `c83-questions-outside-variant` | 오류 3. 변이가 받지 않는 입력을 묻는 질문의 줄. 0 | 같음(0). 줄이 없음 |
+| `c83-received-none` | 오류 5. `received : none`. 2 | 같음(2). `event none`을 선언하라고 함 |
+| `c83-function-unknown-call` | 오류 6. 함수가 부른 모르는 이름의 글. 2 | 같음(2). 함수만 말함 |
+| `c83-test-nothing-to-send`, `c83-json-test-nothing-to-send` | 결정 444. 받는 사건이 없는 기능의 `test`. 0 | `IndexError`(1. `--json`은 3) |
+| `c83-test-other-instance` | 결정 445. 다른 인스턴스의 있어야 할 값. 1 | 같음(1). 값이 없음 |
+| `c83-monitor-timer-only`, `c83-json-monitor-timer-only` | 결정 446. 타이머만 시험한 로그. 0 | 같음(0). 시험하는 사건이 하나도 없다고 함 |
+| `c83-monitor-timer-kept`, `c83-monitor-timer-unexercised` | 결정 446. 가정과 함께 지킨 타이머, 시험하지 않은 타이머. 0 | 같음(0). 타이머의 말이 없음 |
+
+기대 출력이 바뀐 기존 사례는 15개이고 종료 코드는 모두 그대로입니다. `c01-demo-7-monitor-ok`, `c03-json-demo-7-monitor-ok`, `c03-json-monitor-no-evidence`, `c03-json-monitor-unexercised`, `c06-booking-monitor`, `c50-monitor-deadline-saturated`, `c66-monitor-received-kept`, `c72-monitor-done-early`, `c72-monitor-undecided`, `c72-json-monitor-done-early`, `c72-json-monitor-undecided`는 `monitor`의 타이머의 줄과 `timers`이고, `c81-questions-function-as`, `c81-json-questions-function-as`는 오류 3의 줄, `c54-feature-other-vocabulary`는 오류 6, `c54-expr-yesno-call-errors`는 오류 7의 글입니다. `prototype/demo_output.txt`에도 `monitor`의 타이머의 줄이 하나 더해졌습니다.
+
+`test_c83_review_loop_24.py`가 단위 시험입니다(37개). `EnumNamedDefineTest`는 정의의 본문에 적은 조건의 답이 기능의 `when`에 바로 적은 것과 같은지도 보고, `NamedCountTest`는 `Count`, `integer`, `decimal`의 답이 이름이 `Load`일 때와 같은지 봅니다. `NamesTest`는 부록 나 6절에 더한 이름을, `IndentedHeadTest`는 주문 예제에서 절의 머리를 들여쓰면 `check`가 막는 것을 봅니다.
+
+`test_c54_expr.py`는 오류 7의 새 글을 기대합니다. `test_c55_review_fixes.py`가 세는 `guide-ai.md`의 줄 수는 449입니다(결정 444의 한 줄). 그 줄 때문에 `goethe-playground/press/test_press.py`가 보는 줄 번호 둘도 하나씩 밀렸습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

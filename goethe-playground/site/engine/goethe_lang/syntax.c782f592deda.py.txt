@@ -506,8 +506,14 @@ def parse_vocab(path, errs=None):
                         v.types[m.group(1)] = parse_num_type(m.group(1), m.group(3), head)
                         v.broken_types.discard(m.group(1))
                 elif v.grammar == 2:    # 새 꼴의 조건·열거 타입은 식의 종류를 가르는 데만 쓴다(부록의 typedecl). 옛 꼴은 지금처럼 버린다
+                    if named:   # 바탕을 읽지 못한 선언도 선언한 이름이다(builtin 오류를 덧붙이지 않음)
+                        declared.add(named.group(1))
                     m = re.match(r"type\s+(\w+)\s+is\s+(.*\S)\s*$", head.split("--")[0])
                     base = " ".join(m.group(2).split()) if m else ""     # 낱말 사이의 빈칸 수는 가리지 않는다
+                    if base == "yes or no" or base.startswith("one of"):
+                        # 선언한 타입이 기본 수 타입의 이름(Count)보다 먼저다. 엔티티와 같다(결정 438의 6, 평가 반복 24바퀴의
+                        # 오류 2, C-83)
+                        v.numeric.discard(m.group(1))
                     if base == "yes or no":
                         v.bool_types.add(m.group(1))
                     elif base.startswith("one of"):
@@ -1002,8 +1008,9 @@ def define_reads(name, e, bound, v, head, defs=()):
             if x[1] == "now" and x[1] not in names:
                 raise bad("now")
             # 매개변수 없는 정의의 괄호 없는 이름은 읽을 때 호출로 바뀌어 여기에 오지 않는다(결정 158). 매개변수가 있는 정의의
-            # 괄호 없는 이름은 기능에서처럼 모르는 이름이다
-            if x[1] in defs and x[1] not in names:
+            # 괄호 없는 이름은 기능에서처럼 모르는 이름이다. 같은 이름의 열거 값은 기능의 식에서처럼 열거 값이다(결정 159의 3,
+            # 평가 반복 24바퀴의 오류 1, C-83)
+            if x[1] in defs and x[1] not in names and x[1] not in v.enums:
                 raise GoetheError("unknown-name", at_line(head), name=x[1])
             # yes, no 를 어떻게 읽는지는 결정 103 의 일이 아니라 지금처럼 둔다(검토의 발견)
             if x[1] not in names and x[1] not in v.enums and x[1] not in ("yes", "no"):
@@ -2570,7 +2577,8 @@ def check_received(vocab, feat, world):
         if d is None:
             out.append(GoetheError("received-undeclared",
                                    {"file": rel(feat.path), "role": "feature", "section": "observes",
-                                    "line": getattr(feat, "received_line", None)}, event=evn, vocab=vocab.name))
+                                    "line": getattr(feat, "received_line", None)}, event=evn, vocab=vocab.name,
+                                   **({"form": "none"} if evn in ("none", "nothing") else {})))
             continue
         # 엔티티의 이름이 아닌 인자(event Refund(Won))는 그 선언의 event-value(not-entity)만 낸다. 선언이 인자를 거절한
         # 사건(broken, parse_vocab)도 그 선언의 오류만 낸다

@@ -1,0 +1,2 @@
+# C-83(오류 6): 함수가 부른 모르는 이름. 결정표도 부를 수 있으므로 함수나 결정표라고 적는다
+check w/side_unknown.goethe --world w/hall.world

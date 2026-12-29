@@ -1,0 +1,2 @@
+# C-83(결정 446): 타이머만 시험한 로그. 타이머는 지켜졌다고 하고, 증거로 세지는 않는다
+monitor w/timer_alarm.goethe w/ok.jsonl --world w/lend.world

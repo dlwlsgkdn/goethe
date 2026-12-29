@@ -1,0 +1,2 @@
+# C-83(결정 446): 타이머를 시험하는 사건이 없는 로그
+monitor w/timer_alarm.goethe w/start.jsonl --world w/lend.world

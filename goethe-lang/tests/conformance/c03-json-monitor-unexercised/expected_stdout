@@ -88,5 +88,11 @@
   "unopened_values": 0,
   "exercised": [
     "L1"
-  ]
+  ],
+  "timers": {
+    "exercised": [],
+    "unexercised": [
+      "T1"
+    ]
+  }
 }

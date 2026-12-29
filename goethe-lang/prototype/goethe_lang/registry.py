@@ -330,6 +330,8 @@ guide("observed", "`발견` (monitor)", "운영 로그의 동작이 진술과 �
       ["weaken-invariant", "move-out"], "always")
 guide("unexercised", "`참고` (monitor), `증거도 없습니다`", "로그가 그 문장을 시험하지 못했다.",
       ["그 문장을 시험하는 사건이 든 로그로 다시 실행한다.", "그런 로그가 없으면 증거가 없다고 보고한다."])
+guide("nothing-to-send", "`시험할 것이 없습니다` (test)", "기능이 받는 사건이 없다.",
+      ["받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.", "받는 사건이 없는 것이 맞으면 `test`로 남길 증거가 없다고 보고한다."])
 guide("void", "`주의` (audit): 증거를 무효로 처리함", "진술이나 구현이 증거를 쌓은 뒤에 바뀌었다.",
       ["check, test, monitor를 다시 실행해 증거를 쌓는다."], ["lower-requires"])
 guide("unapproved", "`승인되지 않은 진술입니다` (audit)", "사람이 아직 승인하지 않았다.",
@@ -963,7 +965,8 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
                            "'{text} equals no' 를 씁니다(결정 {rule})",
              "yesno": "{text}: 예·아니오 값은 '<경로> equals yes' 나 '<경로> equals no' 로만 견줍니다(결정 161)",
              # 2단계의 라(결정 260의 1, 3): 결과 타입이 yes or no 인 부름을 yes, no 와 견주는 그 밖의 꼴(쪽을 바꾼 꼴, is not)
-             "yesno-call": "{text}: 예·아니오를 내는 부름은 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260)",
+             "yesno-call": "{text}: 예·아니오를 내는 부름은 yes 나 no 와는 '<부름> equals yes' 나 '<부름> equals no' 로만 견줍니다(결정 260). "
+                           "부름끼리는 equals 와 is not 으로 견줍니다(결정 275)",
              # C-37 라: 내보내는 사건의 수가 아닌 값(예·아니오 값, 열거 값)
              "value": "{text} 은(는) 사건 {event} 의 값 {name}({type})이 될 수 없습니다. 같은 종류의 값을 싣습니다{hint}",
              # C-37 라(결정 177): does 의 becomes 가 열거 필드와 예·아니오 필드에 담는 값
@@ -1098,7 +1101,10 @@ entry("world-bound", "error", "오류", "범위 파일의 bound 줄을 해석하
 # 1단계의 사(결정 190): 새 꼴에서는 받는 사건을 모두 어휘에 선언한다. 읽을 때의 오류다(기록 형식 2판의 undeclared 와 같은 까닭)
 entry("received-undeclared", "error", "오류",
       "observes 의 수신 사건 {event} 이(가) 어휘 {vocab} 에 선언되어 있지 않습니다. 받는 사건은 모두 어휘에 "
-      "'event {event}(<대상>)' 처럼 선언합니다(결정 190)", "names", "syntax")
+      "'event {event}(<대상>)' 처럼 선언합니다(결정 190)", "names", "syntax",
+      # 평가 반복 24바퀴의 오류 5(C-83): received 에 적은 none, nothing. 예전에는 event none(<대상>) 을 선언하라고 했다. emitted 의
+      # 같은 낱말(emitted-none)과 같은 글이다
+      forms={"none": "observes 의 received 에 적은 {event} 은(는) 사건 이름이 아닙니다. 받는 사건이 없으면 received 줄을 뺍니다"})
 # 평가 반복 9바퀴의 설계 변경 9-2의 답 (가)(결정 251, C-51): observes 의 state 줄의 모르는 이름과 어휘에도 observes 에도
 # 없는 사건의 count of. 예전에는 앞의 것을 말없이 받고 뒤의 것은 lint 의 count-unknown-event 주의만 냈다. 글은 in 칸의
 # 모르는 상태(unknown-state)와 맞췄다
@@ -1761,6 +1767,8 @@ entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 �
                         "중이었습니다. Python 이 불러올 확장자로 끝나는 파일은 Python 클래스로 불러옵니다. 어댑터 프로그램이면 "
                         "다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)",
              "loading-unit": "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다. {path} 을(를) 불러오는 중이었습니다"})
+# C-83(PR #246 의 남은 질문): 받는 사건이 없는 기능. 예전에는 IndexError 로 멈췄다. monitor 의 log-no-evidence 처럼 통과이고 증거가 없다
+entry("test-no-evidence", "note", None, "기능 {name} 은(는) 받는 사건이 없어 구현에 보낼 사건이 없습니다. 시험할 것이 없습니다", "nothing-to-send")
 entry("impl-unstable", "error", "오류",
       "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 "
       "끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
@@ -1779,7 +1787,10 @@ entry("open-question", "note", None, "사람이 답해야 하는 질문: {target
              "entities-only": "이 시나리오의 답은 예시로 남길 수 없습니다. 두 선택지는 내보낸 사건에 실은 개체만 다르고, expect 는 그것을 읽지 "
                               "않습니다",
              # 함수의 requires 의 as 를 바꾼 변이(C-81)
-             "outside": "이 입력을 받지 않는다는 답은 예시로 남길 수 없습니다. 예시에는 requires 가 받는 입력의 결과만 적습니다"})
+             "outside": "이 입력을 받지 않는다는 답은 예시로 남길 수 없습니다. 예시에는 requires 가 받는 입력의 결과만 적습니다",
+             # 변이 쪽이 받지 않는 입력(평가 반복 24바퀴의 오류 3, C-83). 지금 진술의 답은 예시로 남길 수 있으므로 recordable 은 두지 않는다
+             "outside-variant": "변이를 고르면 예시를 남기지 않고 requires 를 고칩니다. 이 입력을 받지 않는다는 답은 예시로 남길 수 없습니다. "
+                                "현재 진술의 결과는 예시로 남길 수 있습니다"})
 # 18-2 의 답(사용자가 2026-12-26 에 정함, C-66): 변이 하나가 상태 상한에 걸리면 그 변이만 알리고 나머지 질문은 그대로 낸다
 entry("mutant-unfinished", "warning", "주의",
       "{target}: {change}: 상태 상한 {limit}개 안에서 탐색을 끝내지 못했고, 원본과 갈리는 시나리오도 찾지 못해 묻지 않았습니다. "
@@ -1877,7 +1888,15 @@ entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 
 # C-72(평가 반복 19바퀴의 오류 5): 기점 사건은 있었는데 기한이 끝나기 전에 로그가 끝난 때의 글(form undecided)
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
       "unexercised",
-      forms={"undecided": "위반 없음. 다만 기한이 끝나기 전에 로그가 끝나, 이 로그가 시험한 감시 대상 문장이 하나도 없습니다."})
+      forms={"undecided": "위반 없음. 다만 기한이 끝나기 전에 로그가 끝나, 이 로그가 시험한 감시 대상 문장이 하나도 없습니다.",
+             # C-83(PR #246 의 남은 질문): 이 로그가 타이머만 시험한 때. 타이머는 증거로 세지 않는다
+             "timers": "위반 없음. 타이머 {timers} 은(는) 지켜졌습니다. 다만 타이머는 증거로 세지 않고, 이 로그에는 그 밖의 감시 대상 문장을 "
+                       "시험하는 사건이 없습니다.",
+             "timers-undecided": "위반 없음. 타이머 {timers} 은(는) 지켜졌습니다. 다만 타이머는 증거로 세지 않고, 기한이 끝나기 전에 로그가 끝나 "
+                                 "이 로그가 시험한 그 밖의 감시 대상 문장은 없습니다."})
+# C-83(PR #246 의 남은 질문): 통과한 monitor 가 타이머마다 시험되었는지 적는 글. 증거의 문장이 아니라 진단으로 두지 않는다
+TIMER_KEPT = "타이머 {ids}: 이 로그가 시험했고 지켜졌습니다. 타이머는 증거로 세지 않습니다"
+TIMER_UNEXERCISED = "타이머 {ids}: 이 로그에는 이 타이머를 시험하는 사건이 없습니다"
 entry("statement-unexercised", "note", "참고", "{id}: 이 로그에는 이 문장을 시험하는 사건이 없어 증거를 기록하지 않습니다",
       "unexercised",
       forms={"undecided": "{id}: 기한이 끝나기 전에 로그가 끝나 이 문장을 시험하지 못했으므로 증거를 기록하지 않습니다"})
@@ -2067,10 +2086,11 @@ entry("function-reads", "error", "오류", "함수 {name}: {reason}", "names", "
              "name": "알 수 없는 이름 {text}. 함수의 식은 입력, 열거 값, yes, no 만 이름으로 씁니다",
              "now": "now 는 함수에서 쓸 수 없습니다. 함수는 같은 입력에 늘 같은 결과를 냅니다(언어 안내서 15장)",
              "result": "result 는 always 의 명제에서만 씁니다",
-             "define": "어휘의 정의 {text} 을(를) 부릅니다. 함수는 다른 함수만 부릅니다",
+             "define": "어휘의 정의 {text} 을(를) 부릅니다. 함수는 함수와 결정표만 부릅니다",
              "feature": "기능 {text} 을(를) 부릅니다. 함수는 기능을 부르지 못합니다(기능이 함수를 부름. 언어 안내서 15장)",
-             "unknown": "알 수 없는 함수 {text} 을(를) 부릅니다. 같은 폴더에 같은 어휘를 쓰는 함수 파일이 있어야 합니다",
-             "vocabulary": "함수 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수만 부릅니다",
+             "unknown": "알 수 없는 함수나 결정표 {text} 을(를) 부릅니다. 같은 폴더에 같은 어휘를 쓰는 함수나 결정표 파일이 "
+                        "있어야 합니다",
+             "vocabulary": "함수 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수와 결정표만 부릅니다",
              # C-54 나(독립 검토 INT-3): 부른 이름의 파일이 결정표일 때. 함수일 때는 위의 글 그대로다
              "decision-vocabulary": "결정표 {text} 은(는) 어휘 {uses} 를 씁니다. 같은 어휘({vocab})를 쓰는 함수와 결정표만 "
                                     "부릅니다"},
