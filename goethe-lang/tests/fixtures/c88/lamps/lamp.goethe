@@ -1,0 +1,32 @@
+feature LampRun                               uses Lamps  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press, Tick
+  state    : Lamp.state
+
+lifecycle Lamp.state   resting: Dark, Lit
+  | # | in        | on    | when | next | does    | emits   |
+  | 1 | Dark      | Press | any  | Lit  | nothing | nothing |
+  | 2 | Lit       | Press | any  | Dark | nothing | nothing |
+  | 3 | Dark, Lit | Tick  | ignored |
+  requires checked, tested
+
+always
+  I1  for every lamp in lamps: whenever (count of Tick(lamp)) at least 4: for every other in lamps in Lit: (count of Tick(other)) at most 3
+      requires tested
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

@@ -1,0 +1,2 @@
+# C-88(결정 456의 4): check 는 I1 을 견주지 않고 test 는 성립하지 않는 상태에 닿는다. 둘 다 적는다. 예전에는 앞의 것만 적었다
+audit w/fill.goethe --world w/small.world

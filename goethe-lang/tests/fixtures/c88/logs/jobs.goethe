@@ -1,0 +1,9 @@
+vocabulary Jobs                               grammar: 2
+
+entity Job
+  state : one of Waiting, Running, Done   (changes)
+
+event Begin(job)
+event Ended(job)
+event TimedOut(job)
+event Sent(job)

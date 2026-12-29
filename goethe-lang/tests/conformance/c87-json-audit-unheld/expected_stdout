@@ -192,7 +192,7 @@
       "severity": "error",
       "label": "미달",
       "kind": null,
-      "message": "I2: 요구한 증거 checked, tested 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다",
+      "message": "I2: 요구한 증거 checked, tested 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다. test 의 무작위 실행은 이 문장이 성립하지 않는 상태에 닿습니다",
       "who": null,
       "location": {
         "file": "w/fill.goethe",
@@ -210,7 +210,7 @@
           "checked",
           "tested"
         ],
-        "form": "uncompared",
+        "form": "uncompared-unheld",
         "by": "check",
         "reason": "이 범위에서는 whenever 의 조건이 참인 때가 없었습니다"
       },
@@ -535,7 +535,7 @@
         "severity": "error",
         "label": "미달",
         "kind": null,
-        "message": "I2: 요구한 증거 checked, tested 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다",
+        "message": "I2: 요구한 증거 checked, tested 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다. test 의 무작위 실행은 이 문장이 성립하지 않는 상태에 닿습니다",
         "who": null,
         "location": {
           "file": "w/fill.goethe",
@@ -553,7 +553,7 @@
             "checked",
             "tested"
           ],
-          "form": "uncompared",
+          "form": "uncompared-unheld",
           "by": "check",
           "reason": "이 범위에서는 whenever 의 조건이 참인 때가 없었습니다"
         },

@@ -13,7 +13,7 @@
   I4        checked, tested     충족  [checked up to small; tested 120004 cases, service.py@3bfdb36b17e7]
 
   미달  I1: 요구한 증거 tested 이(가) 없습니다. test 의 무작위 실행이 이 문장이 성립하지 않는 상태에 닿습니다
-  미달  I2: 요구한 증거 checked, tested 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다
+  미달  I2: 요구한 증거 checked, tested 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다. test 의 무작위 실행은 이 문장이 성립하지 않는 상태에 닿습니다
   미달  I3: 요구한 증거 checked 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다
 
 이 단위가 기대는 것

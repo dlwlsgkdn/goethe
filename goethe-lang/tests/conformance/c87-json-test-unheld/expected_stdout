@@ -156,7 +156,7 @@
       },
       "repairs": {
         "allowed": [
-          "문장과 표 가운데 어느 쪽이 틀렸는지 확인하고 docs/guide-ai.md 9절의 보고에 적는다."
+          "문장과 표(함수는 갈래) 가운데 어느 쪽이 틀렸는지 확인하고 docs/guide-ai.md 9절의 보고에 적는다."
         ],
         "forbidden": [
           {
@@ -216,7 +216,7 @@
       },
       "repairs": {
         "allowed": [
-          "문장과 표 가운데 어느 쪽이 틀렸는지 확인하고 docs/guide-ai.md 9절의 보고에 적는다."
+          "문장과 표(함수는 갈래) 가운데 어느 쪽이 틀렸는지 확인하고 docs/guide-ai.md 9절의 보고에 적는다."
         ],
         "forbidden": [
           {

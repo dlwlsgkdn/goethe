@@ -1,0 +1,2 @@
+# C-88(결정 455): 함수의 check. 범위가 열지 않은 예시의 입력에서 성립하지 않는 I1 과 I2 를 알린다. I2 는 열거한 입력에서 견주지 않은 것이라 한 줄로 적는다
+check w/half.goethe --world w/small.world

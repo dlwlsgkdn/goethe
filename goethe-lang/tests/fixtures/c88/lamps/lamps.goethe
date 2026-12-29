@@ -1,0 +1,7 @@
+vocabulary Lamps                              grammar: 2
+
+entity Lamp
+  state : one of Dark, Lit   (changes)
+
+event Press(lamp)
+event Tick(lamp)

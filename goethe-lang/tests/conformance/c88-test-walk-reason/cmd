@@ -1,0 +1,2 @@
+# C-88(결정 456의 5): 탐색이 견주지 않은 까닭은 탐색의 것(whenever)이다. 예전에는 무작위 실행이 막힌 곳(for every)을 적었다
+test w/lamp.goethe --impl w/service.py --world w/small.world

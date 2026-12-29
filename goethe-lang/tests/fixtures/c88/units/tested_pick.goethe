@@ -1,0 +1,20 @@
+decision Pick(n: N, m: N) : N, refuses No     uses Marks  grammar: 2
+unapproved
+
+table
+  | # | n          | m          | result     |
+  | 1 | at most 4  | at most 4  | n          |
+  | 2 | at most 4  | at least 5 | refused No |
+  | 3 | at least 5 | any        | refused No |
+
+always
+  I1  result at least 4
+      requires checked, tested
+  I2  result equals n
+      requires checked
+
+examples
+  E1  call: Pick(n: 0, m: 1)
+      expect: result equals 0
+  E2  call: Pick(n: 0, m: 9)
+      expect: refused No

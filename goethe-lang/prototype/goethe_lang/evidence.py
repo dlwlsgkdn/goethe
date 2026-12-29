@@ -257,7 +257,7 @@ def rerun(args, entry, items, runs=None):
     paths = sorted({r["path"] for r in logs.values() if isinstance(r, dict) and isinstance(r.get("path"), str)})
     if "monitored" in claimed or paths:
         names = sorted({d.split(", ", 1)[-1] for d in claimed.get("monitored", {}).values() if isinstance(d, str)})
-        trouble = {}
+        trouble, compared = {}, set()       # compared: 어느 로그에서든 견준 문장. 위반을 본 로그도 든다(평가 반복 26바퀴의 오류 3)
         for p in paths:
             name = os.path.basename(p)
             full = os.path.join(base, p)
@@ -265,8 +265,10 @@ def rerun(args, entry, items, runs=None):
                 if name in names:
                     trouble.setdefault(name, part("monitored-void", "missing", path=p))
                 continue
+            exercised = set()
             r = _quietly(run_monitor, argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,
-                                                         log=full, json=True))
+                                                         log=full, json=True, exercised=exercised))
+            compared |= exercised
             if runs is not None and isinstance(r, dict) and r.get("beyond_bound"):   # 위반을 본 로그도 대조는 했다
                 runs.setdefault("log_edges", []).append({"log": p, "count": r["beyond_bound"]})
             if isinstance(r, dict) and r.get("exit") == 0:      # 위반이 없는 대조. 증거를 남기지 않은 문장은 아래에서 그 까닭으로 무효다(결정 452)
@@ -278,6 +280,7 @@ def rerun(args, entry, items, runs=None):
                 violated.append((p, r["findings"]))
             if name in names:
                 trouble.setdefault(name, part("monitored-void", "failed", log=p))
+        idle["monitored"] = {sid: d for sid, d in idle["monitored"].items() if sid not in compared}
         left = unconfirmed("monitored") if "monitored" in claimed else []
         if left:
             name = next((d.split(", ", 1)[-1] for sid, d in sorted(claimed["monitored"].items())
