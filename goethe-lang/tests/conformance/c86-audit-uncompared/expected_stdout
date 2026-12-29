@@ -1,0 +1,34 @@
+감사 보고: JobRun   진술 해시 06798744820b   unapproved
+  주의  checked 증거를 무효로 처리했습니다: 다시 돌렸더니 한 번도 견주지 않는 문장입니다 (W1, W3).
+  주의  monitored 증거를 무효로 처리했습니다: 다시 대조했더니 한 번도 견주지 않는 문장입니다 (W1, W3).
+  주의  tested 증거를 무효로 처리했습니다: 다시 대조했더니 한 번도 견주지 않는 문장입니다 (I1).
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     충족  [checked up to small; tested 120012 cases, service.py@5eee73d04261]
+  I1        tested              미달  [없음]
+  I2        checked, tested     충족  [checked up to small; tested 120012 cases, service.py@5eee73d04261]
+  W1        checked, monitored  미달  [없음]
+  W2        checked, monitored  충족  [checked up to small; monitored, late.jsonl]
+  W3        checked             미달  [없음]
+
+  미달  I1: 요구한 증거 tested 이(가) 없습니다. test 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다
+  미달  W1: 요구한 증거 checked, monitored 이(가) 없습니다. check 와 monitor 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 기점 사건 Sent 뒤에 whenever 의 조건이 참인 때가 없었습니다
+  미달  W3: 요구한 증거 checked 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다
+
+이 단위가 기대는 것
+  가정      타이머 T1
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+  impossible  #5: 근거 T1  TimedOut: only after Sent, at most 1 in total
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 3건. 승인되지 않은 진술입니다.

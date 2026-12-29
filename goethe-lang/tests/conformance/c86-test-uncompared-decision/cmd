@@ -1,0 +1,2 @@
+# C-86(결정 452): 모든 입력을 거절하는 결정표의 test. 견준 명제가 없어 증거가 없다
+test w/never.goethe --impl w/units.py --world w/small.world

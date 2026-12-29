@@ -94,6 +94,12 @@
      들지 않고, exploration 의 invariants 와 always 의 statements 는 전처럼 적힌 수다(결정 450). 진단의
      params 의 새 값(evidence-unmet 의 form uncompared 와 reason, unknown-ending 과 requires-blank 의 form glued, define-reads 의
      form inline-value. 결정 451)
+     C-86 이 판을 올리지 않고 더한 것. statement-uncompared 가 within 의 기한과 test 의 결과에도 있고, 그 params 에 kind(남기지 않은 증거의 종류)와
+     form(broken, broken-input. 있을 때만)이 늘었다. 그 문장은 evidence 의 statements 에 들지 않는다. exploration 의 within 은 전처럼 적힌 수다.
+     위반이 없지만 증거도 없는 monitor 의 unexercised 에, 기한은 되었지만 견주지 않은 문장이 든다(예전에는 빈 목록). 진단의 params 의 새
+     값(statement-unexercised 의 form uncompared 와 reason, log-no-evidence 의 form uncompared 와 timers-uncompared, evidence-unmet 의 by 와
+     form broken. 결정 452). define-result 의 form
+     enum-value, enum-values 와 text, values, got(결정 453)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

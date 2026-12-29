@@ -1,0 +1,2 @@
+# C-86(결정 452): 같은 것의 진단
+monitor w/run.goethe w/late.jsonl --world w/small.world --json

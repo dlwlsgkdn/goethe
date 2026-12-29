@@ -1,0 +1,2 @@
+오류: w/sizes.goethe:20: 정의 SizeOf: 본문의 box.some 이(가) 내는 값(Few, Many, Big)은 모두 결과 타입 Size 의 값(Few, Many)이어야 합니다
+오류: w/sizes.goethe:26: 정의 Shown: 본문의 SomeOf(…) 이(가) 내는 값(Few, Many, Big)은 모두 결과 타입 one of Few, Many 의 값(Few, Many)이어야 합니다

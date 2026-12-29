@@ -1,0 +1,33 @@
+feature JobStep                               uses Steps  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Step
+  emitted  : Far
+  state    : Job.n
+
+reactions Job
+  | # | on   | when             | does                               | emits   |
+  | 1 | Step | job.n at most 4  | job.n becomes (job.n + 1) since I1 | nothing |
+  | 2 | Step | job.n at least 5 | nothing                            | Far()   |
+  requires checked
+
+always
+  I1  for every job in jobs: job.n at most 5
+      requires checked
+
+within
+  W1  within 5 seconds of Far(job): job.n at least 5
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

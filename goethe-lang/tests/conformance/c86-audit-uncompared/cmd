@@ -1,0 +1,2 @@
+# C-86(결정 452): 옛 검사기가 견주지 않은 문장에 적은 checked, tested, monitored. 다시 돌려 그 까닭으로 무효이고 미달이다. 예전에는 충족이었다
+audit w/run.goethe --world w/small.world

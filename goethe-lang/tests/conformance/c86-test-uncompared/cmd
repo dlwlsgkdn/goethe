@@ -1,0 +1,2 @@
+# C-86(결정 452): 탐색에서도 무작위 실행에서도 견주지 않은 불변식 I1. 예전에는 tested 를 남겨 audit 이 충족이라고 했다
+test w/run.goethe --impl w/service.py --world w/small.world

@@ -1574,20 +1574,29 @@ def propositions(f, inputs, refused=0):
     return probs
 
 
-def uncompared(f, inputs, broken):
-    """always 의 명제 가운데 값을 내는 열거한 입력에서 한 번도 견주지 않은 것의 주의(결정 450, C-85. 기능의 explore.uncompared_notes). broken 은
-    성립하지 않은 명제들이다. 함수와 결정표에는 도는 모음이 없어 whenever 의 조건만 본다."""
+def compared_at(f, s, args, got):
+    """명제 s 를 입력 args 와 그 결과 got 에서 견주었으면 성립하는가(참거짓), 견주지 않았으면 None(결정 450). 함수와 결정표에는 도는 모음이 없어 whenever 의
+    조건만 본다. 값이 정해지지 않은 명제는 성립하지 않은 것으로 본다."""
+    env = dict(zip(f.params, args), result=("yes" if got else "no") if isinstance(got, bool) else got)
+    try:
+        return f.holds(s["expr"], env) if held_back(s["expr"], env, f.holds, lambda c, env: ()) is None else None
+    except WDViolation:
+        return False
+
+
+def uncompared(f, inputs, broken=(), kind="checked", extra=()):
+    """always 의 명제 가운데 값을 내는 열거한 입력에서 한 번도 견주지 않아 kind 증거를 남기지 않는 것의 주의(결정 450, 452. 기능의
+    explore.uncompared_notes 와 uncompared_in_test). broken 은 성립하지 않은 명제들이다. extra 는 test 가 더 견주는 예시의 입력과 그 결과다. 그
+    입력에서만 견준 명제는 여기서 처음 계산되므로, 그때 성립하지 않은 것도 증거를 남기지 않는다."""
     out = []
     for s in f.always:
-        held = [] if s["id"] not in broken else [None]
-        for args, got in inputs if not held else ():
-            env = dict(zip(f.params, args), result=("yes" if got else "no") if isinstance(got, bool) else got)
-            held.append(held_back(s["expr"], env, f.holds, lambda c, env: ()))
-            if held[-1] is None:
-                break
-        if None not in held:
+        if s["id"] in broken or any(compared_at(f, s, *x) is not None for x in inputs):
+            continue
+        more = {compared_at(f, s, *x) for x in extra} - {None}
+        if more != {True}:
             out.append(diag("statement-uncompared", f.at(s["line"], section="always", statement=s["id"]), who=s["id"],
-                            id=s["id"], reason=part("statement-uncompared", "whenever-input" if held else "no-input")))
+                            id=s["id"], kind=kind, reason=part("statement-uncompared", "whenever-input" if inputs or extra else "no-input"),
+                            **({"form": "broken-input"} if more else {})))
     return out
 
 
@@ -1663,7 +1672,7 @@ def recorded(res, path, f, world, kind, detail, **more):
 
 
 def recorded_line(ev, stated=0):
-    """통과한 check 나 test 의 결과 줄. stated 는 적힌 명제의 수다."""
+    """통과한 check 나 test 의 결과 줄. stated 는 적힌 명제의 수다(test 는 견주지 않은 명제의 수)."""
     if not ev["statements"]:
         return f"\n결과: 통과. {'견준 ' if stated else ''}명제가 없어 장부에 기록할 증거가 없습니다."
     return f"\n결과: 통과. '{ev['detail']}' 증거를 장부에 기록했습니다."

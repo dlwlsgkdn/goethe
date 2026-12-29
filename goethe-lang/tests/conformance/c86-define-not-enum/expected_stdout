@@ -1,0 +1,3 @@
+오류: w/sizes.goethe:20: 정의 SizeOf: 결과 타입 Size 은(는) 열거의 값인데 본문은 예·아니오 값입니다
+오류: w/sizes.goethe:26: 정의 TagOf: 결과 타입 Tag 은(는) Tag 개체인데 본문은 예·아니오 값입니다
+오류: w/sizes.goethe:28: 정의 TagsOf: 결과 타입 list of Tag 은(는) Tag 의 목록인데 본문은 열거도 개체도 아닌 값입니다

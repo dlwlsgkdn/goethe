@@ -65,6 +65,7 @@
           "checked"
         ],
         "form": "uncompared",
+        "by": "check",
         "reason": "값을 내는 열거한 입력이 없습니다"
       },
       "repairs": {
@@ -194,6 +195,7 @@
             "checked"
           ],
           "form": "uncompared",
+          "by": "check",
           "reason": "값을 내는 열거한 입력이 없습니다"
         },
         "repairs": {

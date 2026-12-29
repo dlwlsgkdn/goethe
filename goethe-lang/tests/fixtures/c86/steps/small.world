@@ -1,0 +1,3 @@
+world small
+  bound Job.n: up to 2
+  job j1: n 0

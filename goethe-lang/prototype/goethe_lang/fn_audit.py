@@ -26,6 +26,7 @@ from .syntax import rel
 from .whole import beyond_lines, of_unit
 
 NOUN = {"function": "함수", "decision": "결정표"}
+MAKERS = {"checked": "check", "tested": "test", "monitored": "monitor"}     # 증거의 종류를 남기는 명령
 
 
 def sinces(f):
@@ -145,7 +146,7 @@ def run_unit_audit(args):
         row = {"statement": s["id"], "requires": ["checked"], "ok": met, "status": "met" if met else "unmet",
                "evidence": [m[s["id"]] for m in (checked, tested) if s["id"] in m], "diagnostic": None}
         if not met:
-            row["diagnostic"] = add(res, unmet_diag(dict(where, line=s["line"], statement=s["id"]), s["id"], ["checked"], idle))
+            row["diagnostic"] = add(res, unmet_diag(dict(where, line=s["line"], statement=s["id"]), s["id"], ["checked"], {"checked": idle}))
         res["rows"].append(row)
     res["unmet"] = sum(1 for r in res["rows"] if not r["ok"])
     if not wrong:
@@ -177,19 +178,26 @@ def from_ledger(res, args, entry, checked, idle=()):
 
 
 def uncompared(diagnostics):
-    """check 의 진단에서 한 번도 견주지 않은 문장들 {문장: 까닭}(결정 450)."""
-    return {d["location"]["statement"]: d["params"]["reason"] for d in diagnostics if d["code"] == "statement-uncompared"}
+    """check, test, monitor 의 진단에서 견주지 않아 증거를 남기지 않은 문장들 {문장: 그 진단}(결정 450, 452)."""
+    return {d["location"]["statement"]: d for d in diagnostics
+            if d["code"] == "statement-uncompared" or d["code"] == "statement-unexercised" and "reason" in d["params"]}
 
 
 def unmet_diag(where, sid, missing, idle):
-    """요구한 증거 missing 이 없는 문장 sid 의 미달. check 가 한 번도 견주지 않은 문장(idle)이면 그 까닭도 적는다(결정 450)."""
-    more = {"form": "uncompared", "reason": idle[sid]} if "checked" in missing and sid in idle else {}
+    """요구한 증거 missing 이 없는 문장 sid 의 미달. 다시 돌린 명령이 그 문장을 견주지 않았으면(idle: {종류: uncompared 의 답}) 그 까닭도
+    적는다(결정 450, 452). 까닭은 증거의 차례로 앞의 것이다."""
+    why = [(MAKERS[k], idle[k][sid]["params"]) for k in MAKERS if k in missing and sid in idle.get(k, {})]
+    more = {}
+    if why:
+        never = [c for c, p in why if not p.get("form", "").startswith("broken")]
+        more = {"form": "uncompared", "by": " 와 ".join(never)} if never else {"form": "broken"}
+        more["reason"] = why[0][1]["reason"]
     return diag("evidence-unmet", where, id=sid, missing=", ".join(missing), kinds=missing, **more)
 
 
 def explained(d):
-    """미달의 진단 d 가 표 아래에 까닭을 적는 것인가(한 번도 견주지 않은 문장, 결정 450)."""
-    return d is not None and d["params"].get("form") == "uncompared"
+    """미달의 진단 d 가 표 아래에 까닭을 적는 것인가(견주지 않은 문장, 결정 450, 452)."""
+    return d is not None and "reason" in d["params"]
 
 
 def approvals(res, path, where, approved, record, ahash, form):

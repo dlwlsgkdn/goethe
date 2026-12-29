@@ -1,0 +1,2 @@
+# C-86(결정 452): 횟수의 상한 때문에 무작위 실행에서만 견준 불변식. 그때 성립하지 않은 I2 는 tested 를 남기지 않고, 성립한 I3 은 남긴다
+test w/fill.goethe --impl w/service.py --world w/small.world

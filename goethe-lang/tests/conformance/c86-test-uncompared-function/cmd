@@ -1,0 +1,2 @@
+# C-86(결정 452): 함수의 test. 거절하는 입력에서만 조건이 참인 I1 과, 예시의 입력에서만 견주었고 그때 성립하지 않은 I3
+test w/half.goethe --impl w/units.py --world w/small.world

@@ -159,7 +159,9 @@ class InlineValueTest(Here):
             code, got = self.said((old, new))
             self.assertEqual((code, len(got)), (2, 1))
             self.assertIn("매개변수가 아닌 이름 Nope", got[0])
-        self.assertEqual(self.said(("is Few", "is Red"))[0], 0)      # 어휘의 열거 값은 지금처럼 읽는다
+        code, got = self.said(("is Few", "is Red"))      # 어휘의 열거 값은 읽지만 결과 타입의 값이 아니다(결정 453, C-86. C-85 에서는 0)
+        self.assertEqual((code, len(got)), (2, 1))
+        self.assertIn("본문의 Red 은(는) 결과 타입 one of Few, Many 의 값(Few, Many)이 아닙니다", got[0])
 
 
 class TakenNameTest(Here):

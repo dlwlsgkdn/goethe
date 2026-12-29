@@ -1,0 +1,30 @@
+feature BoxFill                               uses Sizes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+  state    : Box.held
+
+reactions Box
+  | # | on   | when                          | does               | emits   |
+  | 1 | Fill | SizeOf(box: box) equals Few   | box.held becomes 1 | nothing |
+  | 2 | Fill | SizeOf(box: box) is not Few   | box.held becomes 2 | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

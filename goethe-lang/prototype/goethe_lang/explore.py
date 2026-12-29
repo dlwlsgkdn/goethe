@@ -973,25 +973,78 @@ def bound_unreached_notes(model, rep):
     return out
 
 
-def uncompared_notes(model, rep):
-    """always 의 문장 가운데 이 탐색이 한 번도 견주지 않은 것의 주의(결정 450, C-85). check 는 그런 문장에 checked 증거를 남기지 않는다. 통과와 실패는
-    바꾸지 않는다. 상태의 수로 끊은 탐색은 check 가 통과하지 못하므로 보지 않고, 깨진 불변식은 견준 것이다."""
-    if rep["truncated"]:
-        return []
-    left = {inv["id"]: (inv, (-1, "every")) for inv in model.f.invariants if inv["id"] not in rep["inv"]}
-    for st in rep["order"]:
-        v = View(model, st)
-        for iid, (inv, far) in list(left.items()):
-            held = held_back(inv["expr"], {}, lambda e, env: ev(e, env, v), lambda c, env: model.coll(st, c, env, v))
-            if held is None:
-                del left[iid]
-            else:
-                left[iid] = (inv, max(far, held))
+def held_at(model, s, st):
+    """상태 st 에서 불변식이나 기한 s 를 견준 것마다의 held_back 의 답들. 기한은 기점 사건이 일어난 인스턴스마다 본다(explore 가 그 조건을 보는
+    곳과 같음). 조건의 값이 정해지지 않은 것은 성립하지 않은 것으로 판정하므로(within_holds) 견준 것이다."""
+    v, out = View(model, st), []
+    envs = [{s["var"]: model.ref(o)} for o in model.order_ids if model.count(st, s["event"], o) >= 1] if "event" in s else [{}]
+    for env in envs:
+        try:
+            out.append(held_back(s["expr"], env, lambda e, env: ev(e, env, v), lambda c, env: model.coll(st, c, env, v)))
+        except WDViolation:
+            out.append(None)
+    return out
+
+
+def left_uncompared(model, states, statements):
+    """문장들 statements 가운데 상태 states 어디에서도 견주지 않은 것 {이름: (문장, (깊이, 막은 갈래))}. 갈래는 가장 멀리 이른 자리의 것이고, 기점
+    사건이 일어나지 않은 기한은 anchor 다."""
+    left = {s["id"]: (s, (-1, "anchor" if "event" in s else "every")) for s in statements}
+    for st in states:
         if not left:
             break
-    return [diag("statement-uncompared", {"file": rel(model.f.path), "role": "feature", "section": "always",
-                                          "statement": iid, "line": inv.get("line")},
-                 who=iid, id=iid, reason=part("statement-uncompared", far[1])) for iid, (inv, far) in left.items()]
+        for sid, (s, far) in list(left.items()):
+            held = held_at(model, s, st)
+            if None in held:
+                del left[sid]
+            else:
+                left[sid] = (s, max([far, *held]))
+    return left
+
+
+def uncompared_note(model, s, why, kind, **form):
+    """불변식이나 기한 s 를 한 번도 견주지 않아 kind 증거를 남기지 않는다는 주의."""
+    within = "event" in s
+    reason = part("statement-uncompared", "whenever-after" if within and why == "whenever" else why, event=s.get("event"))
+    return diag("statement-uncompared", {"file": rel(model.f.path), "role": "feature", "section": "within" if within else "always",
+                                         "statement": s["id"], "line": s.get("line")},
+                who=s["id"], id=s["id"], kind=kind, reason=reason, **form)
+
+
+def uncompared_notes(model, rep):
+    """always 와 within 의 문장 가운데 이 탐색이 한 번도 견주지 않은 것의 주의(결정 450, 452). check 는 그런 문장에 checked 증거를 남기지 않는다.
+    통과와 실패는 바꾸지 않는다. 상태의 수로 끊은 탐색은 check 가 통과하지 못하므로 보지 않고, 깨진 문장은 견준 것이다. 기점 사건이 일어나지 않은
+    기한은 탐색을 범위의 끝에서 끊었을 때만 든다. 끊지 않았으면 공허함의 오류(within-vacuous)다."""
+    if rep["truncated"]:
+        return []
+    f = model.f
+    events = set(f.received) | set(f.emitted) if rep["scope_edges"] else set()
+    seen = [s for s in f.invariants if s["id"] not in rep["inv"]]
+    seen += [w for w in f.within if ("within", w["id"]) not in rep["errors"] and (w["id"] in rep["within_hit"] or w["event"] in events)]
+    return [uncompared_note(model, s, far[1], "checked") for s, far in left_uncompared(model, rep["order"], seen).values()]
+
+
+def uncompared_in_test(model, rep, real, walked):
+    """test 가 tested 증거를 남기지 않을 불변식의 주의(결정 452, C-86): 탐색의 상태와 무작위 실행이 지난 상태 walked(상한 없는 사본 real 의 것) 어디에서도
+    한 번도 견주지 않은 것이다. 범위의 끝(bound)을 넘은 상태는 탐색처럼 보지 않는다. 무작위 실행에서만 견준 불변식은 여기서 처음 계산되므로,
+    그때 성립하지 않은 것도 증거를 남기지 않는다. 기한은 test 가 견주지 않고 tested 도 남기지 않는다."""
+    left, out = left_uncompared(model, rep["order"], model.f.invariants), []
+    states = [st for st in dict.fromkeys(walked) if not real.beyond(st)] if left else []
+    for s, far in left.values():
+        seen = None         # 무작위 실행에서 견준 것이 모두 성립했는가. 견주지 않았으면 None
+        for st in states:
+            try:
+                held = held_at(real, s, st)[0]
+                if held is None:
+                    seen = holds(real, s["expr"], st)
+            except GoetheError:     # 탐색이 닿지 않은 상태에서 난 평가 오류. 견준 것으로 세지 않는다
+                continue
+            far = far if held is None else max(far, held)
+            if seen is False:
+                break
+        if not seen:
+            out.append(uncompared_note(model, s, far[1], "tested", **({} if seen is None else {"form": "broken"})))
+    return out
 
 
 def unreached_cells(model, rep):

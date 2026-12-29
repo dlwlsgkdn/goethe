@@ -1,0 +1,27 @@
+vocabulary Sizes                              grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+type Size is one of Few, Many
+type Some is one of Few, Many, Big
+type Hue is one of Red, Blue
+
+entity Tag
+  held : N
+
+entity Box
+  held : N              (changes)
+  size : Size
+  some : Some
+  hue  : Hue
+  lit  : yes or no
+  tag  : Tag
+  tags : list of Tag
+
+define SizeOf(box) : Size
+  is box.size
+define SomeOf(box) : Some
+  is box.some
+define HueOf(box) : Hue
+  is box.hue
+
+event Fill(box)

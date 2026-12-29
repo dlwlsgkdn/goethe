@@ -1,0 +1,2 @@
+# C-86(결정 453): 결과가 열거, 개체, 목록인 정의의 본문이 예·아니오 값이거나 이름일 때. 예전에는 받았다
+check w/fill.goethe --world w/small.world

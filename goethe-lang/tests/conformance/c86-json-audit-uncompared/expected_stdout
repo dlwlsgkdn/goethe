@@ -1,0 +1,655 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 4,
+    "warnings": 3,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "checked-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "checked 증거를 무효로 처리했습니다: 다시 돌렸더니 한 번도 견주지 않는 문장입니다 (W1, W3).",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "다시 돌렸더니 한 번도 견주지 않는 문장입니다 (W1, W3)"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다.",
+          "장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "monitored-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "monitored 증거를 무효로 처리했습니다: 다시 대조했더니 한 번도 견주지 않는 문장입니다 (W1, W3).",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "다시 대조했더니 한 번도 견주지 않는 문장입니다 (W1, W3)"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다.",
+          "장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "tested-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "tested 증거를 무효로 처리했습니다: 다시 대조했더니 한 번도 견주지 않는 문장입니다 (I1).",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "다시 대조했더니 한 번도 견주지 않는 문장입니다 (I1)"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I1: 요구한 증거 tested 이(가) 없습니다. test 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "missing": "tested",
+        "kinds": [
+          "tested"
+        ],
+        "form": "uncompared",
+        "by": "test",
+        "reason": "이 범위에서는 whenever 의 조건이 참인 때가 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다.",
+          "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "W1: 요구한 증거 checked, monitored 이(가) 없습니다. check 와 monitor 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 기점 사건 Sent 뒤에 whenever 의 조건이 참인 때가 없었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 30,
+        "section": "within",
+        "row": null,
+        "statement": "W1"
+      },
+      "trace": null,
+      "params": {
+        "id": "W1",
+        "missing": "checked, monitored",
+        "kinds": [
+          "checked",
+          "monitored"
+        ],
+        "form": "uncompared",
+        "by": "check 와 monitor",
+        "reason": "이 범위에서는 기점 사건 Sent 뒤에 whenever 의 조건이 참인 때가 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다.",
+          "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "W3: 요구한 증거 checked 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "within",
+        "row": null,
+        "statement": "W3"
+      },
+      "trace": null,
+      "params": {
+        "id": "W3",
+        "missing": "checked",
+        "kinds": [
+          "checked"
+        ],
+        "form": "uncompared",
+        "by": "check",
+        "reason": "이 범위에는 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다.",
+          "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "unapproved",
+      "severity": "error",
+      "label": "주의",
+      "kind": null,
+      "message": "승인되지 않은 진술입니다.",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "JobRun",
+  "spec_hash": "06798744820b",
+  "approval": "unapproved",
+  "stale": null,
+  "void": null,
+  "voids": [
+    {
+      "code": "checked-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "checked 증거를 무효로 처리했습니다: 다시 돌렸더니 한 번도 견주지 않는 문장입니다 (W1, W3).",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "다시 돌렸더니 한 번도 견주지 않는 문장입니다 (W1, W3)"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다.",
+          "장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "monitored-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "monitored 증거를 무효로 처리했습니다: 다시 대조했더니 한 번도 견주지 않는 문장입니다 (W1, W3).",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "다시 대조했더니 한 번도 견주지 않는 문장입니다 (W1, W3)"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다.",
+          "장부는 도구가 쓰므로 손으로 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "tested-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "tested 증거를 무효로 처리했습니다: 다시 대조했더니 한 번도 견주지 않는 문장입니다 (I1).",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "다시 대조했더니 한 번도 견주지 않는 문장입니다 (I1)"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "verified": [
+    "checked",
+    "monitored",
+    "tested"
+  ],
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 120012 cases, service.py@5eee73d04261"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "I1",
+      "requires": [
+        "tested"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I1: 요구한 증거 tested 이(가) 없습니다. test 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다",
+        "who": null,
+        "location": {
+          "file": "w/run.goethe",
+          "role": "feature",
+          "line": 24,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "id": "I1",
+          "missing": "tested",
+          "kinds": [
+            "tested"
+          ],
+          "form": "uncompared",
+          "by": "test",
+          "reason": "이 범위에서는 whenever 의 조건이 참인 때가 없었습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다.",
+            "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I2",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "tested 120012 cases, service.py@5eee73d04261"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "W1",
+      "requires": [
+        "checked",
+        "monitored"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "W1: 요구한 증거 checked, monitored 이(가) 없습니다. check 와 monitor 가 이 문장을 한 번도 견주지 않습니다. 이 범위에서는 기점 사건 Sent 뒤에 whenever 의 조건이 참인 때가 없었습니다",
+        "who": null,
+        "location": {
+          "file": "w/run.goethe",
+          "role": "feature",
+          "line": 30,
+          "section": "within",
+          "row": null,
+          "statement": "W1"
+        },
+        "trace": null,
+        "params": {
+          "id": "W1",
+          "missing": "checked, monitored",
+          "kinds": [
+            "checked",
+            "monitored"
+          ],
+          "form": "uncompared",
+          "by": "check 와 monitor",
+          "reason": "이 범위에서는 기점 사건 Sent 뒤에 whenever 의 조건이 참인 때가 없었습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다.",
+            "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "W2",
+      "requires": [
+        "checked",
+        "monitored"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small",
+        "monitored, late.jsonl"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "W3",
+      "requires": [
+        "checked"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "W3: 요구한 증거 checked 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다",
+        "who": null,
+        "location": {
+          "file": "w/run.goethe",
+          "role": "feature",
+          "line": 34,
+          "section": "within",
+          "row": null,
+          "statement": "W3"
+        },
+        "trace": null,
+        "params": {
+          "id": "W3",
+          "missing": "checked",
+          "kinds": [
+            "checked"
+          ],
+          "form": "uncompared",
+          "by": "check",
+          "reason": "이 범위에는 for every 로 볼 것이 없었습니다"
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다.",
+            "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    }
+  ],
+  "taken_on_trust": [],
+  "unmet": 3,
+  "trust": {
+    "assumptions": [
+      "T1"
+    ],
+    "timers": [
+      "T1"
+    ],
+    "opaque": [],
+    "delegated": [],
+    "outside": [],
+    "handed": [],
+    "given": []
+  },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [],
+    "branches": [],
+    "limits": {
+      "declared": [],
+      "reached": [],
+      "fields": []
+    },
+    "since": [],
+    "walk_edges": [],
+    "log_edges": [],
+    "impossible": [
+      {
+        "row": "5",
+        "since": [
+          {
+            "id": "T1",
+            "text": "TimedOut: only after Sent, at most 1 in total"
+          }
+        ]
+      }
+    ]
+  },
+  "approved": false,
+  "unapproved": {
+    "code": "unapproved",
+    "severity": "error",
+    "label": "주의",
+    "kind": null,
+    "message": "승인되지 않은 진술입니다.",
+    "who": null,
+    "location": {
+      "file": "w/run.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/run.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "cc7ca00922e6",
+    "bound": false
+  }
+}

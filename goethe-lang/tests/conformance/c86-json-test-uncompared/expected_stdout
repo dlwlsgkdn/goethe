@@ -1,0 +1,78 @@
+{
+  "format": 4,
+  "command": "test",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "statement-uncompared",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 한 번도 견주지 않아 tested 증거를 기록하지 않습니다. 이 범위에서는 whenever 의 조건이 참인 때가 없었습니다",
+      "who": "I1",
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "kind": "tested",
+        "reason": "이 범위에서는 whenever 의 조건이 참인 때가 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다.",
+          "주의 줄이 `성립하지 않는 상태에 닿아 …`나 `성립하지 않는 입력이 있어 …`이면 문장과 표 가운데 어느 쪽이 틀렸는지 확인하고 docs/guide-ai.md 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "JobRun",
+  "impl": "service.py",
+  "mismatch": null,
+  "evidence": {
+    "kind": "tested",
+    "detail": "tested 120012 cases, service.py@5eee73d04261",
+    "statements": [
+      "lifecycle",
+      "I2"
+    ],
+    "impl_hash": "5eee73d04261"
+  },
+  "spec_ok": true,
+  "impl_output": {
+    "load": "",
+    "run": ""
+  },
+  "states": 4,
+  "exhaustive": 12,
+  "walks": 2000,
+  "length": 60,
+  "random": 120000,
+  "cases": 120012,
+  "scope_edges": []
+}

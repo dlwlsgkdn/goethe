@@ -200,14 +200,16 @@ def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
     (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다.
     runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163). 다시 돌린 check 가 한 번도
-    견주지 않은 문장은 runs["idle"] 에 {문장: 까닭} 으로 둔다(결정 450).
+    견주지 않은 문장은 runs["idle"] 에 {종류: {문장: 그 진단}} 으로 둔다(결정 450, 452. test 와 monitor 도 같다).
     다시 대조한 로그가 bound 를 넘은 걸음을 대조했으면 runs["log_edges"] 에 [{"log", "count"}, …] 로 둔다(결정 188)."""
     claimed = {}
     for sid, got in items.items():
         for k, d in got.items():
             claimed.setdefault(k, {})[sid] = d
     base = os.path.dirname(ledger_path(args.feature))
-    made, voids, violated, idle = {}, [], [], {}
+    made, voids, violated, idle = {}, [], [], {"checked": {}, "tested": {}, "monitored": {}}
+    if runs is not None:
+        runs["idle"] = idle
 
     def confirm(kind, res, sids=None):
         ev = res["evidence"]
@@ -228,9 +230,7 @@ def rerun(args, entry, items, runs=None):
                                                        max_states=run["max_states"], json=True))
             if _ok(r):
                 confirm("checked", r)
-                idle.update(uncompared(r["diagnostics"]))
-                if runs is not None:
-                    runs["idle"] = idle
+                idle["checked"].update(uncompared(r["diagnostics"]))
             else:
                 voids.append(("checked", part("checked-void", "failed")))
     if "tested" in claimed:
@@ -245,6 +245,7 @@ def rerun(args, entry, items, runs=None):
             r = _test_apart(args, os.path.join(base, run["path"]), run)
             if _ok(r):
                 confirm("tested", r)
+                idle["tested"].update(uncompared(r["diagnostics"]))
                 if runs is not None:
                     runs["tested"] = r
             else:       # 통과했지만 견준 것이 없었으면 그렇게 적는다(결정 448, C-84)
@@ -268,8 +269,10 @@ def rerun(args, entry, items, runs=None):
                                                          log=full, json=True))
             if runs is not None and isinstance(r, dict) and r.get("beyond_bound"):   # 위반을 본 로그도 대조는 했다
                 runs.setdefault("log_edges", []).append({"log": p, "count": r["beyond_bound"]})
-            if _ok(r):
-                confirm("monitored", r)
+            if isinstance(r, dict) and r.get("exit") == 0:      # 위반이 없는 대조. 증거를 남기지 않은 문장은 아래에서 그 까닭으로 무효다(결정 452)
+                idle["monitored"].update(uncompared(r["diagnostics"]))
+                if _ok(r):
+                    confirm("monitored", r)
                 continue
             if isinstance(r, dict) and r.get("exit") == 1 and r.get("findings"):
                 violated.append((p, r["findings"]))
@@ -286,14 +289,16 @@ def rerun(args, entry, items, runs=None):
     for kind in sorted(claimed):
         if kind not in ("checked", "tested", "monitored") or any(k == kind for k, _ in voids):
             continue
-        voids += _unmade(kind, unconfirmed(kind), idle if kind == "checked" else ())
+        voids += _unmade(kind, unconfirmed(kind), idle[kind])
     return made, voids, violated
 
 
 def _unmade(kind, sids, idle):
-    """장부에 있지만 다시 만들지 못한 문장 sids 의 무효의 이유들. check 가 한 번도 견주지 않은 문장(idle)은 따로 적는다(결정 450, C-85)."""
-    never, differ = [s for s in sids if s in idle], [s for s in sids if s not in idle]
-    return ([(kind, part("checked-void", "uncompared", statements=", ".join(never)))] if never else []) \
+    """장부에 있지만 다시 만들지 못한 문장 sids 의 무효의 이유들. 다시 돌린 명령이 한 번도 견주지 않은 문장(idle: {문장: 그 진단})은 따로 적는다
+    (결정 450, 452)."""
+    never = [s for s in sids if s in idle and not idle[s]["params"].get("form", "").startswith("broken")]
+    differ = [s for s in sids if s not in never]
+    return ([(kind, _never(kind, ", ".join(never)))] if never else []) \
         + ([(kind, _differs(kind, ", ".join(differ)))] if differ else [])
 
 
@@ -304,20 +309,27 @@ def rerun_unit(args, entry, items, checked, idle=()):
     def claims(kind):
         return {sid: got[kind] for sid, got in items.items() if kind in got}
 
-    def differ(kind, made):
-        return _unmade(kind, sorted(sid for sid, d in claims(kind).items() if made.get(sid) != d),
-                       idle if kind == "checked" else ())
-    voids, tested = differ("checked", checked), {}
+    def differ(kind, made, idle):
+        return _unmade(kind, sorted(sid for sid, d in claims(kind).items() if made.get(sid) != d), idle)
+    voids, tested = differ("checked", checked, idle), {}
     if claims("tested"):
         run = entry["tested_impl"]
         r = _test_apart(args, os.path.join(os.path.dirname(ledger_path(args.feature)), run["path"]), {})
         if _ok(r):
             tested = {sid: r["evidence"]["detail"] for sid in r["evidence"]["statements"]}
-            voids += differ("tested", tested)
+            voids += differ("tested", tested, uncompared(r["diagnostics"]))
             tested = {sid: d for sid, d in tested.items() if claims("tested").get(sid) == d}
         else:
             voids.append(("tested", part("tested-void", "failed", path=run["path"])))
     return tested, voids
+
+
+def _never(kind, statements):
+    if kind == "checked":
+        return part("checked-void", "uncompared", statements=statements)
+    if kind == "tested":
+        return part("tested-void", "uncompared", statements=statements)
+    return part("monitored-void", "uncompared", statements=statements)
 
 
 def _differs(kind, statements):
