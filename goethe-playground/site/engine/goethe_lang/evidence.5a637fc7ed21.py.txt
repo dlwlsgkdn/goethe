@@ -655,7 +655,9 @@ def print_reliance(rel, tr):
         print(f"  {LABELS[label]}{lines[0]}")
         for ln in lines[1:]:
             print(f"            {ln}")
-    print_block("가정", [", ".join(tr["assumptions"])
+    # 타이머도 이 줄에 적되 타이머라고 밝힌다(결정 443의 4, C-82). --json 의 trust.assumptions 는 번호만 든 전의 꼴이다
+    timers = tr.get("timers", ())
+    print_block("가정", [", ".join(f"타이머 {i}" if i in timers else i for i in tr["assumptions"])
                        + (f"   (그중 기계가 확인할 수 없는 것: {', '.join(tr['opaque'])})" if tr["opaque"] else "")]
                 if tr["assumptions"] else [])
     print_block("위임", [", ".join(tr["delegated"])] if tr["delegated"] else [])
@@ -858,6 +860,7 @@ def run_audit(args):
     res["trust"] = {
         # 타이머도 환경에 거는 약속이다. 예전에는 빼고 "없음" 이라 적었다(평가 반복 22바퀴의 오류 3, C-79)
         "assumptions": [c["id"] for c in feat.assumptions + feat.timers],
+        **({"timers": [t["id"] for t in feat.timers]} if feat.timers else {}),
         "opaque": [a["id"] for a in feat.assumptions if a["opaque"]],
         "delegated": [d["id"] for d in feat.delegated], "outside": [d["id"] for d in feat.outside],
         "handed": [{"row": i, "feature": h} for i, h in handed],

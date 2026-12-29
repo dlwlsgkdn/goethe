@@ -45,6 +45,16 @@ def broken_names(m, info):
     return ", ".join(f"{word} {', '.join(xs)}" for word, xs in kinds if xs)
 
 
+def alert_owner(m, broken):
+    """if broken 의 경보가 누구의 것인지의 글: '가정의', '타이머의', 둘이 함께면 broken_names 의 꼴을 따라 '가정 A1, 타이머 T1 의' 다
+    (결정 441). broken 은 깨진 문장들(Model.broken)이고, 경보가 없는 문장은 빼고 센다."""
+    ids = [c["id"] for c in broken if c["broken_emits"]]
+    timers = {t["id"] for t in m.f.timers}
+    if len({i in timers for i in ids}) == 2:
+        return f"{broken_names(m, ', '.join(ids))} 의"
+    return "타이머의" if ids and ids[0] in timers else "가정의"
+
+
 def describe(m, pre, r, o, also=(), alert=True):
     """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172). alert 가
     거짓이면 넘긴 칸의 경보를 적지 않는다(test 는 그 뒤에 경보를 따로 적는다. impl.compare_all 의 fail)."""
