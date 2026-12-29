@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>11장. 예시와 판별 질문 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/11-examples.md 의 1–163행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/11-examples.md 의 1–165행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/11-examples.md:1-163">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/11-examples.md:1-165">
 <h1>11장. 예시와 판별 질문</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 왜 질문인가</a></li><li><a href="#s2">2. questions</a></li><li><a href="#s3">3. 답을 예시로 남기기</a></li><li><a href="#s4">4. check가 예시를 보는 법</a></li><li><a href="#s5">5. 질문이 되지 않는 변이</a></li><li><a href="#s6">6. 이 장의 진술</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li><li><a href="#s9">9. 해 볼 것</a></li></ol></nav>
 <p>검사기가 통과라고 답해도, 진술이 사람이 원한 것인지는 모릅니다. 검사기는 진술이 스스로 모순되지 않는지, 빠진 칸이 없는지를 볼 뿐이고, 그것이 의도와 같은지는 사람만 판정할 수 있습니다. 설계는 이 판정을 승인이라고 부르고, 승인을 문서를 읽고 버튼을 누르는 일이 아니라 질문에 답하는 일로 정했습니다(결정 8, 설계 문서 10절). 이 장에서는 검사기가 질문을 만드는 법과, 사람의 답을 예시로 남기는 법을 봅니다.</p>
@@ -77,6 +77,7 @@
 이미 답한 변이 8개  (examples 가 배제합니다)
 사람이 답해야 하는 질문 0개
 </code></pre></div>
+<p>사건이 하나도 없을 때를 묻는 예시도 적을 수 있습니다. <code lang="en" translate="no">trace:</code> 뒤를 비우면 시작 상태에서 <code lang="en" translate="no">expect</code>를 봅니다.</p>
 <h2 id="s4"><span class="no">4.</span> check가 예시를 보는 법</h2>
 <p><code lang="en" translate="no">check</code>의 넷째 부분이 예시입니다. 검사기는 예시마다 사건열을 처음 상태부터 돌리고, 끝의 상태에서 <code lang="en" translate="no">expect</code>를 평가합니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
@@ -116,7 +117,7 @@
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 </code></pre></div>
 <h2 id="s7"><span class="no">7.</span> 정확한 규칙</h2>
-<div class="scroll"><table class="tb" aria-labelledby="s7"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">예시</th><td data-label="꼴"><code translate="no">E<span class="nb">&lt;n&gt;</span>  trace: <span class="nb">&lt;사건&gt;</span>(<span class="nb">&lt;인스턴스&gt;</span>), …</code></td><td data-label="규칙">사건열은 처음 상태부터 돕니다. 인스턴스는 범위 파일의 이름입니다</td></tr><tr><th scope="row" data-label="자리">기대</th><td data-label="꼴"><code translate="no">expect: <span class="nb">&lt;조건&gt;</span></code></td><td data-label="규칙">사건열 뒤의 상태에서 평가합니다. 생애 주기 대상의 인스턴스에만 <code translate="no">.필드</code>를 바로 붙입니다. 사건의 횟수는 3에서 멈추지 않고 실제 횟수로 셉니다</td></tr><tr><th scope="row" data-label="자리">절</th><td data-label="꼴"><code lang="en" translate="no">examples</code></td><td data-label="규칙">절째 빼도 됩니다. 사람이 답한 것만 적습니다</td></tr><tr><th scope="row" data-label="자리">질문</th><td data-label="꼴"><code translate="no">python3 $GOETHE questions <span class="nb">&lt;기능&gt;</span></code></td><td data-label="규칙">다른 문장과 예시가 막지 못한 변이를 사건열과 함께 묻습니다</td></tr></tbody></table></div>
+<div class="scroll"><table class="tb" aria-labelledby="s7"><thead><tr><th scope="col">자리</th><th scope="col">꼴</th><th scope="col">규칙</th></tr></thead><tbody><tr><th scope="row" data-label="자리">예시</th><td data-label="꼴"><code translate="no">E<span class="nb">&lt;n&gt;</span>  trace: <span class="nb">&lt;사건&gt;</span>(<span class="nb">&lt;인스턴스&gt;</span>), …</code></td><td data-label="규칙">사건열은 처음 상태부터 돕니다. 비우면 처음 상태를 봅니다. 인스턴스는 범위 파일의 이름입니다</td></tr><tr><th scope="row" data-label="자리">기대</th><td data-label="꼴"><code translate="no">expect: <span class="nb">&lt;조건&gt;</span></code></td><td data-label="규칙">사건열 뒤의 상태에서 평가합니다. 생애 주기 대상의 인스턴스에만 <code translate="no">.필드</code>를 바로 붙입니다. 사건의 횟수는 3에서 멈추지 않고 실제 횟수로 셉니다</td></tr><tr><th scope="row" data-label="자리">절</th><td data-label="꼴"><code lang="en" translate="no">examples</code></td><td data-label="규칙">절째 빼도 됩니다. 사람이 답한 것만 적습니다</td></tr><tr><th scope="row" data-label="자리">질문</th><td data-label="꼴"><code translate="no">python3 $GOETHE questions <span class="nb">&lt;기능&gt;</span></code></td><td data-label="규칙">다른 문장과 예시가 막지 못한 변이를 사건열과 함께 묻습니다</td></tr></tbody></table></div>
 <h2 id="s8"><span class="no">8.</span> 이 장의 요약</h2>
 <ul>
 <li>승인은 질문에 답하는 일입니다. 검사기가 진술을 한 군데씩 바꾼 변이를 만들고, 결과가 갈리는 사건열로 어느 쪽이 의도인지 묻습니다.</li>
@@ -131,7 +132,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="10-boundaries.html"><span class="dir">앞 쪽</span> 10장. 위임과 관할 밖</a><a class="next" rel="next" href="12-evidence.html"><span class="dir">다음 쪽</span> 12장. 증거와 장부</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/11-examples.md</code> 1–163행 (파일의 sha256 <code lang="en" translate="no">11534ea3d1fd</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/11-examples.md</code> 1–165행 (파일의 sha256 <code lang="en" translate="no">aef52272b690</code>)</p>
 </footer>
 </article>
 </main>

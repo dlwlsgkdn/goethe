@@ -545,6 +545,9 @@ def parse_vocab(path, errs=None):
                     raise GoetheError("entity-form", at_line(head), text=head, reason=part("entity-form", "name"))
                 ent = Entity(head.split()[1])
                 v.entities[ent.name] = ent
+                if v.grammar == 2:      # 선언한 엔티티가 기본 타입의 이름(Count)보다 먼저다(평가 반복 23바퀴의 오류 7, C-81)
+                    declared.add(ent.name)
+                    v.numeric.discard(ent.name)
                 # 범위 파일의 줄 낱말과 같은 소문자 이름의 엔티티는 인스턴스 줄이 그 줄로 읽힌다(PR #169의 남은 질문 (5)의
                 # 10, 권고 (가). world 는 범위의 머리다). 1단계의 사
                 if v.grammar == 2 and ent.name.lower() in WORLD_WORDS:
@@ -629,7 +632,9 @@ def parse_vocab(path, errs=None):
                 for l in b[1:]:
                     if l.startswith("effect:"):
                         text = numbered(l[len("effect:"):].strip(), l.no)
-                        if eff is None:
+                        if v.grammar == 2 and not text:     # 예전에는 효과가 없는 사건으로 읽었다(평가 반복 23바퀴의 오류 1, C-81)
+                            errs.errors.append(GoetheError("effect-syntax", at_line(l), text=l, form="blank"))
+                        elif eff is None:
                             eff = text
                         else:   # 예전에는 둘째 줄이 첫째를 말없이 덮었다. 사건은 버리지 않고 오류만 모은다
                             errs.errors.append(GoetheError("effect-twice", at_line(l), event=m.group(1), text=text))
@@ -904,6 +909,8 @@ def value_type_problem(ty, v):
     이름과 yes or no 다. 괄호 안에서는 쉼표가 인자를 가르므로 one of 와 한계는 이름을 붙여 선언해 쓴다."""
     if ty in v.types or ty in v.bool_types or ty in v.enum_types or ty == "yes or no":
         return None
+    if ty in v.entities:
+        return "entity"
     first = ty.split()[0]
     if ty.startswith("one of") or first in v.types or first in v.bool_types or first in v.enum_types:
         return "inline"     # 선언한 타입의 이름 뒤에 한계 따위를 덧붙인 글도 괄호 안에 적는 한계다
@@ -912,8 +919,6 @@ def value_type_problem(ty, v):
         return "inline" if re.search(r"\b(between|at least|at most|step|one of)\b", ty) else "builtin"
     if first == "text" or ty.startswith(("list of", "set of")):
         return "not-yet"
-    if ty in v.entities:
-        return "entity"
     return "unknown"
 
 
@@ -1268,7 +1273,7 @@ def bind_subject(vocab, feat, later=None):
         ename = feat.subject[0]
         if ename not in vocab.entities:
             raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "reactions",
-                                                  "line": feat.section_lines.get("reactions")}, subject=ename)
+                                                  "line": feat.section_lines.get("reactions")}, table="reactions", subject=ename)
         vocab.subject, vocab.state_field, vocab.states = ename, None, [REST]
         feat.resting = [REST]
     elif feat.subject is not None:
@@ -1281,12 +1286,16 @@ def bind_subject(vocab, feat, later=None):
             named = vocab.enum_types.get(vocab.field_words.get((ename, field)))
             states = list(named) if named is not None else None
         if states is None:
+            # 어휘에 있으나 one of 가 아닌 필드는 없다고 하지 않는다(평가 반복 23바퀴의 오류 4, C-81)
             raise GoetheError("unknown-subject", {"file": rel(feat.path), "role": "feature", "section": "lifecycle",
                                                   "line": feat.section_lines.get("lifecycle")},
-                              subject=f"{ename}.{field}")
+                              table="lifecycle", subject=f"{ename}.{field}", **({"form": "not-one-of"} if sp is not None else {}))
         vocab.subject, vocab.state_field, vocab.states = ename, field, states
     if vocab.subject is None:
-        raise GoetheError("no-lifecycle-field", {"file": rel(vocab.path), "role": "vocabulary"})
+        # 표가 없는 기능이고 어휘에 one of 필드도 없다. 빠진 것은 표이므로 닫힘 검사와 같은 글로 알린다(평가 반복 23바퀴의 오류 4,
+        # C-81. 예전에는 어휘에 one of 필드가 없다고 해, 사람이 확정한 어휘를 고치라는 말이 되었다)
+        raise GoetheError("missing-section", {"file": rel(feat.path), "role": "feature", "section": "lifecycle"},
+                          section="lifecycle", form="table")
     vocab.subject_var = vocab.subject.lower()
     subj = vocab.entities[vocab.subject]
     vat = {"file": rel(vocab.path), "role": "vocabulary"}
@@ -1910,7 +1919,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     if f.no_path:
         # 새 꼴의 lifecycle 머리줄은 대상의 경로를 적는다(PR #172의 남은 질문 (1)5의 권고, 1단계의 사). 예전에는 어휘의 첫
         # one of 필드를 말없이 골랐다. 경로가 없으면 대상을 모르므로 load 는 대상에 기대는 검사(범위, 행, 효과의 대상)를
-        # 건너뛰고 이 오류만 낸다(f.no_path. reactions 머리줄이 대상을 정하면 아래에서 거짓으로 돌린다)
+        # 건너뛰고 이 오류만 낸다(f.no_path. reactions 머리줄이 대상을 정하면 아래에서 거짓으로, 읽지 못하면 참으로 둔다)
         errs.errors.append(GoetheError("row-form", {"section": "lifecycle", "line": f.section_lines.get("lifecycle")},
                                        place="lifecycle",
                                        reason=part("row-form", "path", text=" ".join(headers["lifecycle"].split()))))
@@ -1936,6 +1945,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
         if m is None:
             errs.errors.append(GoetheError("row-form", rat, place="reactions",
                                            reason=part("row-form", "header", text=headers["reactions"])))
+            f.no_path = True
         else:
             f.subject = (m.group(1), None)
             f.no_path = False
@@ -2232,9 +2242,13 @@ def load(feature_path, world_path=None, legacy_within=False):
         world_path = os.path.join(os.path.dirname(os.path.abspath(feature_path)), "small.world")
     world, bound = None, False
     later = []      # 효과의 대상을 정한 뒤의 오류(changes, own). 범위와 행의 검사를 막지 않고 그 앞에 함께 낸다
-    # lifecycle 머리줄에 경로가 없으면(parse_feature 의 row-form 오류) 대상을 모른다. 어휘의 첫 one of 필드를 말없이
+    # lifecycle 머리줄에 경로가 없거나 reactions 머리줄을 읽지 못하면(parse_feature 의 row-form 오류) 대상을 모른다. 어휘의 첫 one of 필드를 말없이
     # 대상으로 삼지 않고, 대상에 기대는 검사(효과의 대상, 범위, 행)를 하지 않는다
-    if not getattr(feat, "no_path", False):
+    # 표의 머리를 잘못 적어(reaction Box) 모르는 절이 되었고 어휘에 one of 필드도 없으면 그 오류만 낸다. 표가 없다는 글을 덧붙이지
+    # 않는다(평가 반복 23바퀴의 오류 4, C-81)
+    misnamed = (feat.subject is None and vocab.subject is None
+                and any(d.code == "unknown-section" for e in ferrs.errors for d in e.diagnostics))
+    if not getattr(feat, "no_path", False) and not misnamed:
         try:
             bind_subject(vocab, feat, later)        # 범위 파일은 생애 주기의 대상과 효과를 알아야 읽을 수 있다
             bound = True

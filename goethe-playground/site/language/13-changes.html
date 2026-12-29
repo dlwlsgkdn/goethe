@@ -88,7 +88,7 @@ $ python3 $GOETHE audit share_basket.goethe
 결과: 실패. 요구 증거 미달 6건. 승인되지 않은 진술입니다.
 </code></pre></div>
 <h2 id="s4"><span class="no">4.</span> 약화</h2>
-<p>보증이 약해지는 변경은 <code lang="en" translate="no">diff</code>가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, <code lang="en" translate="no">impossible</code>로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮긴 것, 예시를 지운 것, 기한을 늘린 것(결정 88)입니다.</p>
+<p>보증이 약해지는 변경은 <code lang="en" translate="no">diff</code>가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 <code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, <code lang="en" translate="no">impossible</code>로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 <code lang="en" translate="no">delegated</code>나 <code lang="en" translate="no">outside</code>로 옮긴 것, 예시를 지운 것, 기한을 늘린 것(결정 88), <code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">state</code> 줄에서 필드를 뺀 것(결정 433)입니다.</p>
 <p>I1의 <code lang="en" translate="no">requires</code>에서 <code lang="en" translate="no">tested</code>를 빼 봅니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  I1  for every shelf in shelfs: (shelf.set_aside + shelf.given) at most shelf.on_hand
       given Restock.I1
@@ -163,7 +163,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="12-evidence.html"><span class="dir">앞 쪽</span> 12장. 증거와 장부</a><a class="next" rel="next" href="14-mistakes.html"><span class="dir">다음 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">e9748e4d47df</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–220행 (파일의 sha256 <code lang="en" translate="no">5894acc81fbb</code>)</p>
 </footer>
 </article>
 </main>

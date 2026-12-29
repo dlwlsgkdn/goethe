@@ -296,7 +296,7 @@ async function main() {
       const verdict = at("verdict").textContent;
       const ok = Boolean(r.run) && !r.run.crash && start.every((t) => t.split("\n").length === 2 && t.endsWith("\n"))
         && Boolean(pre) && pre.textContent === blank.expected.check.stdout && pre.dataset.exit === String(blank.expected.check.exit)
-        && verdict.includes("어휘에 생애 주기로 쓸 one of 필드가 없습니다") && !doc.body.innerText.includes("Traceback");
+        && verdict.includes("절 'lifecycle' 이(가) 없습니다") && at("notes").textContent.includes("one of 필드를 어휘에 하나 적고") && !doc.body.innerText.includes("Traceback");
       row("새 어휘: 머리줄만 있는 원고에서 검사기의 말로 끝난다 (Traceback 없음)", ok,
         `판정 줄 "${verdict}" · 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · ${firstDiff(pre ? pre.textContent : "", blank.expected.check.stdout) || "교정지가 CLI 와 같음"}`);
     }

@@ -34,13 +34,25 @@ def fmt_trace(tr):
     return " → ".join(fmt_ev(e) for e in tr) if tr else "(시작 상태)"
 
 
+KEEPS = ("transition", "ignored", "impossible")     # 깨진 가정이 있어도 표대로 처리한 걸음의 끝
+
+
+def broken_names(m, info):
+    """걸음이 깬 문장들의 글: 가정은 '가정 A1', 타이머는 '타이머 T1' 이다(결정 434, 436). info 는 번호를 쉼표로 이은 것(model._step)이다."""
+    timers = {t["id"] for t in m.f.timers}
+    ids = info.split(", ")
+    kinds = (("가정", [i for i in ids if i not in timers]), ("타이머", [i for i in ids if i in timers]))
+    return ", ".join(f"{word} {', '.join(xs)}" for word, xs in kinds if xs)
+
+
 def describe(m, pre, r, o, also=(), alert=True):
     """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172). alert 가
     거짓이면 넘긴 칸의 경보를 적지 않는다(test 는 그 뒤에 경보를 따로 적는다. impl.compare_all 의 fail)."""
     if r.kind == "broken":
-        return f"가정 {r.info} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
-    # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12)
-    kept = f", 가정 {r.info} 위반이지만 사건을 버리지 않음" if r.info else ""
+        return f"{broken_names(m, r.info)} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
+    # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12). info 가 다른 것을 담는 걸음(행이
+    # 없는 칸, 넘긴 칸 따위)은 이 글을 쓰지 않는다
+    kept = f", {broken_names(m, r.info)} 위반이지만 사건을 버리지 않음" if r.info and r.kind in KEEPS else ""
     table = getattr(m.f, "table", "lifecycle")
     if r.kind == "ignored":
         return f"무시{(' (emits ' + fmt_ems(r.em) + ')') if r.em else ''}  ({table} #{r.row}{kept})"

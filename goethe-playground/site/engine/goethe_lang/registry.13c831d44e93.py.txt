@@ -425,7 +425,9 @@ entry("world-syntax", "error", "오류", "세계 파일을 해석하지 못했�
                          "읽지 않습니다)"})
 # 결정 361의 9(C-66). 예전에는 머리가 없는 범위를 받아 증거의 범위를 checked up to None 으로 적었다
 entry("world-head", "error", "오류", "범위 파일에 world 줄이 없습니다. 첫 줄에 'world <이름>' 을 적습니다", "human-file", "syntax")
-entry("effect-syntax", "error", "오류", "효과를 해석하지 못했습니다: {text}", "human-file", "syntax")
+entry("effect-syntax", "error", "오류", "효과를 해석하지 못했습니다: {text}", "human-file", "syntax",
+      # 뒤가 빈 effect:(평가 반복 23바퀴의 오류 1, C-81). 예전에는 효과가 없는 사건으로 읽었다
+      forms={"blank": "효과를 해석하지 못했습니다: effect: 뒤가 비었습니다. 효과가 없는 사건에는 effect: 줄을 적지 않습니다"})
 entry("vocabulary-not-found", "error", "오류", "어휘 {name} 을(를) 찾지 못했습니다", "human-file", "syntax")
 # C-42(결정 162): 새 꼴의 기능 옆에 같은 이름의 어휘 파일이 둘 이상이면 말없이 고르지 않는다. 옛 꼴은 지금처럼 첫 파일이다
 entry("vocabulary-twice", "error", "오류", "어휘 {name} 이(가) 이 폴더의 파일 {n}개({files})에 있습니다. 같은 폴더에는 "
@@ -811,8 +813,10 @@ entry("world-field", "error", "오류", "세계 파일을 해석하지 못했습
              "twice-world": "world 머리줄이 둘째입니다. 범위 파일에는 'world <이름>' 을 한 번만 적습니다(앞의 이름 {name})",
              "twice-instance": "{entity} {name} 이(가) 이 범위에 이미 있습니다. 인스턴스마다 한 줄만 적습니다",
              "twice-field": "필드 {field} 을(를) 이 줄에 두 번 적었습니다. 필드의 값은 한 번만 적습니다"})
-entry("unknown-subject", "error", "오류", "lifecycle 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax")
-entry("no-lifecycle-field", "error", "오류", "어휘에 생애 주기로 쓸 one of 필드가 없습니다", "human-file", "syntax")
+# 적힌 표의 이름을 적는다(평가 반복 23바퀴의 오류 4, C-81. 예전에는 reactions 표에도 lifecycle 이라고 했다)
+entry("unknown-subject", "error", "오류", "{table} 의 대상 {subject} 이(가) 어휘에 없습니다", "names", "syntax",
+      forms={"not-one-of": "lifecycle 의 대상 {subject} 은(는) 어휘에 있지만 one of 필드가 아닙니다. 생애 주기의 대상은 one of 필드나 "
+                           "이름 붙은 열거 타입(type <이름> is one of …)의 필드입니다"})
 entry("unknown-list-entity", "error", "오류", "어휘의 필드 {field} 이(가) 가리키는 엔티티 {entity} 이(가) 어휘에 없습니다",
       "human-file", "syntax")
 entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syntax",
@@ -1764,7 +1768,9 @@ entry("open-question", "note", None, "사람이 답해야 하는 질문: {target
       parts={"values-only": "이 시나리오의 답은 예시로 남길 수 없습니다. 두 선택지는 내보낸 사건의 값만 다르고, expect 는 그 값을 읽지 않습니다. "
                             "그 값을 내는 식을 함수로 옮기면 그 함수의 예시로 남길 수 있습니다",
              "entities-only": "이 시나리오의 답은 예시로 남길 수 없습니다. 두 선택지는 내보낸 사건에 실은 개체만 다르고, expect 는 그것을 읽지 "
-                              "않습니다"})
+                              "않습니다",
+             # 함수의 requires 의 as 를 바꾼 변이(C-81)
+             "outside": "이 입력을 받지 않는다는 답은 예시로 남길 수 없습니다. 예시에는 requires 가 받는 입력의 결과만 적습니다"})
 # 18-2 의 답(사용자가 2026-12-26 에 정함, C-66): 변이 하나가 상태 상한에 걸리면 그 변이만 알리고 나머지 질문은 그대로 낸다
 entry("mutant-unfinished", "warning", "주의",
       "{target}: {change}: 상태 상한 {limit}개 안에서 탐색을 끝내지 못했고, 원본과 갈리는 시나리오도 찾지 못해 묻지 않았습니다. "

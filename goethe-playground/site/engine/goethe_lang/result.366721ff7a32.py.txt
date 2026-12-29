@@ -79,6 +79,9 @@
      결정 430). audit 의 trust 의 assumptions 에는 타이머의 번호도 든다
      C-80 이 판을 올리지 않고 더한 것. 새 진단 코드 둘(diff 의 state-field-removed 와 state-field-added)과, 진단의 params 의 새 값
      (row-form 의 part 둘, 타이머를 깬 assumption-broken 의 form)
+     C-81 이 판을 올리지 않고 더한 것(평가 반복 23바퀴). 함수와 결정표의 questions 에 as_sites(기능의 것과 같은 꼴. as 가 있을 때만 있음,
+     결정 437)와, open 의 항목의 recordable, note(지금 진술이 받지 않는 입력을 묻는 질문). 진단의 params 의 새 값(effect-syntax 의
+     form blank, unknown-subject 의 table 과 form not-one-of). 진단 코드 no-lifecycle-field 는 없어졌다(missing-section 이 맡음)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4
