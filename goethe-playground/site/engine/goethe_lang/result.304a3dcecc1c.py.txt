@@ -88,6 +88,8 @@
      그때만 있고 evidence 는 None, states 와 cases 따위는 없음, 결정 444). 타이머가 있는 기능의 위반이 없는 monitor 의 timers({exercised,
      unexercised}. 증거로 세지 않음, 결정 446). 함수의 questions 의 open 의 항목에서 변이가 받지 않는 입력을 묻는 것의 note(recordable 은
      없음, 결정 447). 진단의 params 의 새 값(received-undeclared 의 form none, log-no-evidence 의 form 둘과 timers)
+     C-84 가 판을 올리지 않고 더한 것. 견준 것이 0건인 기능의 test 의 no_evidence(evidence 는 None. 걸음이 있었으면 states, cases(0),
+     skipped 따위는 전처럼 있음, 결정 448). 진단의 params 의 새 값(test-no-evidence 의 form 셋과 where, count, world, subject)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4
