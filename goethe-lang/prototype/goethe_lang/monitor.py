@@ -22,7 +22,7 @@ from collections import Counter
 
 from .errors import GoetheError, WDViolation, whole
 from .explore import broken_form
-from .fmt import fmt_em, fmt_ems, fmt_ev, json_text
+from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text
 from .ir import NV, NumType, step_of
 from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
@@ -399,7 +399,9 @@ def run_monitor(args):
                         raise undefined_step(model, st, o, r, step, no, log_at(no))
                     # 그 걸음이 drop 없는 가정을 깨 if broken 의 경보를 기대에 넣었으면(r.em, 평가 반복 10바퀴의 오류 3) 주의의 글이
                     # 그 경보를 판정했다고 말한다(평가 반복 11바퀴의 오류 2, C-55). 예전에는 판정에 넣지 않았다고 적었다
-                    alerts = {"alerts": ", ".join(fmt_em(em) for em in r.em)} if r.em else {}
+                    # 그 경보가 타이머의 것이면 타이머라고 적는다(결정 441, C-82)
+                    alerts = {"alerts": ", ".join(fmt_em(em) for em in r.em),
+                              "whose": alert_owner(model, model.broken(st, evn, o))} if r.em else {}
                     if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
                         if alerts:

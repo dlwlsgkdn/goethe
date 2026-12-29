@@ -1,0 +1,2 @@
+# C-82(결정 439): 콜론 뒤가 줄째로 빈 received 는 읽을 때의 오류다. 적을 줄을 보인다. 예전에는 행마다 모르는 사건이라고 했다
+check w/received_blank.goethe --world w/small.world

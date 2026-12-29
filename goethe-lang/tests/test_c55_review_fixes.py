@@ -157,7 +157,7 @@ class AlertStepTextTest(unittest.TestCase):
 
 FORM = ("{id}: 가정의 형식을 해석하지 못했습니다: {text!r}. 가정은 '<사건>, <사건>: only after <사건>, at most <n> in total'(콜론 "
         "앞의 사건은 하나 이상, n 은 0 이상의 정수)이나 'opaque: <글>' 로 적습니다")
-TIMER_FORM = ("{id}: 가정의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after <사건>, at "
+TIMER_FORM = ("{id}: 타이머의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after <사건>, at "
               "most <n> in total; if broken: <동작>'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)로 적습니다. opaque 는 가정에만 "
               "씁니다")
 A1 = "PaymentApproved, PaymentDeclined: only after PaymentRequested, at most 1 in total"

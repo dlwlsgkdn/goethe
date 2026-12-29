@@ -1,0 +1,2 @@
+# C-82(결정 439): 콜론 뒤가 줄째로 빈 emitted. 행이 내보내는 사건을 적은 줄을 보인다
+check w/emitted_blank.goethe --world w/small.world

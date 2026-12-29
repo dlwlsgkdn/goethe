@@ -2112,7 +2112,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     if why:     # 값을 싣는 꼴은 7칸 행의 표와 reactions 표에서만 받는다(C-37 라)
                         raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item,
                                           reason=part("example-trace", why))
-                    if got[0] not in f.received:     # 받지 않는 사건(1단계의 사, 5-1. 예전에는 lint 의 주의)
+                    # 받지 않는 사건(1단계의 사, 5-1. 예전에는 lint 의 주의). 줄째로 빈 received 는 check_observes_blank 가 알린다
+                    if got[0] not in f.received and "received" not in blank_lines(f):
                         raise GoetheError("example-trace", stmt_at(s, "examples"), id=s["id"], item=item,
                                           reason=part("example-trace", "unreceived", event=got[0]))
                     trace.append(step_of(*got))
@@ -2318,17 +2319,28 @@ def check_emitted_names(vocab, feat):
     return out
 
 
+def blank_lines(feat):
+    """observes 의 received, emitted, state 가운데 콜론 뒤가 줄째로 빈 줄의 이름. 그 줄의 오류(check_observes_blank)만 알리고, 거기에
+    적었어야 할 사건을 쓰는 자리마다 없는 사건이라는 오류를 덧붙이지 않는다(결정 439, C-82)."""
+    return {key for key, _, whole, _ in getattr(feat, "observes_blank", ()) if whole}
+
+
 def check_observes_blank(vocab, feat):
-    """새 꼴의 observes 의 received, emitted, state 줄의 쉼표 앞이나 뒤의 빈 항목(항목마다 한 줄)과 빈 state 줄(state : 뒤가
-    빔)은 읽을 때의 오류 observes-empty 다(PR #189 의 남은 질문 5의 답, 결정 256, C-52). 결정 251 이 resting: 에 정한 것과
-    같은 규칙이고, 글은 in 칸과 on 칸의 빈 항목, resting: 의 빈 항목의 글과 맞췄다. 예전에는 빈 항목을 말없이 버리고 빈 state
-    줄을 읽는 필드가 없는 것으로 받았다. state : none 은 예전처럼 받는다(check_observed_state). received 와 emitted 줄의 뒤가
-    통째로 빈 것은 답 밖이라 예전처럼 둔다(가장 좁은 꼴, C-52 의 PR 의 남은 질문). 빈 state 줄의 글은 적을 줄을 그대로 보인다."""
+    """새 꼴의 observes 의 received, emitted, state 줄의 쉼표 앞이나 뒤의 빈 항목(항목마다 한 줄)과 콜론 뒤가 줄째로 빈 줄은 읽을
+    때의 오류 observes-empty 다(PR #189 의 남은 질문 5의 답, 결정 256, C-52). 결정 251 이 resting: 에 정한 것과 같은 규칙이고,
+    글은 in 칸과 on 칸의 빈 항목, resting: 의 빈 항목의 글과 맞췄다. 예전에는 빈 항목과 빈 줄을 말없이 버렸다. state : none 은
+    예전처럼 받는다(check_observed_state). 빈 received 와 emitted 줄은 C-82 부터다(결정 439). 빈 줄의 글은 적을 줄을 그대로 보인다:
+    received 는 표의 on 칸의 사건, emitted 는 행과 if broken 이 내보내는 사건이고, 그런 사건이 없으면 줄을 빼라고만 한다."""
     out = []
     for key, empties, whole, line in getattr(feat, "observes_blank", ()):
         at = {"file": rel(feat.path), "role": "feature", "section": "observes", "line": line}
         if key == "state" and whole:
             out.append(GoetheError("observes-empty", at, form="state-blank", state=state_line(vocab, feat)))
+            continue
+        if whole:
+            used = dict.fromkeys(e for r in feat.rows for e in r["on"] if e) if key == "received" else emitted_used(feat)
+            out.append(GoetheError("observes-empty", at, form=f"{key}-blank" if used else f"{key}-no-events",
+                                   **({"events": ", ".join(used)} if used else {})))
             continue
         for _ in range(empties):
             out.append(GoetheError("observes-empty", at, form=key))
@@ -2336,17 +2348,16 @@ def check_observes_blank(vocab, feat):
 
 
 def emitted_used(feat):
-    """어느 행이나 가정과 타이머의 if broken 이 내보내는 사건의 이름. 닫힘 검사(closure.closure)가 emitted 의 none 과 nothing 을
-    사건 이름으로 볼지 정하는 것과 같은 모음이다(새 꼴의 행은 sends, 옛 꼴의 행은 emits 의 글)."""
-    used = {snd["event"] for r in feat.rows for snd in r.get("sends", [])}
-    used.update(re.match(r"\s*(\w*)", n).group(1) for r in feat.rows for n, _ in r.get("emits", []))
+    """어느 행이나 가정과 타이머의 if broken 이 내보내는 사건의 이름(적힌 차례의 사전의 열쇠). 닫힘 검사(closure.closure)가 emitted
+    의 none 과 nothing 을 사건 이름으로 볼지 정하는 것과 같은 모음이다(새 꼴의 행은 sends, 옛 꼴의 행은 emits 의 글)."""
+    used = [snd["event"] for r in feat.rows for snd in r.get("sends", [])]
+    used += [re.match(r"\s*(\w*)", n).group(1) for r in feat.rows for n, _ in r.get("emits", [])]
     for c in [a["constraint"] for a in feat.assumptions if a.get("constraint")] + feat.timers:
-        used.update(c["broken_emits"])
+        used += c["broken_emits"]
     for a in feat.assumptions:
         if a.get("broken"):
-            used.update(x.split()[1] for x in a["broken"].split(",")
-                        if x.strip().startswith("emit") and len(x.split()) > 1)
-    return used
+            used += [x.split()[1] for x in a["broken"].split(",") if x.strip().startswith("emit") and len(x.split()) > 1]
+    return dict.fromkeys(used)
 
 
 def check_constraint_events(feat):
@@ -2358,8 +2369,9 @@ def check_constraint_events(feat):
     observes 절이 없으면 빈 항목만 본다. 모르는 이름은 닫힘 검사가 그 절이 없다고 알리는 것이 먼저다(table.check_rows 의
     모르는 수신 사건과 같은 까닭). emitted 의 none 과 nothing 은 닫힘 검사(emitted-none)처럼 어느 행이나 if broken 도
     내보내지 않으면 사건 이름으로 보지 않는다. received 는 거르지 않는다(받는 사건은 어휘에 선언하므로, 결정 190). 둘 다
-    결정 264의 6(독립 검토가 짚음)."""
+    결정 264의 6(독립 검토가 짚음). 줄째로 빈 received 나 emitted 줄이 있으면 그 줄의 오류만 알린다(blank_lines)."""
     seen = "observes" in feat.present
+    blank = blank_lines(feat)
     used = emitted_used(feat)
     received = list(dict.fromkeys(feat.received))
     emitted = [e for e in dict.fromkeys(feat.emitted) if e not in ("none", "nothing") or e in used]
@@ -2376,10 +2388,10 @@ def check_constraint_events(feat):
         if not seen:
             continue
         for e in dict.fromkeys(c["events"]):
-            if e and e not in received:
+            if e and e not in received and "received" not in blank:
                 out.append(GoetheError("assumption-event", at, what=what, id=c["id"], event=e,
                                        received=", ".join(received) or "없음"))
-        if c["after"] not in received and c["after"] not in emitted:
+        if c["after"] not in received and c["after"] not in emitted and not blank & {"received", "emitted"}:
             out.append(GoetheError("assumption-event", at, what=what, id=c["id"], event=c["after"], form="after",
                                    events=", ".join(list(dict.fromkeys(received + emitted))) or "없음"))
     return out
@@ -2513,7 +2525,9 @@ def check_count_events(vocab, feat):
     """새 꼴의 count of 가 어휘에도 observes 에도 없는 사건을 세면 읽을 때의 오류다(평가 반복 9바퀴의 설계 변경 9-2의 답
     (가), 결정 251, C-51). 예전에는 lint 의 count-unknown-event 주의만 냈다(그 횟수는 늘 0). 어휘에 있지만 observes 에
     없는 사건은 예전처럼 그 주의다. observes 의 emitted 에만 적은 내보내는 사건(결정 190, 227)은 이 기능의 사건이라 예전처럼
-    받는다(가장 좁은 꼴, C-51 의 PR 의 남은 질문)."""
+    받는다(가장 좁은 꼴, C-51 의 PR 의 남은 질문). 줄째로 빈 received 나 emitted 줄이 있으면 그 줄의 오류만 알린다(blank_lines)."""
+    if blank_lines(feat) & {"received", "emitted"}:
+        return []
     known = set(vocab.events) | set(getattr(vocab, "event_heads", ())) | set(feat.received) | set(feat.emitted)
     out = []
     for evn, who, where in count_places(vocab, feat):

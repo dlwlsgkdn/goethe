@@ -2704,7 +2704,7 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 246)
+        self.assertEqual(total["fence"], 247)
         self.assertEqual(total["cell"], 1278)
         self.assertGreater(total["item"], 40)
 
@@ -2735,7 +2735,7 @@ class LanguageTest(unittest.TestCase):
             got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
             self.assertEqual(got, want, fn)
             n += len(got)
-        self.assertEqual(n, 189)
+        self.assertEqual(n, 190)
         self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
 
     def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):

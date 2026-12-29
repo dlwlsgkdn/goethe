@@ -40,10 +40,14 @@ class Sample(unittest.TestCase):
     def setUp(self):
         self.c = folder(self, self.FOLDER, self.HOME)
 
+    def source(self, fn):
+        """고치기 전의 견본의 자리."""
+        return os.path.join(self.HOME, self.FOLDER, fn)
+
     def run_on(self, name, *edits, argv=("check",), files=()):
         """name 의 글을 edits 대로 고치고 명령을 돌린 결과. files 는 함께 고칠 파일 [(이름, 옛 글, 새 글)]."""
         for fn, changes in [(name, edits), *((fn, [(old, new)]) for fn, old, new in files)]:
-            text = read(os.path.join(self.HOME, self.FOLDER, fn))
+            text = read(self.source(fn))
             for old, new in changes:
                 self.assertIn(old, text)
                 text = text.replace(old, new)

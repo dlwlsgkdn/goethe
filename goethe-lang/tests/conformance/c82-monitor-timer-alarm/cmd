@@ -1,0 +1,2 @@
+# C-82(결정 441): 판정한 경보가 타이머의 것이면 타이머의 경보라고 적는다
+monitor w/timer_alarm.goethe w/expire.jsonl --world w/lend.world

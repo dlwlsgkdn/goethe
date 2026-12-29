@@ -1,0 +1,36 @@
+feature UseUnit                               uses Lend  grammar: 2
+unapproved
+
+assumes
+  A1  Expire: only after Started, at most 1 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : Start, Expire
+  emitted  : Started, Freed, Alarm
+  state    : Unit.state
+  timer T1 : Expire: only after Started, at most 2 in total; if broken: emit Alarm
+
+lifecycle Unit.state                          resting: Idle, Busy
+  | # | in   | on     | when | next | does    | emits     |
+  | 1 | Idle | Start  | any  | Busy | nothing | Started() |
+  | 2 | Busy | Expire | any  | Idle | nothing | Freed()   |
+  | 3 | Busy | Start  | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Start(u1), Expire(u1)
+      expect: u1.state equals Idle

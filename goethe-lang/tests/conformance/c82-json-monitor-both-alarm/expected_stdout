@@ -1,0 +1,272 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "log-no-row",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "로그 1번째 줄의 수신 사건 Expire(u1) 에 맞는 lifecycle 표의 행이 상태 Idle 에 없습니다(check 의 empty-cell). 상태는 그대로이고 가정 A1, 타이머 T1 의 경보 Alarm(u1) 만 판정했습니다",
+      "who": null,
+      "location": {
+        "file": "w/expire.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 1,
+        "event": "Expire(u1)",
+        "form": "lifecycle-alert",
+        "state": "Idle",
+        "alerts": "Alarm(u1)",
+        "whose": "가정 A1, 타이머 T1 의"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Expire(u1): 가정 A1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "w/expire.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "t": 0,
+        "event": "Expire(u1)",
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+          "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Expire(u1): 타이머 T1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "w/expire.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": "observes",
+        "row": null,
+        "statement": "T1"
+      },
+      "trace": null,
+      "params": {
+        "t": 0,
+        "event": "Expire(u1)",
+        "id": "T1",
+        "form": "timer"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+          "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "log-no-row",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "로그 1번째 줄의 수신 사건 Expire(u1) 에 맞는 lifecycle 표의 행이 상태 Idle 에 없습니다(check 의 empty-cell). 상태는 그대로이고 가정 A1, 타이머 T1 의 경보 Alarm(u1) 만 판정했습니다",
+      "who": null,
+      "location": {
+        "file": "w/expire.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 1,
+        "event": "Expire(u1)",
+        "form": "lifecycle-alert",
+        "state": "Idle",
+        "alerts": "Alarm(u1)",
+        "whose": "가정 A1, 타이머 T1 의"
+      },
+      "repairs": {
+        "allowed": [
+          "주의가 가리키는 줄을 고친다.",
+          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
+          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "UseUnit",
+  "log": "expire.jsonl",
+  "received": 1,
+  "sent": 1,
+  "findings": [
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Expire(u1): 가정 A1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "w/expire.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "t": 0,
+        "event": "Expire(u1)",
+        "id": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+          "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "assumption-broken",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "t=0s Expire(u1): 타이머 T1 이(가) 깨진 것이 관측되었습니다",
+      "who": null,
+      "location": {
+        "file": "w/expire.jsonl",
+        "role": "log",
+        "line": 1,
+        "section": "observes",
+        "row": null,
+        "statement": "T1"
+      },
+      "trace": null,
+      "params": {
+        "t": 0,
+        "event": "Expire(u1)",
+        "id": "T1",
+        "form": "timer"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+          "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0
+}

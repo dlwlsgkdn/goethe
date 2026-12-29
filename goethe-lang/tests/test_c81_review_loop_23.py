@@ -167,7 +167,7 @@ class StillValueTest(Case):
 
     FOLDER = "tills"
     MADE = "import service\n\n\nclass Service(service.Service):\n    FAULT = {!r}\n"
-    STILL = "이 기능이 바꾸지 않는 필드는 범위의 값 그대로여야 합니다: "
+    STILL = "이 걸음이 바꾸지 않는 필드는 걸음 앞의 값 그대로여야 합니다: "
 
     def tried(self, fault):
         self.c.write("made.py", self.MADE.format(fault))
@@ -183,10 +183,10 @@ class StillValueTest(Case):
                 self.assertIn(self.STILL + want + "\n", out)
 
     def test_a_field_this_feature_changes(self):
-        """does 가 바꾸는 필드는 진술이 요구하는 것의 글이 맡는다. 여기에 범위의 값을 적으면 틀린 말이 된다."""
+        """이 기능이 다른 걸음에서만 바꾸는 필드도 이 걸음에서는 그대로여야 한다(결정 440. 예전에는 적지 않았다)."""
         code, out = self.tried({"Unlock": {"Shop.signs": 4}})
         self.assertEqual(code, 1, out)
-        self.assertNotIn(self.STILL, out)
+        self.assertIn(self.STILL + "Shop.signs {'s1': 0}\n", out)
 
     def test_right(self):
         self.assertEqual(self.tried({})[0], 0)

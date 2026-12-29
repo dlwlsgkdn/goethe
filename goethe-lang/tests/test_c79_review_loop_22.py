@@ -20,7 +20,7 @@ from tests.test_c77_owner_rules import told
 from tests.test_c78_review_loop_21 import C78, KIT, Sample
 
 C79 = os.path.join(FIX, "c79")
-STILL = "이 기능이 바꾸지 않는 필드는 범위의 값 그대로여야 합니다: "
+STILL = "이 걸음이 바꾸지 않는 필드는 걸음 앞의 값 그대로여야 합니다: "
 
 
 class Case(Sample):
