@@ -1,0 +1,2 @@
+# C-91(결정 457): 괄호를 붙인 if broken 의 emit. 예전에는 바른 로그에서 진술에 없는 출력 Alarm 과 없는 Alarm() 을 적었다
+monitor w/move.goethe w/log.jsonl --world w/one.world

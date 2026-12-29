@@ -1,0 +1,2 @@
+# C-91(결정 457): 괄호를 붙인 if broken 의 emit. 예전에는 Alarm 을 바르게 내는 구현에 'emits Alarm()(b1)' 을 요구했다
+test w/move.goethe --impl w/service.py --world w/one.world

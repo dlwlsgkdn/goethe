@@ -1,0 +1,2 @@
+# C-91(결정 457): 가정, opaque 가정, 타이머의 if broken 의 emit 뒤에 이름이 아닌 글. 효과가 있는 사건(Lit)은 괄호를 붙여도 막는다
+check w/move.goethe --world w/one.world

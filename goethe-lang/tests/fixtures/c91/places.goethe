@@ -1,0 +1,40 @@
+feature Move uses Basket grammar: 2
+unapproved
+
+assumes
+  A1  Go: only after Out, at most 1 in total
+      if broken: drop, emit 123
+      requires assumed
+  A2  opaque: 바구니는 하나다
+      if broken: emit Lit()
+      requires assumed
+
+observes
+  received : Go, Out
+  emitted  : Done
+  state    : Basket.state
+  timer T1 : Go: only after Out, at most 1 in total; if broken: drop, emit a-b
+
+lifecycle Basket.state resting: Empty, Full
+  | # | in    | on  | when | next | does    | emits        |
+  | 1 | Empty | Go  | any  | Full | nothing | Done() |
+  | 2 | Full  | Go  | impossible since A1 |
+  | 3 | Empty, Full | Out | ignored |
+  requires tested
+
+always
+  I1  for every b in baskets : b.lit at most 9
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Out(b1), Go(b1)
+      expect b1.state equals Full

@@ -1,0 +1,1 @@
+오류: w/move.goethe:5: A1: if broken 의 'emit Alarm()' 에서 괄호를 빼고 'emit Alarm' 으로 적습니다. if broken 의 emit 뒤에는 사건의 이름만 적고, 사건은 표의 대상의 인스턴스로 나갑니다

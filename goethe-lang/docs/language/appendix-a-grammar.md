@@ -202,8 +202,8 @@
 | 승인 | `syntax.py`의 `parse_feature`, `check_approval` | 줄의 첫 낱말에서 끝의 콜론을 뗀 것이 `approved`나 `unapproved`인 줄입니다. 이런 줄이 없거나 둘이면 오류이고, `approved` 뒤에 콜론이나 글이 없거나 `unapproved` 뒤에 글이 있어도 오류입니다. `approved:` 뒤에 무엇을 적었는지는 보지 않습니다 |
 | 문장 번호, 이어 쓰기, 부속 절 | `syntax.py`의 `parse_stmts` | 번호는 대문자 하나와 숫자이고 뒤에 빈칸이 있어야 합니다. 부속 절은 다섯 낱말로 시작하는 줄이고 낱말 뒤의 콜론은 있어도 없어도 됩니다 |
 | 없음 | `syntax.py`의 `parse_stmts`, `check_none` | 문장이 있는 절의 `none`, 거듭 적은 `none`, 문장도 `none`도 없는 절은 오류입니다 |
-| 가정, 제약, 동작 | `syntax.py`의 `parse_feature`, `parse_constraint` | 제약은 글 전체가 그 꼴이어야 합니다. 동작은 쉼표로 나누고, `drop` 한 낱말이거나 `emit`과 이름 두 낱말입니다 |
-| 관찰 줄, 타이머 | `syntax.py`의 `parse_feature` | 타이머는 `; if broken:`에서 나눕니다. 다른 줄은 첫 콜론에서 나누고, 열쇠가 `received`, `emitted`, `state`가 아니면 오류(`observes-line`)입니다. 콜론 뒤가 비었거나 쉼표 곁에 빈 항목이 있어도 오류(`observes-empty`)입니다 |
+| 가정, 제약, 동작 | `syntax.py`의 `parse_feature`, `parse_constraint` | 제약은 글 전체가 그 꼴이어야 합니다. 동작은 쉼표로 나누고, `drop` 한 낱말이거나 `emit`과 이름 두 낱말입니다(`check_broken_event`) |
+| 관찰 줄, 타이머 | `syntax.py`의 `parse_feature` | 타이머는 `; if broken:`에서 나눕니다. 다른 줄은 첫 콜론에서 나누고, 열쇠가 `received`, `emitted`, `state`가 아니면 오류(`observes-line`)입니다. `received`와 `emitted`의 항목이 이름이 아니어도 같은 오류(`event_names`)입니다. 콜론 뒤가 비었거나 쉼표 곁에 빈 항목이 있어도 오류(`observes-empty`)입니다 |
 | `lifecycle`과 `reactions`의 머리, 행, 반응 행, 끝, 바꿈, 갱신, 내보냄, 사건 하나 | `syntax.py`의 `parse_feature`, `table.py`의 `parse_row`, `update`, `send`, `loop` | 칸은 세로 막대로 나누고, `lifecycle`은 7칸이나 4칸, `reactions`는 5칸이나 3칸만 받습니다. 머리 행까지 모든 줄은 막대 하나로 열고 하나로 닫고, 번호는 1 이상의 정수입니다. 어기거나 번호 칸이 비었으면 오류(`row-form`)입니다 |
 | 증거 요구 | `syntax.py`의 `req_set`, `lint.py`의 `EVIDENCE` | 다섯 낱말 밖은 `주의`입니다. 쉼표 곁의 빈자리와 이름이 없는 `requires`는 오류입니다(`check_requires`) |
 | 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |

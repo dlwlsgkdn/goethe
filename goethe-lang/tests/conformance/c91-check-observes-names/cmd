@@ -1,0 +1,2 @@
+# C-91(결정 457): observes 의 received 와 emitted 의 이름이 아닌 항목. 항목마다 한 줄
+check w/move.goethe --world w/one.world
