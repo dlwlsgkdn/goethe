@@ -90,6 +90,10 @@
      없음, 결정 447). 진단의 params 의 새 값(received-undeclared 의 form none, log-no-evidence 의 form 둘과 timers)
      C-84 가 판을 올리지 않고 더한 것. 견준 것이 0건인 기능의 test 의 no_evidence(evidence 는 None. 걸음이 있었으면 states, cases(0),
      skipped 따위는 전처럼 있음, 결정 448). 진단의 params 의 새 값(test-no-evidence 의 form 셋과 where, count, world, subject)
+     C-85 가 판을 올리지 않고 더한 것(평가 반복 25바퀴). check 의 새 진단 코드 statement-uncompared(reason). 그 문장은 evidence 의 statements 에
+     들지 않고, exploration 의 invariants 와 always 의 statements 는 전처럼 적힌 수다(결정 450). 진단의
+     params 의 새 값(evidence-unmet 의 form uncompared 와 reason, unknown-ending 과 requires-blank 의 form glued, define-reads 의
+     form inline-value. 결정 451)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

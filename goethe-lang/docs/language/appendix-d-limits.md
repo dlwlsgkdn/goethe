@@ -143,7 +143,7 @@ delegated
 
 문장의 갈래가 읽지 않는 부속 절도 읽지 못합니다(종료 코드 2). `if broken`은 가정에만, `given`은 불변식에만, `expect`는 예시에만, `requires`는 가정과 불변식과 기한에만 적고, `since`는 어느 문장 아래에도 따로 적지 않습니다(4장 4절). 위임 D1 아래에 `requires tested`를 적으면 오류는 `D1: 위임에 적은 requires 는 읽지 않습니다`로 시작합니다.
 
-빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`와 `if broken`의 쉼표 곁의 빈자리(`requires checked,`), 타입이나 정의의 결과의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)과 쉼표 곁의 빈 항목(`one of Draft, , Paid`)입니다.
+빠뜨린 부호도 짐작해 채우지 않고 읽지 못합니다(종료 코드 2). 콜론이 없는 `approved` 줄, `requires`와 `if broken`의 쉼표 곁의 빈자리(`requires checked,`), 타입이나 정의의 결과의 `one of`에서 값 사이의 쉼표가 빠진 것(`one of Red Blue`)과 쉼표 곁의 빈 항목(`one of Draft, , Paid`), `requires`, `one of`, `impossible since`, `handled by` 뒤의 빈칸이 빠진 것(`requireschecked`)입니다.
 
 적을 것을 적지 않은 줄도 같습니다(종료 코드 2). 승인 줄이 없는 기능, 글이 없는 `approved:`, 이름이 없는 `requires`입니다. `unapproved` 뒤에 글을 덧붙여도 읽지 못합니다. 모르는 이름이나 어휘에 없는 필드와 정의를 읽는 식은 탐색이 그 식을 한 번도 계산하지 않아도 읽지 못합니다. 앞의 조건이 늘 거짓인 `whenever`의 뒤도, 이 기능이 부르지 않는 정의의 본문도 같습니다. 두 겹을 이은 필드처럼 정의에 넘겨야만 읽는 필드(6장 2절)도 그렇습니다. 개체를 받는 정의에 인스턴스의 이름을 그대로 넘긴 것, 이미 개체인 변수를 다시 찾는 조회(`basket of basket`), 이 기능이 쓰는 식에서 다른 엔티티의 이름으로 찾는 조회도 그렇습니다. 어떤 값에서도 읽을 수 없는 식은 어디에 적어도 읽지 못합니다. 0으로 나누는 것처럼 값에 따라 갈리는 잘못은 탐색이 닿은 값에서만 실패합니다.
 

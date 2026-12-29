@@ -1,0 +1,1 @@
+오류: w/boxes.goethe:9: 정의 SizeOf: Few 은(는) 정의 SizeOf 의 결과 타입에 바로 적은 값이라 식에 쓸 수 없습니다. 'type <이름> is one of Few, Many' 로 이름을 붙여 선언하고, 결과 타입에는 그 이름을 적습니다

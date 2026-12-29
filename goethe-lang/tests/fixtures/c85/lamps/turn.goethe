@@ -1,0 +1,36 @@
+feature LampTurn                              uses Lamps  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Paint, Lock, Weigh
+  emitted  : Told
+  state    : Lamp.tint, Lamp.locked, Lamp.extra, Lamp.load
+
+reactions Lamp
+  | # | on    | when                        | does                                            | emits                                   |
+  | 1 | Paint | Tone(lamp: lamp) equals Red | lamp.extra becomes tone; lamp.tint becomes Blue | Told(what: tone, shut: lamp.locked)     |
+  | 2 | Paint | Tone(lamp: lamp) is not Red | lamp.extra becomes tone; lamp.tint becomes Red  | nothing                                 |
+  | 3 | Lock  | any                         | lamp.locked becomes shut                        | nothing                                 |
+  | 4 | Weigh | any                         | lamp.load becomes mass                          | Told(what: Xtra(lamp: lamp), shut: yes) |
+  requires checked
+
+always
+  I1  for every lamp in lamps: lamp.tint is one of Red, Blue
+      requires checked
+  I2  for every lamp in lamps: whenever lamp.locked equals yes: lamp.extra is one of Warm, Cold
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

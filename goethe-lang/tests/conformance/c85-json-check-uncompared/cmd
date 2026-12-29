@@ -1,0 +1,2 @@
+# C-85(결정 450): 같은 것의 진단. evidence 의 statements 에 견주지 않은 문장이 없고, exploration 의 invariants 는 적힌 수 그대로다)
+check w/card_mark.goethe --world w/small.world --json

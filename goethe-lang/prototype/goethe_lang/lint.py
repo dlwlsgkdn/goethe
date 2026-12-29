@@ -6,14 +6,13 @@
 (평가 보고서 v0.1.0 의 발견 13, goethe-playground 설계 5.1절의 G9)
 """
 from .errors import GoetheError
-from .ir import walk
+from .ir import EVIDENCE, walk
 from .model import Model
 from .numeric import VALUE_OF, Units, interval, value_env
 from .registry import diag
 from .syntax import load as load_files, rel
 
 FAR = 10 ** 30      # 횟수의 실제 값의 위 끝을 대신하는 수(count_mixed)
-EVIDENCE = ("proved", "checked", "tested", "monitored", "assumed")
 
 
 def load(feature_path, world_path=None, legacy_within=False):

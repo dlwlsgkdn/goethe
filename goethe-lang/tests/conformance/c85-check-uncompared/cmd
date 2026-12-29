@@ -1,0 +1,2 @@
+# C-85(결정 450): 한 번도 견주지 않은 always 의 문장. 통과하지만 그 문장에는 checked 를 남기지 않고 알린다)
+check w/card_mark.goethe --world w/small.world

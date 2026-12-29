@@ -108,4 +108,4 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | 함수, 결정표 | 어휘의 타입, 엔티티, 정의, 사건, 열거 값의 이름과 같은 폴더의 기능의 이름. 같은 폴더의 다른 함수와 결정표의 이름도 |
 | 함수와 결정표의 입력 | 열거 값, `result`, `now`, `yes`, `no` |
 
-막지는 않지만 쓸 때 걸리는 이름도 있습니다. 엔티티의 이름이 `Count`, `Sum`, `Remainder`, `Larger`, `Smaller`이면 `count of <경로>`나 `sum of <경로>`로 찾지 못합니다. 식에서 `count of`는 늘 사건의 횟수로, `sum of`는 합으로, `remainder of`는 나머지로, `larger of`와 `smaller of`는 두 값 가운데 큰 것과 작은 것으로 먼저 읽힙니다. 엔티티의 이름이 `Not`이나 `Whenever`이면 그 소문자 이름을 식의 어디에도 쓰지 못합니다. `not.level`의 `not`은 부정으로, `whenever`는 조건 명제의 머리로 읽히기 때문입니다.
+막지는 않지만 쓸 때 걸리는 이름도 있습니다. 엔티티의 이름이 `Count`, `Sum`, `Remainder`, `Larger`, `Smaller`이면 `count of <경로>`나 `sum of <경로>`로 찾지 못합니다. 식에서 `count of`는 늘 사건의 횟수로, `sum of`는 합으로, `remainder of`는 나머지로, `larger of`와 `smaller of`는 두 값 가운데 큰 것과 작은 것으로 먼저 읽힙니다. 엔티티의 이름이 `Not`이나 `Whenever`이면 그 소문자 이름을 식의 어디에도 쓰지 못합니다. `not.level`의 `not`은 부정으로, `whenever`는 조건 명제의 머리로 읽히기 때문입니다. 열거 값이 엔티티의 소문자 이름과 같으면(`entity Lamp`와 `one of red, lamp`), `lamp`가 개체의 이름인 자리(표의 행, 그 엔티티를 받는 정의의 본문 따위)에서는 `equals`, `is not`, `becomes`, 사건에 싣는 값에 그 열거 값을 쓰지 못합니다. 개체의 이름으로 먼저 읽히기 때문입니다. 열거 값의 이름을 다르게 짓습니다.

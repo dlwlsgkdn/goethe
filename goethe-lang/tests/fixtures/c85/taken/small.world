@@ -1,0 +1,3 @@
+world small
+  lamp l1: tint red, shade dim
+  lamp l2: tint lamp, shade lamp

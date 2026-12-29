@@ -1,0 +1,4 @@
+world small
+  shop s1: Few x 1
+  lamp l1: tint Red, locked yes, extra Warm, load 1
+  values list: 1, 2

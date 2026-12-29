@@ -19,7 +19,7 @@ grammar: 2 파일의 6칸 행은 지금 그대로다(결정 140). 6칸 행과 7�
 """
 import re
 
-from .errors import GoetheError, whole
+from .errors import GoetheError, glued, whole
 from .expr import Parser2, kind_of
 from .registry import part
 
@@ -73,8 +73,17 @@ def base_row(rid, states, on, where):
             "does": [], "sends": [], "reads": []}
 
 
+def check_glued(out, where, table, rid):
+    """새 꼴의 끝의 앞말 뒤에 이름이 빈칸 없이 붙은 글(impossible sinceA1, handled byKiosk)은 받지 않는다(결정 451의 1, C-85)."""
+    for words in ("impossible since", "handled by"):
+        if glued(out, words):
+            raise GoetheError("unknown-ending", where, table=table, rid=rid, text=out, form="glued", words=words,
+                              rest=out[len(words):].lstrip(".-"))
+
+
 def ending(row, out, where, table):
     """처리하지 않는 끝(ignored, impossible since, handled by). 생애 주기 표의 4칸 행과 같다."""
+    check_glued(out, where, table, row["id"])
     if out == "ignored":
         row["kind"] = "ignored"
     elif out.startswith("impossible since"):

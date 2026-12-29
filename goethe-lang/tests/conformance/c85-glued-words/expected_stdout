@@ -1,0 +1,4 @@
+오류: w/glued.goethe:15: reactions #3: 결과 'impossible sinceA1' 의 impossible since 뒤에 빈칸이 없습니다. 'impossible since A1' 처럼 띄어 적습니다
+오류: w/glued.goethe:16: reactions #4: 결과 'handled byBed' 의 handled by 뒤에 빈칸이 없습니다. 'handled by Bed' 처럼 띄어 적습니다
+오류: w/glued.goethe:17: reactions: 'requireschecked' 의 requires 뒤에 빈칸이 없습니다. 'requires checked' 처럼 띄어 적습니다
+오류: w/glued.goethe:21: I1: 'requireschecked' 의 requires 뒤에 빈칸이 없습니다. 'requires checked' 처럼 띄어 적습니다

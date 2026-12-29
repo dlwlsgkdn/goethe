@@ -1,0 +1,33 @@
+feature PhoneLink                             uses Phones  grammar: 2
+unapproved
+
+assumes
+  A1  opaque: 끊긴 전화는 다시 끊기지 않는다
+
+observes
+  received : Drop, Join, Ring, Nap
+  state    : Phone.link
+
+reactions Phone
+  | # | on   | when | does                       | emits   |
+  | 1 | Drop | any  | phone.link becomes offline | nothing |
+  | 2 | Join | any  | phone.link becomes online  | nothing |
+  | 3 | Ring | ignored |
+  | 4 | Nap | handled by Bed |
+  requires checked
+
+always
+  I1  for every phone in phones: phone.link is one of offline, online
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

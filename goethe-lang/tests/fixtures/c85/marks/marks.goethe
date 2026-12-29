@@ -1,0 +1,11 @@
+vocabulary Marks                              grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+
+entity Card
+  marks : N              (changes)
+
+entity Crate
+  held  : N              (changes)
+
+event Mark(card)

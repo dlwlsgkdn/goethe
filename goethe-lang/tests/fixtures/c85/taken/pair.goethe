@@ -1,0 +1,12 @@
+function Pair(s: Shade) : Shade     uses Lamps  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when s equals dim: lamp
+  when s is not dim: dim
+
+always
+  none

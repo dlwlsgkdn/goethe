@@ -1,0 +1,29 @@
+feature BoxFill                               uses Boxes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+  state    : Box.held
+
+reactions Box
+  | # | on   | when | does               | emits   |
+  | 1 | Fill | any  | box.held becomes 1 | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

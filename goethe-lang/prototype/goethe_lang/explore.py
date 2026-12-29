@@ -10,7 +10,7 @@ from itertools import product, zip_longest
 
 from .errors import GoetheError, WDViolation
 from .fmt import fmt_trace
-from .ir import args_of, step_of, walk
+from .ir import args_of, held_back, step_of, walk
 from .core import impossible_pair
 from .fn_cited import claimed
 from .model import View, cites_call, ev, safe_step, show_value, state_reads
@@ -971,6 +971,27 @@ def bound_unreached_notes(model, rep):
                                                 "statement": w["id"], "line": lines.get(w["id"])},
                             who=w["id"], what=part("bound-unreached", "within", id=w["id"], event=w["event"])))
     return out
+
+
+def uncompared_notes(model, rep):
+    """always 의 문장 가운데 이 탐색이 한 번도 견주지 않은 것의 주의(결정 450, C-85). check 는 그런 문장에 checked 증거를 남기지 않는다. 통과와 실패는
+    바꾸지 않는다. 상태의 수로 끊은 탐색은 check 가 통과하지 못하므로 보지 않고, 깨진 불변식은 견준 것이다."""
+    if rep["truncated"]:
+        return []
+    left = {inv["id"]: (inv, (-1, "every")) for inv in model.f.invariants if inv["id"] not in rep["inv"]}
+    for st in rep["order"]:
+        v = View(model, st)
+        for iid, (inv, far) in list(left.items()):
+            held = held_back(inv["expr"], {}, lambda e, env: ev(e, env, v), lambda c, env: model.coll(st, c, env, v))
+            if held is None:
+                del left[iid]
+            else:
+                left[iid] = (inv, max(far, held))
+        if not left:
+            break
+    return [diag("statement-uncompared", {"file": rel(model.f.path), "role": "feature", "section": "always",
+                                          "statement": iid, "line": inv.get("line")},
+                 who=iid, id=iid, reason=part("statement-uncompared", far[1])) for iid, (inv, far) in left.items()]
 
 
 def unreached_cells(model, rep):

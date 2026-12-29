@@ -1,0 +1,32 @@
+feature LampTurn                              uses Lamps  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Paint
+  emitted  : Told
+  state    : Lamp.tint, Lamp.shade
+
+reactions Lamp
+  | # | on    | when                   | does                                           | emits           |
+  | 1 | Paint | lamp.shade equals dim  | lamp.tint becomes lamp; lamp.shade becomes dim | Told(what: dim) |
+  | 2 | Paint | lamp.shade equals lamp | lamp.tint becomes red; lamp.shade becomes dim  | nothing         |
+  requires checked
+
+always
+  I1  for every x in lamps: x.tint is one of red, lamp
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

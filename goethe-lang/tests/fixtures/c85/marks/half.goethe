@@ -1,0 +1,15 @@
+function Half(n: N) : N, refuses No     uses Marks  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n at most 4: n
+  when n at least 5: refused No
+
+always
+  I1  whenever n at least 5: result equals 0
+      requires checked
+  I2  result equals n
+      requires checked

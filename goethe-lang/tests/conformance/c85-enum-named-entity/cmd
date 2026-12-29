@@ -1,0 +1,2 @@
+# C-85(결정 451의 4): 엔티티의 소문자 이름과 같은 열거 값. 예전에는 lamp 가 one of red, lamp 의 새 값이 될 수 없다고 했다)
+check w/turn_taken.goethe --world w/small.world

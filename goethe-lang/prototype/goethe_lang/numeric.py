@@ -510,6 +510,7 @@ def row_stores(vocab, r, at):
             # 모두 그 타입의 값 안에 있다(결정 200의 2. 결정 178의 규칙)
             if (got != ANY and got not in kind) or (got == ENUM and not units.enum_fits(a["expr"], inner,
                                                                                        vocab.enum_types.get(ty))):
+                units.taken(a["expr"], inner, vocab.enum_types.get(ty), f"사건 {s['event']} 의 값 {a['name']}")
                 raise GoetheError("expr-kind", at, reason=part("expr-kind", "value", text=show(a["expr"]),
                                                                event=s["event"], name=a["name"], type=ty,
                                                                hint=split_hint(got, kind)))
@@ -820,6 +821,7 @@ class Units:
             ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(e, env, vals))
             ty = word if word in self.v.enum_types else "one of " + ", ".join(vals or [])
         if not ok:
+            self.taken(e, env, [] if key in self.v.bool_fields else vals, f"{key[0]}.{key[1]}")
             kind = (YESNO,) if key in self.v.bool_fields else (ENUM,)
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "update", text=show(e),
                                                                 field=f"{key[0]}.{key[1]}", type=ty,
@@ -844,6 +846,13 @@ class Units:
         if not set(av) & set(bv):
             raise GoetheError("expr-kind", self.at, reason=part(
                 "expr-kind", "enum-types", a=show(a), av=", ".join(av), b=show(b), bv=", ".join(bv)))
+
+    def taken(self, e, env, vals, what):
+        """열거 값의 자리(what. 그 값은 vals)에 적은 맨 이름이 그 값 가운데 하나인데, 같은 이름의 개체(표의 대상, 매개변수, 묶은 변수)로 먼저
+        읽혔으면 그렇게 알린다(결정 451의 4, C-85). 아니면 부른 쪽의 오류를 낸다."""
+        e = based(e)
+        if e[0] == "var" and isinstance(env.get(e[1]), str) and e[1] in (vals or ()):
+            raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "taken", text=e[1], what=what, entity=env[e[1]]))
 
     def yes_value(self, e, env, got):
         """예·아니오 값을 담는 자리(행의 예·아니오 필드, 사건의 예·아니오 값, 함수와 결정표의 예·아니오 입력)에 적은 식 e 의 갈래. got 은 u 가
@@ -944,6 +953,7 @@ class Units:
         else:
             ok = got in (ANY, ENUM) and (got == ANY or self.enum_fits(a, env, self.v.enum_types.get(ty)))
         if not ok:
+            self.taken(a, env, self.v.enum_types.get(ty), f"{noun} {name} 의 입력 {param}")
             raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "fn-argument", text=show(a), name=name,
                                                                 param=param, type=ty, noun=noun,
                                                                 hint=split_hint(got, kind)))
@@ -1055,6 +1065,8 @@ class Units:
             if e[1] in ("equals", "is not") and ({a, b} & set(NOT_NUMBER)):
                 # 열거, 참조, 조건의 값은 같은지만 견준다(4절의 표). 다른 종류끼리는 견주지 못한다(암묵적인 변환이 없음)
                 if ANY not in (a, b) and a != b:
+                    for x, y in ((e[2], e[3]), (e[3], e[2])):
+                        self.taken(x, env, self.enum_values(y, env), show(y))
                     raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "compare", a=show(e[2]),
                                                                         b=show(e[3])))
                 if a == b == ENUM:
