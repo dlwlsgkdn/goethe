@@ -32,7 +32,7 @@ from . import adapter
 from .closure import closure
 from .errors import GoetheError, WDViolation
 from .ledger import hashes, impl_hash, ledger_path, ledger_record
-from .explore import exploration_problems, explore, uncompared_in_test
+from .explore import exploration_problems, explore, untested_notes
 from .fmt import describe, fmt_em, fmt_ems, fmt_trace, json_text
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
@@ -1022,8 +1022,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     if not cases:       # 걸음이 모두 이 진술이 정하지 않는 칸에 닿았다. 넘긴 칸의 경보는 건수에 들지 않는다(결정 338의 3, 448)
         where = {"where": ", ".join(SKIPPED[x["kind"]] for x in res["skipped"])}
         return nothing(form="handed-alerts", count=seen[True], **where) if seen[True] else nothing(form="handed", **where)
-    walked = (r.st for w in walks for _, _, _, r, _ in w)
-    idle = [add(res, d)["location"]["statement"] for d in uncompared_in_test(model, rep, real, walked)]     # 결정 452
+    idle = [add(res, d)["location"]["statement"] for d in untested_notes(model, rep, real, walks)]     # 결정 452, 454
     ids = [feat.table] + [i["id"] for i in feat.invariants if i["id"] not in idle]     # 표의 이름(lifecycle 이나 reactions, 1단계의 사)
     rel_impl = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     detail = f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}"
@@ -1066,11 +1065,13 @@ def saturated_mismatch(model, tr, pre, o, got, obs, records):
     return over_cap(model, rec.seen, pre, s)
 
 
-def print_uncompared(res):
-    """한 번도 견주지 않아 증거를 남기지 않은 문장들의 줄(결정 452). 기능, 함수, 결정표의 test 가 함께 쓴다."""
+def print_untested(res):
+    """견주지 않았거나 성립하지 않아 증거를 남기지 않은 문장들의 줄(결정 452, 454). 기능, 함수, 결정표의 test 가 함께 쓴다."""
     for d in res["diagnostics"]:
-        if d["code"] == "statement-uncompared":
+        if d["code"] in ("statement-uncompared", "statement-unheld"):
             print(f"  {d['label']}  {d['message']}")
+            if d["trace"] is not None:
+                print(f"        시나리오: {fmt_trace(d['trace'])}")
 
 
 def print_test(res):
@@ -1127,7 +1128,7 @@ def print_test(res):
         return
     # 한 걸음에 내보낸 사건은 어느 기능이든 차례 없이 견준다(compare). 옛 글은 주문 접수의 위임 D1 을 늘 찍었다(C-49)
     print("  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다")
-    print_uncompared(res)
+    print_untested(res)
     tail = "기록했습니다."
     if res["walks"] < 1 or res["length"] < 1:   # 걷지 않은 test 는 감사가 tested 로 치지 않는다(evidence 의 no-walks, C-49)
         tail = (f"기록했지만, 무작위 실행을 하지 않아(--walks {res['walks']} --length {res['length']}) "

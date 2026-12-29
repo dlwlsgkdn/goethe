@@ -1584,19 +1584,34 @@ def compared_at(f, s, args, got):
         return False
 
 
-def uncompared(f, inputs, broken=(), kind="checked", extra=()):
-    """always 의 명제 가운데 값을 내는 열거한 입력에서 한 번도 견주지 않아 kind 증거를 남기지 않는 것의 주의(결정 450, 452. 기능의
-    explore.uncompared_notes 와 uncompared_in_test). broken 은 성립하지 않은 명제들이다. extra 는 test 가 더 견주는 예시의 입력과 그 결과다. 그
-    입력에서만 견준 명제는 여기서 처음 계산되므로, 그때 성립하지 않은 것도 증거를 남기지 않는다."""
+def uncompared(f, inputs, broken=()):
+    """always 의 명제 가운데 값을 내는 열거한 입력에서 한 번도 견주지 않아 checked 증거를 남기지 않는 것의 주의(결정 450. 기능의
+    explore.uncompared_notes). broken 은 성립하지 않은 명제들이다."""
+    return [uncompared_note(f, s, "checked", inputs) for s in f.always
+            if s["id"] not in broken and all(compared_at(f, s, *x) is None for x in inputs)]
+
+
+def uncompared_note(f, s, kind, inputs):
+    return diag("statement-uncompared", f.at(s["line"], section="always", statement=s["id"]), who=s["id"], id=s["id"], kind=kind,
+                reason=part("statement-uncompared", "whenever-input" if inputs else "no-input"))
+
+
+def untested_notes(f, inputs, extra):
+    """test 가 tested 증거를 남기지 않을 명제의 주의(결정 452, 454. 기능의 explore.untested_notes). extra 는 test 가 더 견주는, 범위가 열지 않은 예시의
+    입력마다 (예시의 번호들, 입력, 결과)다. 거기서 성립하지 않은 명제와, 열거한 입력에서도 거기서도 견주지 않은 명제에는 남기지 않는다. 열거한
+    입력에서 성립하지 않는 명제는 check 가 막으므로 여기에 오지 않는다."""
     out = []
     for s in f.always:
-        if s["id"] in broken or any(compared_at(f, s, *x) is not None for x in inputs):
-            continue
-        more = {compared_at(f, s, *x) for x in extra} - {None}
-        if more != {True}:
-            out.append(diag("statement-uncompared", f.at(s["line"], section="always", statement=s["id"]), who=s["id"],
-                            id=s["id"], kind=kind, reason=part("statement-uncompared", "whenever-input" if inputs or extra else "no-input"),
-                            **({"form": "broken-input"} if more else {})))
+        seen = any(compared_at(f, s, *x) is not None for x in inputs)
+        more = [(ids, compared_at(f, s, args, got)) for ids, args, got in extra]
+        bad = [i for ids, ok in more if ok is False for i in ids]
+        if bad:
+            form = {"form": "input"} if seen else {
+                "form": "input-only", "reason": part("statement-uncompared", "whenever-input" if inputs else "no-input")}
+            out.append(diag("statement-unheld", f.at(s["line"], section="always", statement=s["id"]), who=s["id"], id=s["id"], kind="tested",
+                            examples=", ".join(bad), **form))
+        elif not seen and all(ok is None for _, ok in more):
+            out.append(uncompared_note(f, s, "tested", inputs or extra))
     return out
 
 
@@ -1671,8 +1686,10 @@ def recorded(res, path, f, world, kind, detail, **more):
     return finish(res, 0)
 
 
-def recorded_line(ev, stated=0):
-    """통과한 check 나 test 의 결과 줄. stated 는 적힌 명제의 수다(test 는 견주지 않은 명제의 수)."""
+def recorded_line(ev, stated=0, unheld=False):
+    """통과한 check 나 test 의 결과 줄. stated 는 적힌 명제의 수다(test 는 견주지 않은 명제의 수). unheld 는 test 의 입력에서 성립하지 않은 명제가 있는가다."""
+    if not ev["statements"] and unheld:
+        return f"\n결과: 통과. {ev['kind']} 증거를 남길 명제가 없어 장부에 기록하지 않았습니다."
     if not ev["statements"]:
         return f"\n결과: 통과. {'견준 ' if stated else ''}명제가 없어 장부에 기록할 증거가 없습니다."
     return f"\n결과: 통과. '{ev['detail']}' 증거를 장부에 기록했습니다."
