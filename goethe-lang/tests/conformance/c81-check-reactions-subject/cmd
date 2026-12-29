@@ -1,0 +1,2 @@
+# C-81(평가 반복 23바퀴의 오류 4): reactions 표의 대상이 어휘에 없으면 적힌 표의 이름으로 말한다
+check w/lower.goethe --world w/small.world

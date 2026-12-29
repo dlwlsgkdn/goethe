@@ -412,6 +412,11 @@ def skeleton_text(skeleton, vocab_text):
     return skeleton["text"].replace(skeleton["placeholder"], vocab_name(vocab_text) or skeleton["fallback"])
 
 
+def stopped_at_skeleton(code, others, own):
+    """어휘에 one of 필드가 없어 검사기가 뼈대의 없는 표에서 멈춘 결과인가(종료 2 에 뼈대의 진단뿐. goethe-lang C-81)."""
+    return code == 2 and not others and bool(own)
+
+
 def vocabulary_outcome(run, codes):
     """뼈대와 함께 돌린 check 의 결과를 카드에 실을 꼴로 줄인다.
 
@@ -426,9 +431,11 @@ def vocabulary_outcome(run, codes):
 
     own = [d for d in errors if is_skeleton(d)]
     said = [d.get("message") for d in own if d.get("message")]
-    lines = [ln for ln in run["stdout"].splitlines() if PICK.match(ln) and not any(m in ln for m in said)][:3]
     others = [{"code": d.get("code"), "role": (d.get("location") or {}).get("role"), "line": (d.get("location") or {}).get("line")}
               for d in errors if not is_skeleton(d)]
+    if stopped_at_skeleton(run["exit"], others, own):     # 멈춘 까닭이 뼈대의 진단뿐이면 그 글이 카드에 실을 글이다
+        said = []
+    lines = [ln for ln in run["stdout"].splitlines() if PICK.match(ln) and not any(m in ln for m in said)][:3]
     return {"exit": run["exit"], "lines": lines, "crash": run["crash"],
             "skeleton": sorted({d["code"] for d in own}), "others": others}
 
@@ -446,7 +453,11 @@ def check_vocabulary_item(kind, item, texts, outcome, where):
     if o["crash"]:
         raise BuildError(f"{where}: 검사기가 이 입력을 읽다가 멈춥니다 ({o['crash']['exception']}).")
     in_manuscript = all(x["role"] in ROLE_IN_RESULT.values() for x in o["others"])
-    if kind == "catches" and not (o["exit"] == 2 and o["others"] and in_manuscript):
+    stops = stopped_at_skeleton(o["exit"], o["others"], o["skeleton"])
+    if kind == "catches" and item.get("stops") == "skeleton" and not stops:
+        raise BuildError(f"{where}: 종료 코드 2 로 뼈대의 없는 표에서 멈춰야 합니다 (종료 {o['exit']}, 그 밖의 오류 {len(o['others'])}개). "
+                         "카드가 틀렸습니다.")
+    if kind == "catches" and item.get("stops") != "skeleton" and not (o["exit"] == 2 and o["others"] and in_manuscript):
         raise BuildError(f"{where}: 종료 코드 2 로 어휘나 범위의 오류가 나와야 합니다 (종료 {o['exit']}). 검사기가 이 입력을 "
                          "더는 그렇게 잡지 않습니다. 카드가 틀렸습니다.")
     if kind == "misses" and not (o["exit"] == 1 and not o["others"] and o["skeleton"]):

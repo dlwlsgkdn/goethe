@@ -1,0 +1,32 @@
+feature Book                            uses Rooms  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Book
+  emitted  : Booked
+  state    : Room.state
+
+lifecycle Room.state                    resting: Free, Taken
+  | # | in    | on   | when                                            | next  | does    | emits               |
+  | 1 | Free  | Book | ((room.wide times room.deep) as m2) at most 6   | Taken | nothing | Booked(size: Small) |
+  | 2 | Free  | Book | ((room.wide times room.deep) as m2) more than 6 | Taken | nothing | Booked(size: Large) |
+  | 3 | Taken | Book | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

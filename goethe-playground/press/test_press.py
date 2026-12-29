@@ -502,8 +502,9 @@ class NewVocabularyFrameTest(unittest.TestCase):
         self.assertIsNone(run["crash"])
         self.assertEqual(run["exit"], 2)
         self.assertNotIn("Traceback", run["stdout"] + run["stderr"])
-        self.assertEqual([d["code"] for d in self.errors(run)], ["no-lifecycle-field"])
-        self.assertIn("어휘에 생애 주기로 쓸 one of 필드가 없습니다", run["stdout"])
+        self.assertEqual([d["code"] for d in self.errors(run)], ["missing-section"])      # goethe-lang C-81. 예전에는 어휘를 탓했다
+        self.assertIn("절 'lifecycle' 이(가) 없습니다", run["stdout"])
+        self.assertEqual((o["skeleton"], o["others"], len(o["lines"])), (["missing-section"], [], 1))
 
     def test_readable_manuscript_leaves_only_the_skeleton_diagnostics(self):
         """읽히는 어휘와 범위에서 남는 것은 뼈대의 진단 셋뿐이고, 자리는 뼈대의 lifecycle 절이다(조건 5). 새 꼴의 뼈대에는
@@ -604,7 +605,12 @@ class NewVocabularyFrameTest(unittest.TestCase):
                            ("catches", limit), ("misses", limit)):
             with self.assertRaises(build.BuildError, msg=(kind, item["id"])):
                 build.check_vocabulary_item(kind, dict(item, mark=None), item["files"], item["outcome"], "시험")
+        self.assertEqual([c["id"] for c in self.frame["catches"] if c.get("stops")], ["no-state-field"])
+        with self.assertRaises(build.BuildError):       # 뼈대에서 멈춘 것을 어휘의 오류라고 적은 카드
+            build.check_vocabulary_item("catches", dict(caught, stops=None), caught["files"], caught["outcome"], "시험")
         marked = [c for c in self.frame["catches"] if c.get("mark")][0]
+        with self.assertRaises(build.BuildError):       # 그 반대
+            build.check_vocabulary_item("catches", dict(marked, stops="skeleton"), marked["files"], marked["outcome"], "시험")
         wrong = dict(marked, mark=dict(marked["mark"], text=marked["files"][marked["mark"]["file"]].split("\n")[2]))
         with self.assertRaises(build.BuildError):
             build.check_vocabulary_item("catches", wrong, marked["files"], marked["outcome"], "시험")
@@ -2699,7 +2705,7 @@ class LanguageTest(unittest.TestCase):
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
         self.assertEqual(total["fence"], 246)
-        self.assertEqual(total["cell"], 1246)
+        self.assertEqual(total["cell"], 1278)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):

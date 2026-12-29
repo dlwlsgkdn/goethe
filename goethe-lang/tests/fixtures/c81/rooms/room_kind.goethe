@@ -1,0 +1,18 @@
+decision RoomKind(wide: Metre, deep: Metre, calm: yes or no) : Size      uses Rooms  grammar: 2
+unapproved
+
+table
+  | # | (wide times deep) as m2 | (deep as m2) more than 2 | calm | result |
+  | 1 | at most (6 as m2)       | any                      | yes  | Small  |
+  | 2 | more than (6 as m2)     | yes                      | yes  | Large  |
+  | 3 | more than (6 as m2)     | no                       | yes  | Small  |
+  | 4 | between (0 as m2) and (4 as m2) inclusive | any    | no   | Small  |
+  | 5 | more than 4             | any                      | no   | Large  |
+
+always
+  I1  whenever calm equals no: ((whenever ((wide times deep) as m2) at most 4: result equals Small))
+      requires checked
+
+examples
+  E1  call: RoomKind(wide: 2, deep: 3, calm: yes)
+      expect: either ((wide as m2) equals 2) or (result equals Large)

@@ -1,0 +1,2 @@
+# C-81(결정 437): 함수의 questions 의 as_sites 와, requires 의 as 를 바꾼 변이의 답을 예시로 남길 수 없다는 recordable, note
+questions w/room_size.goethe --world w/rooms.world --json

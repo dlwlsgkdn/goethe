@@ -1,0 +1,2 @@
+# C-81(평가 반복 23바퀴의 오류 4): 표의 머리를 잘못 적으면(reaction Box) 그 머리의 오류 하나만 낸다
+check w/misnamed.goethe --world w/small.world

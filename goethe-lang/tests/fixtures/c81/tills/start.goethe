@@ -1,0 +1,34 @@
+feature OpenShop                        uses Tills  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Unlock, Lock
+  emitted  : Opened
+  state    : Shop.state, Shop.signs, Till.cash, Till.cap
+
+lifecycle Shop.state                    resting: Shut, Open
+  | # | in   | on     | when | next | does                 | emits    |
+  | 1 | Shut | Unlock | any  | Open | nothing              | Opened() |
+  | 2 | Open | Lock   | any  | Shut | shop.signs becomes 1 | nothing  |
+  | 3 | Shut | Lock   | ignored |
+  | 4 | Open | Unlock | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace:
+      expect: s1.state is one of Shut

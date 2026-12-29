@@ -1,0 +1,30 @@
+feature ToggleLamp                      uses Lamps  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  state    : Lamp.state
+
+lifecycle Lamp.state                    resting: Off, On
+  | # | in  | on    | when | next | does    | emits   |
+  | 1 | Off | Press | any  | On   | nothing | nothing |
+  | 2 | On  | Press | any  | Off  | nothing | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

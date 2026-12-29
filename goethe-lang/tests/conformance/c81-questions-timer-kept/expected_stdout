@@ -1,0 +1,36 @@
+기능 UseUnit: 진술을 한 군데씩 바꾼 변이 9개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 5개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 emits Started: Started 을(를) 내보내지 않음  ⇒  lifecycle #2, lifecycle #4 위반
+  - lifecycle #1 의 다음 상태: Busy → Idle  ⇒  lifecycle #2, lifecycle #3 위반
+  - lifecycle #2 의 다음 상태: Idle → Busy  ⇒  lifecycle #4 위반
+  - lifecycle #1 의 칸 Idle, Start: 무시(ignored)로 바꿈  ⇒  lifecycle #2, lifecycle #3, lifecycle #4 위반
+  - lifecycle #2 의 칸 Busy, Expire: 무시(ignored)로 바꿈  ⇒  lifecycle #4 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 4개
+
+  질문 1 / 4     대상: lifecycle #2 의 emits Freed
+    시나리오 : Start(u1) → Expire(u1)
+    현재 진술: u1: Busy → Idle, emits Freed(u1)  (lifecycle #2)
+    변이     : u1: Busy → Idle, emits nothing  (lifecycle #2)      (Freed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 4     대상: lifecycle #4 의 emits Freed
+    시나리오 : Expire(u1)
+    현재 진술: u1: Idle → Idle, emits Alarm(u1), Freed(u1)  (lifecycle #4, 타이머 T1 위반이지만 사건을 버리지 않음)
+    변이     : u1: Idle → Idle, emits Alarm(u1)  (lifecycle #4, 타이머 T1 위반이지만 사건을 버리지 않음)      (Freed 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 4     대상: lifecycle #4 의 다음 상태
+    시나리오 : Expire(u1)
+    현재 진술: u1: Idle → Idle, emits Alarm(u1), Freed(u1)  (lifecycle #4, 타이머 T1 위반이지만 사건을 버리지 않음)
+    변이     : u1: Idle → Busy, emits Alarm(u1), Freed(u1)  (lifecycle #4, 타이머 T1 위반이지만 사건을 버리지 않음)      (Idle → Busy)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 4     대상: lifecycle #4 의 칸 Idle, Expire
+    시나리오 : Expire(u1)
+    현재 진술: u1: Idle → Idle, emits Alarm(u1), Freed(u1)  (lifecycle #4, 타이머 T1 위반이지만 사건을 버리지 않음)
+    변이     : 무시 (emits Alarm(u1))  (lifecycle #4, 타이머 T1 위반이지만 사건을 버리지 않음)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

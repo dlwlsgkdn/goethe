@@ -8,7 +8,10 @@
             바꾼 갈래는 늘 빈틈이나 겹침이라 이웃한 갈래를 함께 옮긴다(boundary.moved). 예·아니오인 값에 적은 조건의 경계는
             그 비교만 바꾼다
   as, value 갈래의 값의 as <단위>(결정 132)와 반올림 방향, larger of 와 smaller of(결정 172)
+  as        requires, 갈래의 조건, 결정표의 머리의 식과 칸, 예시의 expect 의 as <단위>(결정 437). 기능의 표의 when 처럼 자리 하나만
+            바꾸고 이웃한 갈래를 함께 고치지 않는다. 머리의 식은 한 번 적으므로 자리 하나이고, 바꾸면 그 열의 칸이 모두 따른다
   converse, iff, endpoint, either, as   always 의 명제에 쓴 구문(C-05)
+as 를 붙인 자리는 기능에서처럼 목록으로도 늘 보인다(as_sites, 결정 170).
 변이의 판정은 check 의 [1/3](정확히 한 갈래, 공허함)과 [3/3], 값의 한계를 열거한 입력에서 본 것이다. 선언된 전체에서 보는 근거
 ([2/3])는 변이마다 다시 보지 않는다.
 
@@ -25,8 +28,9 @@ from .fn_examples import answer_text, example_holds
 from .formatter import WRITE
 from .function import enumerated, examine, load, problems
 from .ir import walk
-from .questions import CONSTRUCT_MUTATIONS, CONSTRUCT_WORDS, as_mutants, replace_nth, shapes, stored_as
-from .registry import diag
+from .questions import (CONSTRUCT_MUTATIONS, CONSTRUCT_WORDS, as_mutants, print_as_sites, replace_nth, shapes, sites_in,
+                        stored_as)
+from .registry import diag, part
 from .result import add, failed, finish, new
 
 
@@ -96,8 +100,101 @@ def value_mutants(f, inputs):
     return out
 
 
+def cell_conds(b):
+    """결정표의 행의 조건을 칸마다의 조건으로 되돌린다 [(머리의 자리, 조건)]. any 인 칸은 없다. decision.read_row 가 차례로 이었다."""
+    cols, out, c = [k for k, x in enumerate(b["cells"]) if x != "any"], [], b["cond"]
+    for k in reversed(cols[1:]):
+        out.insert(0, (k, c[2]))
+        c = c[1]
+    return [(cols[0], c)] + out if cols else []
+
+
+def joined(conds):
+    out = None
+    for _, c in conds:
+        out = c if out is None else ("and", out, c)
+    return out
+
+
+def with_head(b, k, cond, new):
+    """머리 k 의 식을 new 로 바꾼 행 b 의 조건. cond 는 그 머리가 조건인가(칸이 yes 나 no)이다."""
+    def put(c):
+        if cond:
+            return ("not", new) if b["cells"][k] == "no" else new
+        return c[:2] + (new,) + c[3:] if c[0] == "cmp" else (c[0], new) + c[2:]
+    return joined([(j, put(c) if j == k else c) for j, c in cell_conds(b)])
+
+
+def cell_operands(b, heads, new=None):
+    """결정표의 행의 칸에 적은 항들(머리의 식은 뺌). new(같은 차례의 항들)를 주면 그것으로 바꾼 행의 조건이다."""
+    out, fresh, conds = [], iter(new or ()), []
+    for k, c in cell_conds(b):
+        at = 0 if heads[k]["cond"] or c[0] == "oneof" else 3 if c[0] == "cmp" else 2      # is one of 의 값은 리터럴이다
+        if at:
+            out += c[at:]
+            c = c[:at] + tuple(next(fresh) for _ in c[at:]) if new is not None else c
+        conds.append((k, c))
+    return out if new is None else joined(conds)
+
+
+def as_places(f):
+    """as 를 적을 수 있는 자리마다 (이름, 식, 새 식을 넣은 단위를 만드는 함수). 이름은 목록과 변이가 함께 쓴다(결정 171 의 3, 437).
+    requires, 결정표의 머리, 갈래마다의 조건(결정표는 칸의 항들)과 값, always, 예시의 expect 의 차례다."""
+    out = []
+
+    def place(name, e, fix):
+        def make(new):
+            g = changed(f)
+            fix(g, new)
+            return g
+        if e is not None:
+            out.append((name, e, make))
+    place("requires", f.requires, lambda g, new: setattr(g, "requires", new))
+    heads = getattr(f, "heads", ())
+    for k, h in enumerate(heads):
+        def every_row(g, new, k=k, cond=h["cond"]):
+            g.heads = [dict(x, expr=new) if j == k else x for j, x in enumerate(g.heads)]
+            for x in g.branches:
+                if x["cells"][k] != "any":
+                    x["cond"] = with_head(x, k, cond, new)
+        place(f"머리 '{h['text']}'", h["expr"], every_row)
+    for i, b in enumerate(f.branches):
+        who = f.branch_name(b)
+        if f.KIND == "decision":
+            place(f"{who} 의 칸", cell_operands(b, heads),
+                  lambda g, new, i=i, b=b: g.branches[i].update(cond=cell_operands(b, heads, new)))
+        else:
+            place(f"{who} 의 조건", b["cond"], lambda g, new, i=i: g.branches[i].update(cond=new))
+        place(f"{who} 의 값", b["value"], lambda g, new, i=i: g.branches[i].update(value=new))
+    for i, s in enumerate(f.always):
+        place(f"always {s['id']}", s["expr"], lambda g, new, i=i: g.always[i].update(expr=new))
+    for i, x in enumerate(f.examples):
+        place(f"examples {x['id']}", x["expr"], lambda g, new, i=i: g.examples[i].update(expr=new))
+    return out
+
+
+def as_sites(f):
+    """단위를 바꿔 붙인 식의 자리 [{target, unit, mutated}]. 기능의 questions.as_sites 와 같은 꼴이고 자리마다 변이를 만든다."""
+    return [x for name, e, _ in as_places(f) for x in sites_in(name, e)]
+
+
+def unit_mutants(f):
+    """조건의 자리(requires, 갈래의 조건, 결정표의 머리와 칸)와 예시의 expect 의 as 의 변이(결정 437). 값과 always 의 것은 그 자리의 다른
+    변이와 함께 만든다(value_mutants, claim_mutants). requires 를 바꾼 변이에는 표지(requires)가 있다. 받는 입력이 달라지므로 범위가
+    연 입력을 모두 다시 본다. expect 를 바꾼 변이는 기능에서처럼 그 예시가 바뀐 채로 돈다(C-05)."""
+    conds, expects = [], []
+    values = {f"{f.branch_name(b)} 의 값" for b in f.branches} | {f"always {s['id']}" for s in f.always}
+    for name, e, make in as_places(f):
+        if name in values:
+            continue
+        for t, change, new in as_mutants(e):
+            m = {"target": f"{name} 의 {t}", "change": change, "op": "as", "unit": make(new), "own": None}
+            (expects if name.startswith("examples ") else conds).append(dict(m, requires=True) if name == "requires" else m)
+    return conds, expects
+
+
 def claim_mutants(f):
-    """always 의 명제에 쓴 구문의 변이. 예시의 expect 는 사람이 답한 것이라 바꾸지 않는다."""
+    """always 의 명제에 쓴 구문의 변이. 예시의 expect 의 구문은 사람이 답한 것이라 바꾸지 않는다(as 만 바꾼다. unit_mutants)."""
     out = []
     for i, s in enumerate(f.always):
         got = [(t, change, "as", e) for t, change, e in as_mutants(s["expr"])]
@@ -117,7 +214,11 @@ def claim_mutants(f):
 def mutants(f, inputs):
     """[{target, change, op(변이 연산자), unit(바꾼 단위), own(스스로 바뀐 명제의 번호나 None)}]. 경계를 옮긴 변이에는 답이 바뀔
     수 있는 입력들(at)이, 갈래의 조건을 옮긴 것에는 경계의 이름(cut)도 있다."""
-    return boundary_mutants(f, inputs) + value_mutants(f, inputs) + claim_mutants(f)
+    conds, expects = unit_mutants(f)
+    return boundary_mutants(f, inputs) + conds + value_mutants(f, inputs) + claim_mutants(f) + expects
+
+
+OUTSIDE = ("outside", None, None)       # requires 가 받지 않는 입력의 결과(requires 의 as 를 바꾼 변이와 견줄 때만 나온다)
 
 
 def matched(g, env):
@@ -152,6 +253,14 @@ def judge(g, inputs, base=None, m=None):
     for args in look_at:
         got.pop(args, None)
         env = dict(zip(g.params, args))
+        if m.get("requires"):
+            try:
+                if not g.holds(g.requires, env):
+                    got[args] = OUTSIDE
+                    continue
+            except WDViolation:
+                reject("requires")
+                continue
         at = matched(g, env)
         if len(at) != 1:
             reject(whole)
@@ -220,7 +329,9 @@ def input_json(f, args):
 
 
 def told(f, got):
-    """결과 하나의 글: 값(거절이면 refused <사유>)과 그것을 낸 갈래."""
+    """결과 하나의 글: 값(거절이면 refused <사유>)과 그것을 낸 갈래. requires 가 받지 않는 입력이면 그렇게 적는다."""
+    if got == OUTSIDE:
+        return "받지 않음  (requires)"
     return f"{answer_text(got[:2])}  ({f.branch_name(f.branches[got[2]])})"
 
 
@@ -241,11 +352,17 @@ def run_unit_questions(args, progress=None):
     base = judge(f, inputs)[1]
     ms = mutants(f, inputs)
     res["mutants"] = len(ms)
+    sites = as_sites(f)
+    if sites:       # 기능처럼 단위를 바꿔 붙인 식이 없으면 두지 않는다(결정 170)
+        res["as_sites"] = sites
+    every = opened(f, world) if any(m.get("requires") for m in ms) else []
+    whole = {a: base.get(a, OUTSIDE) for a in every}
     res["excluded"], res["indistinguishable"], res["answered"], found = [], [], [], []
     kills = {s["id"]: 0 for s in f.always}
     for n, m in enumerate(ms, 1):
         g, own = m["unit"], m["own"]
-        by, answers = judge(g, inputs, base, m)
+        seen, was = (every, whole) if m.get("requires") else (inputs, base)
+        by, answers = judge(g, seen, was, m)
         x = {"target": m["target"], "change": m["change"], "operator": m["op"]}
         for sid in by:
             if sid in kills and sid != own:
@@ -255,14 +372,18 @@ def run_unit_questions(args, progress=None):
             res["excluded"].append(dict(x, by=named or by))
         else:
             killers = [e["id"] for e in g.examples if not example_holds(g, e)]
-            diff = next((a for a in inputs if answers[a][:2] != base[a][:2]), None)
+            apart = [a for a in seen if answers[a][:2] != was[a][:2]]
+            # 답을 예시로 남길 수 있는 입력(현재 진술이 받는 입력)이 있으면 그것으로 묻는다(기능의 values_only 와 같은 까닭)
+            diff = next((a for a in apart if was[a] != OUTSIDE), apart[0] if apart else None)
             if killers:
                 res["answered"].append(dict(x, examples=killers))
             elif diff is None:
                 res["indistinguishable"].append(x)
             else:
-                q = {"input": input_json(f, diff), "input_text": f.shown(diff), "current": told(f, base[diff]),
+                q = {"input": input_json(f, diff), "input_text": f.shown(diff), "current": told(f, was[diff]),
                      "mutant": told(g, answers[diff])}
+                if was[diff] == OUTSIDE:
+                    q["recordable"], q["note"] = False, part("open-question", "outside")
                 found.append((m.get("cut"), (diff, q["current"], q["mutant"]), m["target"], dict(x, n=0, **q)))
         if progress is not None:
             progress({"command": "questions", "done": n, "total": len(ms), "target": m["target"],
@@ -281,10 +402,14 @@ def run_unit_questions(args, progress=None):
     return finish(res, 0)
 
 
+def opened(f, world):
+    """범위가 연 입력들(requires 가 받지 않는 것도)."""
+    return list(product(*[enumerated(f, p, world) for p in f.params]))
+
+
 def required(f, world):
     """범위가 연 입력 가운데 requires 가 성립하는 것들(판정이 통과한 단위에서만 부른다)."""
-    return [a for a in product(*[enumerated(f, p, world) for p in f.params])
-            if f.holds(f.requires, dict(zip(f.params, a)))]
+    return [a for a in opened(f, world) if f.holds(f.requires, dict(zip(f.params, a)))]
 
 
 def edge_line(e):
@@ -315,6 +440,7 @@ def print_unit_questions(res):
         print("\n결과: 실패. 위 오류를 해결해야 합니다.")
         return
     print(f"{name}: 진술을 한 군데씩 바꾼 변이 {res['mutants']}개를 만들었습니다.\n")
+    print_as_sites(res)
     print(f"검토되지 않은 문장이 기각한 변이 {len(res['excluded'])}개  (사람에게 묻지 않습니다)")
     for x in res["excluded"]:
         print(f"  - {x['target']}: {x['change']}  ⇒  {', '.join(x['by'])} 위반")
@@ -341,3 +467,5 @@ def print_unit_questions(res):
         print(f"    현재 진술: {q['current']}")
         print(f"    변이     : {q['mutant']}      ({q['change']})")
         print("    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]")
+        if q.get("note"):
+            print(f"    {q['note']}")

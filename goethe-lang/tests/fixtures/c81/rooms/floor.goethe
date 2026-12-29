@@ -1,0 +1,16 @@
+function Floor(wide: Metre, deep: Metre) : Area      uses Rooms  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  (wide times deep) as m2
+
+always
+  I1  result at most ((wide times 4) as m2)
+      requires checked
+
+examples
+  E1  call: Floor(wide: 2, deep: 3)
+      expect: result equals ((wide times 3) as m2)

@@ -1,0 +1,5 @@
+world small
+  count c1: state Open
+  count c2: state Closed
+  desk d1: tally c1
+  desk d2: tally c2

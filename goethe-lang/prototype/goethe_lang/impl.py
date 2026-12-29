@@ -41,7 +41,7 @@ from .model import Model, item_entities, safe_step
 from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member
-from .syntax import declared_whole, need_file, rel
+from .syntax import changed_fields, declared_whole, need_file, rel
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -473,8 +473,9 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
 
     def fields(keys):
         text = ", ".join(f"{k} {shown_value(obs.get(k), records)}" for k in keys)
-        moving = {f"{k}.{f}" for k, f in model.vocab.dynamic}
-        # 진술이 요구하는 것의 글은 바뀌는 것만 적으므로, 바뀌지 않는 필드가 다르면 있어야 할 값을 여기에 적는다(C-79)
+        # 진술이 요구하는 것의 글은 이 기능이 바꾸는 것만 적으므로, 바꾸지 않는 필드가 다르면 있어야 할 값을 여기에 적는다(C-79). 다른
+        # 기능의 사건만 바꾸는 (changes) 필드도 이 기능은 바꾸지 않는다(평가 반복 23바퀴의 오류 3, C-81)
+        moving = changed_fields(model.vocab, model.f)
         still = [k for k in keys if k in dyn and k not in moving and off(k, dyn[k])]
         if not still:
             return part("test-mismatch", "fields", fields=text)

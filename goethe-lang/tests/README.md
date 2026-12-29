@@ -1507,6 +1507,32 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험에서 바꾼 것은 다음과 같습니다. `test_c79_review_loop_22.py`에서 번호가 정수가 아니어도 된다고 한 시험을 지웠습니다(결정 432가 바꿈). `test_c54_format.py`에서 막대 둘로 연 행을 `fmt`가 고쳐 쓴다고 한 시험은 이제 읽을 때의 오류를 기대합니다(결정 432). `test_fix_diff.py`의 `state`의 시험은 "강화"를 기대합니다(결정 433). `test_c55_review_fixes.py`의 안내서의 줄 수는 448입니다.
 
+### 평가 반복 23바퀴의 반영 (C-81)
+
+`cmd`의 주석이 `C-81`로 시작하는 사례 16개입니다. 23바퀴의 오류 1~4, 7, 9와 소유자가 정한 것 하나(결정 436)를 고정합니다. 고정 자료는 `fixtures/c81/`입니다. 고치기 전(`46c8e121`의 검사기)에는 `c81-questions-feature-as`와 `c81-check-world-loose`를 뺀 14개가 실패합니다. 그 둘은 그대로여야 하는 것을 지킵니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c81-check-effect-blank`, `c81-json-check-effect-blank` | 오류 1. `effect:` 뒤가 빔. 2 | 통과(0) |
+| `c81-questions-function-as`, `c81-json-questions-function-as` | 오류 2(결정 437). 함수의 `requires`와 `when`의 `as`의 목록과 변이. 0 | 같음(0). 목록과 변이가 없음 |
+| `c81-questions-function-answered` | 오류 2. 값, `always`, `expect`의 `as`. 답한 예시와 명제가 거른 변이는 묻지 않음. 0 | 같음(0). 목록이 없음 |
+| `c81-questions-decision-as` | 오류 2. 결정표의 머리와 칸의 `as`. 0 | 같음(0). 목록과 머리·칸의 변이가 없음 |
+| `c81-questions-feature-as` | 기능의 목록과 변이는 그대로임. 0 | 같음(0) |
+| `c81-test-changes-field` | 오류 3. 이 기능이 바꾸지 않는 `(changes)` 필드에도 있어야 할 값을 적음. 1 | 같음(1). `Till.cash`의 값이 없음 |
+| `c81-check-no-table` | 오류 4. 표가 없으면 두 표를 보임. 2 | 같음(2). 어휘를 탓함 |
+| `c81-check-table-misnamed` | 오류 4. 표의 머리를 잘못 적으면 그 오류 하나. 2 | 같음(2). 어휘를 탓하는 오류가 덧붙음 |
+| `c81-check-reactions-subject` | 오류 4. 적힌 표의 이름을 적음. 2 | 같음(2). `lifecycle`이라고 함 |
+| `c81-json-check-lifecycle-number` | 오류 4. 있지만 `one of`가 아닌 필드. 2 | 같음(2). 없다고 함 |
+| `c81-check-entity-count` | 오류 7. 이름이 `Count`인 엔티티. 0 | 읽지 못함(2) |
+| `c81-check-world-loose` | 오류 9. 첫 줄이 아닌 `world` 줄과 들여 쓰지 않은 줄을 받음. 0 | 같음(0) |
+| `c81-test-timer-dropped`, `c81-questions-timer-kept` | 결정 436. 걸음의 글이 깨진 타이머를 타이머라고 적음. 1과 0 | 같음. "가정 T1" |
+
+기대 출력이 바뀐 기존 사례는 넷이고 종료 코드는 모두 그대로입니다. `c06-json-no-lifecycle-field`는 표가 없다는 `missing-section`이 되었고, `c06-json-unknown-subject`에는 `params.table`이 더해졌습니다(오류 4). `c63-diff-timer-number`는 타이머의 글이고(결정 436), `c78-test-unseen-wrong`에는 `Desk.alarms`의 있어야 할 값이 더해졌습니다(오류 3).
+
+`test_c81_review_loop_23.py`가 단위 시험입니다(39개). `UnitAsSitesTest`는 목록의 자리마다 변이가 있는지, 변이마다 한 자리만 다른지, 같은 식을 도로 넣으면 원본과 같은지를 봅니다. `StillValueTest`는 이 기능이 바꾸는 필드에는 있어야 할 값을 덧붙이지 않는 것도 봅니다. `GuideTextTest`는 부록 가의 규칙에 따옴표로 적힌 낱말이 모두 부록 나의 표에 있는지 보고, `NamesToAvoidTest`는 부록 나 6절의 표가 막는다고 한 이름을 검사기에 넣어 봅니다.
+
+기존 시험의 기대는 바꾸지 않았습니다. `test_c37_answers.py`의 주석에서 없어진 진단 코드를 고쳤습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

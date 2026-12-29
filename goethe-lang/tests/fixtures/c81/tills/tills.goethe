@@ -1,0 +1,18 @@
+vocabulary Tills                        owner: human  grammar: 2
+
+type Won is integer KRW, between 0 and 9 inclusive
+
+entity Till
+  cash : Won (changes)
+  cap  : Won
+
+entity Shop
+  till  : Till
+  signs : Won (changes)
+  state : one of Shut, Open
+
+event Unlock(shop)
+event Lock(shop)
+event Opened(shop)
+event Banked(shop)
+  effect: till of shop.till cash increases by 1

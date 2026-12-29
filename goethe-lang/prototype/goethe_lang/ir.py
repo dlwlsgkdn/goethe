@@ -31,7 +31,7 @@ ITEM = "@item"     # 목록 항목 튜플의 꼬리표. 엔티티 이름과 겹�
 # 엔티티와 그 필드는 어휘가 선언한 것만 있다. 예전에는 어휘가 선언하지 않은 Stock 과 OrderLine(PRELUDE)과
 # 대상 엔티티의 'lines : list of OrderLine' 을 검사기가 두었는데, 2026-11-24의 소유자 결정으로 없앴다
 # (평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 실험 x2).
-NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입
+NUMERIC = {"Count"}   # 어휘에 type 선언이 없어도 수로 읽는 타입(새 꼴에서 그 이름의 엔티티를 선언하면 엔티티다, C-81)
 
 # 새 꼴(grammar: 2) 어휘의 수 타입 하나(C-37 나). unit 은 단위(없으면 None), lo 와 hi 는 아래와 위 한계,
 # step 은 1 이상의 정수, values 는 'one of' 의 값들(없으면 None), line 은 선언 줄이다.
@@ -145,7 +145,7 @@ class Vocab:
 
 # 기능 파일 하나. syntax.parse_feature 가 속성을 채운다.
 #   머리: path, name, uses, grammar(어휘와 같은 뜻), approval, present(나온 절의 이름들), subject(lifecycle 머리줄의 (엔티티, 필드) 또는 None)
-#   no_path(새 꼴의 lifecycle 머리줄에 경로가 없어 대상을 모름. syntax.load 가 대상에 기대는 검사를 건너뛴다)
+#   no_path(새 꼴의 lifecycle 머리줄에 경로가 없거나 reactions 머리줄을 읽지 못해 대상을 모름. syntax.load 가 대상에 기대는 검사를 건너뛴다)
 #   assumes: assumptions    observes: received, emitted, observed_state, timers
 #   lifecycle: resting, rows, lifecycle_requires. 행은 사전이다(id, in, on, kind, guard, guard_text, next, emits, since, handler)
 #   always: invariants    within: within    policy: policy_none(옛 꼴만. 새 꼴에는 이 절이 없다)

@@ -1,0 +1,1 @@
+오류: w/no_table.goethe: 절 'lifecycle' 이(가) 없습니다. 기능에는 표가 하나 있어야 하고, 표의 자리에는 none 을 적지 못합니다. 상태를 다루면 'lifecycle <엔티티>.<필드>  resting: <상태>, …' 표를, 이름 붙은 상태가 없으면 'reactions <엔티티>' 표를 적습니다.

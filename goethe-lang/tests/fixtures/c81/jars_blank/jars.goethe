@@ -1,0 +1,14 @@
+vocabulary Jars                         owner: human  grammar: 2
+
+type Coins is integer coins, between 0 and 1 inclusive
+
+entity Jar
+  coins : Coins (changes)
+
+entity Visitor
+  jar   : Jar
+  state : one of Waiting, Gone
+
+event Drop(visitor)
+event Dropped(visitor)
+    effect:
