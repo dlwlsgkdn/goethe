@@ -82,7 +82,8 @@ class SameNameTest(Logs):
 
 
 class NothingLeftTest(Logs):
-    """오류 2: 로그가 시험한 문장이 하나도 없어도, 그 로그가 예전에 남긴 monitored 는 지운다(결정 452의 7)."""
+    """오류 2: 로그가 시험한 문장이 하나도 없어도, 기한이 되었지만 견주지 않은 기한에 그 로그가 예전에 남긴 monitored 는 지운다(결정 452의 7).
+    남는 경우는 test_c89_review_loop_27 이 본다."""
 
     def test_the_old_evidence(self):
         self.go("check", "one.goethe")

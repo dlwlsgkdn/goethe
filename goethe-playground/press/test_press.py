@@ -306,6 +306,25 @@ class WorkshopRevisionTest(unittest.TestCase):
         changed = [d["params"]["id"] for d in ds if d["code"] in examples and d["location"]["section"] == "examples"]
         self.assertEqual(changed, ["E1"])
 
+    def test_a_dropped_state_field_is_a_weakening(self):
+        """observes 의 state 줄에서 필드를 뺀 원고를 직전 쇄와 견주면 약화 줄이 나오고(goethe-lang 의 결정 433), 그 코드를 작업실의
+        목록이 안다. 목록에 없으면 줄은 별색인데 보증이 약해졌다는 조판자 주가 빠진다(C-89. 화면은 selftest 가 본다). 기능이 바꾸는
+        필드는 뺄 수 없으므로(읽을 때의 오류) 바꾸지 않는 Stock.on_hand 를 적었다가 뺀다."""
+        cur = DEMO_FILES["place_order.goethe"]
+        line = "  state    : Order.state, Stock.reserved\n"
+        self.assertEqual(cur.count(line), 1)
+        files = {"commerce.goethe": DEMO_FILES["commerce.goethe"], "small.world": DEMO_FILES["small.world"], "place_order.goethe": cur,
+                 "1쇄/commerce.goethe": DEMO_FILES["commerce.goethe"], "1쇄/small.world": DEMO_FILES["small.world"],
+                 "1쇄/place_order.goethe": cur.replace(line, "  state    : Order.state, Stock.reserved, Stock.on_hand\n")}
+        runs, _ = runner.run_job(files, [["diff", "1쇄/place_order.goethe", "place_order.goethe", "--max-states", "20000"]])
+        r = runs[0]
+        self.assertEqual(r["exit"], 1)
+        self.assertEqual([line for line in r["stdout"].split("\n") if line.startswith("  약화  ")],
+                         ["  약화  observes: state 에서 Stock.on_hand 이(가) 빠졌습니다. test 가 더는 꼭 견주지 않습니다"])
+        weak = [d["code"] for d in r["result"]["diagnostics"] if self.entries[d["code"]].label == "약화"]
+        self.assertEqual(weak, ["state-field-removed"])
+        self.assertIn("state-field-removed", js_list(self.src, "WEAKENED"))
+
     def test_count_comparison_warning_of_condition_2(self):
         """(count of Submit(order)) at most 3 에 검사기가 count-over-cap 주의를 내고, 그 params 에 조판자 주가 쓰는 셋이 있다."""
         text = DEMO_FILES["place_order.goethe"].replace(

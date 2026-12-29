@@ -1199,6 +1199,25 @@ async function main() {
       `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · 오류 ${errs ? errs.length : "?"}개 · 자리 줄 ${spot.hidden ? "감춤" : spot.textContent} · 초점 ${w.document.activeElement && w.document.activeElement.id}`);
   }
 
+  // observes 의 state 줄에서 필드를 뺀 것도 약화다(goethe-lang 의 결정 433). 그 코드가 작업실의 목록(WEAKENED)에 없던 동안에는 약화 줄만
+  // 별색으로 나오고 이 주가 빠졌다(C-89). 기능이 바꾸는 필드는 뺄 수 없으므로 바꾸지 않는 Stock.on_hand 를 적은 판을 찍고 뺀다.
+  {
+    api.selectFrame("order", "place-order");
+    const ff = w.document.getElementById("f-feature");
+    const line = "  state    : Order.state, Stock.reserved\n", more = "  state    : Order.state, Stock.reserved, Stock.on_hand\n";
+    const fits = ff.value.split(line).length === 2;
+    ff.value = ff.value.replace(line, more);
+    ff.dispatchEvent(new w.Event("input"));
+    await api.print();
+    ff.value = ff.value.replace(more, line);
+    ff.dispatchEvent(new w.Event("input"));
+    const r = await api.compare();
+    const red = [...w.document.querySelectorAll("#notes p.spot")].map((e) => e.textContent);
+    row("직전 판과 견주기: state 줄의 필드를 뺀 원고에도 보증이 약해졌다고 별색으로 알린다", fits && Boolean(r.run) && r.run.exit === 1
+      && r.run.stdout.includes("\n  약화  observes: state 에서 Stock.on_hand 이(가) 빠졌습니다") && red.length === 1 && red[0] === WEAKER,
+      `diff 종료 ${r.run ? r.run.exit : JSON.stringify(r).slice(0, 80)} · ${red.join("\n") || "별색의 주가 없음"}`);
+  }
+
   // [직전 판과 견주기]는 어휘나 범위가 바뀐 판도 견준다(PG-08a. PR #44 가 넘긴 일). 직전 판의 세 파일을 작업 안의 하위 폴더에
   // 따로 싣고 --world 를 주지 않으므로 두 판이 각자의 어휘와 범위로 돈다. 작업실의 글에 PR #36 전의 diff(새 진술의 어휘와
   // 범위를 버리고 옛것으로 양쪽을 돌림)를 설명하는 문장도, PG-08a 전의 "기능 파일만 견줍니다"도 없다(PG-12, PG-08a).
