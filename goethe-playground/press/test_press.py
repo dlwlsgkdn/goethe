@@ -597,6 +597,19 @@ class NewVocabularyFrameTest(unittest.TestCase):
                 for line in o["lines"]:
                     self.assertIn(line, run["stdout"].splitlines(), where)
 
+    def test_the_limit_is_that_the_basis_cannot_be_checked(self):
+        """알려진 한계의 오류는 다른 기능의 문장을 근거로 적으면 없어진다. 그래서 카드는 없앨 수 없다고 하지 않고 이 틀에서는
+        확인할 수 없다고 한다(goethe-lang C-90). 이 틀의 기능(뼈대)의 문장을 적으면 그 문장이 없어 오류가 남는다."""
+        item = next(c for c in self.frame["limits"] if c["id"] == "subtraction-since")
+        body = "  is locker.slots - locker.used"
+        self.assertEqual(item["files"]["vocab"].count(body + "\n"), 1)
+        left = {}
+        for basis in ("Store.I1", "Sketch.I1"):
+            _, o = self.run_with_skeleton(item["files"]["vocab"].replace(body, f"{body} since {basis}"), item["files"]["world"])
+            left[basis] = (o["exit"], len(o["others"]))
+        self.assertEqual(left, {"Store.I1": (1, 0), "Sketch.I1": (1, 1)})
+        self.assertIn("확인할 수 없습니다", item["why"])
+
     def test_card_says_no_verdict(self):
         """카드의 글에 "통과", "checked up to", "증거"가 판정으로 실리지 않는다(조건 3)."""
         for kind in build.VOCABULARY_KINDS:
