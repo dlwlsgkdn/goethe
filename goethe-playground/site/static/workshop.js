@@ -1122,6 +1122,9 @@ function notesFor(run, kind) {
     const rd = vocabReading(run);
     out.push(`이 교정지는 작업실이 댄 뼈대(${S.frame.skeleton.name})와 함께 돌린 것입니다.`
       + (rd.own ? " 기능 쪽의 오류(없는 lifecycle 절, 머물 수 있다고 선언하지 않은 상태, 벗어나게 해 줄 타이머)는 뼈대의 것이고 어휘의 잘못이 아닙니다." : ""));
+    if (run.exit === 2 && rd.own && !rd.others.length) {   // 어휘에 one of 필드가 없으면 검사기가 뼈대의 없는 표에서 멈춘다(goethe-lang C-81)
+      out.push("검사기가 뼈대에 표가 없다며 여기서 멈췄습니다. 뼈대에는 표를 적을 수 없으니, 상태를 적는 one of 필드를 어휘에 하나 적고 다시 찍어 보십시오. 그러면 검사기가 그 필드를 생애 주기로 삼고 끝까지 읽습니다.");
+    }
     if (rd.kind === "odd") {
       out.push("뼈대가 예상과 다르게 돌았습니다. 어휘와 범위가 읽혔는지 이 결과로는 말할 수 없습니다. 교정지의 글을 직접 읽어 주십시오.");
     }

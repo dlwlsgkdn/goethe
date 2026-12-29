@@ -45,10 +45,11 @@
 효과 대상   = 엔티티의 소문자 이름 "of" 경로 이름 | 경로 "." 이름 ;
 ```
 
-범위 파일입니다. 인스턴스 줄의 낱말 사이는 빈칸 하나입니다. `values` 줄은 15장 4절에서 봅니다. `bound` 줄은 `(changes)`를 붙인 수 필드의 위 한계를 범위에서 줄입니다(결정 109).
+범위 파일입니다. `world` 줄은 꼭 한 번 적고, 첫 줄이 아니어도 됩니다. 어느 줄이든 들여 써도 되고 쓰지 않아도 됩니다. 인스턴스 줄의 낱말 사이는 빈칸 하나입니다. `values` 줄은 15장 4절에서 봅니다. `bound` 줄은 `(changes)`를 붙인 수 필드의 위 한계를 범위에서 줄입니다(결정 109).
 
 ```
-범위 파일   = "world" 이름 ⏎ { ( 인스턴스 | 여는 값 | 줄인 한계 ) ⏎ } ;
+범위 파일   = { 범위 줄 ⏎ } "world" 이름 ⏎ { 범위 줄 ⏎ } ;
+범위 줄     = 인스턴스 | 여는 값 | 줄인 한계 ;
 인스턴스    = 이름 " " 이름 ":" [ "-" | 항목 { "," 항목 } ] ;
 항목        = 이름 " " ( 수 | 이름 )
             | 이름 " x " 수 ;
@@ -73,7 +74,7 @@
 없음        = "none" ⏎ ;
 불변식      = 문장 번호 문장 글 { 부속 절 } ;                       (문장 글이 조건)
 기한 문장   = 문장 번호 문장 글 { 부속 절 } ;                       (문장 글이 기한)
-예시        = 문장 번호 "trace:" 사건열 ⏎ { 부속 절 } ;             (expect 부속 절이 꼭 있음)
+예시        = 문장 번호 "trace:" [ 사건열 ] ⏎ { 부속 절 } ;         (사건열이 없으면 시작 상태. expect 부속 절이 꼭 있음)
 문장 번호   = 대문자 하나 수 ;
 문장 글     = 글 ⏎ { 들여쓰기 글 ⏎ } ;        (뒤의 줄은 문장 번호로도 부속 절의 낱말로도 시작하지 않는 줄)
 부속 절     = ( "if broken" [ ":" ] 동작 { "," 동작 }
@@ -194,7 +195,7 @@
 | 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. `since`도 본문의 끝으로 읽으므로 근거를 여럿 적을 수 있습니다. `guard`는 읽히지만 검사가 실패합니다. 머리줄의 이름과 여는 괄호 사이에는 정의와 사건 모두 빈칸을 두어도 됩니다(`define fits (basket)`). 인자가 없는 정의는 괄호를 빼도 되고(`define price : Won`), 부를 때도 `price`와 `price()`를 모두 받습니다 |
 | 결과 타입 | `syntax.py`의 `result_kind` | `yes or no`는 낱말 사이의 빈칸 수를 가리지 않습니다 |
 | 사건, 효과 | `syntax.py`의 `parse_vocab`, `bind_subject`, `target_kind` | 효과의 대상은 `expr.py`의 `Parser.term`으로, 양은 `Parser2.expr`로 읽습니다 |
-| 범위 파일, 인스턴스, 항목 | `syntax.py`의 `parse_world`, `check_world` | 인스턴스 줄은 낱말, 빈칸 하나, 낱말, 콜론입니다. 항목은 쉼표로 나누고, 빈칸 하나를 사이에 둔 두 낱말이거나 `x`를 사이에 둔 이름과 수입니다 |
+| 범위 파일, 인스턴스, 항목 | `syntax.py`의 `parse_world`, `check_world` | `world` 줄이 없거나 둘이면 오류입니다. 줄 앞의 빈칸은 보지 않습니다. 인스턴스 줄은 낱말, 빈칸 하나, 낱말, 콜론입니다. 항목은 쉼표로 나누고, 빈칸 하나를 사이에 둔 두 낱말이거나 `x`를 사이에 둔 이름과 수입니다 |
 | `values` 줄, `bound` 줄 | `syntax.py`의 `world_values`, `world_bound` | 타입이나 필드마다 한 줄입니다. `all`은 값이 1000개 이하인 타입에만 씁니다 |
 | 기능 파일, 절 | `syntax.py`의 `parse_feature` | 절 이름은 `ir.py`의 `SECTIONS` |
 | 첫 줄 | `syntax.py`의 `load`, `parse_feature` | `load`가 첫 줄에서 `uses <이름>`을 찾습니다 |
@@ -207,7 +208,7 @@
 | 증거 요구 | `syntax.py`의 `req_set`, `lint.py`의 `EVIDENCE` | 다섯 낱말 밖은 `주의`입니다. 쉼표 곁의 빈자리와 이름이 없는 `requires`는 오류입니다(`check_requires`) |
 | 기한 | `syntax.py`의 `parse_feature`, `deadline` | 문장의 글이 `within <수> <단위> of <사건>(<변수>):`로 시작해야 하고, 그 뒤가 조건입니다. 단위는 다섯이고 복수로만 씁니다. 기한의 초를 나머지 없이 나누는 가장 큰 단위로 쓴 꼴(표준형. 0초는 `within 0 seconds`)이 아니거나 단수이면 오류(`within-unit`)이고, 다섯 밖의 낱말은 꼴의 오류(`within-form`)입니다. `diff`의 이전 진술만은 옛 글(`within <n> seconds`)을 표준형이 아니어도 읽습니다 |
 | 없앤 절 `policy` | `syntax.py`의 `parse_feature` | 절이 있으면 `none`만 적었어도 오류입니다 |
-| 예시, 사건열 | `syntax.py`의 `parse_feature`, `trace_items`, `table.py`의 `parse_trace_item` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. 사건열은 괄호 밖의 쉼표로 나누고, 항목마다 `이름(이름)`이나 `이름(이름, 이름: 값)` 꼴이 아니면 오류입니다 |
+| 예시, 사건열 | `syntax.py`의 `parse_feature`, `trace_items`, `table.py`의 `parse_trace_item` | 글이 `trace:`로 시작하고 `expect` 부속 절이 있어야 합니다. `trace:` 뒤를 비우면 시작 상태를 보는 예시입니다. 사건열은 괄호 밖의 쉼표로 나누고, 항목마다 `이름(이름)`이나 `이름(이름, 이름: 값)` 꼴이 아니면 오류입니다 |
 | 함수 파일, 단위 머리, 절 | `function.py`의 `read`, `read_header`, `sections`, `read_body` | 머리줄은 글 전체가 그 꼴이어야 합니다. `refuses`는 하나만 받습니다. 결정표도 머리줄과 절을 같은 함수로 읽습니다 |
 | 갈래, 값 | `function.py`의 `read_gives`, `sinces` | 갈래 하나는 한 줄입니다. 갈래 없는 식은 여러 줄에 이어 쓰지만 `guard`를 적지 못합니다 |
 | 명제 | `function.py`의 `read_always` | 증거는 `checked`만 받습니다 |

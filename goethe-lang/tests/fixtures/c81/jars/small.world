@@ -1,0 +1,4 @@
+world small
+  jar j1: coins 0
+  visitor v1: jar j1
+  visitor v2: jar j1

@@ -1,0 +1,2 @@
+# C-81(평가 반복 23바퀴의 오류 4): 표를 빠뜨리면 어휘에 one of 필드가 없어도 표를 적으라고 한다. 예전에는 어휘를 고치라는 글이었다
+check w/no_table.goethe --world w/small.world

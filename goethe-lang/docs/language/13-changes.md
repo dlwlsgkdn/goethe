@@ -95,7 +95,7 @@ $ python3 $GOETHE audit share_basket.goethe
 
 ## 4. 약화
 
-보증이 약해지는 변경은 `diff`가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 `goethe-lang/docs/guide-ai.md` 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, `impossible`로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 `delegated`나 `outside`로 옮긴 것, 예시를 지운 것, 기한을 늘린 것(결정 88)입니다.
+보증이 약해지는 변경은 `diff`가 "약화"로 따로 보여 주고, 종료 코드 1로 끝납니다(설계 문서 7절의 "약화의 가시화"). 무엇이 약화인지는 결정 46과 `goethe-lang/docs/guide-ai.md` 8절의 표가 정합니다. 문장을 지운 것, 요구한 증거를 낮춘 것, `impossible`로 끝나던 칸을 다른 끝으로 바꾼 것, 문장을 `delegated`나 `outside`로 옮긴 것, 예시를 지운 것, 기한을 늘린 것(결정 88), `observes`의 `state` 줄에서 필드를 뺀 것(결정 433)입니다.
 
 I1의 `requires`에서 `tested`를 빼 봅니다.
 

@@ -1,0 +1,5 @@
+tests/fixtures/c81/lend/lend.goethe w/lend.goethe
+tests/fixtures/c81/lend/lend.world w/lend.world
+tests/fixtures/c81/lend/use_unit.goethe w/use_unit.goethe
+tests/fixtures/c81/lend/service.py w/service.py
+tests/fixtures/c81/lend/silent.py w/silent.py

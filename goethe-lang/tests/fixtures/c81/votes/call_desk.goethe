@@ -1,0 +1,31 @@
+feature CallDesk                        uses Votes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Call
+  state    : Desk.state
+
+lifecycle Desk.state                    resting: Idle, Busy
+  | # | in   | on   | when                           | next | does    | emits   |
+  | 1 | Idle | Call | desk.tally.state equals Open   | Busy | nothing | nothing |
+  | 2 | Idle | Call | desk.tally.state equals Closed | Idle | nothing | nothing |
+  | 3 | Busy | Call | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

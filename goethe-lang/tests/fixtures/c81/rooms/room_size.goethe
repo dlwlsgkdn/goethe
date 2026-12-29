@@ -1,0 +1,12 @@
+function RoomSize(wide: Metre, deep: Metre) : Size      uses Rooms  grammar: 2
+unapproved
+
+requires
+  ((wide times deep) as m2) at least 2
+
+gives
+  when ((wide times deep) as m2) at most 6: Small
+  when ((wide times deep) as m2) more than 6: Large
+
+always
+  none

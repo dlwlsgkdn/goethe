@@ -2,10 +2,10 @@
 
 동작의 차이
   시나리오: Start(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Expire(u1)
-    이전: 가정 T1 위반으로 처리: 사건을 버리고 emits Alarm(u1)
+    이전: 타이머 T1 위반으로 처리: 사건을 버리고 emits Alarm(u1)
     이후: 무시  (lifecycle #4)
   시나리오: Start(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Expire(u1) → Start(u1) → Expire(u1)
-    이전: 가정 T1 위반으로 처리: 사건을 버리고 emits Alarm(u1)
+    이전: 타이머 T1 위반으로 처리: 사건을 버리고 emits Alarm(u1)
     이후: u1: Busy → Idle, emits Freed(u1)  (lifecycle #2)
 
 보증의 변화

@@ -1,0 +1,3 @@
+till a: cash 3, cap 9
+shop s1: till a
+world loose

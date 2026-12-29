@@ -1,0 +1,10 @@
+vocabulary Votes                        owner: human  grammar: 2
+
+entity Count
+  state : one of Open, Closed
+
+entity Desk
+  tally : Count
+  state : one of Idle, Busy
+
+event Call(desk)

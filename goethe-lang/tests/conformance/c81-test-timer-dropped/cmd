@@ -1,0 +1,2 @@
+# C-81(소유자의 답, 결정 436): 깨진 것이 타이머이면 '타이머 T1 위반으로 처리' 라고 적는다
+test w/use_unit.goethe --impl w/silent.py --world w/lend.world --walks 20

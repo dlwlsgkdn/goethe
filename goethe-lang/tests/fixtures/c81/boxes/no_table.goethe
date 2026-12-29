@@ -1,0 +1,24 @@
+feature PressBox                        uses Boxes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  state    : Box.lit
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

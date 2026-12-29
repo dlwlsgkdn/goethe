@@ -1,0 +1,2 @@
+# C-81(평가 반복 23바퀴의 오류 4): 수 필드에 건 lifecycle 은 필드가 없다고 하지 않고 one of 필드가 아니라고 한다
+check w/number.goethe --world w/lamps.world --json

@@ -1,0 +1,30 @@
+feature PressBox                        uses Boxes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Press
+  state    : Box.lit
+
+reactions box
+  | # | on    | when               | does                | emits   |
+  | 1 | Press | box.lit equals no  | box.lit becomes yes | nothing |
+  | 2 | Press | box.lit equals yes | box.lit becomes no  | nothing |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

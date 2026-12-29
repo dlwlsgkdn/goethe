@@ -521,7 +521,7 @@ class NamedLifecycleField(unittest.TestCase):
 
     def test_a_headless_lifecycle_is_only_the_header_error(self):
         """머리줄에 경로가 없는 lifecycle 은 그 머리줄의 오류다(1단계의 사). 예전에는 첫 괄호 안의 one of 필드를 대상으로
-        짐작했고, 그런 필드가 없는 이 어휘에는 no-lifecycle-field 를 덧붙였다(검사기 검토의 F1)."""
+        짐작했고, 그런 필드가 없는 이 어휘에는 어휘를 탓하는 오류를 덧붙였다(검사기 검토의 F1. 그 코드 no-lifecycle-field 는 C-81 이 없앴다)."""
         f = Files("phase").edit("feature", "lifecycle Machine.state                       resting",
                                 "lifecycle                                     resting")
         self.assertEqual(codes(f.errors()), ["row-form"])

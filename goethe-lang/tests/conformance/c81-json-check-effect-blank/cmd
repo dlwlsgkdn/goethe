@@ -1,0 +1,2 @@
+# C-81(평가 반복 23바퀴의 오류 1): 빈 effect: 줄의 진단. 코드는 effect-syntax, form 은 blank 다
+check w/drop.goethe --world w/small.world --json

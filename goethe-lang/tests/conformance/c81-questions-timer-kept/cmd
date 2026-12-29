@@ -1,0 +1,2 @@
+# C-81(소유자의 답, 결정 436): drop 이 없는 타이머가 깨진 걸음의 글도 타이머라고 적는다
+questions w/use_unit_kept.goethe --world w/lend.world

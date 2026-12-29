@@ -1,0 +1,2 @@
+# C-81(평가 반복 23바퀴의 오류 9): world 줄이 첫 줄이 아니고 줄을 들여 쓰지 않은 범위와, 빈 trace: 의 예시(시작 상태)를 받는다
+check w/start.goethe --world w/loose.world

@@ -1,0 +1,13 @@
+vocabulary Rooms                        owner: human  grammar: 2
+
+type Metre is integer m, between 1 and 4 inclusive
+type Area is integer m2, between 0 and 16 inclusive
+type Size is one of Small, Large
+
+entity Room
+  wide  : Metre
+  deep  : Metre
+  state : one of Free, Taken
+
+event Book(room)
+event Booked(room, size: Size)

@@ -1,0 +1,10 @@
+vocabulary Lend                               owner: human  grammar: 2
+
+entity Unit
+  state : one of Idle, Busy
+
+event Start(unit)
+event Expire(unit)
+event Started(unit)
+event Freed(unit)
+event Alarm(unit)

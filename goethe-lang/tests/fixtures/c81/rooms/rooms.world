@@ -1,0 +1,4 @@
+world rooms
+  values Metre: 1, 2, 3, 4
+  room r1: wide 2, deep 3
+  room r2: wide 3, deep 3

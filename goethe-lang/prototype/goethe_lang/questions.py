@@ -262,31 +262,32 @@ def sent_events(feat):
     return out
 
 
+def sites_in(where, e):
+    """식(이나 식의 목록) e 의 as 마다 목록의 항목 {target, unit, mutated}. 이름은 as_mutants 의 것과 같다."""
+    sites = [n for n in walk(e) if n[0] == "as"]
+    return [{"target": f"{where} 의 'as {n[2]}'" + (f" {i}번째" if len(sites) > 1 else ""), "unit": n[2], "mutated": True}
+            for i, n in enumerate(sites, 1)]
+
+
 def as_sites(vocab, feat):
     """단위를 바꿔 붙인 식(as <단위>)의 자리 [{target, unit, mutated}](결정 132, 170, 171). questions 가 늘 보인다. 정의,
     어휘의 효과, 표의 행(when, does, emits), 문장(always, within 의 조건, expect)의 자리마다 변이를 만든다(결정 171).
     어휘의 효과는 이 기능이 내보내는 사건의 것만 올린다(결정 184. 내보내지 않는 사건의 효과는 이 기능에서 돌지 않는다).
     mutated 는 --json 의 꼴을 지키려고 남긴 칸이고 늘 참이다."""
     out = []
-
-    def add_sites(where, e, mutated):
-        sites = [n for n in walk(e) if n[0] == "as"]
-        for i, site in enumerate(sites):
-            nth = f" {i + 1}번째" if len(sites) > 1 else ""
-            out.append({"target": f"{where} 의 'as {site[2]}'{nth}", "unit": site[2], "mutated": mutated})
     for nm, d in vocab.defines.items():
-        add_sites(f"정의 {nm}", d["expr"], True)
+        out += sites_in(f"정의 {nm}", d["expr"])
     sent = sent_events(feat)
     for evn, d in vocab.events.items():
         if d.get("effect") and evn in sent:
-            add_sites(f"사건 {evn} 의 효과", d["effect"]["amount"], True)
+            out += sites_in(f"사건 {evn} 의 효과", d["effect"]["amount"])
     table = getattr(feat, "table", "lifecycle")
     for r in feat.rows:
-        add_sites(f"{table} #{r['id']}", [spot_expr(r, sp) for sp in row_spots(r)], True)
+        out += sites_in(f"{table} #{r['id']}", [spot_expr(r, sp) for sp in row_spots(r)])
     for sec, attr, key in (("always", "invariants", "expr"), ("within", "within", "expr"),
                            ("examples", "examples", "expect")):
         for stmt in getattr(feat, attr):
-            add_sites(f"{sec} {stmt['id']}", stmt[key], True)
+            out += sites_in(f"{sec} {stmt['id']}", stmt[key])
     return out
 
 
@@ -870,6 +871,15 @@ def run_questions(args, progress=None):
     return finish(res, 0)
 
 
+def print_as_sites(res):
+    """단위를 바꿔 붙인 식의 목록(결정 170: 단위를 바꾸는 곳은 사람이 판정할 자리라 늘 보인다). 함수와 결정표도 쓴다(결정 437)."""
+    if res.get("as_sites"):
+        print(f"단위를 바꿔 붙인 식 {len(res['as_sites'])}개  (사람이 판정할 자리. 자리마다 변이를 만듭니다)")
+        for x in res["as_sites"]:
+            print(f"  - {x['target']}")
+        print()
+
+
 def print_questions(res):
     if "unit" in res:       # 함수와 결정표(2단계의 마)
         from .fn_questions import print_unit_questions
@@ -893,11 +903,7 @@ def print_questions(res):
     if "mutants" not in res:
         return
     print(f"기능 {res['feature']}: 진술을 한 군데씩 바꾼 변이 {res['mutants']}개를 만들었습니다.\n")
-    if res.get("as_sites"):     # 결정 170: 단위를 바꾸는 곳은 사람이 판정할 자리라 늘 보인다
-        print(f"단위를 바꿔 붙인 식 {len(res['as_sites'])}개  (사람이 판정할 자리. 자리마다 변이를 만듭니다)")
-        for x in res["as_sites"]:
-            print(f"  - {x['target']}")
-        print()
+    print_as_sites(res)
     if "open" not in res:
         return
     auto, answered, open_q = res["excluded"], res["answered"], res["open"]
