@@ -266,8 +266,8 @@ def ledger_record(feature_path, feat_name, shash, kind, detail, stmt_ids, meta=N
 
 
 def ledger_forget(feature_path, feat_name, shash, kind, detail, idle, logs):
-    """적을 증거가 하나도 없는 실행이, 견주지 않은 문장들 idle 의 옛 증거만 지운다(결정 452의 7, 평가 반복 26바퀴의 오류 2). 지울 것이 없으면
-    장부를 건드리지 않는다. 다른 판의 진술에 대한 장부는 이미 모두 무효다."""
+    """적을 증거가 하나도 없는 실행이, 견주지 않은 문장들 idle 의 옛 증거만 지운다(결정 452의 7, 평가 반복 26바퀴의 오류 2). monitor 의 idle 은
+    기한이 되었지만 견주지 않은 기한뿐이다(결정 456의 2). 지울 것이 없으면 장부를 건드리지 않는다. 다른 판의 진술에 대한 장부는 이미 모두 무효다."""
     if _DRY or os.environ.get(NO_LEDGER):
         return
     led = ledger_load(feature_path, feat_name)
