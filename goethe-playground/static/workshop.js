@@ -1164,7 +1164,7 @@ function setNotes(list) {
 // small.world 로 찍히고, 조판자 주가 그렇다고 알린다(결정 87의 3의 2). 검사기는 고치지 않는다.
 
 const DIFF_WORLD = "small.world";
-const WEAKENED = ["statement-removed", "requires-lowered", "deadline-extended", "impossible-removed", "statement-moved-out", "inputs-removed"];
+const WEAKENED = ["statement-removed", "requires-lowered", "deadline-extended", "impossible-removed", "statement-moved-out", "inputs-removed", "state-field-removed"];
 const EXAMPLE_TEXT = ["statement-removed", "statement-added", "statement-changed", "clause-changed", "statement-moved", "statement-moved-in", "statement-moved-out"];
 
 function diffJob(base, f, folder) {

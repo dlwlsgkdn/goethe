@@ -493,7 +493,7 @@ def run_monitor(args):
             form = {"form": "timers-undecided" if waiting else "timers-uncompared" if gates else "timers", "timers": ", ".join(timers)}
         res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}, **form))
         res["unexercised"] = [add(res, out[i]) for i in unseen if i in gates]
-        try:        # 이 로그가 예전에 남긴 증거는 지운다(결정 452의 7)
+        try:        # 기한이 되었지만 견주지 않은 기한에 이 로그가 예전에 남긴 증거는 지운다(결정 452의 7). 다른 문장의 것은 두고 감사에 맡긴다(결정 456의 2)
             if gates:
                 ledger_forget(args.feature, feat.name, hashes(feat, vocab, world), "monitored", detail, [i for i in unseen if i in gates],
                               _log_run(args))

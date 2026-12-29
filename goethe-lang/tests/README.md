@@ -1679,6 +1679,12 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c88_review_loop_26.py`가 단위 시험입니다(18개). `SameNameTest`(오류 1)와 `NothingLeftTest`(오류 2)는 로그를 바꿔 가며 장부에 남는 것을, `ViolatedLogTest`(오류 3)는 어느 로그에서든 견준 문장을, `TwoReasonsTest`와 `TwoGatesTest`(오류 4와 그 형제)는 까닭이 둘인 미달을, `WalkReasonTest`(오류 5)는 `check`와 `test`의 까닭이 같은 것을 봅니다.
 
+### 평가 반복 27바퀴의 반영 (C-89)
+
+새 적합성 사례는 없고 기대 출력도 바뀌지 않습니다. `test_c89_review_loop_27.py`가 단위 시험입니다(3개). 로그가 바뀐 뒤 `monitor`를 다시 돌려도 옛 `monitored`가 장부에 남는 경우(기점 사건이 없음, 기한 전에 로그가 끝남, 가정의 사건이 없음)와, 그때 `audit`이 그 증거를 무효로 치고 미달이라고 하는 것을 봅니다(결정 456의 2). 지우는 쪽은 `test_c88_review_loop_26.py`의 `NothingLeftTest`입니다.
+
+작업실의 약화 목록은 `goethe-playground/press/test_press.py`의 `WorkshopRevisionTest`가 봅니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
