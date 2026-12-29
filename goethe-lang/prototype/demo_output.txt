@@ -288,7 +288,7 @@ $ python3 goethe.py audit place_order.goethe
   L1        checked, monitored  미달  [checked up to small]
 
 이 단위가 기대는 것
-  가정      A1, A2, T1   (그중 기계가 확인할 수 없는 것: A2)
+  가정      A1, A2, 타이머 T1   (그중 기계가 확인할 수 없는 것: A2)
   위임      D2
   관할 밖   O1
   넘긴 칸   #8 → RefundOrder

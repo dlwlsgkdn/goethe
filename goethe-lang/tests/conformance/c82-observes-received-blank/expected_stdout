@@ -1,0 +1,1 @@
+오류: w/received_blank.goethe:8: observes 의 received 가 비었습니다. 'received : Drop' 이라고 적습니다. received 에는 이 기능이 받는 사건을 모두 적고, 없으면 received 줄을 뺍니다

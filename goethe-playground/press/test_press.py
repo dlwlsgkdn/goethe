@@ -2704,7 +2704,7 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 246)
+        self.assertEqual(total["fence"], 247)
         self.assertEqual(total["cell"], 1278)
         self.assertGreater(total["item"], 40)
 

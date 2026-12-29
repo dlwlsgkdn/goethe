@@ -41,7 +41,7 @@ from .model import Model, item_entities, safe_step
 from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member
-from .syntax import changed_fields, declared_whole, need_file, rel
+from .syntax import declared_whole, need_file, rel
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -383,6 +383,12 @@ def watched(model, st, records=False):
     return states, dyn
 
 
+def expected_of(model, states, dyn):
+    """watched 의 둘을 observe() 의 열쇠 하나로 묶은 {"<엔티티>.<필드>": {인스턴스: 값}}. reactions 표(상태 없는 feature)에는 상태 필드가
+    없다(독립 검토)."""
+    return dyn if model.state_field is None else {**dyn, f"{model.subject}.{model.state_field}": states}
+
+
 def held(model, st, ent, field, records):
     """개체 ent 의 필드의 값을 구현이 observe() 로 돌려주는 꼴로. 목록 필드는 범위로 받은 꼴 그대로다: Python 클래스는 [이름, 수]의 목록
     (world_dict 의 짝이 JSON 을 거친 것), 어댑터(records)는 항목의 필드를 이름으로 가진 사전의 목록(adapter.world_of)이다."""
@@ -473,15 +479,15 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
 
     def fields(keys):
         text = ", ".join(f"{k} {shown_value(obs.get(k), records)}" for k in keys)
-        # 진술이 요구하는 것의 글은 이 기능이 바꾸는 것만 적으므로, 바꾸지 않는 필드가 다르면 있어야 할 값을 여기에 적는다(C-79). 다른
-        # 기능의 사건만 바꾸는 (changes) 필드도 이 기능은 바꾸지 않는다(평가 반복 23바퀴의 오류 3, C-81)
-        moving = changed_fields(model.vocab, model.f)
-        still = [k for k in keys if k in dyn and k not in moving and off(k, dyn[k])]
+        # 진술이 요구하는 것의 글은 이 걸음이 바꾸는 것만 적으므로, 이 걸음이 바꾸지 않는 필드가 다르면 있어야 할 값을 여기에 적는다(C-79).
+        # 이 기능이 다른 걸음에서 바꾸는 필드와 표의 대상의 상태도 같다(결정 440, C-82. 예전에는 이 기능이 바꾸지 않는 필드만 적었다)
+        was = {} if pre is None else expected_of(model, *watched(model, pre[0], records))
+        still = [k for k in keys if k in exp and k in was and exp[k] == was[k] and off(k, exp[k])]
         if not still:
             return part("test-mismatch", "fields", fields=text)
-        return part("test-mismatch", "fields-still", fields=text, still=", ".join(f"{k} {shown_value(dyn[k], records)}" for k in still))
+        return part("test-mismatch", "fields-still", fields=text, still=", ".join(f"{k} {shown_value(exp[k], records)}" for k in still))
 
-    loose = unseen(model, dyn, obs, records)
+    exp, loose = expected_of(model, states, dyn), unseen(model, dyn, obs, records)
     if loose and cache is not None:
         cache.setdefault("unseen", set()).update(loose)
     if "order_state" in obs and not records:      # 예전 꼴: 생애 주기 대상의 상태와 재고의 reserved
@@ -492,12 +498,9 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
         if any(off(k, dyn[k]) for k in other):
             return fields(other)
         return None
-    exp = dict(dyn)
-    if model.state_field is not None:   # reactions 표(상태 없는 feature)에는 상태 필드가 없다(독립 검토)
-        exp[f"{model.subject}.{model.state_field}"] = states
-    exp = {k: v for k, v in exp.items() if k not in loose}
-    if any(off(k, v) for k, v in exp.items()):
-        return fields(sorted(exp))
+    seen = [k for k in exp if k not in loose]
+    if any(off(k, exp[k]) for k in seen):
+        return fields(sorted(seen))
     return None
 
 

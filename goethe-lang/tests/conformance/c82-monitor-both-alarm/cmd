@@ -1,0 +1,2 @@
+# C-82(결정 441): 가정과 타이머를 함께 깬 사건의 경보. 둘의 번호를 적는다
+monitor w/both_alarm.goethe w/expire.jsonl --world w/lend.world

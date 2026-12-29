@@ -1,0 +1,1 @@
+오류: w/emitted_blank.goethe:9: observes 의 emitted 가 비었습니다. 'emitted : Dropped' 이라고 적습니다. emitted 에는 이 기능이 내보내는 사건을 모두 적고, 없으면 emitted 줄을 뺍니다

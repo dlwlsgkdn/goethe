@@ -79,13 +79,21 @@ entitiy Room
 
 검사: 읽지 못합니다(종료 코드 2). `observes 의 줄 'sent     : Thanks' 은(는) 읽지 않습니다`
 
-`observes`의 `state` 목록에서 이름은 어휘의 `<엔티티>.<필드>`여야 하고(아니면 읽지 못합니다), 쉼표 앞이나 뒤의 빈 항목도 읽지 못합니다. 이 기능이 바꾸는 필드를 빠뜨리거나 `state` 줄을 통째로 빼도 읽지 못합니다. `received`와 `emitted` 목록의 빈 항목도 같습니다. 다만 `received`나 `emitted` 뒤가 통째로 빈 줄은 받습니다.
+`observes`의 `state` 목록에서 이름은 어휘의 `<엔티티>.<필드>`여야 하고(아니면 읽지 못합니다), 쉼표 앞이나 뒤의 빈 항목도 읽지 못합니다. 이 기능이 바꾸는 필드를 빠뜨리거나 `state` 줄을 통째로 빼도 읽지 못합니다. `received`와 `emitted` 목록의 빈 항목도 같습니다.
 
 ```
   state    : Basket.state, , Shelf.given
 ```
 
 검사: 읽지 못합니다(종료 코드 2). `observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다`
+
+세 줄 모두 콜론 뒤를 통째로 비워도 읽지 못합니다. 오류가 적을 줄을 그대로 보입니다. 바꾸는 필드가 없으면 `state : none`을 적고, 받는 사건이나 내보내는 사건이 없으면 그 줄을 뺍니다.
+
+```
+  received :
+```
+
+검사: 읽지 못합니다(종료 코드 2). `observes 의 received 가 비었습니다. 'received : Submit, Cancel, Collect, PickupExpired' 이라고 적습니다`
 
 절의 머리 줄에는 절 이름만 적습니다. `lifecycle`의 대상과 `resting:`, `reactions`의 엔티티 말고 다른 글이 있으면 읽지 못합니다. `lifecycle` 머리줄에 `resting:`이 없어도 읽지 못합니다.
 

@@ -530,7 +530,8 @@ entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 
 entry("assumption-form", "error", "오류",
       "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}. 가정은 '<사건>, <사건>: only after <사건>, at most <n> in total'"
       "(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)이나 'opaque: <글>' 로 적습니다", "form", "syntax",
-      forms={"timer": "{id}: 가정의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after "
+      # 타이머의 줄은 타이머라고 적는다(결정 443의 4, C-82. 예전에는 "가정의 형식을"이었다)
+      forms={"timer": "{id}: 타이머의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after "
                       "<사건>, at most <n> in total; if broken: <동작>'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)로 "
                       "적습니다. opaque 는 가정에만 씁니다",
              # 결정 361의 8(C-66). 예전에는 말없이 받았다
@@ -1299,9 +1300,9 @@ entry("log-no-row", "warning", "주의",
       forms={"lifecycle": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 없어 아무 일도 "
                           "일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다",
              "alert": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없습니다(check 의 reactions-missing). "
-                      "상태는 그대로이고 가정의 경보 {alerts} 만 판정했습니다",
+                      "상태는 그대로이고 {whose} 경보 {alerts} 만 판정했습니다",
              "lifecycle-alert": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 "
-                                "없습니다(check 의 empty-cell). 상태는 그대로이고 가정의 경보 {alerts} 만 판정했습니다"})
+                                "없습니다(check 의 empty-cell). 상태는 그대로이고 {whose} 경보 {alerts} 만 판정했습니다"})
 # impossible 행에 닿은 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다. 예전에는 말없이 '위반
 # 없음'이었다(평가 반복 9바퀴의 오류 4, C-50). check 가 그 행을 impossible-reached 로 알린다고 적지 않는다. 로그가 깬 가정이
 # 근거인 행은 check 의 탐색이 닿지 않는다(가정 아래의 사건만 넣음. 독립 검토)
@@ -1310,7 +1311,7 @@ entry("log-impossible-row", "warning", "주의",
       "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿아 아무 일도 일으키지 "
       "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다", "silent",
       forms={"alert": "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿았습니다. 진술은 이 "
-                      "걸음이 일어나지 않는다고 적었습니다. 상태는 그대로이고 가정의 경보 {alerts} 만 판정했습니다"})
+                      "걸음이 일어나지 않는다고 적었습니다. 상태는 그대로이고 {whose} 경보 {alerts} 만 판정했습니다"})
 
 
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────
@@ -1426,7 +1427,15 @@ entry("observes-empty", "error", "오류",
              "state": "observes 의 state 의 쉼표 앞이나 뒤에 이름이 없습니다. state 에는 어휘의 필드를 '<엔티티>.<필드>' 로 "
                       "쓰거나, 여럿을 쉼표로 이어 씁니다(끝에 쉼표를 두지 않음)",
              "state-blank": "observes 의 state 가 비었습니다. 'state : {state}' 이라고 적습니다. state 에는 이 기능이 바꾸는 필드를 모두 "
-                            "적고, 없으면 none 을 적습니다"})
+                            "적고, 없으면 none 을 적습니다",
+             # 결정 439(C-82, PR #245 의 남은 질문 1의 답): 줄째로 빈 received 와 emitted. 예전에는 말없이 받았다. 꼴 *-blank 는 적을
+             # 사건이 표에 있을 때, *-no-events 는 없을 때다. 둘 다 none 이라는 낱말은 없다(받는 사건이나 내보내는 사건이 없으면 줄을 뺀다)
+             "received-blank": "observes 의 received 가 비었습니다. 'received : {events}' 이라고 적습니다. received 에는 이 기능이 받는 "
+                               "사건을 모두 적고, 없으면 received 줄을 뺍니다",
+             "received-no-events": "observes 의 received 가 비었습니다. received 에는 이 기능이 받는 사건을 모두 적고, 없으면 received 줄을 뺍니다",
+             "emitted-blank": "observes 의 emitted 가 비었습니다. 'emitted : {events}' 이라고 적습니다. emitted 에는 이 기능이 내보내는 "
+                              "사건을 모두 적고, 없으면 emitted 줄을 뺍니다",
+             "emitted-no-events": "observes 의 emitted 가 비었습니다. emitted 에는 이 기능이 내보내는 사건을 모두 적고, 없으면 emitted 줄을 뺍니다"})
 entry("emitted-none", "error", "오류", "observes 의 emitted 에 적은 {word} 은(는) 사건 이름이 아닙니다. 내보내는 사건이 "
       "없으면 emitted 줄을 뺍니다", "form")
 entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(if broken)이 없습니다", "if-broken",
@@ -1709,8 +1718,8 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
       parts={"alert-due": "{step}. 그 기능의 동작은 견주지 않지만, {ids} 이(가) 깨졌으므로 emits {emits} 은(는) 있어야 합니다",
              "emits": "emits {emits}", "state": "사건은 같지만 상태가 다릅니다: 주문 {orders}, 예약 {reserved}",
              "fields": "사건은 같지만 상태가 다릅니다: {fields}",   # fields: C-06 의 새 꼴 구현
-             # C-79(결정 429): state 줄에 적었고 이 기능이 바꾸지 않는 필드가 범위의 값과 다름
-             "fields-still": "사건은 같지만 상태가 다릅니다: {fields}. 이 기능이 바꾸지 않는 필드는 범위의 값 그대로여야 합니다: {still}",
+             # C-79(결정 429), C-82(결정 440): 이 걸음이 바꾸지 않는 필드가 걸음 앞의 값과 다름
+             "fields-still": "사건은 같지만 상태가 다릅니다: {fields}. 이 걸음이 바꾸지 않는 필드는 걸음 앞의 값 그대로여야 합니다: {still}",
              # C-20 비교(발견 7): 구현은 별도 프로세스에서 돈다. 사건을 처리하다 예외를 내거나 프로세스가 끝난 경우
              "raised": "예외 {exception}: {detail}", "exited": "구현의 프로세스가 끝났습니다 (종료 코드 {status})",
              # 2단계의 마(fn_impl): 함수는 상태가 없으므로 같은 프로세스에서 한 번 더 부른 결과도 같아야 한다

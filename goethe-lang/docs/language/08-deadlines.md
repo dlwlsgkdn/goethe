@@ -36,7 +36,7 @@ Goethe는 기한 없는 "언젠가"를 쓸 수 없게 합니다(설계 문서 3�
   timer T1 : opaque: the clock ticks
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `T1: 가정의 형식을 해석하지 못했습니다: 'opaque: the clock ticks'`
+검사: 읽지 못합니다(종료 코드 2). `T1: 타이머의 형식을 해석하지 못했습니다: 'opaque: the clock ticks'`
 
 ## 3. 표에 타이머의 사건을 더하기
 

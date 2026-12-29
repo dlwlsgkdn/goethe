@@ -1,0 +1,8 @@
+주의: w/expire.jsonl:1: 로그 1번째 줄의 수신 사건 Expire(u1) 에 맞는 lifecycle 표의 행이 상태 Idle 에 없습니다(check 의 empty-cell). 상태는 그대로이고 가정 A1, 타이머 T1 의 경보 Alarm(u1) 만 판정했습니다
+
+로그 expire.jsonl: 수신 사건 1개, 송신 사건 1개를 기능 UseUnit 와(과) 대조
+
+  발견  t=0s Expire(u1): 가정 A1 이(가) 깨진 것이 관측되었습니다
+  발견  t=0s Expire(u1): 타이머 T1 이(가) 깨진 것이 관측되었습니다
+
+결과: 위반이 관측되었습니다.

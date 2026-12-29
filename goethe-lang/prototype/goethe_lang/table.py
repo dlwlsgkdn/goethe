@@ -253,10 +253,11 @@ def check_rows(vocab, feat):
     """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads, binds 와 내보냄의
     entities, values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
     from .numeric import Units, core, has_since
-    from .syntax import rel
+    from .syntax import blank_lines, rel
     errors = []
     fat = {"file": rel(feat.path), "role": "feature"}
     table = feat.table
+    known = "observes" in feat.present and "received" not in blank_lines(feat)
     var, subj = vocab.subject_var, vocab.subject
     ent = vocab.entities.get(subj)
     feat.reads = {}
@@ -303,7 +304,8 @@ def check_rows(vocab, feat):
         # on 칸의 observes 에 없는 사건(오타 따위). 그 행의 이름이 묶이지 않는 까닭이 그것일 수 있으므로 이름의 오류보다 먼저
         # 말한다(평가 반복 10바퀴의 오류 7의 b, C-52). 예전에는 이름의 오류만 내어 고칠 곳(on 칸)을 가렸다. 이름의 오류가 없는
         # 행은 예전처럼 닫힘 검사가 같은 글로 알린다
-        strays = [e for e in r["on"] if e and e not in feat.received] if "observes" in feat.present else []
+        # 줄째로 빈 received 는 그 줄의 오류만 알린다(syntax.check_observes_blank, 결정 439)
+        strays = [e for e in r["on"] if e and e not in feat.received] if known else []
         for e, loopvars in row_exprs(r):
             for n in free_names(e, set(loopvars)):
                 if n in common and n not in reads:

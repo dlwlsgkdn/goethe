@@ -1,0 +1,2 @@
+# C-82(결정 441): 같은 로그의 진단. params 에 whose 가 있다
+monitor w/both_alarm.goethe w/expire.jsonl --world w/lend.world --json

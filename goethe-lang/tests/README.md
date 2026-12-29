@@ -1533,6 +1533,25 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 시험의 기대는 바꾸지 않았습니다. `test_c37_answers.py`의 주석에서 없어진 진단 코드를 고쳤습니다.
 
+### PR #245의 남은 질문의 답 (C-82)
+
+`cmd`의 주석이 `C-82`로 시작하는 사례 7개입니다. 소유자가 카드에서 정한 셋(결정 439~441)을 고정합니다. 고정 자료는 `fixtures/c82/`이고, 어휘와 범위는 `fixtures/c81/`의 것을 씁니다. 고치기 전(`64b008f0`의 검사기)에는 7개 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c82-observes-received-blank` | 결정 439. 줄째로 빈 `received :`. 오류 하나이고 적을 줄을 보임. 2 | 행마다 모르는 사건이라고 함(1) |
+| `c82-observes-emitted-blank` | 결정 439. 줄째로 빈 `emitted :`. 2 | 행의 사건이 `emitted`에 없다고 함(1) |
+| `c82-json-observes-emitted-no-events` | 결정 439. 내보내는 사건이 없는 기능의 빈 `emitted :`. 줄을 빼라고 함. 2 | 말없이 통과(0) |
+| `c82-test-other-step` | 결정 440. 이 기능이 다른 걸음에서만 바꾸는 필드에도 있어야 할 값을 적음. 1 | 같음(1). 값이 없음 |
+| `c82-monitor-timer-alarm` | 결정 441. 타이머의 경보. 1 | 같음(1). "가정의 경보" |
+| `c82-monitor-both-alarm`, `c82-json-monitor-both-alarm` | 결정 441. 가정과 타이머를 함께 깬 사건의 경보. 1 | 같음(1). "가정의 경보" |
+
+기대 출력이 바뀐 기존 사례는 29개이고 종료 코드는 모두 그대로입니다. 24개는 `audit`의 가정 줄에서 타이머 앞에 "타이머"가 붙거나(13개) `--json`에 `trust.timers`가 더해진 것(11개)입니다. `c55-timer-form`은 "타이머의 형식을"이 되었고, `c78-test-state-missing`, `c78-test-unseen-wrong`, `c79-test-still-field`, `c81-test-changes-field`는 `test`의 불일치의 글입니다. `prototype/demo_output.txt`에서도 `audit`의 그 줄이 바뀌었습니다.
+
+`test_c82_answers_of_245.py`가 단위 시험입니다(20개). `BlankLineTest`는 글이 보인 줄을 그대로 적으면 줄을 적었을 때와 같은 답이 나오고, 줄을 빼라고 한 곳에서 줄을 빼면 통과하는 것을 봅니다. `StepStillTest`는 이 걸음이 바꾸는 필드에는 덧붙이지 않는 것과, 범위의 값이 아니라 걸음 앞의 값을 적는 것도 봅니다.
+
+기존 시험에서 바꾼 것은 다음과 같습니다. `test_c79_review_loop_22.py`와 `test_c81_review_loop_23.py`는 `test`의 불일치의 새 글을 기대합니다. `test_c81_review_loop_23.py`의 `StillValueTest`에서 이 기능이 바꾸는 필드에는 값을 덧붙이지 않는다고 한 시험은 이제 덧붙이는 것을 봅니다(결정 440이 바꿈). `test_c55_review_fixes.py`는 타이머의 꼴의 새 글을 기대합니다. `test_c78_review_loop_21.py`의 `Sample`에 견본의 자리를 정하는 `source`를 두었습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
