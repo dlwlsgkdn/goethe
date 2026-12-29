@@ -1685,6 +1685,12 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 작업실의 약화 목록은 `goethe-playground/press/test_press.py`의 `WorkshopRevisionTest`가 봅니다.
 
+### 평가 반복 28바퀴의 반영 (C-90)
+
+새 적합성 사례는 없고 기대 출력도 바뀌지 않습니다. `test_c90_review_loop_28.py`가 단위 시험입니다(7개). 언어 안내서의 고친 글이 검사기가 하는 것과 맞는지 봅니다. 찾는 품목 가운데 일부만 범위에 없을 때 명령마다의 답(3장 7절, `PartlyMissingItemTest`), 함수와 결정표가 받는 입력이 줄거나 늘 때의 `diff`(13장 4절, `AcceptedInputsTest`), 검사기의 약화와 강화 진단이 13장 8절의 표에 모두 있는지(`TableTest`)입니다. 약화나 강화 진단을 새로 만들면 `TableTest`가 떨어지므로 표와 시험에 함께 적습니다.
+
+새 어휘 틀의 글은 `goethe-playground/press/test_press.py`의 `NewVocabularyFrameTest`가 봅니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

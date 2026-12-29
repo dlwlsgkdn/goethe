@@ -899,7 +899,7 @@ function renderVocabCard() {
   body.append(el("h2", { text: "알아 둘 것" }), el("ul", {}, f.keep.map((x) => el("li", {}, inline(x)))));
   body.append(vocabCardTable("이 틀에서 검사기가 잡는 것 (빌드가 뼈대와 함께 실제로 돌려 찍은 글)", f.catches));
   body.append(vocabCardTable("이 틀에서 검사기가 잡지 못하는 것 (말없이 읽힙니다)", f.misses));
-  if (f.limits.length) body.append(vocabCardTable("알려진 한계 (이 틀에서 없앨 수 없는 오류)", f.limits));
+  if (f.limits.length) body.append(vocabCardTable("알려진 한계 (이 틀에서는 확인할 수 없는 것)", f.limits));
   body.append(el("p", { class: "why" }, "검사기가 어휘를 읽었다는 것은 어휘가 옳다는 뜻이 아닙니다. 어휘가 뜻한 대로인지는 그 어휘로 기능을 써서 검사할 때 드러납니다."));
   $("frame-card-body").replaceChildren(body);
 }
@@ -1132,7 +1132,7 @@ function notesFor(run, kind) {
       out.push("뼈대에는 표가 없어서 검사기가 어휘에서 처음 나오는 one of 필드를 생애 주기의 상태로 봅니다. 기능이 다룰 엔티티를 어휘의 맨 앞에 두고 다시 찍어 보십시오.");
     }
     if (hasCode(run, "sub-no-since") || hasCode(run, "sub-unknown-basis") || hasCode(run, "no-basis")) {
-      out.push("결과가 타입의 한계를 넘을 수 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 이 오류를 없앨 수 없습니다(틀 카드의 \"알려진 한계\").");
+      out.push("결과가 타입의 한계를 넘을 수 있는 정의의 since 근거는 기능의 문장을 가리켜야 합니다. 이 틀에는 기능이 없어 근거가 맞는지 확인할 수 없습니다. 다른 기능의 문장을 적으면 오류는 없어지지만, 검사기는 그 문장이 있는지 보지 않습니다(틀 카드의 \"알려진 한계\").");
     }
   }
   if (S.frame.id !== "order" && /주문/.test(run.stdout)) {
