@@ -1,0 +1,2 @@
+# C-84(결정 448): 생애 주기 표도 같다
+test w/handed_life.goethe --impl w/service.py --world w/slips.world

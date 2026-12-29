@@ -10,6 +10,7 @@ check 와 monitor 는 이 프로세스에서 다시 돌리지만, 구현(남이 
 기록된 monitor 실행은 증거를 준 것이든 위반을 본 것이든 모두 다시 대조한다. 위반이 나온 로그가 하나라도 있으면
 그 위반이 짚은 문장의 monitored 는 다른 로그가 있어도 무효이고 감사는 실패한다(가장 나쁜 결과가 이긴다).
 무작위 실행을 하지 않은(walks 나 length 가 0 인) test 의 기록은 tested 로 치지 않는다(발견 4, 0.2.0 전 수리).
+견준 것이 0건인 test 의 기록도 치지 않는다(결정 448, C-84).
 requires 가 없는 문장은 미달이다. assumed 는 증거가 아니므로 충족이 아니라 신뢰(증거 없음)로 보이고,
 opaque 가정 말고는 요구할 수 없다(guide-ai.md 4절). 다른 문장의 assumed 는 미달이다(C-20, 발견 4).
 승인 줄이 승인이면 기능 옆의 승인 기록(<기능>.approval)의 해시와 견준다. 다르면 실패이고,
@@ -241,8 +242,9 @@ def rerun(args, entry, items, runs=None):
                 confirm("tested", r)
                 if runs is not None:
                     runs["tested"] = r
-            else:
-                voids.append(("tested", part("tested-void", "failed", path=run["path"])))
+            else:       # 통과했지만 견준 것이 없었으면 그렇게 적는다(결정 448, C-84)
+                empty = isinstance(r, dict) and r.get("exit") == 0 and r.get("no_evidence")
+                voids.append(("tested", part("tested-void", "no-cases" if empty else "failed", path=run["path"])))
     # 로그의 기록은 장부 폴더에서 본 경로로 묶인다. 증거의 글은 'monitored, <로그 파일 이름>' 이다.
     # 위반을 본 monitor 도 실행을 기록하므로(monitor.py), 증거를 준 로그가 없어도 기록된 로그는 모두 다시 대조한다.
     logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}

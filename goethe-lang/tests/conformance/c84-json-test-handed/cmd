@@ -1,0 +1,2 @@
+# C-84(결정 448): 같은 것의 진단. no_evidence 가 있고 evidence 는 null 이며, 있던 칸(cases, skipped 따위)은 그대로 있다
+test w/handed.goethe --impl w/service.py --world w/small.world --json

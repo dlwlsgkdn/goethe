@@ -1,0 +1,2 @@
+# C-84(결정 449의 3): 옛 검사기가 장부에 적은 tested 0 cases. 다시 돌려 견준 것이 0건이면 무효이고 요구는 미달이다. 예전에는 충족이었다
+audit w/handed.goethe --world w/small.world

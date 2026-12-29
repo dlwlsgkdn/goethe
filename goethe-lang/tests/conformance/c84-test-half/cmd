@@ -1,0 +1,2 @@
+# C-84(결정 448): 넘기지 않은 행이 하나라도 있어 견준 것이 있으면 전과 같다
+test w/half.goethe --impl w/service.py --world w/small.world

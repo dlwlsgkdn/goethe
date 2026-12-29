@@ -1,0 +1,2 @@
+# C-84(결정 448): 어댑터로 대조해도 같다
+test w/handed.goethe --impl w/quiet_adapter --world w/small.world

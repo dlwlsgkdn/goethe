@@ -1,0 +1,15 @@
+vocabulary Cards                        owner: human  grammar: 2
+
+type Marks is integer, between 0 and 9 inclusive
+
+entity Card
+  marks : Marks (changes)
+
+entity Slip
+  state : one of Kept, Lost (changes)
+
+event Tap(card)
+event Issue(card)
+event Warned(card)
+event Keep(slip)
+event Lose(slip)

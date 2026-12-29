@@ -1,0 +1,30 @@
+feature TapElsewhere                    uses Cards  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tap
+  state    : none
+
+reactions Card
+  | # | on    | when | does | emits |
+  | 1 | Tap   | handled by Kiosk |
+  requires checked, tested
+
+always
+  I1  for every card in cards: card.marks at most 9
+      requires checked, tested
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none
