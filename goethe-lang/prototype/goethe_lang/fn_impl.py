@@ -20,8 +20,8 @@ from .adapter import HostDied, is_adapter
 from .errors import GoetheError
 from .fn_examples import answer_text
 from .fn_questions import required
-from .function import examine, load, problems, recorded, recorded_line
-from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess
+from .function import examine, load, problems, recorded, recorded_line, uncompared
+from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess, print_uncompared
 from .ledger import impl_hash, ledger_path
 from .registry import clean, diag, part
 from .result import add, failed, finish, new
@@ -130,8 +130,10 @@ def run_unit_test(args):
     if extra:
         res["example_inputs"] = len(extra)
     path = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
+    valued = [(x, f.call(x, own=True)) for x in extra if f.answer(x)[0] == "value"]
+    idle = [add(res, d)["location"]["statement"] for d in uncompared(f, got["inputs"], kind="tested", extra=valued)]     # 결정 452
     return recorded(res, args.feature, f, world, "tested", f"tested {len(once)} cases, {res['impl']}@{ih}", impl_hash=ih,
-                    meta={"tested_impl": {"path": path, "hash": ih}})
+                    meta={"tested_impl": {"path": path, "hash": ih}}, idle=idle)
 
 
 def one_by_one(path, f, chunk, deadline):
@@ -182,5 +184,6 @@ def print_unit_test(res):
     more = f"와 예시의 입력 {res['example_inputs']}가지" if res.get("example_inputs") else ""
     print(f"  전수 대조  : 열거한 입력 {res['inputs']}가지 (requires 가 성립하는 것 모두){more}. 같은 입력에 늘 같은 결과인지 보려고 "
           "거꾸로 한 번 더 부름")
+    print_uncompared(res)
     if not res["errors"]:       # 장부에 쓰지 못했으면(ledger-write) 결과 줄을 찍지 않는다
-        print(recorded_line(res["evidence"]))
+        print(recorded_line(res["evidence"], sum(d["code"] == "statement-uncompared" for d in res["diagnostics"])))

@@ -1,0 +1,162 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "W1: 기한이 되었지만 한 번도 견주지 않아 증거를 기록하지 않습니다. 이 로그에서는 그때 whenever 의 조건이 거짓이었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 30,
+        "section": "within",
+        "row": null,
+        "statement": "W1"
+      },
+      "trace": null,
+      "params": {
+        "id": "W1",
+        "form": "uncompared",
+        "reason": "이 로그에서는 그때 whenever 의 조건이 거짓이었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "W3: 기한이 되었지만 한 번도 견주지 않아 증거를 기록하지 않습니다. 이 로그에서는 그때 for every 로 볼 것이 없었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "within",
+        "row": null,
+        "statement": "W3"
+      },
+      "trace": null,
+      "params": {
+        "id": "W3",
+        "form": "uncompared",
+        "reason": "이 로그에서는 그때 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "JobRun",
+  "log": "late.jsonl",
+  "received": 3,
+  "sent": 1,
+  "findings": [],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "W1: 기한이 되었지만 한 번도 견주지 않아 증거를 기록하지 않습니다. 이 로그에서는 그때 whenever 의 조건이 거짓이었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 30,
+        "section": "within",
+        "row": null,
+        "statement": "W1"
+      },
+      "trace": null,
+      "params": {
+        "id": "W1",
+        "form": "uncompared",
+        "reason": "이 로그에서는 그때 whenever 의 조건이 거짓이었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "statement-unexercised",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "W3: 기한이 되었지만 한 번도 견주지 않아 증거를 기록하지 않습니다. 이 로그에서는 그때 for every 로 볼 것이 없었습니다",
+      "who": null,
+      "location": {
+        "file": "w/run.goethe",
+        "role": "feature",
+        "line": 34,
+        "section": "within",
+        "row": null,
+        "statement": "W3"
+      },
+      "trace": null,
+      "params": {
+        "id": "W3",
+        "form": "uncompared",
+        "reason": "이 로그에서는 그때 for every 로 볼 것이 없었습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "그 문장을 시험하는 사건이 든 로그로 다시 실행한다.",
+          "그런 로그가 없으면 증거가 없다고 보고한다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "never"
+    }
+  ],
+  "evidence": {
+    "kind": "monitored",
+    "detail": "monitored, late.jsonl",
+    "statements": [
+      "W2"
+    ]
+  },
+  "beyond_bound": 0,
+  "unopened_values": 0,
+  "exercised": [
+    "W2"
+  ],
+  "timers": {
+    "exercised": [],
+    "unexercised": [
+      "T1"
+    ]
+  }
+}

@@ -23,7 +23,7 @@ from collections import Counter
 from .errors import GoetheError, WDViolation, whole
 from .explore import broken_form
 from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text
-from .ir import NV, NumType, step_of
+from .ir import NV, NumType, held_back, step_of
 from .ledger import hashes, ledger_path, ledger_record
 from .lint import load
 from .model import Model, View, ev, item_entities, safe_step
@@ -300,6 +300,7 @@ def run_monitor(args):
     deadlines, t = [], 0
     n_in = n_out = 0
     exercised = set()   # 이 로그가 실제로 시험한 문장. 증거는 여기에 든 문장에만 기록한다.
+    gates = {}      # 기한이 되었지만 뒤의 조건을 견주지 않은 기한 문장 → 막은 곳(held_back). 시험한 것으로 치지 않는다(결정 452, C-86)
     fpath, lpath = rel(feat.path), rel(args.log)
     stmt_line = {s["id"]: s.get("line") for s in feat.assumptions + feat.within}
 
@@ -317,10 +318,11 @@ def run_monitor(args):
     def check_deadlines(now, no, final=False):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
-                env = {d["w"]["var"]: model.ref(d["o"])}
-                why = None      # 조건의 값이 정해지지 않은 까닭. check 처럼(explore.within_holds) 성립하지 않은 것이다(20바퀴의 오류 2, C-76)
+                env, v = {d["w"]["var"]: model.ref(d["o"])}, View(model, st)
+                gate = why = None      # 조건의 값이 정해지지 않은 까닭. check 처럼(explore.within_holds) 성립하지 않은 것이다(20바퀴의 오류 2, C-76)
                 try:
-                    held = ev(d["w"]["expr"], env, View(model, st))
+                    held = ev(d["w"]["expr"], env, v)
+                    gate = held_back(d["w"]["expr"], env, lambda e, env: ev(e, env, v), lambda c, env: model.coll(st, c, env, v)) if held else None
                 except GoetheError as err:      # check 와 같이 그 기한 문장의 자리를 붙인다(발견 13)
                     raise model.place(err, model.where.get(id(d["w"]["expr"])))
                 except WDViolation as w:
@@ -330,7 +332,10 @@ def run_monitor(args):
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
                                          seconds=d["w"]["seconds"], deadline=shown_deadline(d["w"]),
                                          due=d["due"], state=model.ostate(st, d["o"]), **broken_form(why, ())))
-                exercised.add(d["w"]["id"])
+                if gate is None:
+                    exercised.add(d["w"]["id"])
+                else:
+                    gates[d["w"]["id"]] = max(gate, gates.get(d["w"]["id"], gate))
                 deadlines.remove(d)
 
     def extra(rec):
@@ -472,23 +477,27 @@ def run_monitor(args):
     timers = [t["id"] for t in feat.timers if t["id"] in exercised]
     if feat.timers:     # 증거로 세지 않지만 시험되었는지는 알린다(결정 446, C-83). 타이머가 있을 때만 둔다
         res["timers"] = {"exercised": timers, "unexercised": [t["id"] for t in feat.timers if t["id"] not in exercised]}
-    if not seen:
-        form = {"form": "undecided"} if waiting else {}
-        if timers:
-            form = {"form": "timers-undecided" if waiting else "timers", "timers": ", ".join(timers)}
-        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}, **form))
-        return finish(res, 0)
+    late = {w["id"] for w in feat.within}
+    out = {}
     for i in unseen:
-        sec = "within" if i in {w["id"] for w in feat.within} else "assumes"
-        res["unexercised"].append(add(res, diag("statement-unexercised", {"file": fpath, "role": "feature",
-                                                                          "section": sec, "statement": i,
-                                                                          "line": stmt_line.get(i)}, id=i,
-                                                **({"form": "undecided"} if i in waiting else {}))))
+        form = {"form": "undecided"} if i in waiting else {}
+        if i in gates:      # 기한은 되었다(결정 452)
+            form = {"form": "uncompared", "reason": part("statement-unexercised", gates[i][1])}
+        out[i] = diag("statement-unexercised", {"file": fpath, "role": "feature", "section": "within" if i in late else "assumes",
+                                                "statement": i, "line": stmt_line.get(i)}, id=i, **form)
+    if not seen:
+        form = {"form": "undecided"} if waiting else {"form": "uncompared"} if gates else {}
+        if timers:
+            form = {"form": "timers-undecided" if waiting else "timers-uncompared" if gates else "timers", "timers": ", ".join(timers)}
+        res["no_evidence"] = add(res, diag("log-no-evidence", {"file": lpath, "role": "log"}, **form))
+        res["unexercised"] = [add(res, out[i]) for i in unseen if i in gates]
+        return finish(res, 0)
+    res["unexercised"] = [add(res, d) for d in out.values()]
     res["evidence"] = {"kind": "monitored", "detail": f"monitored, {os.path.basename(args.log)}",
                        "statements": seen}
     try:
         ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored",
-                      res["evidence"]["detail"], seen, meta={"monitored_logs": _log_run(args)})
+                      res["evidence"]["detail"], seen, meta={"monitored_logs": _log_run(args)}, idle=[i for i in unseen if i in gates])
     except GoetheError as e:
         return failed(res, e)
     return finish(res, 0)
@@ -536,6 +545,8 @@ def print_monitor(res):
         return
     if res["no_evidence"]:
         print(f"  {res['no_evidence']['message']}")
+        for d in res["unexercised"]:        # 기한은 되었지만 견주지 않은 문장(결정 452)
+            print(f"  {d['label']}  {d['message']}")
         print_timers(res, kept=False)       # 시험한 타이머는 위의 글에 있다
         print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
         return

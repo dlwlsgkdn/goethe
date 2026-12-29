@@ -1,0 +1,6 @@
+tests/fixtures/c86/jobs/jobs.goethe w/jobs.goethe
+tests/fixtures/c86/jobs/small.world w/small.world
+tests/fixtures/c86/jobs/run.goethe w/run.goethe
+tests/fixtures/c86/jobs/service.py w/service.py
+tests/fixtures/c86/jobs/late.jsonl w/late.jsonl
+tests/fixtures/c86/old_ledger/.goethe-evidence.json w/.goethe-evidence.json

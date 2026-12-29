@@ -1,0 +1,4 @@
+world small
+  tag t1: held 0
+  box b1: held 0, size Few, some Few, hue Red, lit no, tag t1
+  box b2: held 0, size Many, some Big, hue Blue, lit yes, tag t1

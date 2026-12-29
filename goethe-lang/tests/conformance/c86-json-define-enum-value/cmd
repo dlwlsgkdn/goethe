@@ -1,0 +1,2 @@
+# C-86(결정 453): 결과 타입에 없는 열거 값을 내는 정의의 진단
+check w/fill.goethe --world w/small.world --json

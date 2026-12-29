@@ -1,0 +1,44 @@
+feature JobRun                                uses Jobs  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Begin, Ended, TimedOut
+  emitted  : Sent
+  state    : Job.state
+  timer T1 : TimedOut: only after Sent, at most 1 in total; if broken: drop
+
+lifecycle Job.state   resting: Waiting, Done
+  | # | in      | on              | when | next    | does    | emits   |
+  | 1 | Waiting | Begin           | any  | Running | nothing | Sent()  |
+  | 2 | Running | Ended, TimedOut | any  | Done    | nothing | nothing |
+  | 3 | Running | Begin           | ignored |
+  | 4 | Waiting | Ended           | ignored |
+  | 5 | Waiting | TimedOut        | impossible since T1 |
+  | 6 | Done    | Begin, Ended, TimedOut | ignored |
+  requires checked, tested
+
+always
+  I1  for every job in jobs: whenever job.hue equals Blue: job.state equals Done
+      requires tested
+  I2  for every job in jobs: job.state is one of Waiting, Running, Done
+      requires checked, tested
+
+within
+  W1  within 5 seconds of Sent(job): whenever job.hue equals Blue: job.state equals Done
+      requires checked, monitored
+  W2  within 5 seconds of Sent(job): job.state equals Done
+      requires checked, monitored
+  W3  within 5 seconds of Sent(job): for every crate in crates: crate.held at most 1
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

@@ -1,0 +1,2 @@
+# C-86(결정 452): 범위의 끝에서 끊어 기점 사건이 일어나지 않은 기한. 끊지 않은 탐색이면 전처럼 공허함의 오류다
+check w/step.goethe --world w/small.world

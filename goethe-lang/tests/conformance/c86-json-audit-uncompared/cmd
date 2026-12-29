@@ -1,0 +1,2 @@
+# C-86(결정 452): 같은 것의 진단. params 의 by 가 그 문장을 견주지 않는 명령이다
+audit w/run.goethe --world w/small.world --json

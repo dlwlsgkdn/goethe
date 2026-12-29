@@ -1,0 +1,15 @@
+vocabulary Jobs                               grammar: 2
+
+type N is integer, between 0 and 3 inclusive
+
+entity Crate
+  held : N
+
+entity Job
+  state : one of Waiting, Running, Done   (changes)
+  hue   : one of Red, Blue
+
+event Begin(job)
+event Ended(job)
+event TimedOut(job)
+event Sent(job)

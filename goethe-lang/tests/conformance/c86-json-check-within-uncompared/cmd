@@ -1,0 +1,2 @@
+# C-86(결정 452): 같은 것의 진단. exploration 의 within 은 적힌 수 그대로이고 evidence 의 statements 에만 없다
+check w/run.goethe --world w/small.world --json

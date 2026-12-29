@@ -12,7 +12,7 @@ import re
 from .errors import GoetheError, glued, whole
 from .expr import Parser, Parser2
 from .ir import EVIDENCE, NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
-from .numeric import bare_reason, check_new_form, param_kinds, show, yesno_call
+from .numeric import Units, bare_reason, check_new_form, param_kinds, show, yesno_call
 from .registry import part
 
 
@@ -1245,22 +1245,46 @@ def check_define_result(name, d, v):
     if got is not None and got != want:
         raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
                           expect=part("define-result", want), got=part("define-result", got))
-    if v.grammar == 2 and want == got == "value":    # 새 꼴은 수가 아닌 값을 열거와 개체로 더 가른다(numeric.Units 와 같다)
+    if v.grammar == 2 and want == "value" and got in ("value", None):    # 새 꼴은 수가 아닌 값을 열거와 개체로 더 가른다(numeric.Units 와 같다)
         env = param_kinds(d, v)
         a, b = value_sort(d["result"], v), body_sort(d["expr"], env, v)
         if None not in (a, b) and a != b:
             raise GoetheError("define-result", at_line(d["head"]), name=name, result=d["result"],
                               expect=sort_part(a), got=sort_part(b))
+        if a == b == "enum":
+            define_values(name, d, v, env)
+
+
+def define_values(name, d, v, env):
+    """결과가 열거인 정의의 본문이 내는 값은 모두 그 결과 타입의 값이다(결정 453, C-86). 견주는 법은 becomes 와 사건에 싣는 값의 것(numeric.Units.enum_fits)이다.
+    예전에는 열거인지까지만 보아, 다른 열거의 값을 내는 정의를 받았다. 쉼표를 빠뜨린 결과 타입은 그 오류가 따로 알리므로 여기서 견주지 않는다."""
+    u = Units(v, at_line(d["head"]))
+    want, got = result_values(d["result"], v), u.enum_values(d["expr"], env)
+    if u.enum_fits(d["expr"], env, want) or any(not re.match(r"^[\w.-]+$", x) for x in [*want, *got]):
+        return
+    raise GoetheError("define-result", at_line(d["head"]), form="enum-value" if u.bare_enum(d["expr"], env) else "enum-values", name=name,
+                      result=d["result"], text=show(d["expr"]), values=", ".join(want), got=", ".join(got))
+
+
+def result_values(result, v):
+    """열거인 결과 타입의 값들. 선언이 틀려 값을 모르는 타입이면 None 이다."""
+    whole = " ".join(result.split())
+    if whole.startswith("one of"):
+        got = [x.strip() for x in whole[len("one of"):].split(",")]
+        return got if all(got) else None
+    return v.enum_types.get(whole.split(",")[0].strip())
 
 
 def value_sort(result, v):
-    """새 꼴의 결과 타입이 가리키는 수가 아닌 값의 갈래: "enum", 엔티티 이름, 또는 알 수 없으면 None."""
+    """새 꼴의 결과 타입이 가리키는 수가 아닌 값의 갈래: "enum", 엔티티 이름, "list of <항목>", 이름의 타입이면 "other", 또는 알 수 없으면 None."""
     whole = " ".join(result.split())      # 낱말 사이의 빈칸 수는 가리지 않는다
     base = whole.split(",")[0].strip()
     if whole.startswith("one of") or base in v.enum_types:
         return "enum"
     if base in v.entities:
         return base
+    if whole.startswith("list of "):
+        return "list of " + whole[len("list of "):].split(",")[0].strip()
     return "other" if whole.startswith("list of") or field_kind(base, v) == ("name",) else None
 
 
@@ -1273,6 +1297,8 @@ def body_sort(e, env, v):
     if e[0] == "var":
         if env.get(e[1]):
             return env[e[1]]
+        if e[1] in ("yes", "no") and e[1] not in env and e[1] not in v.enums:      # 예·아니오 값(결정 453. 예전에는 모른다고 보아 받았다)
+            return "yesno"
         return "enum" if e[1] not in env and e[1] in v.enums else None
     if e[0] == "field":
         owner = expr_entity(e[1], env, v)
@@ -1283,15 +1309,19 @@ def body_sort(e, env, v):
             return "enum"
         if sp[0] == "ref":
             return sp[1]
-        return "other" if sp[0] in ("list", "name") and (owner, e[2]) not in v.bool_fields else None
+        if sp[0] == "list":
+            return f"list of {sp[1]}"
+        return "other" if sp[0] == "name" and (owner, e[2]) not in v.bool_fields else None
     if e[0] == "call" and v.defines.get(e[1], {}).get("result"):
         return value_sort(v.defines[e[1]]["result"], v)
     return None
 
 
 def sort_part(s):
-    if s in ("enum", "other"):
+    if s in ("enum", "other", "yesno"):
         return part("define-result", s)
+    if s.startswith("list of "):
+        return part("define-result", "list", entity=s[len("list of "):])
     return part("define-result", "entity", entity=s)
 
 

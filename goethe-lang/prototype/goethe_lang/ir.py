@@ -75,7 +75,7 @@ def args_of(x):
 
 
 def held_back(e, env, true, items, depth=0):
-    """always 의 문장 e 를 환경 env 에서 견주었으면 None, 아니면 막은 곳 (깊이, 갈래)(결정 450, C-85). 문장은 바깥의 for every 와 whenever 의
+    """always 나 within 의 문장 e 를 환경 env 에서 견주었으면 None, 아니면 막은 곳 (깊이, 갈래)(결정 450, 452). 문장은 바깥의 for every 와 whenever 의
     조건을 지나 그 뒤의 조건을 계산했을 때 견준 것이다. 그 안쪽의 and, or 가 일부만 계산되었어도 견준 것으로 센다. 갈래는 every(볼 것이 없음)와
     whenever(조건이 거짓)이고, true(식, 환경)와 items(모음, 환경)는 부른 쪽의 평가다."""
     if e[0] == "forall":

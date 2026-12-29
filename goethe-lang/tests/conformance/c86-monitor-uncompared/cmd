@@ -1,0 +1,2 @@
+# C-86(결정 452): 기한은 되었지만 뒤의 조건을 견주지 않은 W1, W3. 예전에는 monitored 를 남겼다
+monitor w/run.goethe w/late.jsonl --world w/small.world
