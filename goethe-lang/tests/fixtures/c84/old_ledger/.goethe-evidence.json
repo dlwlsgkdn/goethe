@@ -1,0 +1,26 @@
+{
+  "TapElsewhere": {
+    "spec_hash": "cee8b211d494",
+    "items": {
+      "reactions": {
+        "checked": "checked up to small",
+        "tested": "tested 0 cases, service.py@6bc4e5a4ca92"
+      },
+      "I1": {
+        "checked": "checked up to small",
+        "tested": "tested 0 cases, service.py@6bc4e5a4ca92"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "tested_impl": {
+      "path": "service.py",
+      "hash": "6bc4e5a4ca92",
+      "walks": 2000,
+      "length": 60,
+      "seed": 0,
+      "max_states": 200000
+    }
+  }
+}

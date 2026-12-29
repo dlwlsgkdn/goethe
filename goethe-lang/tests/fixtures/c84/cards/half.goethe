@@ -1,0 +1,30 @@
+feature TapHalf                         uses Cards  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Tap, Issue
+  state    : none
+
+reactions Card
+  | # | on    | when | does | emits |
+  | 1 | Tap   | handled by Kiosk |
+  | 2 | Issue | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

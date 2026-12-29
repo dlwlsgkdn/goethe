@@ -1,0 +1,2 @@
+# C-84(결정 449의 2): 대상의 인스턴스가 없는 범위. 예전에는 IndexError 로 멈췄다
+test w/handed.goethe --impl w/service.py --world w/empty.world

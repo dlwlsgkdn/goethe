@@ -1,0 +1,33 @@
+feature TapWarned                       uses Cards  grammar: 2
+unapproved
+
+assumes
+  A1  Tap: only after Issue, at most 1 in total
+      if broken: emit Warned
+      requires monitored
+
+observes
+  received : Tap, Issue
+  emitted  : Warned
+  state    : none
+
+reactions Card
+  | # | on    | when | does | emits |
+  | 1 | Tap   | handled by Kiosk |
+  | 2 | Issue | handled by Kiosk |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

@@ -31,9 +31,24 @@
       "repairs": {
         "allowed": [
           "받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.",
-          "받는 사건이 없는 것이 맞으면 `test`로 남길 증거가 없다고 보고한다."
+          "이 기능이 스스로 할 일을 `handled by`로 넘겼으면 그 행을 고친다.",
+          "대상의 인스턴스가 든 범위가 있으면 그 범위로 다시 실행한다.",
+          "어느 것도 아니면 `test`로 남길 증거가 없다고 보고한다. `tested`를 요구한 문장은 audit 에서 미달로 남는다."
         ],
-        "forbidden": []
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          },
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
       },
       "ask_human": "never"
     }
@@ -71,9 +86,24 @@
     "repairs": {
       "allowed": [
         "받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.",
-        "받는 사건이 없는 것이 맞으면 `test`로 남길 증거가 없다고 보고한다."
+        "이 기능이 스스로 할 일을 `handled by`로 넘겼으면 그 행을 고친다.",
+        "대상의 인스턴스가 든 범위가 있으면 그 범위로 다시 실행한다.",
+        "어느 것도 아니면 `test`로 남길 증거가 없다고 보고한다. `tested`를 요구한 문장은 audit 에서 미달로 남는다."
       ],
-      "forbidden": []
+      "forbidden": [
+        {
+          "id": "lower-requires",
+          "text": "`requires`를 낮춘다."
+        },
+        {
+          "id": "fill-unknown-cell",
+          "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+        },
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+        }
+      ]
     },
     "ask_human": "never"
   }

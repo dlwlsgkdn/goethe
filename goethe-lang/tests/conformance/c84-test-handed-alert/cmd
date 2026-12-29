@@ -1,0 +1,2 @@
+# C-84(결정 449의 1): 넘긴 칸의 if broken 의 경보만 견주었다. 경보는 건수로 세지 않으므로 증거를 남기지 않고, 몇 건 견주었는지 적는다
+test w/handed_alert.goethe --impl w/warns.py --world w/small.world

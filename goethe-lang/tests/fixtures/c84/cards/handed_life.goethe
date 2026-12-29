@@ -1,0 +1,29 @@
+feature KeepElsewhere                   uses Cards  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Keep, Lose
+  state    : none
+
+lifecycle Slip.state                    resting: Kept, Lost
+  | # | in         | on         | when | next | does | emits |
+  | 1 | Kept, Lost | Keep, Lose | handled by Kiosk |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

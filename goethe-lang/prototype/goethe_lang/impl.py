@@ -723,6 +723,9 @@ SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row"
            "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
 
 
+NO_EVIDENCE = "\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다."
+
+
 def judged(r):
     """진술의 걸음 r 이 구현이 할 일을 정하는가. drop 없는 가정을 깬 사건이 impossible 행에 닿은 걸음은 상태가 그대로이고 if broken
     의 경보만 내는 것이므로 monitor 처럼 견준다(평가 반복 17바퀴의 오류 5, C-63. 예전에는 말없이 건너뛰어, 그 걸음에서 틀린 구현이
@@ -867,9 +870,15 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
         n = fault["at"][1] + 1 if fault is not None else (died[2] or len(steps))
         return steps[:n]
 
-    if not feat.received:       # 넣을 사건이 없다. monitor 의 log-no-evidence 처럼 통과(0)이고 증거를 남기지 않는다(결정 444, C-83)
-        res["no_evidence"] = add(res, diag("test-no-evidence", {"file": rel(feat.path), "role": "feature"}, name=feat.name))
+    def nothing(**form):
+        """견준 것이 없다. monitor 의 log-no-evidence 처럼 통과(0)이고 증거를 남기지 않는다(결정 444, 448)."""
+        res["no_evidence"] = add(res, diag("test-no-evidence", {"file": rel(feat.path), "role": "feature"}, name=feat.name, **form))
         return finish(res, 0)
+
+    if not feat.received:       # 넣을 사건이 없다(C-83)
+        return nothing()
+    if not model.order_ids:     # 사건을 받을 대상이 없다(C-84. 예전에는 IndexError 로 멈추고, --walks 0 이면 0건을 통과로 적었다)
+        return nothing(form="no-instance", world=world.name, subject=model.subject)
     # 받은 사건의 값의 조합(표가 읽지 않는 값까지). 값을 싣지 않는 사건과, 값을 읽거나 싣지 않는 기능은 [()] 하나다
     combos = {evn: model.inputs(evn, names_of(model, evn)) for evn in feat.received}
     cases = []                                   # 너비 우선 순서라 처음 찾은 반례가 가장 짧다
@@ -931,7 +940,8 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
                     edges[field] = edges.get(field, 0) + 1
                 break
         walks.append(steps)
-    jobs += [("walks", walks[k:k + WALK_CHUNK]) for k in range(0, len(walks), WALK_CHUNK)]
+    if any(walks):      # 견줄 걸음이 하나도 없으면 구현을 돌리지 않는다. 사건 없는 시나리오의 멈춤에는 댈 걸음이 없다(C-84)
+        jobs += [("walks", walks[k:k + WALK_CHUNK]) for k in range(0, len(walks), WALK_CHUNK)]
     if jobs and run.pending is None:
         run.post(jobs[0][0], wire(*jobs[0]))
     expected = {}
@@ -1009,6 +1019,9 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     # 범위의 끝에서 끊은 무작위 실행(결정 163). 결과의 형식 4부터 늘 둔다(1단계의 사)
     res["scope_edges"] = [{"field": f"{k}.{f}", "n": world.bounds[(k, f)], "count": c}
                           for (k, f), c in sorted(edges.items())]
+    if not cases:       # 걸음이 모두 이 진술이 정하지 않는 칸에 닿았다. 넘긴 칸의 경보는 건수에 들지 않는다(결정 338의 3, 448)
+        where = {"where": ", ".join(SKIPPED[x["kind"]] for x in res["skipped"])}
+        return nothing(form="handed-alerts", count=seen[True], **where) if seen[True] else nothing(form="handed", **where)
     ids = [feat.table] + [i["id"] for i in feat.invariants]     # 표의 이름(lifecycle 이나 reactions, 1단계의 사)
     rel_impl = os.path.relpath(os.path.abspath(args.impl), os.path.dirname(ledger_path(args.feature)))
     detail = f"tested {cases} cases, {os.path.basename(args.impl)}@{ih}"
@@ -1074,9 +1087,10 @@ def print_test(res):
         return
     if res["errors"]:
         return
-    if "no_evidence" in res:
-        print(f"  {res['no_evidence']['message']}")
-        print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
+    nothing = res.get("no_evidence")
+    if nothing and "cases" not in res:      # 구현에 보낼 사건이 없었다
+        print(f"  {nothing['message']}")
+        print(NO_EVIDENCE)
         return
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
@@ -1097,6 +1111,10 @@ def print_test(res):
               "지킬 필드이면 state 줄에 더 적습니다")
     for e in res.get("scope_edges", []):
         print(f"  범위의 끝  : {e['field']} 이(가) bound {e['n']} 을(를) 넘은 걸음에서 무작위 실행 {e['count']}회를 끊었습니다")
+    if nothing:     # 걸음은 있었지만 견준 것이 0건이다(결정 448)
+        print(f"  {nothing['message']}")
+        print(NO_EVIDENCE)
+        return
     # 한 걸음에 내보낸 사건은 어느 기능이든 차례 없이 견준다(compare). 옛 글은 주문 접수의 위임 D1 을 늘 찍었다(C-49)
     print("  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다")
     tail = "기록했습니다."

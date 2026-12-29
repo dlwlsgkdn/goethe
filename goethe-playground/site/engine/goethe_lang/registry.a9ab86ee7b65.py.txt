@@ -330,8 +330,13 @@ guide("observed", "`발견` (monitor)", "운영 로그의 동작이 진술과 �
       ["weaken-invariant", "move-out"], "always")
 guide("unexercised", "`참고` (monitor), `증거도 없습니다`", "로그가 그 문장을 시험하지 못했다.",
       ["그 문장을 시험하는 사건이 든 로그로 다시 실행한다.", "그런 로그가 없으면 증거가 없다고 보고한다."])
-guide("nothing-to-send", "`시험할 것이 없습니다` (test)", "기능이 받는 사건이 없다.",
-      ["받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.", "받는 사건이 없는 것이 맞으면 `test`로 남길 증거가 없다고 보고한다."])
+guide("nothing-to-send", "`시험할 것이 없습니다` (test)",
+      "구현과 견준 것이 없다. 기능이 받는 사건이 없거나, 이 범위의 걸음이 모두 `handled by`로 넘긴 칸에 닿거나, 범위에 대상의 인스턴스가 없다.",
+      ["받는 사건이 있어야 하는 기능이면 `received` 줄과 표의 행을 더한다.",
+       "이 기능이 스스로 할 일을 `handled by`로 넘겼으면 그 행을 고친다.",
+       "대상의 인스턴스가 든 범위가 있으면 그 범위로 다시 실행한다.",
+       "어느 것도 아니면 `test`로 남길 증거가 없다고 보고한다. `tested`를 요구한 문장은 audit 에서 미달로 남는다."],
+      ["lower-requires", "fill-unknown-cell", "edit-human-files"])
 guide("void", "`주의` (audit): 증거를 무효로 처리함", "진술이나 구현이 증거를 쌓은 뒤에 바뀌었다.",
       ["check, test, monitor를 다시 실행해 증거를 쌓는다."], ["lower-requires"])
 guide("unapproved", "`승인되지 않은 진술입니다` (audit)", "사람이 아직 승인하지 않았다.",
@@ -1768,7 +1773,12 @@ entry("impl-timeout", "error", "오류", "구현이 시간 제한 {seconds}초 �
                         "다른 이름(예: 확장자 없음)으로 둡니다(docs/adapter-protocol.md 1절)",
              "loading-unit": "구현이 시간 제한 {seconds}초 안에 대조를 끝내지 못했습니다. {path} 을(를) 불러오는 중이었습니다"})
 # C-83(PR #246 의 남은 질문): 받는 사건이 없는 기능. 예전에는 IndexError 로 멈췄다. monitor 의 log-no-evidence 처럼 통과이고 증거가 없다
-entry("test-no-evidence", "note", None, "기능 {name} 은(는) 받는 사건이 없어 구현에 보낼 사건이 없습니다. 시험할 것이 없습니다", "nothing-to-send")
+entry("test-no-evidence", "note", None, "기능 {name} 은(는) 받는 사건이 없어 구현에 보낼 사건이 없습니다. 시험할 것이 없습니다", "nothing-to-send",
+      # C-84(소유자의 답, 결정 448): 견준 것이 0건인 test. 예전에는 'tested 0 cases' 를 장부에 적었고 audit 이 충족으로 보았다
+      forms={"no-instance": "범위 {world} 에 {subject} 인스턴스가 없어 기능 {name} 의 구현에 보낼 사건이 없습니다. 시험할 것이 없습니다",
+             "handed": "기능 {name} 의 걸음은 이 범위에서 모두 {where}에 닿아 구현과 견준 것이 없습니다. 이 범위에는 시험할 것이 없습니다",
+             "handed-alerts": "기능 {name} 의 걸음은 이 범위에서 모두 {where}에 닿아, 따로 견준 if broken 의 경보 {count}건 말고는 구현과 견준 것이 "
+                              "없습니다. 그 경보는 tested 의 건수로 세지 않습니다. 이 범위에는 그 밖에 시험할 것이 없습니다"})
 entry("impl-unstable", "error", "오류",
       "구현의 프로세스가 대조 중에 끝났습니다 (종료 코드 {status}). 사건을 하나씩 다시 넣었을 때는 끝나지 않아 "
       "끝나게 한 시나리오를 찾지 못했습니다. 앞선 대조에 기대는 상태(전역 변수 따위)가 구현에 있을 수 있습니다",
@@ -1917,6 +1927,8 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              # 발견 4(0.2.0 전 수리): 무작위 실행을 하지 않은 test 는 늦은 버그에 닿지 않는다
              "no-walks": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks {walks} --length {length}). "
                          "걷지 않은 테스트는 tested 로 치지 않습니다",
+             # C-84(결정 448): 옛 검사기가 적은 'tested 0 cases'. 예전에는 충족으로 보았다
+             "no-cases": "구현 {path} 을(를) 다시 대조했더니 견준 것이 0건입니다. 0건은 tested 로 치지 않습니다",
              # C-48(평가 반복 7바퀴의 오류 3): 구현 파일을 열어 읽지 못함(읽을 권한 따위). 예전에는 Traceback 이었다
              "unreadable": "구현 {path} 을(를) 열어 읽을 수 없습니다"})
 entry("evidence-unmet", "error", "미달", "{id}: 요구한 증거 {missing} 이(가) 없습니다", "unmet")
