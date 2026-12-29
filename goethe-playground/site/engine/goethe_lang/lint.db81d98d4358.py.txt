@@ -93,7 +93,9 @@ def item_lookups(vocab, feat):
 
 def check_world_stocks(world, vocab, feat):
     """범위의 생애 주기 대상의 목록 항목이 '<엔티티> of <경로>' 로 찾는 인스턴스가 범위에 없으면 오류다(item_lookups).
-    탐색하는 명령(check, test, questions, diff)이 부른다. 감시와 감사는 재고를 보지 않으므로 이전처럼 그대로 돈다.
+    탐색하는 명령(check, test, questions, diff)이 부른다. monitor 는 부르지 않지만, 로그가 그 인스턴스를 찾는 식을 셈하게 하는 사건에
+    닿으면 식의 조회(결정 416)가 범위의 같은 줄에서 멈춘다. audit 은 그 줄을 알리지 않고, 그렇게 멈추는 로그의 monitored 를 무효로
+    친다(언어 안내서 3장 7절, C-91).
     대상이 Order 이고 찾는 엔티티가 Stock 이면 예전 글(주문, 재고) 그대로이고, 그 밖에는 엔티티의 이름으로 적는다."""
     errors = []
     for at, _, kind in item_lookups(vocab, feat):
