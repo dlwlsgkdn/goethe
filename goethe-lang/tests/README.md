@@ -1805,6 +1805,24 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c96_review_loop_34.py`가 단위 시험입니다(23개). `StoppedLogTest`는 결정 466을, `PassedOverTest`는 주의의 글을, `CountArgumentTest`는 부록 가의 `count of`를, `UnreceivedTest`는 467을 봅니다. `test_c94_review_loop_32.py`의 받지 않는 사건 뒤의 출력은 기대를 1에서 0으로 뒤집었습니다. 멈춘 로그를 보던 `test_c20_evidence.py`, `test_c90_review_loop_28.py`, `test_c93_review_loop_31.py`, `test_c95_review_loop_33.py`는 새 진단이나 멈추기 전까지의 위반을 보고, 주의의 글을 옮겨 적은 `test_c49_review_fixes.py`, `test_c50_review_fixes.py`, `test_c55_review_fixes.py`, `test_c82_answers_of_245.py`는 글만 고쳤습니다.
 
+### 평가 반복 35바퀴의 반영 (C-97)
+
+`cmd`의 주석이 `C-97(결정 468)`, `C-97(결정 465, 468)`, `C-97(결정 469)`, `C-97(결정 470)`으로 시작하는 사례 11개입니다. 고정 자료는 `fixtures/c97/cafe/`입니다. 고치기 전(`4f00c2a3`의 검사기)에는 `c97-monitor-other-subject-compared`를 뺀 10개가 실패합니다. 그 하나는 바뀌지 않아야 할 것을 지킵니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c97-monitor-shared-pour`, `c97-monitor-shared-lock-up` | 표의 대상이 다른 두 기능이 로그 하나를 함께 씀. 둘 다 0 | 2. 대상이 다른 사건의 줄에서 멈춤 |
+| `c97-json-monitor-other-subject` | 넘긴 칸 뒤의 대상이 다른 출력이 바꾼 수로 옳은 걸음. 엔티티 인자가 없는 사건과 둘인 사건도 읽음. 0 | 2 |
+| `c97-monitor-other-subject-wrong` | 받지 않는 사건 뒤의 그 출력이 바꾼 수로 틀린 걸음. 1 | 2 |
+| `c97-monitor-other-subject-world` | 효과가 읽는 선반이 범위에 없음. 그 출력의 줄에서 멈춤. 2 | 2. 앞의 사건의 줄에서 멈춤 |
+| `c97-monitor-other-subject-shape` | 받지 않는 사건의 값의 꼴이 틀림. 2 | 2. 까닭이 `in-params` |
+| `c97-monitor-other-subject-compared` | 넘기지 않은 칸 뒤의 대상이 다른 출력은 전처럼 `out-params`. 2 | 2. 같음 |
+| `c97-audit-shared` | 증거를 준 로그에 다른 기능의 두 줄이 쌓임. 0 | 1. 끝까지 대조하지 못했다고 함 |
+| `c97-audit-stopped-recorded` | 위반을 보고 멈춘 로그도 장부에 남아 감사가 실패함. 1 | 0 |
+| `c97-audit-piped`, `c97-audit-piped-only` | 장부의 로그가 장치임. 다른 로그가 증거를 주면 0, 그것뿐이면 까닭과 함께 1 | 둘 다 1. 끝까지 대조하지 못했다고 함 |
+
+기존 사례의 기대 출력은 하나도 바뀌지 않았습니다. `test_c97_review_loop_35.py`가 단위 시험입니다(16개). `SharedLogTest`는 결정 468을, `LedgerTest`는 469와 470을, `CheatsheetTest`는 치트북 8절의 글을 봅니다. `test_c96_review_loop_34.py`의 `test_monitor_tells_what_it_saw_before_it_stopped`는 위반을 보고 멈춘 실행의 기록이 남는 것으로 기대를 바꿨습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

@@ -1,0 +1,30 @@
+feature LockUp uses Cafe grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  none
+
+observes
+  received : Lock
+  emitted  : Locked
+  state    : Shelf.door
+
+reactions Shelf
+  | # | on   | when | does              | emits    |
+  | 1 | Lock | any  | shelf.door becomes no | Locked() |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

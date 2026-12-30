@@ -1,0 +1,5 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Order", "args": {"guest": "g"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "Poured", "args": {"guest": "g", "shelf": "s"}}
+{"v": 2, "seq": 2, "t": 3, "dir": "in", "event": "Leave", "args": {"guest": "g"}}
+{"v": 2, "seq": 3, "t": 4, "dir": "in", "event": "Lock", "args": {"shelf": "s"}}
+{"v": 2, "seq": 4, "t": 5, "dir": "out", "event": "Locked", "args": {"shelf": "s"}}

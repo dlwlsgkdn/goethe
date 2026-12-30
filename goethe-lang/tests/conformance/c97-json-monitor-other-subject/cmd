@@ -1,0 +1,2 @@
+# C-97(결정 465, 468): 넘긴 칸 뒤의 Filled 가 잔을 채워 다음 손님이 받는다. 엔티티 인자가 없는 사건과 둘인 사건도 읽는다. --json 판
+monitor w/pour.goethe w/filled.jsonl --world w/one.world --json

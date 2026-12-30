@@ -1,0 +1,31 @@
+feature Serve uses Cafe grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  none
+
+observes
+  received : Order
+  emitted  : Poured, SoldOut
+  state    : Shelf.cups
+
+reactions Guest
+  | # | on    | when                         | does    | emits                               |
+  | 1 | Order | guest.shelf.cups at least 1  | nothing | Poured(shelf: shelf of guest.shelf) |
+  | 2 | Order | guest.shelf.cups less than 1 | nothing | SoldOut()                           |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

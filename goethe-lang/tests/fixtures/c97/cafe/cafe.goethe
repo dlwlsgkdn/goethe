@@ -1,0 +1,40 @@
+vocabulary Cafe  owner: human  grammar: 2
+
+-- C-97 의 시험 자료(결정 468): 손님에게 음료를 내는 기능과 선반을 다루는 기능이 로그 하나를 함께 쓴다. 두 기능의 표의 대상이 다르다
+
+type Cups is integer, between 0 and 20 inclusive
+
+entity Shelf
+  cups : Cups (changes)
+  door : yes or no (changes)
+
+entity Line
+  shelf : Shelf
+  count : Cups
+
+entity Guest
+  shelf : Shelf
+  lines : list of Line
+  state : one of Waiting, Served, Left
+
+event Order(guest)
+event Leave(guest)
+event Complain(guest)
+event SoldOut(guest)
+event Poured(guest, shelf)
+  effect: shelf.cups decreases by 1
+
+-- 아래는 손님의 기능이 받거나 내지 않는 사건이다. Wave 말고는 엔티티 인자가 손님 하나가 아니다
+event Lock(shelf)
+event Locked(shelf)
+event Fill(shelf, more: Cups)
+event Filled(shelf, more: Cups)
+  effect: shelf.cups increases by more
+event Seat(shelf, guest)
+event Seated(shelf, guest)
+event Pack(line)
+event Packed(line)
+  effect: shelf of line.shelf cups decreases by line.count
+event Wave(guest)
+event Close(sure: yes or no)
+event Closed()
