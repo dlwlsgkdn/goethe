@@ -1,0 +1,4 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Ask", "args": {"ticket": "k1"}}
+{"v": 2, "seq": 1, "t": 7200, "t": 60, "dir": "in", "event": "Answer", "args": {"ticket": "k1"}}
+{"v": 2, "seq": 2, "t": 7200, "t": 60, "dir": "out", "event": "Reply", "args": {"ticket": "k1"}}
+{"v": 2, "seq": 3, "t": 9000, "dir": "in", "event": "Ask", "args": {"ticket": "k1"}}

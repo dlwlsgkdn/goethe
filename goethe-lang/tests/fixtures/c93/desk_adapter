@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""answer.goethe 의 어댑터(C-93). 놓인 파일 이름의 desk_ 뒤가 답의 어느 자리에 같은 이름을 두 번 적을지 고른다. desk_adapter 는 바른 답만 한다."""
+import json
+import os
+import sys
+
+SAY = os.path.basename(__file__).partition("_")[2]
+# 자리마다 (바른 답의 글, 겹쳐 적은 글). 뒤의 것이 바른 값이라, 앞의 것을 버리는 검사기는 겹친 것을 모른다
+TWICE = {
+    "top": ('"state": {', '"state": {"Ticket.state": {}}, "state": {'),
+    "same": ('"op": "observe"', '"op": "observe", "op": "observe"'),
+    "state": ('"k1": ', '"k1": "Broken", "k1": '),
+    "escaped": ('"state": {', '"st\\u0061te": {}, "state": {'),
+    "records": ('"event": ', '"event": "Nope", "event": '),
+    "args": ('"args": {', '"args": {"ticket": "k9", '),
+    "extra": ('"state": {', '"more": 1, "state": {}, "state": {'),
+    "reset": ('"op": "reset"', '"op": "handle", "op": "reset"'),
+    "newline": ('"state": {', '"state": {"a\\nb": 1, "a\\nb": 2}, "state": {'),
+}
+
+
+def main():
+    state = {}
+    for line in sys.stdin:
+        ask = json.loads(line)
+        reply = {"v": 2, "op": ask["op"]}
+        if ask["op"] == "reset":
+            state = {k: "Open" for k in ask["world"]["Ticket"]}
+        elif ask["op"] == "observe":
+            reply["state"] = {"Ticket.state": state}
+        else:
+            got, sent = ask["record"], []
+            k = got["args"]["ticket"]
+            if state[k] == "Open" and got["event"] == "Ask":
+                state[k] = "Waiting"
+            elif state[k] == "Waiting" and got["event"] != "Ask":
+                state[k] = "Closed"
+                sent = [{"v": 2, "seq": got["seq"] + 1, "t": got["t"], "dir": "out", "event": "Reply", "args": {"ticket": k}}]
+            reply["records"] = sent
+        text = json.dumps(reply)
+        if SAY in TWICE:
+            text = text.replace(*TWICE[SAY], 1)
+        print(text, flush=True)
+
+
+if __name__ == "__main__":
+    main()

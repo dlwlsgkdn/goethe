@@ -1,0 +1,2 @@
+# C-93(결정 460): handle 의 답의 줄에 event 를 두 번 적음. 예전에는 tested 를 남겼다
+test w/answer.goethe --impl w/desk_records --walks 5 --length 5

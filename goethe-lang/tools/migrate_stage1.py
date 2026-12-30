@@ -90,7 +90,7 @@ GOETHE_LANG = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(GOETHE_LANG, "prototype"))
 
 from goethe_lang import closure, monitor, syntax  # noqa: E402
-from goethe_lang.errors import GoetheError  # noqa: E402
+from goethe_lang.errors import GoetheError, Twice, once  # noqa: E402
 from goethe_lang.expr import Parser, Parser2  # noqa: E402
 
 MARK = "  grammar: 2"
@@ -1519,7 +1519,9 @@ def migrate_log(path, feats, vplans, rep):
         if not line.strip():
             continue
         try:
-            rec = json.loads(line)
+            rec = json.loads(line, object_pairs_hook=once)
+        except Twice as e:      # 옮기면 앞의 값이 말없이 사라진다(결정 460, C-93)
+            return None, [(no, f"이름 {e.name!r} 을(를) 두 번 적음(결정 460)")], None, None
         except ValueError:
             return None, [(no, "JSON 이 아님")], None, None
         if not isinstance(rec, dict):

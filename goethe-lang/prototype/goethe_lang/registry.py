@@ -745,6 +745,8 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
       parts={"deep": "너무 깊이 겹친 JSON 입니다",
              "digits": "정수는 {most}자리까지 적습니다(받은 수는 {digits}자리)",
              "not-json": "JSON 이 아닙니다", "missing": "{key} 이(가) 없습니다", "t": "기한을 세려면 t 는 수여야 합니다",
+             # C-93(결정 460): 이름은 바깥에서 온 글이라 !r 로 적는다(줄바꿈이 들어도 한 줄). 장부와 어댑터의 답도 같다
+             "twice": "이름 {name!r} 을(를) 두 번 적었습니다. 한 사전에서 이름은 한 번만 적습니다",
              # C-37 마: 기록 형식 2판의 줄(제안 문서 5절, 결정 125, 136, 190~193). 정해지지 않은 곳은 가장 좁게 받는다(PR의 남은 질문)
              "v": "v 는 기록 형식의 판 번호 2 여야 합니다(받은 값: {value})",
              "extra": "기록 형식 2판의 줄에 없는 키 {keys} 이(가) 있습니다. 키는 v, seq, t, dir, event, args 입니다",
@@ -804,6 +806,8 @@ entry("ledger-syntax", "error", "오류", "증거 장부 {path} 을(를) 읽지 
              "unreadable": "파일을 열어 읽을 수 없습니다",
              # 평가 반복 16바퀴의 오류 4(C-61): 장부를 다시 쓰거나 감사가 문장의 이름을 찍다가 UnicodeEncodeError 로 멈추던 글
              "surrogate": "글에 짝 없는 대리 문자(\\ud800 따위)가 있어 UTF-8 로 적을 수 없습니다. 장부는 고치지 않았습니다",
+             # 평가 반복 31바퀴의 오류 1(C-93, 결정 460). 예전에는 마지막 것만 읽었다
+             "twice": "한 사전에 이름 {name!r} 을(를) 두 번 적었습니다. 장부는 고치지 않았습니다",
              "tested_run": "{noun} {feature} 의 tested_impl 의 {key} 는 정수여야 합니다(test 의 --{flag} 에 다시 넘기는 값)",
              # C-48(평가 반복 7바퀴의 W-1, 결정 245): test 가 받지 않는 큰 값
              "tested_max": "{noun} {feature} 의 tested_impl 의 {key} {value} 이(가) test 의 --{flag} 의 위 한계 {most} 보다 큽니다",
@@ -1817,6 +1821,7 @@ entry("test-mismatch", "error", "불일치", "불일치 발견  (가장 짧은 �
              # C-18: 어댑터 프로토콜 jsonl 2(adapter.py, docs/adapter-protocol.md). 어긴 답은 그 걸음의 불일치다
              "protocol": "어댑터가 프로토콜 jsonl 2 를 어겼습니다: {detail}",
              "proto-line": "{op} 의 답이 JSON 객체 한 줄이 아닙니다(받은 줄: {line})",
+             "proto-twice": "{op} 의 답에 이름 {name!r} 을(를) 두 번 적었습니다. 한 사전에서 이름은 한 번만 적습니다",     # 결정 460(C-93)
              "proto-keys": "{op} 의 답은 키 {keys} 을(를) 가져야 합니다(받은 키: {got})",
              "proto-v": "{op} 의 답의 v 는 2 여야 합니다(받은 값: {value})",
              "proto-op": "{op} 의 답의 op 는 {op} 이어야 합니다(받은 값: {value})",
@@ -2088,6 +2093,7 @@ entry("approval-stale", "error", "오류",
 entry("approval-syntax", "error", "오류", "승인 기록 {path} 을(를) 읽지 못했습니다: {reason}", "approval-record", "syntax",
       parts={"line": "{no}번째 줄이 '<이름>: <값>' 꼴이 아니거나 모르는 이름입니다",
              "missing": "{key} 이(가) 없습니다", "questions": "questions 는 수여야 합니다",
+             "twice": "{no}번째 줄에 {key} 을(를) 다시 적었습니다. 이름마다 한 줄만 적습니다",      # 결정 460(C-93)
              "hash": "hash 는 16진수 12자리여야 합니다",
              # C-48(평가 반복 7바퀴의 오류 2): 열지 못하는 기록. 예전에는 Traceback 이었다(장부의 ledger-syntax 와 같은 글)
              "folder": "파일이 아니라 폴더입니다", "special": "보통 파일이 아닙니다(파이프나 장치 따위)",

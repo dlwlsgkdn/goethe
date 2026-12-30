@@ -20,7 +20,7 @@ import json
 import os
 from collections import Counter
 
-from .errors import GoetheError, WDViolation, whole
+from .errors import GoetheError, Twice, WDViolation, once, whole
 from .explore import broken_form
 from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text
 from .ir import NV, NumType, held_back, step_of
@@ -51,7 +51,9 @@ def read_record(line, no, lpath, key="order", valued=False, old_ok=True):
     갖춘 줄은 "v" 가 있어도 옛 꼴로 읽는다(고치기 전의 검사기가 받던 판정)."""
     at = {"file": lpath, "role": "log", "line": no}
     try:
-        rec = json.loads(line, parse_int=whole)
+        rec = json.loads(line, parse_int=whole, object_pairs_hook=once)
+    except Twice as e:          # 같은 이름을 두 번 적은 줄(결정 460, C-93. 예전에는 마지막 값만 읽었다)
+        raise bad_line(no, at, "twice", name=e.name) from None
     except ValueError:
         rec = None
     except RecursionError:      # 너무 깊이 겹친 JSON(평가 반복 17바퀴의 오류 1, C-63. 예전에는 Traceback)

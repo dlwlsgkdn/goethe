@@ -45,6 +45,30 @@ class WDViolation(Exception):
         super().__init__(part("negative", piece, **params))
 
 
+class Twice(ValueError):
+    """도구가 읽는 JSON 의 한 사전에 같은 이름 name 을 두 번 적음(once). 읽는 쪽이 저마다의 코드(log-syntax, ledger-syntax,
+    test-mismatch)로 옮긴다. ValueError 라서, 따로 옮기지 않는 곳에서도 JSON 이 아닌 글처럼 막힌다."""
+
+    def __init__(self, name):
+        super().__init__(name)
+        self.name = name
+
+
+def once(pairs):
+    """json.loads 와 json.load 의 object_pairs_hook. 읽은 (이름, 값)들을 사전으로 옮기고, 같은 이름이 둘이면 Twice 다(결정 460).
+
+    json 은 겹친 이름의 마지막 값만 남긴다. 그래서 예전에는 로그의 한 줄에 "t" 를 두 번 적으면 앞의 값이 말없이 사라지고 위반이 통과로
+    바뀌었다(평가 반복 31바퀴의 오류 1, C-93). 이름은 탈출을 푼 뒤에 견주므로 "\\u0074" 와 "t" 도 같은 이름이다."""
+    d = dict(pairs)
+    if len(d) < len(pairs):
+        seen = set()
+        for name, _ in pairs:
+            if name in seen:
+                raise Twice(name)
+            seen.add(name)
+    return d
+
+
 def glued(text, words):
     """글 text 가 앞말 words 로 시작하는데 그 뒤에 이름이 빈칸 없이 붙었는가: one offline, requireschecked, impossible sinceA1,
     handled byKiosk. 예전에는 앞말만 떼고 나머지를 값이나 이름으로 읽었다(결정 451의 1, C-85). 이름은 글자, 숫자, 밑줄, 점, 붙임표로 시작하는 것으로 본다."""

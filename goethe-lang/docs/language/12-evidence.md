@@ -128,7 +128,7 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
 
 ## 5. monitor
 
-`monitor`는 운영 중에 남은 사건 기록을 진술과 대조합니다. 기록은 한 줄에 사건 하나인 JSON 파일입니다. 줄마다 기록 형식의 판 `v`(2), 차례 `seq`, 시각 `t`(초), 방향 `dir`(`in`은 받은 사건, `out`은 내보낸 사건), 사건 이름 `event`, 사건의 인자 `args`가 있습니다. `args`에는 생애 주기 대상의 소문자 이름(`basket`)을 열쇠로 한 인스턴스를 적고, 줄을 싣는 사건에는 줄의 필드(`item`, `quantity`)를 `line`의 사전으로 적습니다.
+`monitor`는 운영 중에 남은 사건 기록을 진술과 대조합니다. 기록은 한 줄에 사건 하나인 JSON 파일입니다. 줄마다 기록 형식의 판 `v`(2), 차례 `seq`, 시각 `t`(초), 방향 `dir`(`in`은 받은 사건, `out`은 내보낸 사건), 사건 이름 `event`, 사건의 인자 `args`가 있습니다. `args`에는 생애 주기 대상의 소문자 이름(`basket`)을 열쇠로 한 인스턴스를 적고, 줄을 싣는 사건에는 줄의 필드(`item`, `quantity`)를 `line`의 사전으로 적습니다. 한 줄에 같은 이름을 두 번 적지 않습니다. `args`나 `line` 안에서도 같고, 두 번 적은 로그는 읽지 못합니다(종료 코드 2).
 
 ```
 {"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Submit", "args": {"basket": "b2"}}

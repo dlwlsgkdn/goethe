@@ -1,0 +1,38 @@
+feature AnswerTicket uses Desk grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ask, Answer, AnswerLate
+  emitted  : Reply
+  state    : Ticket.state
+  timer T1 : AnswerLate: only after Ask, at most 1 in total; if broken: drop
+
+lifecycle Ticket.state resting: Open, Closed
+  | # | in      | on         | when | next    | does    | emits   |
+  | 1 | Open    | Ask        | any  | Waiting | nothing | nothing |
+  | 2 | Waiting | Answer     | any  | Closed  | nothing | Reply() |
+  | 3 | Waiting | AnswerLate | any  | Closed  | nothing | Reply() |
+  | 4 | Waiting, Closed | Ask | ignored |
+  | 5 | Open, Closed | Answer | ignored |
+  | 6 | Open, Closed | AnswerLate | ignored |
+  requires tested
+
+always
+  none
+
+within
+  L1  within 1 hours of Ask(ticket): ticket.state equals Closed
+      requires monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Ask(k1), Answer(k1)
+      expect k1.state equals Closed

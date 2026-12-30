@@ -1,0 +1,9 @@
+vocabulary Desk owner: human grammar: 2
+
+entity Ticket
+  state : one of Open, Waiting, Closed (changes)
+
+event Ask(ticket)
+event Answer(ticket)
+event Reply(ticket)
+event AnswerLate(ticket)

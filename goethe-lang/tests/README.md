@@ -1724,6 +1724,22 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 사례의 기대 출력은 바뀌지 않습니다. `test_c92_review_loop_30.py`가 단위 시험입니다(14개). `WorldFieldTest`는 범위의 필드를, `PassedOnTest`는 구현과 어댑터에 넘기는 값과 로그의 대조를, `TraceValueTest`는 예시의 값을, `WrittenGrammarTest`는 `examples`의 `none`과 머리 행의 글을 봅니다.
 
+### 평가 반복 31바퀴의 반영 (C-93)
+
+`cmd`의 주석이 `C-93(결정 460)`으로 시작하는 사례 7개입니다. 도구가 읽는 기록에서 같은 이름을 두 번 적으면 읽을 때의 오류인 것을 고정합니다. 고정 자료는 `fixtures/c93/`입니다. 어댑터 `desk_adapter`는 놓인 파일 이름의 `desk_` 뒤로 겹쳐 적을 자리를 고릅니다. 고치기 전(`7c3c60f7`의 검사기)에는 다음과 같았습니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c93-monitor-late` | 기한을 어긴 바른 로그. 1 | 1. 같음(견줄 것) |
+| `c93-monitor-twice` | 같은 로그의 늦은 줄에 `t`를 두 번 적음. 2 | 0. 뒤의 값만 읽어 `monitored`를 남김 |
+| `c93-monitor-args` | `args` 안에서 하나는 탈출로 적은 같은 이름. 2 | 0. 뒤의 값만 읽음 |
+| `c93-test-state` | `observe`의 답의 안쪽 사전에 같은 인스턴스를 두 번. 1 | 0. 앞의 틀린 상태를 모른 채 `tested`를 남김 |
+| `c93-test-records` | `handle`의 답의 줄에 `event`를 두 번. 1 | 0. `tested`를 남김 |
+| `c93-audit-approval` | 낡은 `hash` 줄 뒤에 맞는 `hash` 줄을 더한 승인 기록. 2 | 0. 감사가 통과함 |
+| `c93-check-ledger` | 문장 하나의 증거를 두 번 적은 장부. 2 | 0. 앞의 것을 지우고 다시 씀 |
+
+기존 사례의 기대 출력은 바뀌지 않습니다. `test_c93_review_loop_31.py`가 단위 시험입니다(24개). `OnceTest`는 함께 쓰는 읽기를, `LogTest`, `ReplyTest`, `ApprovalTest`, `LedgerTest`는 자리마다의 답과 전과 같아야 하는 것을, `MigrateTest`는 이전 도구를, `WrittenTest`는 안내서의 글을 봅니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
