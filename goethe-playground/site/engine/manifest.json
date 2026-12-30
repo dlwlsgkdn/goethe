@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "687eeddc7f712237e45c8230d83fab1bf1ea51c80789b08a29da25cc8f3a6bb4"
+    "sha256": "43067b762c84f45c241212e84da24e76fe556946b4508d346025a3b169c15dec"
   },
   "engine": {
     "bytes": 1923,
@@ -41,10 +41,10 @@
           "sha256": "a4c865a7e3e6dfd083a17b1a0800f8b26c63eed4b83e12e7b564d5595a69c8ea"
         },
         {
-          "bytes": 15724,
-          "file": "goethe_lang/closure.43a3c438a841.py.txt",
+          "bytes": 15833,
+          "file": "goethe_lang/closure.0f901cafc54e.py.txt",
           "name": "closure.py",
-          "sha256": "43a3c438a841b2c1da0501e852303725d000185f4e1270c0b729c05082c04a82"
+          "sha256": "0f901cafc54e86839288e7b7e27d39af5292fbb2be24efea915d07c45c5e8e19"
         },
         {
           "bytes": 10534,
@@ -71,10 +71,10 @@
           "sha256": "a38f55315cb26eb91cab955a7360902dfabafe3f165b34fd48e3a4c3ea47f4fa"
         },
         {
-          "bytes": 65378,
-          "file": "goethe_lang/evidence.3a9fd914e199.py.txt",
+          "bytes": 65336,
+          "file": "goethe_lang/evidence.546c001f9e54.py.txt",
           "name": "evidence.py",
-          "sha256": "3a9fd914e1994e488cd08140b1c86ce18a9041e756f0f55f8b60696983f6f4de"
+          "sha256": "546c001f9e54813ad58ffa00913c11e95f37143f6ceeecae84d6e949369ee2d5"
         },
         {
           "bytes": 13384,
@@ -149,10 +149,10 @@
           "sha256": "bdce300e0b348ccc98ce2100bafb5c3ade8867b58049f88f299531103fc63f00"
         },
         {
-          "bytes": 67678,
-          "file": "goethe_lang/impl.36b22b3779ee.py.txt",
+          "bytes": 67967,
+          "file": "goethe_lang/impl.80f01a4a1dc5.py.txt",
           "name": "impl.py",
-          "sha256": "36b22b3779ee57282887010e3c0f28fa42f20cb9bce77a90b36d575f47ab52ad"
+          "sha256": "80f01a4a1dc5527b2bb4f90e3df38d3259654cb6531104cf90ff750c907bf848"
         },
         {
           "bytes": 11251,
@@ -167,10 +167,10 @@
           "sha256": "5d604d46cee7b0628e7ab125535b32a6a2cbd4abd031cd06dd99adc5a64235b0"
         },
         {
-          "bytes": 25480,
-          "file": "goethe_lang/ledger.3525c9c1e485.py.txt",
+          "bytes": 26022,
+          "file": "goethe_lang/ledger.7d6adc08d767.py.txt",
           "name": "ledger.py",
-          "sha256": "3525c9c1e4854aad05acdf145312c1febbefaa1495f95c5bb595b14fc380ace5"
+          "sha256": "7d6adc08d7670fd569e07ee82090099108a59ed44ece3765621c769c1c6629fd"
         },
         {
           "bytes": 30961,
@@ -185,10 +185,10 @@
           "sha256": "6016951f2422cca36843102d404baa2eb73aa471030fbea277c8494caa9e2b3a"
         },
         {
-          "bytes": 51719,
-          "file": "goethe_lang/monitor.6fc5a11510f8.py.txt",
+          "bytes": 52265,
+          "file": "goethe_lang/monitor.dbbe4abec522.py.txt",
           "name": "monitor.py",
-          "sha256": "6fc5a11510f8817809a3a7dbb31fcc9b129214aebe63014ce79e07feb69fe955"
+          "sha256": "dbbe4abec522bf765d5e3ca2af3e4175f5d03a55d0c0024bef78c8d33088c714"
         },
         {
           "bytes": 89071,
@@ -209,16 +209,16 @@
           "sha256": "24d69f9129a99bc7acdea791e68ce7e863ed90256e51cd794dc884e43034ccc1"
         },
         {
-          "bytes": 271369,
-          "file": "goethe_lang/registry.8b5b75aac997.py.txt",
+          "bytes": 272234,
+          "file": "goethe_lang/registry.280049769a47.py.txt",
           "name": "registry.py",
-          "sha256": "8b5b75aac9977c7c1abe186357abbbdb51d74547aa9158750a2df02d216fcb71"
+          "sha256": "280049769a47946e807f37648098410122110bf5cd2f5f59b34ed3ddfa9072a2"
         },
         {
-          "bytes": 19194,
-          "file": "goethe_lang/result.a5c282709dff.py.txt",
+          "bytes": 19500,
+          "file": "goethe_lang/result.8100ff73e622.py.txt",
           "name": "result.py",
-          "sha256": "a5c282709dffd33199932a9a5c61ae4dfbad3071d700d11cf5cc9ff8e834d226"
+          "sha256": "8100ff73e6221ba21cce12c0b682064634b3526bc76143ab8751a27fb0fcf4b1"
         },
         {
           "bytes": 181049,

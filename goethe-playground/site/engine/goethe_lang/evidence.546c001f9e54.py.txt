@@ -10,7 +10,7 @@ check 와 monitor 는 이 프로세스에서 다시 돌리지만, 구현(남이 
 기록된 monitor 실행은 증거를 준 것이든 위반을 본 것이든 모두 다시 대조한다. 위반이 나온 로그가 하나라도 있으면
 그 위반이 짚은 문장의 monitored 는 다른 로그가 있어도 무효이고 감사는 실패한다(가장 나쁜 결과가 이긴다).
 끝까지 다시 대조하지 못하고 멈춘 로그가 있어도 감사는 실패한다. 그 뒤에 위반이 있는지 모르기 때문이다(결정 466, C-96).
-무작위 실행을 하지 않은(walks 나 length 가 0 인) test 의 기록은 tested 로 치지 않는다(발견 4, 0.2.0 전 수리).
+무작위 실행을 하지 않았거나 기본 크기보다 줄인 test 의 기록은 tested 로 치지 않는다(ledger.short_run, 결정 475).
 견준 것이 0건인 test 의 기록도 치지 않는다(결정 448, C-84).
 requires 가 없는 문장은 미달이다. assumed 는 증거가 아니므로 충족이 아니라 신뢰(증거 없음)로 보이고,
 opaque 가정 말고는 요구할 수 없다(guide-ai.md 4절). 다른 문장의 assumed 는 미달이다(C-20, 발견 4).
@@ -36,8 +36,8 @@ from .fn_audit import (approvals, explained, hidden, hidden_lines, print_unit_au
 from .fn_questions import reached_text
 from .function import is_unit, resting_on
 from .ir import sentence_texts, walk
-from .ledger import (NO_LEDGER, TESTED_RUN, approval_hash, approval_load, approval_world, dry_run, hashes, impl_trouble,
-                     ledger_load, ledger_path)
+from .ledger import (NO_LEDGER, RUN_MAX, TESTED_RUN, approval_hash, approval_load, approval_world, dry_run, hashes, impl_trouble,
+                     ledger_load, ledger_path, short_run)
 from .lint import load
 from .model import Model, unwritten, unwritten_lines
 from .monitor import beyond_line, run_monitor
@@ -247,9 +247,9 @@ def rerun(args, entry, items, runs=None):
         keys = ("walks", "length", "seed", "max_states")
         if not isinstance(run.get("path"), str) or not all(isinstance(run.get(k), int) for k in keys):
             voids.append(("tested", part("tested-void", "no-run")))
-        elif run["walks"] < 1 or run["length"] < 1:
-            # 걷지 않은 test 는 도달한 상태마다 사건 하나씩만 견준다. 긴 실행에서만 드러나는 차이를 보지 못한다
-            voids.append(("tested", part("tested-void", "no-walks", walks=run["walks"], length=run["length"])))
+        elif short_run(run):
+            voids.append(("tested", part("tested-void", short_run(run), walks=run["walks"], length=run["length"],
+                                         full_walks=RUN_MAX["walks"], full_length=RUN_MAX["length"])))
         else:
             r = _test_apart(args, os.path.join(base, run["path"]), run)
             if _ok(r):
