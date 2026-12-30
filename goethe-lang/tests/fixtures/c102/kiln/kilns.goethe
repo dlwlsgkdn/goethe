@@ -1,0 +1,13 @@
+vocabulary Kilns                              owner: human  grammar: 2
+
+entity Kiln
+  state : one of Cold, Heating, Hot, Cooling, Empty
+
+event Light(kiln)
+event Heated(kiln)
+event Ring(kiln)
+event Open(kiln)
+event Cooled(kiln)
+event Lit(kiln)
+event Rang(kiln)
+event Opened(kiln)

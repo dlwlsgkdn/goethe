@@ -1,0 +1,38 @@
+feature Chimed                                 uses Chimes grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ding, Stop, GiveUp
+  emitted  : Rang, Stopped
+  state    : Chime.state
+  timer T1 : GiveUp: only after Rang, at most 1 in total; if broken: drop
+
+lifecycle Chime.state                          resting: Quiet, Off
+  | # | in      | on           | when | next    | does    | emits           |
+  | 1 | Quiet   | Ding         | any  | Ringing | nothing | Rang()    |
+  | 2 | Ringing | Stop         | any  | Quiet   | nothing | Stopped() |
+  | 3 | Quiet, Ringing | GiveUp | any  | Off     | nothing | nothing   |
+  | 4 | Ringing | Ding         | ignored |
+  | 5 | Quiet   | Stop         | ignored |
+  | 6 | Off     | Ding, Stop   | ignored |
+  | 7 | Off     | GiveUp       | impossible since T1 |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 5 minutes of Rang(chime): either (chime.state equals Off) or ((count of Stopped(chime)) equals (count of Rang(chime)))
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

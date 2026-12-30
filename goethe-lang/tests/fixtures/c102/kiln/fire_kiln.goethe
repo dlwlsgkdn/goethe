@@ -1,0 +1,45 @@
+feature FireKiln                              uses Kilns  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Light, Heated, Ring, Open, Cooled
+  emitted  : Lit, Rang, Opened
+  state    : Kiln.state
+  timer T1 : Heated: only after Lit, at most 1 in total; if broken: drop
+  timer T2 : Cooled: only after Opened, at most 1 in total; if broken: drop
+
+lifecycle Kiln.state                          resting: Cold, Hot, Empty
+  | # | in                         | on     | when | next    | does    | emits    |
+  | 1 | Cold                       | Light  | any  | Heating | nothing | Lit()    |
+  | 2 | Heating                    | Heated | any  | Hot     | nothing | nothing  |
+  | 3 | Heating                    | Ring   | any  | Heating | nothing | Rang()   |
+  | 4 | Hot                        | Ring   | any  | Hot     | nothing | Rang()   |
+  | 5 | Hot                        | Open   | any  | Cooling | nothing | Opened() |
+  | 6 | Cooling                    | Cooled | any  | Empty   | nothing | nothing  |
+  | 7 | Heating, Hot, Cooling, Empty | Light | ignored |
+  | 8 | Cold, Cooling, Empty       | Ring   | ignored |
+  | 9 | Cold, Heating, Cooling, Empty | Open | ignored |
+  | 10 | Cold, Hot, Cooling, Empty | Heated | impossible since T1 |
+  | 11 | Cold, Heating, Hot, Empty | Cooled | impossible since T2 |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 1 hours of Lit(kiln): kiln.state is one of Hot, Cooling, Empty
+      requires checked
+  L2  within 2 hours of Opened(kiln): kiln.state equals Empty
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

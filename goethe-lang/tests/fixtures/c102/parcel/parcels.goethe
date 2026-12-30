@@ -1,0 +1,14 @@
+vocabulary Parcels                            owner: human  grammar: 2
+
+type Holds is integer, between 0 and 1 inclusive
+
+entity Parcel
+  state : one of Packed, Waiting, Sent, Returned
+  holds : Holds (changes)
+
+event Hand(parcel)
+event Hold(parcel)
+event Release(parcel)
+event Send(parcel)
+event Overdue(parcel)
+event Handed(parcel)
