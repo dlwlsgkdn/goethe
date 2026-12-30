@@ -1,0 +1,4 @@
+world tub
+  values N: all
+  tub b1: n 4, m 0
+  tub b2: n 1, m 0

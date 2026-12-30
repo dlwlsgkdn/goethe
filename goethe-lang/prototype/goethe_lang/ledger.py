@@ -12,7 +12,8 @@
 
 승인 기록은 기능 파일 옆의 <기능>.approval 이다(함수와 결정표도 같다). 사람이 쓰고 검사기는 읽기만 한다.
 해시는 0열의 approved:/unapproved 줄을 뺀 진술과 어휘, 기본 범위로 계산한다(C-20, 발견 2). 기능이 같은 폴더의 함수를
-부르면(C-54 가) 그 함수 파일도 진술의 해시와 승인의 해시에 든다(called_files).
+부르면(C-54 가) 그 함수 파일도 진술의 해시와 승인의 해시에 든다(called_files). 그 파일의 승인 줄은 두 해시에서 모두 뺀다
+(결정 329의 2, _hash_called).
 """
 import contextlib
 import hashlib
@@ -43,25 +44,35 @@ def _hash_lines(h, path, skip_approval=False):
         h.update(norm.encode("utf-8") + b"\n")
 
 
-def spec_hash(*paths):
+def _hash_called(h, paths):
+    """부르는 단위들의 파일. 그 단위의 승인 줄은 그 단위의 승인이라 뺀다(결정 329의 2). 진술의 해시와 승인의 해시가 이것을 함께 쓴다
+    (평가 반복 37바퀴의 오류 1, C-99. 예전에는 진술의 해시가 그 줄을 빼지 않아, 함수를 승인하면 부르는 기능의 증거가 모두 무효였다)."""
+    for p in sorted(paths):
+        _hash_lines(h, p, skip_approval=True)
+
+
+def spec_hash(paths, called=()):
+    """증거가 묶이는 진술의 해시. paths 는 진술, 어휘, 범위이고 called 는 부르는 단위들의 파일이다. 진술 자신의 승인 줄은 든다: 빼면 있던 장부의 해시가
+    모두 바뀌므로 그대로 두었다(CHANGELOG 0.1.14). 그래서 그 줄을 고치면 check, test, monitor 를 다시 돌린다."""
     h = hashlib.sha256()
     for p in paths:
         _hash_lines(h, p)
+    _hash_called(h, called)
     return h.hexdigest()[:12]
 
 
 def called_files(vocab):
     """기능이 부르는 같은 폴더의 함수 파일들(C-54 가). 함수가 기능의 동작을 정하므로 어휘의 정의처럼 해시에 든다."""
-    return sorted(fn["function"].path for fn in (getattr(vocab, "functions", None) or {}).values())
+    return [fn["function"].path for fn in (getattr(vocab, "functions", None) or {}).values()]
 
 
 def hashes(feat, vocab, world):
-    return spec_hash(feat.path, vocab.path, world.path, *called_files(vocab))
+    return spec_hash((feat.path, vocab.path, world.path), called_files(vocab))
 
 
 def unit_hashes(f, called, world):
     """함수나 결정표 f 의 진술의 해시. called 는 f 가 부르는 단위들(function.unit_calls)이고 그 파일도 든다."""
-    return spec_hash(f.path, f.vocab.path, world.path, *sorted(g.path for g in called))
+    return spec_hash((f.path, f.vocab.path, world.path), [g.path for g in called])
 
 
 def approval_world(feature_path, world_path):
@@ -73,14 +84,12 @@ def approval_world(feature_path, world_path):
 
 def approval_hash(feat, vocab, world_path, called=None):
     """승인 기록이 묶이는 해시. 승인 줄은 승인 자신이므로 뺀다. 그래서 승인 줄만 고쳐도 기록은 그대로 맞는다.
-    기능이 부르는 함수 파일(C-54 가)도 든다. 함수의 승인 줄은 그 함수의 승인이라 뺀다. 함수를 부르지 않는 기능의 해시는
-    예전과 같다. 함수와 결정표의 승인도 같은 셈이다(결정 316, C-60). 그때 called 는 그 단위가 부르는 단위들이다."""
+    기능이 부르는 함수 파일(C-54 가)도 든다(_hash_called). 함수를 부르지 않는 기능의 해시는 예전과 같다. 함수와 결정표의 승인도 같은 셈이다(결정 316, C-60). 그때 called 는 그 단위가 부르는 단위들이다."""
     h = hashlib.sha256()
     _hash_lines(h, feat.path, skip_approval=True)
     _hash_lines(h, vocab.path)
     _hash_lines(h, world_path)
-    for p in called_files(vocab) if called is None else sorted(g.path for g in called):
-        _hash_lines(h, p, skip_approval=True)
+    _hash_called(h, called_files(vocab) if called is None else [g.path for g in called])
     return h.hexdigest()[:12]
 
 
@@ -212,8 +221,8 @@ def impl_trouble(feature_path, entry):
     if not impl:
         return part("tested-void", "no-record")
     p = os.path.join(os.path.dirname(ledger_path(feature_path)), impl["path"])
-    if not os.path.isfile(p):       # 폴더를 가리키는 경로(빈 글, ".")도 구현 파일이 없는 것이다(C-46)
-        return part("tested-void", "missing", path=impl["path"])
+    if not os.path.isfile(p):       # 있지만 보통 파일이 아니면 그렇게 적는다(폴더를 가리키는 빈 글과 "." 도. 37바퀴의 오류 2, C-99)
+        return part("tested-void", "not-file" if os.path.exists(p) else "missing", path=impl["path"])
     try:
         now = file_hash(p)
     except OSError:     # 읽을 권한이 없음 따위(C-48, 평가 반복 7바퀴의 오류 3. 예전에는 Traceback)

@@ -1,2 +1,2 @@
-# C-96(결정 467): 위의 --json 판. skipped 에 kind 가 handled 인 것과 unreceived 인 것이 따로 있다
+# C-96(결정 467): 위의 --json 판. skipped 에 까닭마다 항목이 따로 있다. 두 출력은 emitted 에 없어 C-99 부터 kind 가 unemitted 인 것이 센다(결정 473. 예전에는 handled 와 unreceived)
 monitor w/lend_tool.goethe w/lent.jsonl --world w/one.world --json

@@ -1,0 +1,2 @@
+# C-99(결정 473): 대상이 같은 두 기능이 함께 쓴 로그다. Stamped 는 PayCart 의 emitted 에 없어 다른 기능의 것으로 센다. 예전에는 위반이었다(종료 코드 1)
+monitor w/pay_cart.goethe w/both.jsonl --world w/small.world

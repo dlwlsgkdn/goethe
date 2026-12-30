@@ -53,7 +53,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "로그 3번째 줄을 해석하지 못했습니다: handled by 칸 뒤의 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
+      "message": "로그 3번째 줄을 해석하지 못했습니다: 이 기능의 emitted 에 없는 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 다른 기능이나 범위의 일일 수 있습니다",
       "who": null,
       "location": {
         "file": "w/bad9.jsonl",
@@ -66,8 +66,8 @@
       "trace": null,
       "params": {
         "no": 3,
-        "reason": "handled by 칸 뒤의 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
-        "why": "handed"
+        "reason": "이 기능의 emitted 에 없는 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 다른 기능이나 범위의 일일 수 있습니다",
+        "why": "unemitted"
       },
       "repairs": {
         "allowed": [
@@ -85,7 +85,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "로그 3번째 줄을 해석하지 못했습니다: handled by 칸 뒤의 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
+      "message": "로그 3번째 줄을 해석하지 못했습니다: 이 기능의 emitted 에 없는 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 다른 기능이나 범위의 일일 수 있습니다",
       "who": null,
       "location": {
         "file": "w/bad9.jsonl",
@@ -98,8 +98,8 @@
       "trace": null,
       "params": {
         "no": 3,
-        "reason": "handled by 칸 뒤의 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
-        "why": "handed"
+        "reason": "이 기능의 emitted 에 없는 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 다른 기능이나 범위의 일일 수 있습니다",
+        "why": "unemitted"
       },
       "repairs": {
         "allowed": [

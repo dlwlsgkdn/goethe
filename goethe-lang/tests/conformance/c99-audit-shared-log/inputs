@@ -1,0 +1,5 @@
+tests/fixtures/c98/cab/cab_words.goethe w/cab_words.goethe
+tests/fixtures/c98/cab/day_shift.goethe w/day_shift.goethe
+tests/fixtures/c98/cab/day.world w/day.world
+tests/fixtures/c99/cart/day.jsonl w/good.jsonl
+tests/fixtures/c98/cab/ledger.json w/.goethe-evidence.json

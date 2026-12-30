@@ -1816,7 +1816,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c97-monitor-other-subject-wrong` | 받지 않는 사건 뒤의 그 출력이 바꾼 수로 틀린 걸음. 1 | 2 |
 | `c97-monitor-other-subject-world` | 효과가 읽는 선반이 범위에 없음. 그 출력의 줄에서 멈춤. 2 | 2. 앞의 사건의 줄에서 멈춤 |
 | `c97-monitor-other-subject-shape` | 받지 않는 사건의 값의 꼴이 틀림. 2 | 2. 까닭이 `in-params` |
-| `c97-monitor-other-subject-compared` | 넘기지 않은 칸 뒤의 대상이 다른 출력은 전처럼 `out-params`. 2 | 2. 같음 |
+| `c97-monitor-other-subject-compared` | 넘기지 않은 칸 뒤의 대상이 다른 출력. 그때는 전처럼 `out-params`(2)였고, C-99부터 다른 기능의 것으로 셈(0, 결정 473) | 2. 같음 |
 | `c97-audit-shared` | 증거를 준 로그에 다른 기능의 두 줄이 쌓임. 0 | 1. 끝까지 대조하지 못했다고 함 |
 | `c97-audit-stopped-recorded` | 위반을 보고 멈춘 로그도 장부에 남아 감사가 실패함. 1 | 0 |
 | `c97-audit-piped`, `c97-audit-piped-only` | 장부의 로그가 장치임. 다른 로그가 증거를 주면 0, 그것뿐이면 까닭과 함께 1 | 둘 다 1. 끝까지 대조하지 못했다고 함 |
@@ -1845,6 +1845,25 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 파이프와 장치는 사례의 파일로 둘 수 없어 `test_c98_review_loop_36.py`가 단위 시험으로 봅니다(그 파일은 17개). `NotAFileTest`는 폴더, 이름 있는 파이프, 그것을 가리키는 링크, 장치를 명령 다섯의 자리마다 주고, `StandardInputTest`는 파일을 돌려 넣은 `/dev/stdin`은 읽히고 파이프는 읽히지 않는 것을, `DocsTest`는 안내서와 `count of`의 글을 봅니다. `OwnNumberTest`는 결정 472의 갈래(그 인스턴스와 다른 인스턴스, 모아 셈하기, 제 행의 `does`와 섞임, 기한, `bound`, 멈춤, 상태와 횟수, 감사)를 봅니다.
 
 기대 출력이 바뀐 기존 사례는 둘입니다. `c03-json-file-not-found`와 `c48-json-approval-world-folder`의 `repairs`에 할 일 한 문장(파이프나 장치로 준 것이면 파일로 저장)이 더해졌습니다. 종료 코드, 코드, 메시지는 그대로입니다. 결정 472로는 `test_c95_review_loop_33.py`와 `test_c96_review_loop_34.py`의 기대가 하나씩 0에서 1로 바뀌었습니다(대상 자신의 필드는 그대로라고 못 박던 것).
+
+### 평가 반복 37바퀴의 반영 (C-99)
+
+`cmd`의 주석이 `C-99`로 시작하는 사례 12개입니다. 고정 자료는 `fixtures/c99/`의 `tub`, `tub_up`, `cart`이고, `c99-audit-shared-log`는 `fixtures/c98/cab/`의 기능과 장부를 함께 씁니다. "전"은 `f8c02584`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c99-audit-called-approved` | 0(1) | 부르는 함수와 결정표를 승인해도 부르는 쪽의 증거가 그대로임(결정 329의 2) |
+| `c99-audit-called-changed` | 1(1) | 부르는 단위의 승인 줄 밖이 바뀌면 전처럼 무효 |
+| `c99-audit-impl-folder`, `c99-json-audit-impl-folder` | 1(1) | 구현의 자리가 폴더가 되었을 때의 까닭의 글 |
+| `c99-monitor-shared-pay`, `c99-monitor-shared-stamp`, `c99-json-monitor-shared` | 0(1) | 대상이 같은 두 기능이 함께 쓴 로그(결정 473). 어느 기능으로 대조해도 위반이 없음 |
+| `c99-monitor-shared-missing`, `c99-monitor-shared-twice` | 1(1) | 제 출력이 빠지거나 한 번 더 나오면 전처럼 위반. 다른 기능의 출력은 더는 위반이 아님 |
+| `c99-monitor-shared-first` | 0(1) | 첫 받은 사건 앞의 다른 기능의 출력 |
+| `c99-monitor-undeclared-output` | 0(1) | 어휘에도 `emitted`에도 없는 출력은 이름마다 한 번 주의 |
+| `c99-audit-shared-log` | 0(1) | 감사가 로그를 다시 대조할 때도 같음. 다른 기능의 효과가 바꾼 수로 정산을 봄 |
+
+`test_c99_review_loop_37.py`가 단위 시험입니다. `CalledApprovalTest`와 `ImplSpotTest`는 오류 1과 2를, `PipeTest`는 이름으로 찾아 여는 자리의 파이프를(자식 프로세스마다 시간과 메모리의 한도를 두고, 장치는 쓰지 않음), `OthersOutputTest`는 결정 473을(앞뒤 비교 표 `ROWS`), `DocsTest`는 안내서의 글을 봅니다.
+
+기대 출력이 바뀐 기존 사례는 39개입니다. 단위를 부르는 진술의 감사 14개는 진술 해시만, `c48-approval-world-folder`와 그 `--json` 판은 폴더의 까닭의 글만, `c94-`~`c98-`의 22개는 "견주지 않음" 줄의 까닭과 수나 멈춘 까닭의 앞말만 바뀌었고, `c97-monitor-other-subject-compared`는 2에서 0이 되었습니다. 단위 시험의 기대가 바뀐 까닭은 `docs/reviews/2026-12-30-review-loop-37.md` 2절에 있습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

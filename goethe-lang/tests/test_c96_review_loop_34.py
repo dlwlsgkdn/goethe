@@ -190,19 +190,21 @@ class UnreceivedTest(unittest.TestCase):
                 self.assertEqual((res["exit"], [x for x in codes(res) if x in TOLD]), want)
 
     def test_the_three_logs_of_the_instruction(self):
-        for name, exit, found in (("lent.jsonl", 0, []), ("none.jsonl", 1, WRONG), ("noshelf.jsonl", 1, WRONG)):
+        for name, exit, found, others in (("lent.jsonl", 0, [], 2), ("none.jsonl", 1, WRONG, 2), ("noshelf.jsonl", 1, WRONG, 1)):
             with self.subTest(name):
                 c = folder(self, "rack", "c96")
                 res = c.run("monitor", "lend_tool.goethe", c.path(name), "--world", "one.world")
                 self.assertEqual((res["exit"], [x for x in codes(res) if x in TOLD]), (exit, found))
-                self.assertEqual(res["skipped"], [{"kind": "handled", "steps": 1, "outputs": 1}, {"kind": "unreceived", "steps": 1, "outputs": int(name != "noshelf.jsonl")}]
-                                 [:1 if name == "noshelf.jsonl" else 2])
+                # 그 출력들은 emitted 에 없어 C-99 부터 한 줄로 센다(결정 473. 예전에는 넘긴 칸의 것과 받지 않는 사건의 것이 따로였다)
+                self.assertEqual(res["skipped"], [{"kind": "handled", "steps": 1, "outputs": 0}, {"kind": "unemitted", "outputs": others}])
 
     def test_which_outputs_are_not_compared(self):
         self.same((("받지 않는 사건 뒤", [AWAY, "out:Freed@o1 shelf=w"], (0, [])), ("잇달아 온 것 뒤", [AWAY, "in:Marked@o1", "out:Freed@o1 shelf=w", AWAY, "out:Other@o1"], (0, [])),
                    ("이 기능이 내보내는 사건도", [AWAY, "out:SoldOut@o1"], (0, [])), ("넘긴 걸음 다음의 받지 않는 사건 뒤", TAKEN + [AWAY, FREED] + GETS, (0, [])),
                    ("받지 않는 사건 다음의 넘긴 걸음 뒤", TAKEN[:2] + [AWAY] + TAKEN[2:] + [FREED] + GETS, (0, [])),
-                   ("첫 받은 사건 앞", ["out:Freed@o1 shelf=w", AWAY], (1, [UNEXPECTED])), ("다음 받은 사건 뒤", [AWAY, "in:Cancel@o1", "out:Refunded@o1"], (1, [UNEXPECTED]))))
+                   ("첫 받은 사건 앞의 제 출력", ["out:SoldOut@o1", AWAY], (1, [UNEXPECTED])), ("다음 받은 사건 뒤의 제 출력", [AWAY, "in:Cancel@o1", "out:SoldOut@o1"], (1, [UNEXPECTED])),
+                   # emitted 에 없는 것은 어디서든 다른 기능의 것이다(C-99, 결정 473. 예전에는 둘 다 (1, [UNEXPECTED]) 였다)
+                   ("첫 받은 사건 앞", ["out:Freed@o1 shelf=w", AWAY], (0, [])), ("다음 받은 사건 뒤", [AWAY, "in:Cancel@o1", "out:Refunded@o1"], (0, []))))
 
     def test_the_reactions_table(self):
         self.same((("풀린 뒤 Held", TAKEN[:2] + [AWAY, FREED] + GETS, (0, [])), ("풀린 뒤 SoldOut", TAKEN[:2] + [AWAY, FREED] + SOLD, (1, WRONG)),
@@ -223,13 +225,16 @@ class UnreceivedTest(unittest.TestCase):
 
     def test_it_stops_where_the_number_is_lost(self):
         go = TAKEN[:2] + [AWAY]
-        for items, line, said in ((go + [HELD] + GETS, 4, "Shelf(s).free 의 값 -1 이(가) Room 의 한계 0~3 밖입니다"), (go + [topped(3), FREED], 5, "값 4 이(가)"),
-                                  (go + ["out:Freed@o1 shelf=z"], 4, "내보낸 사건 Freed 의 shelf z 은(는) 범위의 Shelf 인스턴스가 아닙니다")):
+        for items, line, said, why in ((go + [HELD] + GETS, 4, "Shelf(s).free 의 값 -1 이(가) Room 의 한계 0~3 밖입니다", "unreceived"),
+                                       (go + ["out:Held@o1 shelf=z"], 4, "내보낸 사건 Held 의 shelf z 은(는) 범위의 Shelf 인스턴스가 아닙니다", "unreceived"),
+                                       # emitted 에 없는 출력은 C-99 부터 까닭이 다르다(결정 473. 예전에는 둘 다 unreceived)
+                                       (go + [topped(3), FREED], 5, "값 4 이(가)", "unemitted"),
+                                       (go + ["out:Freed@o1 shelf=z"], 4, "내보낸 사건 Freed 의 shelf z 은(는) 범위의 Shelf 인스턴스가 아닙니다", "unemitted")):
             with self.subTest(said):
                 res = self.run_log(items)
                 d = res["errors"][0]
-                self.assertEqual((res["exit"], d["code"], d["location"]["line"], d["params"]["why"]), (2, STOP, line, "unreceived"))
-                self.assertIn("이 기능이 받지 않는 사건 뒤의 출력 ", d["message"])
+                self.assertEqual((res["exit"], d["code"], d["location"]["line"], d["params"]["why"]), (2, STOP, line, why))
+                self.assertIn("이 기능이 받지 않는 사건 뒤의 출력 " if why == "unreceived" else "이 기능의 emitted 에 없는 출력 ", d["message"])
                 self.assertIn(said, d["message"])
                 for word in ("handled by", "넘긴", "넘겨받은"):
                     self.assertNotIn(word, d["message"])
@@ -254,7 +259,7 @@ class UnreceivedTest(unittest.TestCase):
         """앞의 걸음에서 빠졌다고 알린 Held 가 이 구간에 나오면 전처럼 알리고, 효과는 두 번 셈하지 않는다(그러면 -1 이 되어 멈춘다)."""
         late = ["in:Buy@o1", AWAY, HELD]
         self.same((("늦은 출력", late + SOLD, (1, WRONG[::-1])), ("늦은 출력과 풀림", late + [FREED] + GETS, (1, WRONG[::-1]))))
-        self.assertEqual(self.run_log(late + [FREED])["skipped"], [{"kind": "unreceived", "steps": 1, "outputs": 1}])
+        self.assertEqual(self.run_log(late + [FREED])["skipped"], [{"kind": "unemitted", "outputs": 1}])        # Freed 는 emitted 에 없다(C-99, 결정 473. 예전에는 unreceived)
 
     def test_the_steps_beyond_the_bound(self):
         for title, items, n in (("안", TAKEN[:2] + [AWAY, FREED], 0), ("너머", TAKEN[:2] + [AWAY, topped(2)], 1), ("사이에만", TAKEN[:2] + [AWAY, topped(2), HELD], 0)):
@@ -265,10 +270,13 @@ class UnreceivedTest(unittest.TestCase):
         """견주지 않은 출력이 없으면 줄도 키도 없다. 두 까닭은 줄이 다르다."""
         handed = "견주지 않음: handled by 칸에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다(걸음 1개, 견주지 않은 출력 1개)"
         away = "견주지 않음: 이 기능이 받지 않는 사건 뒤의 출력은 이 진술이 정하지 않습니다(사건 1개, 견주지 않은 출력 2개)"
+        both = [HELD, FREED, HELD, FREED]       # Held 는 emitted 에 있고 Freed 는 없다. 없는 것은 C-99 부터 셋째 줄이 센다(결정 473)
+        others = "견주지 않음: 이 기능의 emitted 에 없는 사건은 다른 기능의 출력으로 봅니다(견주지 않은 출력 {}개)"
         wait = ["+9 in:Cancel@o3"]           # L2 가 판정되는 때
         for items, said, unsaid in ((TAKEN[:2] + [AWAY] + wait, ["위반 없음. 동작이 진술과 일치하고"], ["견주지 않음"]),
-                                    (TAKEN[:2] + [AWAY, FREED, "out:Other@o1"] + wait, [away, "위반 없음. 견준 걸음의 동작이 진술과 일치하고"], [handed]),
-                                    (TAKEN + [FREED, AWAY, "out:Refunded@o1", "out:Other@o1"] + wait, [handed, away], [])):
+                                    (TAKEN[:2] + [AWAY] + both + wait, [away, others.format(2), "위반 없음. 견준 걸음의 동작이 진술과 일치하고"], [handed]),
+                                    (TAKEN[:2] + [AWAY, FREED, "out:Other@o1"] + wait, [others.format(2), "위반 없음. 견준 걸음의 동작이 진술과 일치하고"], [handed, away]),
+                                    (TAKEN + both[:2] + [AWAY] + both + wait, [handed, away, others.format(3)], [])):
             with self.subTest(said):
                 res = self.run_log(items)
                 shown = cli.render(res)

@@ -1,0 +1,29 @@
+feature StampCard                       uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Stamped
+  state    : Cart.point
+
+reactions Cart
+  | # | on  | when                   | does                                  | emits     |
+  | 1 | Pay | cart.point less than 3 | cart.point increases by 1 since guard | Stamped() |
+  | 2 | Pay | cart.point equals 3    | nothing                               | Stamped() |
+  requires checked
+
+always
+  I1  for every cart in carts: cart.point at most 3
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

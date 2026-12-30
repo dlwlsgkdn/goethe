@@ -87,17 +87,20 @@ class StoppedLogTest(unittest.TestCase):
         self.stopped(line(seq=2).replace('"t": 0', '"t": ' + HUGE), "4300자리")
 
     def test_the_audit_of_such_a_log(self):
-        """이름이 대리 문자인 출력은 진술에 없는 출력(위반)이다. monitor 가 그 로그를 장부에 적고, 다시 대조하는 audit 도 멈추지 않는다.
-        그 출력은 넘기지 않은 칸(Finish) 뒤에 둔다. 넘긴 칸(Pickup) 뒤의 출력은 견주지 않는다(결정 461, C-94)."""
-        steps = [("in", "Accept"), ("out", "Accepted"), ("in", "Finish"), ("out", "FoodReady"), ("out", "\ud800"), ("in", "Pickup")]
-        c = kitchen(self).write("log.jsonl", "".join(line(event, way, seq, order="o1") for seq, (way, event) in enumerate(steps)))
+        """인스턴스의 이름이 대리 문자인 출력은 진술에 없는 출력(위반)이다. monitor 가 그 로그를 장부에 적고, 다시 대조하는 audit 도 멈추지 않는다.
+        그 출력은 넘기지 않은 칸(Finish) 뒤에 둔다. 넘긴 칸(Pickup) 뒤의 출력은 견주지 않는다(결정 461, C-94). 사건의 이름이 대리 문자인 출력은
+        C-99 부터 위반이 아니라 주의다(emitted 에 없음, 결정 473. 예전에는 이 시험이 그것으로 보았다)."""
+        steps = [("in", "Accept", "o1"), ("out", "Accepted", "o1"), ("in", "Finish", "o1"), ("out", "FoodReady", "o1"), ("out", "FoodReady", "\ud800"),
+                 ("out", "\ud800", "o1"), ("in", "Pickup", "o1")]
+        c = kitchen(self).write("log.jsonl", "".join(line(event, way, seq, order=o) for seq, (way, event, o) in enumerate(steps)))
         at = ("--world", "delivery.world")
         for command, want in ((("monitor", "kitchen_alert.goethe", "log.jsonl"), "unexpected-output"),
                               (("audit", "kitchen_alert.goethe"), "monitored-violated")):
             with self.subTest(command[0]):
                 code, out, err = shell(c, *command, *at)
                 self.assertEqual((code, err), (1, ""))
-                self.assertIn("\\ud800(o1)", out)
+                self.assertIn("FoodReady(\\ud800)", out)
+                self.assertEqual("의 출력 \\ud800 은(는) 이 기능의 emitted 에도 어휘에도 없어" in out, command[0] == "monitor")
                 code, out, err = shell(c, *command, *at, "--json")
                 self.assertEqual((code, err), (1, ""))
                 self.assertIn(want, codes(json.loads(out)))

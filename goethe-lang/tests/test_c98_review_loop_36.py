@@ -20,7 +20,7 @@ from tests import conformance
 from tests.test_c42_review_fixes import codes, read
 from tests.test_c54_tools import tools
 from tests.test_c94_review_loop_32 import folder
-from tests.test_c97_review_loop_35 import BROKEN, LATE, MISSING, UNEXPECTED, WRONG, Cafe, log
+from tests.test_c97_review_loop_35 import BROKEN, LATE, MISSING, WRONG, Cafe, log
 from goethe_lang import cli, registry
 
 DOCS = os.path.join(conformance.GOETHE_LANG, "docs")
@@ -153,7 +153,8 @@ class OwnNumberTest(Cafe):
         """does 와 남의 효과가 저마다 한 번만 더해진다: 5 + 2 + 2, 그리고 0 으로 둔 뒤에는 0 + 2."""
         self.same((("행, 효과", SWAP[:1] + FARE + close(9), (0, [])), ("효과, 행", FARE + SWAP[:1] + close(9), (0, [])),
                    ("조건이 읽음: 9 에 2 를 더 받지 않는다", SWAP[:1] + FARE + SWAP[:1] + close(9), (0, [])),
-                   ("넘기지 않은 칸 뒤의 출력은 위반이고 더하지 않는다", SWAP[:1] + [spent(1)] + close(7), (1, [UNEXPECTED]))), self.DAY)
+                   # emitted 에 없는 출력은 넘기지 않은 칸 뒤에서도 더한다(C-99, 결정 473. 예전에는 close(7) 이 (1, [UNEXPECTED]) 였다)
+                   ("넘기지 않은 칸 뒤, 옛 수", SWAP[:1] + [spent(1)] + close(7), (1, WRONG)), ("넘기지 않은 칸 뒤", SWAP[:1] + [spent(1)] + close(6), (0, []))), self.DAY)
         self.c.edit("day_shift.goethe", "emitted  : Settled, Alarm", "emitted  : Settled, Alarm, Spent")      # 제 출력은 그런 효과를 가질 수 없어 두 번 셈할 것이 없다
         self.assertEqual(codes(self.monitor(close(5), self.DAY)), ["effect-target"])
 
@@ -169,9 +170,10 @@ class OwnNumberTest(Cafe):
                    ("효과가 없는 출력", ["in Arrive ride=r fare==0", "out Waved cab=c"] + close(5), (0, []))), self.DAY)
 
     def test_it_stops_where_the_number_is_lost(self):
-        self.stops(((SWAP + ["out Charged ride=r fare==3"] + close(7), 3, "handed"), (["in Arrive ride=q fare==0", spent(2, "d")] + close(1, "d"), 2, "unreceived"),
-                    (["in Arrive ride=r fare==0", spent(1, "zz")], 2, "unreceived"), (["in Arrive ride=r fare==0", spent(10)], 2, "unreceived"),
-                    (close(5) + FARE[:1] + [spent(1), "+20 " + FARE[1]], 4, "unreceived")), self.DAY)      # 기한이 되었을 때 -1 이다
+        """그 출력들은 emitted 에 없어 까닭이 C-99 부터 unemitted 다(결정 473. 예전에는 자리에 따라 handed 와 unreceived)."""
+        self.stops(((SWAP + ["out Charged ride=r fare==3"] + close(7), 3, "unemitted"), (["in Arrive ride=q fare==0", spent(2, "d")] + close(1, "d"), 2, "unemitted"),
+                    (["in Arrive ride=r fare==0", spent(1, "zz")], 2, "unemitted"), (["in Arrive ride=r fare==0", spent(10)], 2, "unemitted"),
+                    (close(5) + FARE[:1] + [spent(1), "+20 " + FARE[1]], 4, "unemitted")), self.DAY)      # 기한이 되었을 때 -1 이다
         res = self.monitor(SWAP + ["out Charged ride=r fare==3"], self.DAY)
         self.assertIn("Cab(c).till 의 값 10 이(가) Won 의 한계 0~9 밖입니다", res["errors"][0]["message"])
 

@@ -1,0 +1,10 @@
+function Trim(n: N) : N                 uses Tub  grammar: 2
+approved: human, 0 questions
+
+requires
+  none
+gives
+  n divided by 2 rounded down to 1
+always
+  I1  result at most n
+      requires checked

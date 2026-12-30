@@ -247,8 +247,7 @@ class Syntax(unittest.TestCase):
             self.assertIn("이름", res["errors"][0]["message"], (loud, tone))
         fs["x.jsonl"] = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes", tone="High"))
         code, res = monitor(fs)
-        self.assertEqual(code, 1, res)      # 꼴은 맞고, 진술이 내보내지 않은 출력이다
-        self.assertEqual([f["code"] for f in res["findings"]], ["unexpected-output"], res)
+        self.assertEqual((code, res["skipped"]), (0, [{"kind": "unemitted", "outputs": 1}]), res)   # 꼴은 맞고, 이 기능의 emitted 에 없는 출력이다(C-99, 결정 473. 예전에는 1)
 
     def test_item_argument_is_read(self):
         """목록의 항목을 싣는 사건(Reserved(order, line))은 1단계의 사부터 2판이 항목을 필드의 사전으로 읽는다(S-4).
@@ -268,12 +267,13 @@ class Syntax(unittest.TestCase):
         got = self.why(lines(*full), base=PANTRY, feature="pick_table.goethe", world="pantry.world")
         self.assertEqual(got[:3], ("log-syntax", "value-kind", 3))
 
-    def test_sent_event_outside_the_vocabulary_is_unexpected(self):
-        # 어휘에 없는 사건을 내보낸 것은 옛 꼴처럼 '진술에 없는 출력'이다(받는 사건은 인스턴스를 읽을 수 없어 오류)
-        log = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes"))
+    def test_sent_event_outside_the_vocabulary_is_told_once(self):
+        # 어휘에도 emitted 에도 없는 출력은 다른 기능의 것으로 세고 주의로 알린다(C-99, 결정 473. 예전에는 '진술에 없는 출력', 1).
+        # 받는 사건은 인스턴스를 읽을 수 없어 오류다
+        log = lines(rec(1, 0, "out", "Beep", machine="m1", loud="yes"), rec(2, 0, "out", "Beep", machine="m1", loud="no"))
         code, res = monitor(files(VEND, **{"x.jsonl": log}))
-        self.assertEqual(code, 1, res)
-        self.assertIn("Beep(machine: m1, loud: yes)", res["findings"][0]["message"])
+        self.assertEqual((code, res["skipped"]), (0, [{"kind": "unemitted", "outputs": 2}]), res)
+        self.assertEqual([(d["code"], d["params"]["form"], d["params"]["event"], d["location"]["line"]) for d in res["warnings"]], [("log-unknown-event", "sent", "Beep", 1)])
 
 
 IMPL = """

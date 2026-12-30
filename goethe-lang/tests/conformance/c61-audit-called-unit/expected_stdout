@@ -1,6 +1,6 @@
 주의: w/watch.goethe:23: I2: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Cleared, FeverAlert 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
 
-감사 보고: WatchFever   진술 해시 1a372cab5039   unapproved
+감사 보고: WatchFever   진술 해시 84ed1bfa7640   unapproved
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to ward_sparse]

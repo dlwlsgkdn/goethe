@@ -1,0 +1,26 @@
+{
+  "Keep": {
+    "spec_hash": "c5f3cb602c22",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to tub",
+        "tested": "tested 14 cases, keep_impl.py@ed7a41f6baef"
+      },
+      "I1": {
+        "checked": "checked up to tub",
+        "tested": "tested 14 cases, keep_impl.py@ed7a41f6baef"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "tested_impl": {
+      "path": "keep_impl.py",
+      "hash": "ed7a41f6baef",
+      "walks": 2,
+      "length": 3,
+      "seed": 0,
+      "max_states": 200000
+    }
+  }
+}

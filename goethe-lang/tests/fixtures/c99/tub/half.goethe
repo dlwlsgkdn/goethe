@@ -1,0 +1,10 @@
+function Half(n: N) : N                 uses Tub  grammar: 2
+approved: human, 0 questions
+
+requires
+  none
+gives
+  Step(n: n, m: 0)
+always
+  I1  result at most n
+      requires checked

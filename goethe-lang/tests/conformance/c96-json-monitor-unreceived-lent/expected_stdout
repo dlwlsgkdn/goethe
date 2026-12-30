@@ -157,12 +157,11 @@
     {
       "kind": "handled",
       "steps": 1,
-      "outputs": 1
+      "outputs": 0
     },
     {
-      "kind": "unreceived",
-      "steps": 1,
-      "outputs": 1
+      "kind": "unemitted",
+      "outputs": 2
     }
   ],
   "exercised": []

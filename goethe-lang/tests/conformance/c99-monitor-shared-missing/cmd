@@ -1,0 +1,2 @@
+# C-99(결정 473): 제 출력 Receipt 가 없으면 다른 기능의 출력이 있어도 위반이다(종료 코드 1)
+monitor w/pay_cart.goethe w/noreceipt.jsonl --world w/small.world

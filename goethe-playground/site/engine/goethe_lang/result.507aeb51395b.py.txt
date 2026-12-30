@@ -119,6 +119,9 @@
     C-96 이 판을 올리지 않고 더한 것(평가 반복 34바퀴). 로그를 읽다가 멈춘 monitor(종료 코드 2)의 findings(멈추기 전까지 본 위반. 있을 때만 있음)와
     audit 의 voids 의 새 진단 코드 monitored-stopped(params 의 log 와 reason, 결정 466). monitor 의 skipped 의 kind 의 새 값 unreceived(이 기능이 받지 않는 사건의 수와 그 뒤의
     견주지 않은 출력의 수. 그런 출력이 있을 때만 있음)와 log-syntax 의 why 의 새 값 unreceived(그 출력의 효과를 수에 반영하지 못함, 결정 467)
+    C-99 가 판을 올리지 않고 더한 것(평가 반복 37바퀴). monitor 의 skipped 의 kind 의 새 값 unemitted(이 기능의 emitted 에 없는 출력의 수 outputs. steps 는
+    없고, 그런 출력이 있을 때만 있음. 그런 출력은 handled 와 unreceived 의 outputs 에서 빠짐)와 log-syntax 의 why 의 새 값 unemitted(그 출력의 효과를 수에
+    반영하지 못함), log-unknown-event 의 form 의 새 값 sent(어휘에도 emitted 에도 없는 출력. 이름마다 한 번, 결정 473). file-unreadable 과 tested-void 의 not-file(보통 파일이 아님)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

@@ -1,0 +1,2 @@
+# C-99(결정 473): emitted 에 있는 Receipt 가 한 번 더 나오면 전처럼 위반이다(종료 코드 1). 다른 기능이 낸 것이어도 같다
+monitor w/pay_cart.goethe w/twice.jsonl --world w/small.world

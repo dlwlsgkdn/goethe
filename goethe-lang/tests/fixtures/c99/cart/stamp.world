@@ -1,0 +1,3 @@
+world stamp
+  cart a: state Open, point 0
+  cart b: state Open, point 0

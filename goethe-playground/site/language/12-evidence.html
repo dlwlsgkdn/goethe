@@ -55,7 +55,7 @@
 <p class="verdict">검사: 통과합니다(종료 코드 0). <code translate="no">I4: requires 의 'verified' 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. 쉼표가 빠졌을 수 있습니다</code></p>
 <h2 id="s3"><span class="no">3.</span> 장부</h2>
 <p><code lang="en" translate="no">check</code>가 통과하면 마지막 줄에 증거를 장부에 기록했다고 적습니다. 장부는 기능 파일과 같은 폴더의 <code lang="en" translate="no">.goethe-evidence.json</code>입니다. 장부는 명령이 쓰고, 사람도 AI도 손으로 고치지 않습니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 2절).</p>
-<p>증거는 진술의 해시와 구현의 해시에 묶입니다(설계 문서 7절의 "결속"). 진술이나 어휘나 범위가 바뀌면 그 전에 쌓은 증거는 모두 무효이고, 구현이 바뀌면 그 구현으로 쌓은 <code lang="en" translate="no">tested</code>가 무효입니다. 진술이 바뀌어 증거가 무효가 되는 것은 13장 3절에서 봅니다.</p>
+<p>증거는 진술의 해시와 구현의 해시에 묶입니다(설계 문서 7절의 "결속"). 진술이나 어휘나 범위가 바뀌면 그 전에 쌓은 증거는 모두 무효이고(부르는 함수와 결정표의 글도 묶이는데, 그 승인 줄은 뺍니다), 구현이 바뀌면 그 구현으로 쌓은 <code lang="en" translate="no">tested</code>가 무효입니다. 진술이 바뀌어 증거가 무효가 되는 것은 13장 3절에서 봅니다.</p>
 <p>장부는 기능, 함수, 결정표의 이름마다 기록합니다(함수와 결정표는 15장). 같은 폴더에 같은 이름의 기능을 여럿 두고 명령을 돌리면 증거가 섞이므로 그렇게 하지 않습니다.</p>
 <h2 id="s4"><span class="no">4.</span> test</h2>
 <p><code lang="en" translate="no">test</code>는 구현을 진술과 견줍니다. 구현은 Python 클래스 <code lang="en" translate="no">Service</code> 하나를 가진 파일입니다. 구현이 갖출 접점은 셋입니다(설계 문서 11절). 초기 상태로 시작하기, 사건 하나를 받아 내보낸 사건을 돌려주기, 관찰 가능한 상태를 보여주기입니다. 나눔 창고의 구현은 <code lang="en" translate="no">examples/ch12/basket_service.py</code>입니다. 그 머리 부분입니다.</p>
@@ -130,9 +130,9 @@
 결과: 위반이 관측되었습니다.
 </code></pre></div>
 <p>기한은 그것이 끝나는 때의 상태로만 판정합니다(8장 4절). <code lang="en" translate="no">log_ok.jsonl</code>의 <code lang="en" translate="no">b3</code>은 기한이 끝나는 바로 그 시각에 취소되었고, <code lang="en" translate="no">monitor</code>는 그 시각의 사건까지 센 뒤에 보므로 지킨 것입니다. 기록이 기한보다 먼저 끝나면 그 기한은 판정하지 않습니다. 꾸러미를 이미 받아 갔어도 같습니다. 그런 기한은 <code translate="no">참고</code>가 알리고, 판정한 기한이 하나도 없는 문장에는 <code lang="en" translate="no">monitored</code> 증거도 남지 않습니다. 타이머가 있는 기능이면 기록이 그 타이머를 시험했는지도 알립니다. 타이머를 지킨 것은 증거로 세지 않습니다.</p>
-<p><code lang="en" translate="no">handled by</code>로 넘긴 칸은 <code lang="en" translate="no">monitor</code>도 <code lang="en" translate="no">test</code>처럼 견주지 않습니다. 그 칸에 닿은 사건 뒤, 다음에 받은 사건 앞까지 나온 출력은 다른 기능의 것일 수 있어 위반으로 세지 않고, "견주지 않음" 줄에 걸음과 출력의 수를 적습니다. 그 사건이 <code lang="en" translate="no">drop</code> 없는 가정을 깨면 <code lang="en" translate="no">if broken</code>의 경보가 나왔는지는 봅니다. 그 출력에 어휘가 적은 효과(<code lang="en" translate="no">effect:</code>)가 있으면, 넘긴 일이 바꾼 재고 같은 수를 반영해 뒤의 사건을 판정합니다. 바뀐 수가 타입의 한계를 벗어나거나 효과를 셈할 수 없으면 그 줄에서 멈춥니다(종료 코드 2). 넘겨받은 기능이나 범위의 일일 수 있습니다. 다른 기능이 효과 없이 바꾼 필드는 기록에 없어 반영하지 못합니다.</p>
-<p>이 기능이 받지 않는 사건(<code lang="en" translate="no">received</code>에 없는 사건) 뒤의 출력도 다른 기능의 것으로 보아 똑같이 다룹니다. "견주지 않음" 줄은 따로 적습니다. 이렇게 견주지 않는 줄은 어휘의 선언에 맞는 꼴인지만 봅니다. 사건이나 출력이 이 표의 대상이 아닌 엔티티의 것이어도 읽으므로, 대상이 다른 기능들도 기록 하나를 함께 쓸 수 있습니다. 받지 않는 사건의 줄에 범위에 없는 인스턴스를 적었어도 멈추지 않고, 그 사건이 왔다는 <code translate="no">주의</code>만 냅니다.</p>
-<p>대신 구현이 받지 말아야 할 사건에 반응해 낸 출력은 어느 명령도 잡지 못합니다.</p>
+<p>기록에는 다른 기능의 일도 섞입니다. <code lang="en" translate="no">monitor</code>는 이 기능의 <code lang="en" translate="no">emitted</code>에 없는 출력을 어디에 나오든 다른 기능의 것으로 봅니다. <code lang="en" translate="no">handled by</code>로 넘긴 칸이나 이 기능이 받지 않는 사건(<code lang="en" translate="no">received</code>에 없는 사건) 뒤에서는, 다음에 받은 사건 앞까지 <code lang="en" translate="no">emitted</code>에 있는 출력도 견주지 않습니다. 견주지 않은 출력은 위반으로 세지 않고, 까닭마다 "견주지 않음" 줄에 수를 적습니다. 진술이 요구한 출력이 빠진 것은 어디서든 위반입니다. 넘긴 칸에 닿은 사건이 <code lang="en" translate="no">drop</code> 없는 가정을 깨면 <code lang="en" translate="no">if broken</code>의 경보도 나와야 합니다. 견주지 않은 출력에 어휘가 적은 효과(<code lang="en" translate="no">effect:</code>)가 있으면, 그 출력이 바꾼 재고 같은 수를 반영해 뒤의 사건을 판정합니다. 바뀐 수가 타입의 한계를 벗어나거나 효과를 셈할 수 없으면 그 줄에서 멈춥니다(종료 코드 2). 다른 기능이나 범위의 일일 수 있습니다. 다른 기능이 효과 없이 바꾼 필드는 기록에 없어 반영하지 못합니다.</p>
+<p>견주지 않는 줄은 어휘의 선언에 맞는 꼴인지만 봅니다. 이 표의 대상이 아닌 엔티티의 것이어도, 범위에 없는 인스턴스의 것이어도 읽으므로, 여러 기능이 기록 하나를 함께 쓸 수 있습니다. 받지 않는 사건이 왔거나 어휘에도 없는 출력이 나왔으면 <code translate="no">주의</code>로 알립니다. 다만 두 기능이 같은 사건을 <code lang="en" translate="no">emitted</code>에 적으면 서로의 출력이 위반으로 나오므로 기록을 함께 쓰지 못합니다.</p>
+<p>대신 구현이 <code lang="en" translate="no">emitted</code>에 없는 사건을 잘못 낸 것은 <code lang="en" translate="no">monitor</code>가 잡지 못합니다. 견주는 걸음에서 낸 것은 <code lang="en" translate="no">test</code>가 잡습니다. 구현이 받지 말아야 할 사건에 반응해 낸 출력은 어느 명령도 잡지 못합니다.</p>
 <p>위반이 관측된 기록은 지우거나 고치지 않습니다. 그것도 금지된 수리입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절). 기록과 진술과 구현 가운데 무엇이 틀렸는지는 사람이 정합니다.</p>
 <h2 id="s6"><span class="no">6.</span> audit</h2>
 <p><code lang="en" translate="no">audit</code>은 문장마다 요구한 증거와 달성한 증거를 견줍니다. <code lang="en" translate="no">audit</code>은 장부를 믿지 않습니다. 장부에 적힌 실행으로 <code lang="en" translate="no">check</code>, <code lang="en" translate="no">test</code>, <code lang="en" translate="no">monitor</code>를 다시 돌려, 다시 만들어진 증거만 증거로 칩니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 3절).</p>
@@ -212,7 +212,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–286행 (파일의 sha256 <code lang="en" translate="no">64d4f6e52c45</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–286행 (파일의 sha256 <code lang="en" translate="no">f547727ead32</code>)</p>
 </footer>
 </article>
 </main>

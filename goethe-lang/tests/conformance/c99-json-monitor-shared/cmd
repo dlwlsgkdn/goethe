@@ -1,0 +1,2 @@
+# C-99(결정 473): 위의 --json 판. skipped 의 kind 가 unemitted 이고 steps 가 없다
+monitor w/pay_cart.goethe w/both.jsonl --world w/small.world --json

@@ -1,1 +1,1 @@
-오류: w/item.jsonl:4: 로그 4번째 줄을 해석하지 못했습니다: handled by 칸 뒤의 출력 Returned 의 효과(shelf of line.shelf free increases by line.count)를 수에 반영하지 못합니다: 범위에 없는 Shelf: z. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다
+오류: w/item.jsonl:4: 로그 4번째 줄을 해석하지 못했습니다: 이 기능의 emitted 에 없는 출력 Returned 의 효과(shelf of line.shelf free increases by line.count)를 수에 반영하지 못합니다: 범위에 없는 Shelf: z. 이 진술이 정하지 않은 출력이라 다른 기능이나 범위의 일일 수 있습니다

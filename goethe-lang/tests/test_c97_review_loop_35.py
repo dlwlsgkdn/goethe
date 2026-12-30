@@ -86,7 +86,7 @@ class SharedLogTest(Cafe):
                 self.setUp()
                 self.assertEqual(self.on("check", feature)["exit"], 0)
                 res = self.monitor(BOTH, feature)
-                self.assertEqual((res["exit"], res["errors"], res["skipped"][-1]["kind"], res["skipped"][-1]["outputs"]), (0, [], "unreceived", 1))
+                self.assertEqual((res["exit"], res["errors"], res["skipped"][-1]["kind"], res["skipped"][-1]["outputs"]), (0, [], "unemitted", 1))    # C-99 전에는 unreceived(결정 473)
                 self.assertEqual({d["code"] for d in res["warnings"]}, {"log-unknown-event"})
         self.setUp()            # 앞의 세 줄로 증거를 남긴 뒤 다른 기능의 두 줄이 쌓인다
         self.assertEqual((self.on("check", "pour.goethe")["exit"], self.monitor(GOOD)["exit"]), (0, 0))
@@ -111,14 +111,14 @@ class SharedLogTest(Cafe):
         self.assertEqual(self.monitor(["in Order guest=z"])["errors"][0]["code"], "unknown-order")      # 받는 사건은 전처럼 범위의 인스턴스여야 한다
 
     def test_which_outputs_are_read(self):
-        """받지 않는 사건 뒤와 넘긴 칸 뒤의 것만이다. 첫 받은 사건 앞과 넘기지 않은 칸 뒤의 것은 전처럼 멈춘다."""
+        """emitted 에 없는 출력은 어디에 나오든 읽는다(C-99, 결정 473. 예전에는 받지 않는 사건 뒤와 넘긴 칸 뒤의 것만이고, 첫 받은 사건 앞과
+        넘기지 않은 칸 뒤의 것은 out-params 로 멈췄다)."""
         lines = ("out Locked shelf=s", "out Locked shelf=z", "out Closed", "out Seated shelf=s guest=g", "out Seated shelf=z guest=z", "out Packed " + LINE.replace("1}", "0}"))
-        for span, kind in ((HANDED, "handled"), (SERVED + ["in Lock shelf=s"], "unreceived")):
+        for span, steps in ((HANDED, 1), (SERVED + ["in Lock shelf=s"], 0), ([], 0), (SERVED, 0), (HANDED + ["in Leave guest=g"], 1)):
             for line in lines:
-                with self.subTest(kind=kind, line=line):
+                with self.subTest(span=span, line=line):
                     res = self.monitor(span + [line])
-                    self.assertEqual((res["exit"], res["skipped"]), (0, [{"kind": kind, "steps": 1, "outputs": 1}]))
-        self.stops([(before + [line], len(before) + 1, "out-params") for before in ([], SERVED, HANDED + ["in Leave guest=g"]) for line in lines[:2]])
+                    self.assertEqual((res["exit"], res["skipped"]), (0, [{"kind": "handled", "steps": 1, "outputs": 0}] * steps + [{"kind": "unemitted", "outputs": 1}]))
         self.stops([(HANDED + [line], 4, why) for line, why in (("out Locked guest=g", "args-keys"), ("out Locked shelf==3", "entity"), ("out Filled shelf=s more=two", "value-kind"))])
 
     def test_their_effects_change_the_numbers(self):
@@ -130,8 +130,9 @@ class SharedLogTest(Cafe):
                    ("효과가 없음", SERVED + ["in Lock shelf=s", "out Locked shelf=s"] + SOLD, (0, []))))
 
     def test_the_effect_reads_only_what_is_in_the_world(self):
-        for go, why in ((HANDED, "handed"), (SERVED + ["in Lock shelf=s"], "unreceived")):
-            self.stops([(go + [line], len(go) + 1, why) for line in ("out Filled shelf=z more==1", "out Filled shelf=s more==99", "out Packed " + LINE, 'out Packed line=={"shelf":"z","count":1}')])
+        for go in (HANDED, SERVED + ["in Lock shelf=s"], SERVED):       # 까닭은 C-99 부터 자리가 아니라 사건을 따른다(결정 473)
+            self.stops([(go + [line], len(go) + 1, "unemitted") for line in ("out Filled shelf=z more==1", "out Filled shelf=s more==99", "out Packed " + LINE, 'out Packed line=={"shelf":"z","count":1}')])
+        self.stops([(["out Filled shelf=z more==1"], 1, "unemitted")])
 
     def test_a_deadline_reads_the_number(self):
         self.c.edit("pour.goethe", "within\n  none", "within\n  L1  within 5 seconds of SoldOut(guest): guest.shelf.cups equals 0\n      requires monitored")
