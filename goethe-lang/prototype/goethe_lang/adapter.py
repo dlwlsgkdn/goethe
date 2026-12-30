@@ -36,7 +36,7 @@ import tempfile
 import threading
 import time
 
-from .errors import GoetheError, whole
+from .errors import GoetheError, Twice, once, whole
 from .fmt import json_text
 from .monitor import Reader, integer, read_v2
 from .registry import part
@@ -411,12 +411,15 @@ def shown_line(raw):
 
 def parse_reply(raw, op):
     """답의 줄 하나(바이트) → 사전. 꼴이 틀리면 Broken. 너무 깊이 겹친 JSON(RecursionError)과 짝이 없는 서로게이트를
-    탈출로 적은 글(UTF-8 로 적을 수 없어 글로 옮기지 못함)도 JSON 객체 한 줄이 아닌 것으로 본다."""
+    탈출로 적은 글(UTF-8 로 적을 수 없어 글로 옮기지 못함)도 JSON 객체 한 줄이 아닌 것으로 본다. 한 사전에 같은 이름을 두 번 적은
+    답도 어긴 것이다(결정 460, C-93. 예전에는 마지막 값만 읽어, 앞에 적은 틀린 상태를 모른 채 tested 를 남겼다)."""
     try:
         text = raw.decode("utf-8")
-        reply = json.loads(text, parse_constant=no_constant, parse_int=whole)
+        reply = json.loads(text, parse_constant=no_constant, parse_int=whole, object_pairs_hook=once)
         if "\\" in text and SURROGATE.search(text):
             json.dumps(reply, ensure_ascii=False).encode("utf-8")
+    except Twice as e:
+        raise Broken(part("test-mismatch", "proto-twice", op=op, name=e.name)) from None
     except (ValueError, RecursionError, GoetheError):     # UnicodeDecodeError 와 UnicodeEncodeError 도 ValueError 다
         reply = None
     if not isinstance(reply, dict):

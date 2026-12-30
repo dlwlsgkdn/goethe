@@ -1,0 +1,8 @@
+구현 desk_records 을(를) 기능 AnswerTicket 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 2개)
+  시나리오          : Ask(k1) → Answer(k1)
+  진술이 요구하는 것: k1: Waiting → Closed, emits Reply(k1)  (lifecycle #2)
+  구현이 한 것      : 어댑터가 프로토콜 jsonl 2 를 어겼습니다: handle 의 답에 이름 'event' 을(를) 두 번 적었습니다. 한 사전에서 이름은 한 번만 적습니다
+
+결과: 실패. 증거를 기록하지 않았습니다.

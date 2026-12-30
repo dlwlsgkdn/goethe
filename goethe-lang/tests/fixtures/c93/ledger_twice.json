@@ -1,0 +1,20 @@
+{
+  "AnswerTicket": {
+    "spec_hash": "7171cedaa7e1",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to desk_small"
+      },
+      "L1": {
+        "checked": "checked up to desk_small",
+        "monitored": "monitored, old.jsonl"
+      },
+      "L1": {
+        "checked": "checked up to desk_small"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    }
+  }
+}

@@ -1,0 +1,2 @@
+# C-93(결정 460): 같은 로그의 둘째 줄부터 t 를 두 번 적음. 예전에는 뒤의 60 만 읽어 위반 없음으로 통과했다
+monitor w/answer.goethe w/twice.jsonl

@@ -21,7 +21,7 @@ import os
 import re
 import stat
 
-from .errors import GoetheError, whole
+from .errors import GoetheError, Twice, once, whole
 from .registry import part
 from .syntax import read_lines, rel
 
@@ -112,7 +112,8 @@ def ledger_load(feature_path, feat_name=None, noun="기능"):
     장부를 읽는 명령(check, test --impl, monitor, audit)은 모두 여기를 거친다(평가 반복 5바퀴의 오류 1, C-46).
     읽지 못하는 장부(폴더, 파이프 같은 보통 파일이 아닌 것, 권한이 없는 파일, 아주 깊이 겹친 JSON)도 Traceback 이 아니라
     ledger-syntax 다(6바퀴의 오류 1, 2, C-47). 짝 없는 대리 문자가 든 글도 같다(16바퀴의 오류 4, C-61). 그런 글은 UTF-8 로 적을
-    수 없어, 장부를 다시 쓰거나(다른 단위의 항목에 든 것도) 감사가 문장의 이름을 찍을 때 UnicodeEncodeError 로 멈췄다."""
+    수 없어, 장부를 다시 쓰거나(다른 단위의 항목에 든 것도) 감사가 문장의 이름을 찍을 때 UnicodeEncodeError 로 멈췄다. 한 사전에 같은
+    이름을 두 번 적은 장부도 같다(결정 460, C-93). 예전에는 마지막 것만 읽었고, 장부를 다시 쓸 때 앞의 것이 지워졌다."""
     p = ledger_path(feature_path)
     if not os.path.exists(p):
         return {}
@@ -122,7 +123,9 @@ def ledger_load(feature_path, feat_name=None, noun="기능"):
     else:
         try:
             with open(p, encoding="utf-8") as fh:
-                led = json.load(fh, parse_int=whole)
+                led = json.load(fh, parse_int=whole, object_pairs_hook=once)
+        except Twice as e:
+            why = part("ledger-syntax", "twice", name=e.name)
         except (ValueError, GoetheError):   # 자릿수의 상한을 넘은 정수(errors.whole)와 UTF-8 이 아닌 바이트(UnicodeDecodeError)도 여기다
             why = part("ledger-syntax", "json")
         except RecursionError:  # 읽어 낼 수 있는 깊이는 파이썬의 판과 스택에 따라 다르다(3.9 는 약 1000겹, 3.13 은 약 10000겹, 3.14 는 8MB 스택에서 약 40000겹이고 스택이 크면 더 깊다)
@@ -390,7 +393,8 @@ def approval_path(feature_path):
 
 
 def approval_load(feature_path):
-    """승인 기록을 읽는다. 없으면 None. 줄마다 '<이름>: <값>' 이고 # 으로 시작하는 줄과 빈 줄은 건너뛴다."""
+    """승인 기록을 읽는다. 없으면 None. 줄마다 '<이름>: <값>' 이고 # 으로 시작하는 줄과 빈 줄은 건너뛴다. 이름마다 한 줄이다(결정 460,
+    C-93). 예전에는 낡은 hash 줄 뒤에 맞는 hash 줄을 더하면 감사가 승인 뒤의 변경을 알리지 않았다."""
     p = approval_path(feature_path)
     if not os.path.exists(p):
         return None
@@ -414,6 +418,9 @@ def approval_load(feature_path):
         if not m or m.group(1) not in APPROVAL_KEYS:
             raise GoetheError("approval-syntax", dict(at, line=no), path=rel(p),
                               reason=part("approval-syntax", "line", no=no))
+        if m.group(1) in rec:
+            raise GoetheError("approval-syntax", dict(at, line=no), path=rel(p),
+                              reason=part("approval-syntax", "twice", no=no, key=m.group(1)))
         rec[m.group(1)] = m.group(2).strip()
     for k in APPROVAL_KEYS:
         if k not in rec:
