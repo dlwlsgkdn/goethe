@@ -1,0 +1,12 @@
+vocabulary Tasks                               owner: human  grammar: 2
+
+entity Task
+  state : one of Waiting, Working, Auditing, Finished
+
+event Begin(task)
+event Finish(task)
+event Audit(task)
+event Unseal(task)
+event Late(task)
+event LateAgain(task)
+event Begun(task)

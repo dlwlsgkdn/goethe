@@ -1,0 +1,10 @@
+vocabulary Fittings                            owner: human  grammar: 2
+
+entity Fitting
+  state : one of Fresh, Booked, Dropped
+
+event Reserve(fitting)
+event Withdraw(fitting)
+event DayBefore(fitting)
+event Assured(fitting)
+event Nudged(fitting)

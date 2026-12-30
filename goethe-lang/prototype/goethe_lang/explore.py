@@ -5,7 +5,9 @@
 사건의 횟수가 상한(Model.CAP)에 이른 뒤에도 일어나면 그 사건을 포화로 기록한다. check 가 주의로 보고한다.
 """
 import copy
+from array import array
 from collections import Counter, deque
+from heapq import heappop, heappush
 from itertools import product, zip_longest
 
 from .errors import GoetheError, WDViolation
@@ -50,35 +52,205 @@ def within_holds(model, w, st, o):
         return False
 
 
-def waiting(model, st, o):
-    """상태 st 에서 인스턴스 o 에 이미 시작되었고(기점 사건이 한 번 이상 일어남) 아직 채워지지 않은(조건이 거짓인) 기한들의 번호(결정 477, C-102)."""
-    return [w["id"] for w in model.f.within if model.count(st, w["event"], o) >= 1 and not within_holds(model, w, st, o)]
+def happened(r, evn, o):
+    """사건 evn(인스턴스 o)의 걸음 r 에서 일어난 (사건, 인스턴스)들. 받은 사건은 표가 처리했을 때 일어난 것이다(count of 가 세는 것과 같음)."""
+    return ([(evn, o)] if r.kind in ("transition", "ignored") else []) + [e[:2] for e in r.em]
 
 
-def unawaited(model, st, o, trace):
-    """머물 수 없는 상태 st 의 인스턴스 o 를 기다리는 기한이 하나도 없는가(결정 477, C-102). 기한의 조건이 횟수를 읽으면 상한(Model.CAP)에서 멈춘
-    수로는 이미 성립한 것으로 보일 수 있다(네 번째 Rang 과 세 번째 Stopped 가 3 과 3). 그래서 상한에 이른 횟수가 있으면 그 시나리오를 상한 없이 다시
-    걸어, 거기서도 같은 상태이고 기다리는 기한이 없을 때만 그렇다고 한다."""
-    if waiting(model, st, o):
-        return False
-    if not any(c >= model.CAP for c in st[2]):
-        return True
-    real = model.uncapped()
-    try:
-        s = walk_real(real, trace(st))
-        return real.ostate(s, o) == model.ostate(st, o) and not waiting(real, s, o)
-    except GoetheError:
-        return True
+class Awaited:
+    """머물 수 없는 상태마다 기다리는 기한이 하나는 있는가(결정 477, 479).
+
+    기다리는 기한은 기점 사건이 마지막으로 일어난 걸음의 뒤 상태부터 지금까지 조건이 한 번도 성립하지 않은 within 문장이다. 이것은 상태만으로 정해지지
+    않는다. 같은 상태에 처음 들어왔을 때는 기다리고, 한 번 채워진 뒤 다시 들어왔을 때는 기다리지 않을 수 있다. 상태에 그 기억을 더하면 상태의 수와
+    --max-states 의 뜻이 바뀌므로, 탐색(explore)은 그대로 두고 그 걸음들을 번호로 적어 두었다가 필요한 데만 따로 걷는다(lapsed).
+
+    기한마다 인스턴스마다 비트 하나를 쓴다. 상태 i 의 open 은 시작되었고 지금 조건이 거짓인 것, met 은 시작되었고 지금 참인 것이다. 기다리는 것은 늘
+    open 에 든다. 둘은 채워진 기한이 기점 없이 다시 거짓이 되는 걸음(met 에서 open 으로) 뒤에서만 갈린다. 그런 걸음이 없으면 걸을 것도 없다."""
+
+    def __init__(self, model):
+        self.model, self.ids, self.within = model, list(model.order_ids), model.f.within
+        self.bit = {(k, o): 1 << (k * len(self.ids) + j) for k in range(len(self.within)) for j, o in enumerate(self.ids)}
+        self.mine = {o: sum(self.bit[k, o] for k in range(len(self.within))) for o in self.ids}
+        self.anchors = {}       # (기점 사건, 인스턴스) → 그 사건에서 시작하는 기한들의 비트
+        for (k, o), b in self.bit.items():
+            at = (self.within[k]["event"], o)
+            self.anchors[at] = self.anchors.get(at, 0) | b
+        init = model.initial()
+        self.num, self.states, self.open, self.met = {init: 0}, [init], [], []
+        self.up, self.via, self.depth = [0], [0], [0]               # 상태마다: 앞 상태, 그 걸음(steps 의 번호), 처음부터의 걸음 수
+        self.steps, self.known, self.marks, self.mark = [], {}, [], {}
+        self.first, self.to, self.by, self.starts = array("L"), array("L"), array("L"), array("L")
+        self.nodes = []         # lapsed 의 마디: (상태, 기다리는 비트, 앞의 열쇠, 걸음). 마디 n 의 열쇠는 ~n 이고 상태의 열쇠는 그 번호다
+        self.whole, self.real = None, {}
+
+    def started(self, r, evn, o):
+        """걸음 r 에서 기점 사건이 일어난 기한들의 비트."""
+        out = 0
+        for at in happened(r, evn, o):
+            out |= self.anchors.get(at, 0)
+        return out
+
+    def unmet(self, model, st, bits):
+        """기한들 bits 가운데 상태 st 에서 조건이 성립하지 않는 것."""
+        return sum(b for (k, o), b in self.bit.items() if bits & b and not within_holds(model, self.within[k], st, o))
+
+    def see(self, st):
+        """탐색이 꺼낸 상태 st 의 open 과 met. 꺼내는 차례가 번호의 차례다."""
+        begun = sum(b for (k, o), b in self.bit.items() if self.model.count(st, self.within[k]["event"], o) >= 1)
+        self.open.append(self.unmet(self.model, st, begun))
+        self.met.append(begun & ~self.open[-1])
+        self.first.append(len(self.to))
+
+    def edge(self, st, r, evn, o, args):
+        """탐색이 지금 꺼낸 상태에서 사건 evn 으로 상태 st 에 닿았다."""
+        i, j = len(self.open) - 1, self.num.get(st)
+        step, began = (evn, o, args), self.started(r, evn, o)
+        if step not in self.known:
+            self.known[step] = len(self.steps)
+            self.steps.append(step)
+        if began not in self.mark:
+            self.mark[began] = len(self.marks)
+            self.marks.append(began)
+        if j is None:
+            j = self.num[st] = len(self.states)
+            self.states.append(st)
+            self.up.append(i)
+            self.via.append(self.known[step])
+            self.depth.append(self.depth[i] + 1)
+        if j != i or began:     # 제자리이고 기점도 없으면 기다리는 것이 바뀌지 않는다
+            self.to.append(j)
+            self.by.append(self.known[step])
+            self.starts.append(self.mark[began])
+
+    def back(self, key):
+        return self.nodes[~key][2:] if key < 0 else (self.up[key], self.via[key])
+
+    def state(self, key):
+        return self.states[self.nodes[~key][0] if key < 0 else key]
+
+    def trace(self, key):
+        out = []
+        while key:
+            key, step = self.back(key)
+            out.append(step_of(*self.steps[step]))
+        return out[::-1]
+
+    def really(self, key):
+        """열쇠 key 까지의 시나리오를 횟수의 상한 없이 걸은 (상태, 기다리는 기한들). 앞 마디의 것에서 한 걸음씩 이어 걷는다."""
+        if self.whole is None:
+            self.whole = self.model.uncapped()
+            self.real[0] = self.whole.initial(), 0
+        path = []
+        while key not in self.real:
+            path.append(key)
+            key = self.back(key)[0]
+        st, on = self.real[key]
+        for key in reversed(path):
+            evn, o, args = self.steps[self.back(key)[1]]
+            r = safe_step(self.whole, st, evn, o, args)
+            st = r.st
+            on = self.unmet(self.whole, st, on | self.started(r, evn, o))
+            self.real[key] = st, on
+        return st, on
+
+    def none(self, key, o):
+        """기다리는 기한이 없어 보이는 열쇠 key 에서 정말 인스턴스 o 를 기다리는 기한이 없는가. 기한의 조건이 횟수를 읽으면 상한(Model.CAP)에서 멈춘 수로는
+        이미 성립한 것으로 보일 수 있다(네 번째 Rang 과 세 번째 Stopped 가 3 과 3). 그래서 상한에 이른 횟수가 있으면 그 시나리오를 상한 없이 걸어, 거기서도
+        같은 상태이고 기다리는 기한이 없을 때만 그렇다고 한다."""
+        st = self.state(key)
+        if not any(c >= self.model.CAP for c in st[2]):
+            return True
+        try:
+            s, on = self.really(key)
+        except GoetheError:
+            return True
+        return self.whole.ostate(s, o) == self.model.ostate(st, o) and not on & self.mine[o]
+
+    def error(self, key, o):
+        """열쇠 key 에서 인스턴스 o 를 기다리는 기한이 없다는 진단(no-deadline)의 (값들, 시나리오). 기한마다 까닭을 적는다."""
+        model, st, tr = self.model, self.state(key), self.trace(key)
+        if key in self.real:
+            model, st = self.whole, self.real[key][0]
+        why, cur = [], model.ostate(st, o)
+        for w in self.within:
+            form = "not-started" if model.count(st, w["event"], o) < 1 else "held" if within_holds(model, w, st, o) else "lapsed"
+            why.append((form, part("no-deadline", form, id=w["id"], event=w["event"])))
+        params = {"state": cur, "order": o, "why": ", ".join(text for _, text in why)}
+        if not tr:      # 처음 상태다. 아무 사건도 없어 시작된 기한이 있을 수 없으므로 고칠 길이 하나다
+            params["form"] = "initial"
+        elif any(form == "lapsed" for form, _ in why):
+            entry = self.entry(key, o)
+            if entry is not None:
+                params.update(form="again", enter=entry)
+        return params, tr
+
+    def entry(self, key, o):
+        """인스턴스 o 가 지금 상태에 다시 들어온 사건. 떠난 적이 없거나 처음 들어왔으면 None 이다."""
+        cur, event, left = self.model.ostate(self.state(key), o), None, False
+        while key:
+            key, step = self.back(key)
+            here = self.model.ostate(self.state(key), o) == cur
+            if event is None and not here:
+                event = self.steps[step][0]
+            elif event is not None and here:
+                left = True
+        return event if left else None
+
+    def lapsed(self, want, limit):
+        """한 번 채워진 뒤 기점 없이 다시 거짓이 된 기한만 있는 상태를 찾아 (상태의 이름, 열쇠, 인스턴스)로 낸다. want 는 찾을 상태의 이름들이고 찾으면
+        뺀다. 인스턴스마다 limit 개의 마디까지 걷고, 넘으면 (None, None, 인스턴스)를 낸다.
+
+        채워진 기한이 기점 없이 거짓이 되는 걸음에서만 시작한다. 그 앞 상태에서 기다리는 것은 많아야 open 이고, 기다리는 것이 적을수록 뒤에서도 적으므로
+        open 으로 두고 걸어도 없는 오류를 내지 않는다. 같은 까닭으로 상태마다 가장 적게 기다리는 마디만 남긴다."""
+        begin = [(i, e) for i, first in enumerate(self.first) if self.met[i]
+                 for e in range(first, self.first[i + 1] if i + 1 < len(self.first) else len(self.to))
+                 if self.met[i] & self.open[self.to[e]] & ~self.marks[self.starts[e]]]
+        for o in self.ids if begin else ():
+            mine, seen, heap, size = self.mine[o], {}, [], len(self.nodes)
+
+            def put(key, on, e, depth):
+                j = self.to[e]
+                on = (on | self.marks[self.starts[e]]) & self.open[j] & mine
+                if on != self.open[j] & mine and not any(m & on == m for m in seen.get(j, ())):
+                    seen.setdefault(j, []).append(on)
+                    self.nodes.append((j, on, key, self.by[e]))
+                    heappush(heap, (depth, len(self.nodes) - 1))
+            for i, e in begin:
+                put(i, self.open[i], e, self.depth[i] + 1)
+            while heap and want:
+                if len(self.nodes) - size > limit:
+                    yield None, None, o
+                    break
+                depth, n = heappop(heap)
+                j, on, _, _ = self.nodes[n]
+                cur = self.model.ostate(self.states[j], o)
+                if not on and cur in want and self.none(~n, o):
+                    want.discard(cur)
+                    yield cur, ~n, o
+                for e in range(self.first[j], self.first[j + 1] if j + 1 < len(self.first) else len(self.to)):
+                    put(~n, on, e, depth + 1)
+
+
+def awaited(model, tr, o):
+    """시나리오 tr 을 걸은 뒤 인스턴스 o 를 기다리는 기한들의 번호(결정 479)."""
+    a, st, on = Awaited(model), model.initial(), 0
+    for step in tr:
+        r = safe_step(model, st, step[0], step[1], args_of(step))
+        st = r.st
+        on = a.unmet(model, st, on | a.started(r, step[0], step[1]))
+    return [w["id"] for k, w in enumerate(a.within) if on & a.bit[k, o]]
 
 
 def timer_steps(model, st, o):
-    """st 에서 인스턴스 o 에 걸린 타이머의 (사건, 그 사건 뒤의 상태)들."""
+    """st 에서 인스턴스 o 에 걸린 타이머의 (사건, 그 사건 뒤의 상태)들. ignored 행이 처리한 사건도 일어난 것으로 세므로(횟수가 하나 는다) 그 뒤의
+    상태도 낸다(평가 반복 41바퀴의 41-1, C-103). 표가 처리하지 않은 걸음은 뒤의 상태가 없다: 넘긴 칸(handled by)은 다른 기능이 정하고, impossible 행과
+    행이 없는 칸은 그 자체가 오류이며, 가정이 깨진 걸음은 allowed 가 거른다."""
     for t in model.f.timers:
         for tev in t["events"]:
             if model.allowed(st, tev, o):
                 for args in model.inputs(tev):
                     r = safe_step(model, st, tev, o, args)
-                    if r.kind == "transition":
+                    if r.kind in ("transition", "ignored"):
                         yield tev, r.st
 
 
@@ -139,7 +311,11 @@ def explore(model, max_states=MAX_STATES):
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
            "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set(), "raisers": set(), "inv_st": {},
-           "at": {}, "cells": set()}
+           "at": {}, "cells": set(), "unwalked": False}
+
+    # 머물 수 없는 상태가 있고 타이머와 within 이 다 있는 기능만 기다리는 기한을 본다(결정 477, 479). 둘 가운데 하나가 아예 없으면 닫힘 검사가 그런
+    # 상태를 모두 적는다(no-exit)
+    due = Awaited(model) if model.f.timers and model.f.within and any(s not in model.f.resting for s in model.vocab.states) else None
 
     def trace(st):
         out = []
@@ -179,16 +355,14 @@ def explore(model, max_states=MAX_STATES):
                     except GoetheError as err:
                         if not passed_over(model, nm, err):
                             raise
+        if due:
+            due.see(st)
         for o in model.order_ids:
             cur = model.ostate(st, o)
             if cur in model.f.resting:
                 continue
-            # 머물 수 없는 상태마다 기다리는 기한이 하나는 있어야 한다(결정 477, 평가 반복 40바퀴의 40-1). 타이머나 within 이 아예 없는 기능은 닫힘
-            # 검사가 그런 상태를 모두 적는다(no-exit)
-            if model.f.timers and model.f.within and ("no-deadline", cur) not in rep["errors"] and unawaited(model, st, o, trace):
-                why = [part("no-deadline", "held" if model.count(st, w["event"], o) >= 1 else "not-started", id=w["id"], event=w["event"])
-                       for w in model.f.within]
-                rep["errors"][("no-deadline", cur)] = ({"state": cur, "order": o, "why": ", ".join(why)}, trace(st))
+            if due and ("no-deadline", cur) not in rep["errors"] and not due.open[-1] & due.mine[o] and due.none(len(due.open) - 1, o):
+                rep["errors"][("no-deadline", cur)] = due.error(len(due.open) - 1, o)
             if ("timer-exit", cur) in rep["errors"]:
                 continue
             ok, sends = False, []       # sends: 걸린 타이머가 이 인스턴스를 보내는, 머무는 상태가 아닌 곳(C-63)
@@ -272,6 +446,15 @@ def explore(model, max_states=MAX_STATES):
                         continue
                     parent[r.st] = (st, evn, o, args)
                     q.append(r.st)
+                if due:
+                    due.edge(r.st, r, evn, o, args)
+    if due:     # 다시 들어온 상태를 기다리는 기한(결정 479). 탐색이 상한에서 끊겼으면 닿은 데까지만 본다
+        want = {model.ostate(st, o) for st in order for o in model.order_ids} - set(model.f.resting) - {k[1] for k in rep["errors"] if k[0] == "no-deadline"}
+        for cur, key, o in due.lapsed(want, max_states):
+            if cur is None:
+                rep["unwalked"] = True
+            else:
+                rep["errors"][("no-deadline", cur)] = due.error(key, o)
     rep["order"], rep["trace"], rep["states"] = order, trace, len(order)
     return rep
 
@@ -361,12 +544,14 @@ def exploration_problems(model, rep, notes=True):
     if rep["truncated"]:      # 끝내지 못한 탐색은 통과의 근거가 될 수 없다
         out.append(diag("truncated", {"file": rel(model.world.path), "role": "world"}, who="탐색",
                         limit=rep["max_states"]))
+    elif rep["unwalked"]:       # 다시 들어온 상태의 기한을 다 보지 못했다(결정 479)
+        out.append(diag("truncated", {"file": rel(model.world.path), "role": "world"}, who="탐색", limit=rep["max_states"], form="deadlines"))
     withins = {w["id"]: w for w in f.within}
     for key, (params, tr) in rep["errors"].items():
         more = {}
         if key[0] == "timer-exit":
             # 그 상태에서 기다리는 기한만 적는다. 예전에는 상관없는 기한도 모두 적었다(결정 477). 없으면 표(4바퀴의 오류 5)
-            who, where = ", ".join(waiting(model, *rep["at"][key])) or table, lifecycle
+            who, where = ", ".join(awaited(model, tr, rep["at"][key][1])) or table, lifecycle
         elif key[0] == "within":
             who, where = key[1], at(section="within", statement=key[1], line=stmt_line.get(key[1]))
             # 기한의 조건이 포화된 횟수를 읽어 난 위반이면 불변식처럼 덧붙인다(평가 반복 9바퀴의 오류 2, C-50).

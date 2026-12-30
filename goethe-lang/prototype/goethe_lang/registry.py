@@ -1638,7 +1638,10 @@ entry("since-guard", "error", "오류", "{where}: {reason}", "sub-basis",
 zone("explore")
 entry("truncated", "error", "오류",
       "탐색이 상태 상한 {limit}개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다",
-      "limit", "limit")
+      "limit", "limit",
+      # 결정 479(C-103): 상태는 모두 보았고, 다시 들어온 상태의 기한을 보는 걷기가 상한에 걸렸다
+      forms={"deadlines": "탐색이 상태 상한 {limit}개에 걸려, 다시 들어온 상태를 기다리는 기한이 있는지 모두 보지는 못했습니다. 범위를 줄이거나 --max-states 를 늘려야 "
+                          "합니다"})
 # 194-1(C-56): 표의 이름을 쓴다(unknown-emitted 와 같음)
 entry("impossible-reached", "error", "오류", "{table} #{rid} 은 impossible 이라고 했지만 도달할 수 있습니다", "impossible")
 REST = "(상태 없음)"    # table.REST 와 같다. reactions 표의 대상이 머무는 자리
@@ -1683,7 +1686,15 @@ entry("timer-exit", "error", "오류", "상태 {state} 에서 벗어나게 해 �
 entry("no-deadline", "error", "오류",
       "머물 수 있다고 선언하지 않은 상태 {state} 에서 기다리는 기한이 없습니다 (인스턴스 {order}): {why}. 이 상태에 들어갈 때의 사건에서 시작하고 이 "
       "상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다", "no-exit",
-      parts={"not-started": "{id} 의 기점 사건 {event} 이(가) 아직 일어나지 않음", "held": "{id} 은(는) 이 상태에서 이미 성립함"})
+      # C-103: 처음에는 아무 사건 없이 그 상태에 있어, 기한을 적는 길로는 고칠 수 없다. 판정은 그대로다
+      forms={"initial": "머물 수 있다고 선언하지 않은 상태 {state} 에서 기다리는 기한이 없습니다 (인스턴스 {order}): {why}. 처음에는 아무 사건 "
+                        "없이 이 상태에 있어 시작된 기한이 있을 수 없으므로, resting 에 넣습니다",
+             # 결정 479(평가 반복 41바퀴의 41-3): 한 번 채워진 기한은 기점이 다시 일어나야 다시 기다린다
+             "again": "머물 수 있다고 선언하지 않은 상태 {state} 에서 기다리는 기한이 없습니다 (인스턴스 {order}): {why}. 한 번 성립한 기한은 기점 사건이 다시 "
+                      "일어나야 다시 기다립니다. 이 상태에 다시 들어오는 사건 {enter} 에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 더 적거나, 머물러도 "
+                      "되면 resting 에 넣습니다"},
+      parts={"not-started": "{id} 의 기점 사건 {event} 이(가) 아직 일어나지 않음", "held": "{id} 은(는) 이 상태에서 이미 성립함",
+             "lapsed": "{id} 은(는) 마지막 기점 사건 {event} 뒤에 이미 성립했음"})
 entry("within", "error", "오류",
       "{event}({order}) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 "
       "({order} 의 상태 {state})", "timer",
