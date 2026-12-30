@@ -1,0 +1,2 @@
+# C-92(결정 458): 이름 필드의 07 과 목록 항목의 07 은 같다. 예전에는 다르다고 했다
+check w/same.goethe --world w/same.world

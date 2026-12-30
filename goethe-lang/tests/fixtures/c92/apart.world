@@ -1,0 +1,3 @@
+world Apart
+shelf a: sku 07, zone 01, side 02, held 07
+order o1: shelf a, 7 x 2

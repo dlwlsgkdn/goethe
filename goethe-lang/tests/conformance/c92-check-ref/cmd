@@ -1,0 +1,2 @@
+# C-92(결정 458): 참조 필드의 shelf 07 은 선반 07 이다. 예전에는 선반 7 을 가리켜, 받는 행이 없다고 했다
+check w/send.goethe --world w/two.world

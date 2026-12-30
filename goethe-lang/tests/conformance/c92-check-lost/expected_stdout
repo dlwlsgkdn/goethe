@@ -1,0 +1,3 @@
+오류: w/lost.world:2: 세계 파일을 해석하지 못했습니다: shelf 7: sku 07, zone 001, side 2, held 7 (필드 zone 의 값 001 이(가) 어휘에 없습니다)
+오류: w/lost.world:3: 세계 파일을 해석하지 못했습니다: shelf 8: sku 07, zone 1, side 002, held 7 (필드 side 의 값 002 이(가) 어휘에 없습니다)
+오류: w/lost.world:4: 세계 파일을 해석하지 못했습니다: order o1: shelf 07, 07 x 2 (필드 shelf 이(가) 가리키는 Shelf 07 이(가) 범위에 없습니다)
