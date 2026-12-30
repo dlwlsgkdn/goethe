@@ -1947,7 +1947,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c103_review_loop_41.py`가 단위 시험입니다. `IgnoredTimerTest`가 41-1을, `ReenteredStateTest`가 결정 479의 앞뒤 비교 표를, `CutWalkTest`가 따로 걷는 것이 상한에 걸린 때를, `ReadmeModulesTest`가 언어 README의 모듈 표와 실제 `import`를 봅니다.
 
-@@CHANGED@@
+기대가 바뀐 기존 사례는 없습니다. 통과하던 사례가 새로 걸리지도 않았습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 
