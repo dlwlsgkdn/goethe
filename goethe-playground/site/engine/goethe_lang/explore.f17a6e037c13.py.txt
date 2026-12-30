@@ -870,7 +870,8 @@ def within_reach(real, tr):
 
 
 def invariant_notes(model, rep):
-    """포화된 횟수를 읽어 탐색에서는 성립했지만 실제 횟수로는 깨지는 불변식의 주의(219-2 의 답에 딸린 일, 결정 334, C-64).
+    """포화된 횟수를 읽어 탐색에서는 깨지지 않았지만 실제 횟수로는 깨지는 불변식의 주의(219-2 의 답에 딸린 일, 결정 334, C-64).
+    탐색이 한 번도 견주지 않은 것(uncompared_notes 와 같은 셈)은 성립했다고 하지 않고 꼴 invariant-uncompared 로 적는다(C-100).
     limit_notes 처럼 통과와 실패는 바꾸지 않는다. 상한 없이 더 걸어 깨지는 상태를 찾았을 때만 내고, 시나리오는 그 상태까지다.
     찾지 못한 것이 성립한다는 뜻은 아니다(real_search 의 크기만큼만 걷는다). 그 사건의 포화의 주의는 그대로 함께 난다.
     탐색이 끊겼으면 보지 않고, 탐색에서 이미 깨진 불변식은 그 오류(invariant-broken)가 알린다."""
@@ -906,9 +907,10 @@ def invariant_notes(model, rep):
     plain = model.uncapped()
     seeds = [st for st in seeds_of_each(model, rep, events) if within_reach(plain, rep["trace"](st))]
     found = real_search(model, rep, seeds, goal, set(watched), reads, INV_STEPS)
+    idle = left_uncompared(model, rep["order"], [inv for iid, inv in watched.items() if iid in found])
     return [diag("saturated", {"file": rel(f.path), "role": "feature", "section": "always", "statement": iid,
                                "line": inv.get("line")},
-                 who=iid, trace=found[iid][0], form="invariant", id=iid, counts=", ".join(found[iid][1]))
+                 who=iid, trace=found[iid][0], form="invariant-uncompared" if iid in idle else "invariant", id=iid, counts=", ".join(found[iid][1]))
             for iid, inv in watched.items() if iid in found]
 
 

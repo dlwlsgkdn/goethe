@@ -113,9 +113,13 @@ SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row"
            "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
 
 
-def skipped_line(kind, counts):
+def skipped_line(kind, counts, ids=()):
     """갈래 kind 의 칸에 닿아 견주지 않은 걸음의 줄. test 와 monitor(결정 461)가 같은 말을 쓴다. counts 는 저마다 센 수의 글이다.
-    unreceived 와 unemitted 는 monitor 만의 것으로, 이 기능이 받지 않는 사건 뒤의 출력(결정 467)과 이 기능의 emitted 에 없는 출력(결정 473)이다."""
+    unreceived 와 unemitted 는 monitor 만의 것으로, 이 기능이 받지 않는 사건 뒤의 출력(결정 467)과 이 기능의 emitted 에 없는 출력(결정 473)이다.
+    opaque 도 monitor 만의 것이고, 진술이 따로 요구한 것보다 더 나온 opaque 가정 ids 의 if broken 의 경보다(결정 474)."""
+    if kind == "opaque":
+        return (f"  견주지 않음: opaque 가정({', '.join(ids)})이 깨졌는지는 기계가 알 수 없으므로, 그 if broken 의 경보는 "
+                f"진술이 따로 요구한 만큼만 견줍니다({counts})")
     if kind == "unemitted":
         return f"  견주지 않음: 이 기능의 emitted 에 없는 사건은 다른 기능의 출력으로 봅니다({counts})"
     if kind == "unreceived":

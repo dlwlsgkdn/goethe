@@ -122,6 +122,9 @@
     C-99 가 판을 올리지 않고 더한 것(평가 반복 37바퀴). monitor 의 skipped 의 kind 의 새 값 unemitted(이 기능의 emitted 에 없는 출력의 수 outputs. steps 는
     없고, 그런 출력이 있을 때만 있음. 그런 출력은 handled 와 unreceived 의 outputs 에서 빠짐)와 log-syntax 의 why 의 새 값 unemitted(그 출력의 효과를 수에
     반영하지 못함), log-unknown-event 의 form 의 새 값 sent(어휘에도 emitted 에도 없는 출력. 이름마다 한 번, 결정 473). file-unreadable 과 tested-void 의 not-file(보통 파일이 아님)
+    C-100 이 판을 올리지 않고 더한 것(평가 반복 38바퀴). saturated 의 form 의 새 값 invariant-uncompared(탐색이 한 번도 견주지 않은 불변식이 실제 횟수로는
+    깨짐. 예전에는 invariant 였다). monitor 의 skipped 의 kind 의 새 값 opaque(진술이 따로 요구한 것보다 더 나온 opaque 가정의 if broken 의 경보의 수 outputs 와
+    그것을 적은 가정의 번호 statements. steps 는 없고, 그런 출력이 있을 때만 있음. 그런 출력은 handled 와 unreceived 의 outputs 에서 빠짐, 결정 474)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4
