@@ -168,7 +168,7 @@ $ python3 $GOETHE audit share_basket.goethe
 <p>다른 두 증거도 같습니다. <code lang="en" translate="no">test</code>는 탐색과 무작위 실행 어디에서도 견주지 않은 불변식에 <code lang="en" translate="no">tested</code>를 남기지 않고, <code lang="en" translate="no">monitor</code>는 기한이 되었어도 조건을 견주지 않은 기한에 <code lang="en" translate="no">monitored</code>를 남기지 않습니다. 세 명령 모두 통과하고 종료 코드는 0이며, 빠진 문장과 까닭을 알립니다. 증거는 하나라도 견준 문장에만 남깁니다.</p>
 <p><code lang="en" translate="no">test</code>는 성립하지 않는 것을 본 문장에도 <code lang="en" translate="no">tested</code>를 남기지 않습니다. 탐색은 사건의 횟수를 3까지만 세고 무작위 실행은 끝까지 세므로(6장 10절), <code lang="en" translate="no">(count of Fill(b1)) at most 3</code> 같은 불변식은 <code lang="en" translate="no">check</code>를 통과하고도 무작위 실행에서 깨질 수 있습니다. 이때 <code lang="en" translate="no">test</code>는 <code translate="no">무작위 실행이 성립하지 않는 상태에 닿아 tested 증거를 기록하지 않습니다</code>라고 그 상태에 이른 시나리오와 함께 알립니다. 구현은 진술과 맞으므로 <code lang="en" translate="no">test</code>는 통과하고, <code lang="en" translate="no">requires tested</code>인 그 문장은 감사에서 미달입니다. 문장과 표 가운데 틀린 쪽을 고칩니다. 불변식은 가정 아래의 주장이므로, 탐색에서 성립했고 가정이나 타이머를 깬 사건이 있어야만 깨지는 것은 세지 않습니다.</p>
 <p>감사는 아직 실패입니다. 진술이 승인되지 않았기 때문입니다. 승인은 13장에서 봅니다.</p>
-<p>위반이 관측된 기록이 장부에 있으면, 감사는 그 기록을 다시 대조해 위반을 찾고 실패합니다. 위반이 관측된 문장의 <code lang="en" translate="no">monitored</code>는 다른 기록이 있어도 무효입니다. 가장 나쁜 결과가 이깁니다. 읽지 못하는 줄이나 한계를 벗어난 수에서 멈춰 끝까지 다시 대조하지 못한 기록이 있어도 실패합니다. 남은 줄에 위반이 있는지 모르기 때문입니다. 멈추기 전까지 본 위반은 <code lang="en" translate="no">monitor</code>도 감사도 멈춘 까닭과 함께 알립니다. 위반을 보고 멈춘 기록도 장부에 남습니다. 파일이 없어졌거나 파이프로 넣어 다시 읽을 수 없는 기록은 대조하지 못하고, 그 기록이 준 증거만 무효가 됩니다.</p>
+<p>위반이 관측된 기록이 장부에 있으면, 감사는 그 기록을 다시 대조해 위반을 찾고 실패합니다. 위반이 관측된 문장의 <code lang="en" translate="no">monitored</code>는 다른 기록이 있어도 무효입니다. 가장 나쁜 결과가 이깁니다. 읽지 못하는 줄이나 한계를 벗어난 수에서 멈춰 끝까지 다시 대조하지 못한 기록이 있어도 실패합니다. 남은 줄에 위반이 있는지 모르기 때문입니다. 멈추기 전까지 본 위반은 <code lang="en" translate="no">monitor</code>도 감사도 멈춘 까닭과 함께 알립니다. 위반을 보고 멈춘 기록도 장부에 남습니다. 파일이 없어졌거나, 그 자리에 파일이 아닌 것(폴더, 파이프)이 있거나, <code translate="no">/dev/stdin &lt; 파일</code>로 돌려 넣어 다시 읽을 수 없는 기록은 대조하지 못하고, 그 기록이 준 증거만 무효가 됩니다. 파이프로 준 기록은 <code lang="en" translate="no">monitor</code>가 처음부터 받지 않습니다(종료 코드 2). 파일로 저장해 줍니다.</p>
 <div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
@@ -212,7 +212,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–286행 (파일의 sha256 <code lang="en" translate="no">39ec05a29285</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–286행 (파일의 sha256 <code lang="en" translate="no">b4e6543d044d</code>)</p>
 </footer>
 </article>
 </main>
