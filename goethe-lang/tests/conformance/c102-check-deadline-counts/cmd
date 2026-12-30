@@ -1,0 +1,2 @@
+# C-102(결정 477의 3): 기한이 두 횟수를 견준다. 네 번째 Rang 뒤에는 멈춘 수로 3 과 3 이지만 실제 횟수로는 기다리는 기한이라 막지 않는다
+check w/chimed.goethe --world w/small.world

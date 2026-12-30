@@ -4,7 +4,7 @@
   "exit": 1,
   "summary": {
     "result": "fail",
-    "errors": 1,
+    "errors": 2,
     "warnings": 0,
     "notes": 2
   },
@@ -57,6 +57,46 @@
           {
             "id": "edit-human-files",
             "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "no-deadline",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에서 기다리는 기한이 없습니다 (인스턴스 o1): L1 의 기점 사건 AssumptionAlert 이(가) 아직 일어나지 않음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "c20_within_vacuous.goethe",
+        "role": "feature",
+        "line": 18,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Submit",
+          "o1"
+        ]
+      ],
+      "params": {
+        "state": "AwaitingPayment",
+        "order": "o1",
+        "why": "L1 의 기점 사건 AssumptionAlert 이(가) 아직 일어나지 않음"
+      },
+      "repairs": {
+        "allowed": [
+          "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
           }
         ]
       },
@@ -146,6 +186,46 @@
     "invariants": 10,
     "within": 1,
     "problems": [
+      {
+        "code": "no-deadline",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에서 기다리는 기한이 없습니다 (인스턴스 o1): L1 의 기점 사건 AssumptionAlert 이(가) 아직 일어나지 않음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "c20_within_vacuous.goethe",
+          "role": "feature",
+          "line": 18,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Submit",
+            "o1"
+          ]
+        ],
+        "params": {
+          "state": "AwaitingPayment",
+          "order": "o1",
+          "why": "L1 의 기점 사건 AssumptionAlert 이(가) 아직 일어나지 않음"
+        },
+        "repairs": {
+          "allowed": [
+            "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+            "판단할 수 없으면 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
       {
         "code": "within-vacuous",
         "severity": "error",

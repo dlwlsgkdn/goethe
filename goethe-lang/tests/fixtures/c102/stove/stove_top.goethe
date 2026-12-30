@@ -3,5 +3,5 @@ vocabulary StoveTop                           owner: human  grammar: 2
 entity Pan
   state : one of Cold, Hot
 
-event Heat(pan)
-event Cool(pan)
+event Preheat(pan)
+event Chill(pan)

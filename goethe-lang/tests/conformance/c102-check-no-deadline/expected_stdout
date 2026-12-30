@@ -1,0 +1,38 @@
+기능 WarmKiln  (어휘 Kilns, 범위 small: 대상의 인스턴스 2개)
+
+[1/4] 닫힘 검사
+  통과  상태 5 × 수신 사건 5 = 25칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 289개, 전이 2006개를 모두 확인했습니다
+  오류  [lifecycle] 머물 수 있다고 선언하지 않은 상태 Heating 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 의 기점 사건 Rang 이(가) 아직 일어나지 않음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다
+        시나리오: Light(a)
+  오류  [lifecycle] 머물 수 있다고 선언하지 않은 상태 Cooling 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 의 기점 사건 Rang 이(가) 아직 일어나지 않음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다
+        시나리오: Light(a) → Heated(a) → Open(a)
+  주의  사건 Rang 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Light(a) → Ring(a) → Ring(a) → Ring(a) → Ring(a)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Light(a)
+       ⇒ a: Cold → Heating, emits Lit(a)  (lifecycle #1)
+  #2  Light(a) → Heated(a)
+       ⇒ a: Heating → Hot, emits nothing  (lifecycle #2)
+  #3  Light(a) → Ring(a)
+       ⇒ a: Heating → Heating, emits Rang(a)  (lifecycle #3)
+  #4  Light(a) → Heated(a) → Ring(a)
+       ⇒ a: Hot → Hot, emits Rang(a)  (lifecycle #4)
+  #5  Light(a) → Heated(a) → Open(a)
+       ⇒ a: Hot → Cooling, emits Opened(a)  (lifecycle #5)
+  #6  Light(a) → Heated(a) → Open(a) → Cooled(a)
+       ⇒ a: Cooling → Empty, emits nothing  (lifecycle #6)
+  #7  Light(a) → Light(a)
+       ⇒ 무시  (lifecycle #7)
+  #8  Ring(a)
+       ⇒ 무시  (lifecycle #8)
+  #9  Open(a)
+       ⇒ 무시  (lifecycle #9)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

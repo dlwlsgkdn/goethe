@@ -8,9 +8,9 @@
   - lifecycle #1 의 다음 상태: Held → Confirmed  ⇒  lifecycle, lifecycle #13, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8 위반
   - lifecycle #1 의 다음 상태: Held → Cancelled  ⇒  lifecycle #10, lifecycle #13, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8 위반
   - lifecycle #1 의 다음 상태: Held → Expired  ⇒  lifecycle #10, lifecycle #5, lifecycle #6, lifecycle #7, lifecycle #8 위반
-  - lifecycle #2 의 다음 상태: Requested → Held  ⇒  I1, I3, I4, L1 위반
+  - lifecycle #2 의 다음 상태: Requested → Held  ⇒  I1, I3, I4 위반
   - lifecycle #2 의 다음 상태: Requested → Confirmed  ⇒  I1, I3, I4 위반
-  - lifecycle #3 의 다음 상태: Cancelled → Held  ⇒  I1, I3, I4, L1 위반  (탐색을 일찍 멈춤)
+  - lifecycle #3 의 다음 상태: Cancelled → Held  ⇒  I1, I3, I4 위반  (탐색을 일찍 멈춤)
   - lifecycle #3 의 다음 상태: Cancelled → Confirmed  ⇒  I1, I3, I4 위반
   - lifecycle #5 의 다음 상태: Confirmed → Requested  ⇒  I2, L1 위반  (탐색을 일찍 멈춤)
   - lifecycle #5 의 다음 상태: Confirmed → Held  ⇒  lifecycle #10 위반
