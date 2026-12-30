@@ -1666,6 +1666,9 @@ def examine(f, world):
     lines = {b["line"] for b in f.branches if id(b) in cbad}
     done = [c for c in done if c["line"] not in lines]
     oprobs, inputs = outcomes(f, values, done)
+    for c in done:      # 열거한 입력이 그 갈래의 값을 낸 적이 없으면 탐색으로 확인한 것이 아니다(결정 464, C-95)
+        if c["how"] == "explored" and not c["inputs"]:
+            c["how"] = "not-computed"
     wrong, out["cited"] = reached(f, values)    # 인용한 명제가 부른 인자마다 참인가(발견 18, 2단계의 마)
     out["done"] = [c for c in done if c["line"] not in {p["location"]["line"] for p in wrong}]
     out["places"] = bprobs + cprobs + oprobs + wrong
@@ -1765,7 +1768,7 @@ def resting_on(c):
 
 
 def why_explored(c):
-    """근거 대신 탐색으로 확인한 까닭(fn_cited.basis_entry 의 why)."""
+    """근거만으로 보지 못해 탐색으로 보는 까닭(fn_cited.basis_entry 의 why)."""
     if c["why"] == "too-many":
         return f"입력과 부른 단위의 결과의 짝이 {c['n']}가지로 상한 {DECLARED_MAX} 을(를) 넘음"
     if c["why"] == "kind":
@@ -1795,6 +1798,9 @@ def print_rest(res, dc=False):
         elif c["how"] == "explored":
             print(f"  통과  {c['branch']} 의 값: 근거 {', '.join(c['refs'])} 대신 탐색으로 확인 (열거한 입력 {c['inputs']}가지에서 "
                   f"{c['type']} 에 담김. {why_explored(c)})")
+        elif c["how"] == "not-computed":     # 결정 464. 그런 갈래는 [1/3] 의 오류(공허함, 겹침)가 함께 알린다
+            print(f"  확인하지 않음  {c['branch']} 의 값: 근거 {', '.join(c['refs'])} 만으로는 보이지 못하고, 열거한 입력 가운데 그 값을 낸 "
+                  f"것이 없습니다 ({why_explored(c)})")
         elif c["how"] == "interval":    # 196-9 의 답: 단순한 비교로 좁힌 구간
             got = (f"식의 범위 {c['range']} 가 {c['type']} 에 담깁니다" if c["range"] else
                    "조건이 성립하는 입력이 없습니다" if c.get("empty") else "결과 타입의 값입니다")

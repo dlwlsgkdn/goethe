@@ -204,6 +204,8 @@ def show_value(x):
     if isinstance(x, bool):
         return "yes" if x else "no"
     if isinstance(x, tuple) and x and x[0] == ITEM:
+        if isinstance(x[3], tuple):     # 로그가 실은 항목(monitor.Apart)
+            return "로그의 항목 " + ", ".join(map(str, x[3]))
         return f"{show_value(x[1])} 의 {x[2]} 의 {x[3] + 1}번째 항목"
     if isinstance(x, tuple) and len(x) == 2:
         return f"{x[0]} {x[1]}"
@@ -360,6 +362,9 @@ class Model:
         # 상태를 그대로 두지만(결정 188의 3) 가정의 판정은 그 사건도 받은 것으로 센다(평가 반복 10바퀴의 오류 2, C-52).
         # 비었으면 예전과 같다. 식의 count of 는 상태의 횟수만 읽으므로 이것을 보지 않는다
         self.handed = {}
+        # 모니터가 그 칸 뒤의 견주지 않은 출력을 센 것. 가정과 타이머의 only after 뒤의 사건이 일어났는지만 본다(결정 463, C-95). at most 는
+        # 받은 사건을 세므로 보지 않는다. 같은 이름의 사건을 받기도 하는 기능이 있어 handed 와 따로 둔다
+        self.handed_sent = {}
         self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
         self.in_effect = False  # 어휘의 사건의 효과를 셈하는 중. 그 안에서는 함수를 찾지 않는다(ev 의 call, C-54 가)
         self.in_target = False  # 효과의 대상(갱신의 대상)을 찾는 중. 경로를 잇지 않는다(through, 결정 262 의 2)
@@ -492,7 +497,7 @@ class Model:
         real.CAP, real.memo, real.last_saturated = float("inf"), None, []
         real.caps = [real.CAP] * len(self.caps)
         real.own_memo = None    # 횟수가 끝없이 늘어 같은 열쇠가 드물다. 긴 로그를 걷는 monitor 가 결과를 쌓지 않는다
-        real.handed = dict(self.handed)     # 상태 밖의 셈은 사본마다 따로 둔다(오류 2, C-52)
+        real.handed, real.handed_sent = dict(self.handed), dict(self.handed_sent)   # 상태 밖의 셈은 사본마다 따로 둔다(오류 2, C-52)
         return real
 
     def observe(self, st):
@@ -514,6 +519,8 @@ class Model:
             own = ev(path[1], env, v)
             if isinstance(own, str) and path[1][0] == "field":      # 한 겹을 지나 읽은 필드(box.shelf.sku)
                 own = (self.through(ev(path[1][1], env, v), path[1][2]), own)
+            if isinstance(own, tuple) and own[0] == ITEM and isinstance(own[3], tuple):     # 로그가 실은 항목은 범위에 적힌 줄이 없다
+                return self.lookup(kind, name)
             at = own[1] if isinstance(own, tuple) and own[0] == ITEM else own       # 항목은 그 항목이 적힌 개체의 줄이다
             holder = self.vocab.entities[at[0]].spec(own[2])[1] if at is not own else own[0] if isinstance(own, tuple) else None
             sp = self.vocab.entities[holder].spec(path[2]) if holder in self.vocab.entities else None
@@ -525,8 +532,9 @@ class Model:
         if isinstance(val, tuple) and val[0] == ITEM:
             owner = val[1]
             fields = self.elem_fields(owner[0], val[2])
-            if name in fields:
-                return self.world.ents[owner[0]][owner[1]]["items"][val[3]][fields.index(name)]
+            if name in fields:      # 순번의 자리에 필드 값들이 바로 있으면 로그가 실은 항목이다(monitor.Apart, 결정 465)
+                got = val[3] if isinstance(val[3], tuple) else self.world.ents[owner[0]][owner[1]]["items"][val[3]]
+                return got[fields.index(name)]
         elif isinstance(val, tuple):
             kind, iid = val
             if kind == self.subject and name == self.state_field:
@@ -721,9 +729,9 @@ class Model:
         if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다)
             idx = self._cidx[key] = (self.count_index(c["after"], o), [self.count_index(e, o) for e in c["events"]])
         counts = st[2]
-        if self.handed:     # 모니터가 상태 밖에서 센 handled by 칸의 받은 사건을 더한다(오류 2, C-52)
+        if self.handed:     # 모니터가 상태 밖에서 센 handled by 칸의 받은 사건과 그 뒤의 출력을 더한다(오류 2, C-52. 결정 463)
             h = self.handed
-            return (counts[idx[0]] + h.get((c["after"], o), 0) >= 1
+            return (counts[idx[0]] + h.get((c["after"], o), 0) + self.handed_sent.get((c["after"], o), 0) >= 1
                     and sum(counts[i] for i in idx[1]) + sum(h.get((e, o), 0) for e in c["events"]) < c["max"])
         return counts[idx[0]] >= 1 and sum(counts[i] for i in idx[1]) < c["max"]
 
@@ -847,28 +855,14 @@ class Model:
                 em.append((e.event, o) + tuple(ev(x, env2, v) for _, x in e.values))
                 bump(e.event)
                 for u in effects:
-                    try:
-                        self.in_effect = self.in_target = True
-                        target = ev(u.target, env2, v)
-                        self.in_target = False
-                        if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
-                            target = self.lookup(u.entity, target)
-                        amount = ev(u.amount, env2, v)
-                    except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
-                        raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
-                    finally:
-                        self.in_effect = self.in_target = False
-                    i = self.didx[(u.entity, target[1], u.field)]
-                    rs[i] += (1 if u.op == "+" else -1) * amount   # 수가 아닌 양의 오류도 지금과 같게 곱으로 셈한다
+                    i, target, amount = self.effect(u, env2, v)
+                    rs[i] += amount
                     ty = self.vocab.types.get(self.vocab.field_types.get((u.entity, u.field)))
                     if ty is not None:   # 새 꼴: 갱신 묶음의 새 값을 본다. 더하는 중간값에는 한계가 없다(결정 109, 110, 135)
-                        limits.setdefault(i, (f"{u.entity}({target[1]}).{u.field}", ty))
+                        limits.setdefault(i, (f"{u.entity}({target}).{u.field}", ty))
                     elif rs[i] < 0:
-                        raise WDViolation("field", kind=u.entity, id=target[1], field=u.field)
-        for i, (what, ty) in limits.items():
-            if not ty.lo <= rs[i] <= ty.hi:
-                raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
-            stored_member(ty, what, rs[i])
+                        raise WDViolation("field", kind=u.entity, id=target, field=u.field)
+        self.settle(rs, limits)
         return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
     def guarded(self, t, o, st, args):
@@ -972,25 +966,34 @@ class Model:
                 eenv.update(ents)
                 eenv.update((nv.name, nv.value) for nv in vals)
                 for u in effects:
-                    try:
-                        self.in_effect = self.in_target = True
-                        target = ev(u.target, eenv, v)
-                        self.in_target = False
-                        if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
-                            target = self.lookup(u.entity, target)
-                        amount = ev(u.amount, eenv, v)
-                    except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
-                        raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
-                    finally:
-                        self.in_effect = self.in_target = False
-                    i = self.didx[(u.entity, target[1], u.field)]
-                    rs[i] += (1 if u.op == "+" else -1) * amount
-                    touch(u.entity, target[1], u.field, i)
+                    i, target, amount = self.effect(u, eenv, v)
+                    rs[i] += amount
+                    touch(u.entity, target, u.field, i)
+        self.settle(rs, limits)
+        return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
+
+    def effect(self, u, env, v):
+        """어휘의 효과 u 를 사건의 인자와 값 env 로 셈한 (바꾸는 칸, 대상의 이름, 더하는 양). 줄이는 양은 음수다. 수가 아닌 양은 곱한 그대로
+        내어 더하는 쪽이 지금처럼 멈춘다."""
+        try:
+            self.in_effect = self.in_target = True
+            target = ev(u.target, env, v)
+            self.in_target = False
+            if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
+                target = self.lookup(u.entity, target)
+            amount = ev(u.amount, env, v)
+        except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
+            raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))
+        finally:
+            self.in_effect = self.in_target = False
+        return self.didx[(u.entity, target[1], u.field)], target[1], (1 if u.op == "+" else -1) * amount
+
+    def settle(self, rs, limits):
+        """갱신 묶음을 다 더한 새 값 rs 를 본다. limits 는 바뀐 칸마다 {칸: (글, 타입)}이다. 더하는 중간값에는 한계가 없다(결정 109, 110, 135)."""
         for i, (what, ty) in limits.items():
             if not ty.lo <= rs[i] <= ty.hi:
                 raise WDViolation("limit", what=what, value=rs[i], type=ty.name, lo=ty.lo, hi=ty.hi)
             stored_member(ty, what, rs[i])
-        return Res((tuple(os_), tuple(rs), tuple(cs)), em, t.id, "transition", None)
 
     def shown_arg(self, x):
         """내보낸 사건에 싣는 엔티티 인자의 값들. 개체는 그 이름이고, 목록의 항목은 지금(per line)처럼 항목의 필드 값들이다."""
