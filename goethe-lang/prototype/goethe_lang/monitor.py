@@ -335,7 +335,7 @@ class Apart:
     """넘긴 칸에 닿은 걸음이나 이 기능이 받지 않는 사건(kind 가 handed 나 unreceived, 결정 467) 하나 뒤의 견주지 않은 출력이 바꾸는 수(결정 465,
     C-95. 예전에는 버려서 뒤의 걸음을 틀린 수로 판정했다).
     표의 행과 같은 규칙으로 모아 셈한다: 대상과 양은 그 걸음 앞의 상태에서 읽고(결정 109), 더하는 중간값에는 한계가 없다(결정 110, 135).
-    한계는 무엇이든 그 수를 읽기 전에(기한의 조건, 다음 받은 사건, 로그의 끝) settle 이 본다. 표의 대상 자신의 필드는 그대로 둔다(결정 188의 3)."""
+    한계는 무엇이든 그 수를 읽기 전에(기한의 조건, 다음 받은 사건, 로그의 끝) settle 이 본다. 표의 대상 자신의 수도 같다(결정 472, C-98. 예전에는 그대로 두었다)."""
 
     def __init__(self, reader, st, kind):
         self.reader, self.m, self.before, self.values, self.changed, self.kind = reader, reader.m, st, list(st[1]), {}, kind
@@ -343,7 +343,7 @@ class Apart:
     def add(self, rec, no, st):
         """출력 rec 의 효과를 더한 상태."""
         u = effect_update(self.m.vocab, rec["event"])
-        if u is None or u.entity == self.m.subject:
+        if u is None:
             return st
         try:
             env = self.reader.named(rec, no, free_names(u.target) + free_names(u.amount))

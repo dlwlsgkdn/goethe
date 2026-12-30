@@ -1,0 +1,6 @@
+world day
+  values Won: 0, 2
+  cab c: till 5
+  cab d: till 1
+  ride r: cab c
+  ride q: cab d

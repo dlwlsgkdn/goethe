@@ -1,0 +1,6 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Sell", "args": {"cab": "c", "price": 2}}
+{"v": 2, "seq": 1, "t": 2, "dir": "in", "event": "Swap", "args": {"cab": "c"}}
+{"v": 2, "seq": 2, "t": 3, "dir": "out", "event": "Charged", "args": {"ride": "r", "fare": 2}}
+{"v": 2, "seq": 3, "t": 4, "dir": "in", "event": "ClockOut", "args": {"cab": "c"}}
+{"v": 2, "seq": 4, "t": 5, "dir": "out", "event": "Settled", "args": {"cab": "c", "money": 7}}
+{"v": 2, "seq": 5, "t": 25, "dir": "in", "event": "Arrive", "args": {"ride": "r", "fare": 0}}

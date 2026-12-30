@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""C-98 의 시험: 평가 반복 36바퀴의 오류 하나와 작은 글.
+"""C-98 의 시험: 평가 반복 36바퀴의 오류 하나와 작은 글, 다시 여쭌 결정 하나.
 
 1. 명령에 준 파일이 있지만 보통 파일이 아니면(폴더, 파이프, 장치) 받지 않고 그 까닭과 할 일을 말하는 것(결정 471).
 2. /dev/stdin 에 파일을 돌려 넣은 로그는 읽고, 파이프로 준 로그는 읽지 않는다는 안내서와 결정 470 의 글(오류 1).
 3. count of 의 괄호 안이 항이라는 6장의 표와 치트북의 글.
+4. 견주지 않은 출력의 효과가 바꾼 표의 대상 자신의 수도 monitor 와 audit 이 반영하는 것(결정 472).
 
   cd goethe-lang
   python3 -m unittest tests.test_c98_review_loop_36
@@ -19,6 +20,7 @@ from tests import conformance
 from tests.test_c42_review_fixes import codes, read
 from tests.test_c54_tools import tools
 from tests.test_c94_review_loop_32 import folder
+from tests.test_c97_review_loop_35 import BROKEN, LATE, MISSING, UNEXPECTED, WRONG, Cafe, log
 from goethe_lang import cli, registry
 
 DOCS = os.path.join(conformance.GOETHE_LANG, "docs")
@@ -120,7 +122,82 @@ class StandardInputTest(unittest.TestCase):
         self.assertFalse(os.path.exists(self.c.path(LEDGER)))
 
 
+FARE = ["in Arrive ride=r fare==2", "out Charged ride=r fare==2"]         # 이 기능들이 받지 않는 사건과 그 뒤의 출력. c 의 till 을 2 늘린다
+SWAP = ["in Sell cab=c price==2", "in Swap cab=c"]                        # till 이 5 에서 7 이 되고 넘긴 칸에 닿는다
+
+
+def spent(n, cab="c"):
+    return f"out Spent cab={cab} money=={n}"
+
+
+def close(n, cab="c"):
+    return [f"in ClockOut cab={cab}", f"out Settled cab={cab} money=={n}"]
+
+
+class OwnNumberTest(Cafe):
+    """택시의 기능 둘. WorkShift 는 till 을 읽기만 하고, DayShift 는 제 행의 does 로도 바꾼다. till 은 c 가 5, d 가 1 에서 시작한다."""
+    WORLDS = {"work_shift.goethe": "work.world", "day_shift.goethe": "day.world"}
+    DAY = "day_shift.goethe"
+
+    def setUp(self):
+        self.c = folder(self, "cab", "c98")
+
+    def test_the_number_that_others_changed_is_read(self):
+        self.same((("실제 수", FARE + close(7), (0, [])), ("옛 수", FARE + close(5), (1, WRONG)), ("바뀌지 않음", close(5), (0, []))), "work_shift.goethe")
+        self.same((("넘긴 칸 뒤 그 인스턴스", SWAP + [spent(3)] + close(4), (0, [])), ("옛 수", SWAP + [spent(3)] + close(7), (1, WRONG)),
+                   ("넘긴 칸 뒤 다른 인스턴스", SWAP + ["out Charged ride=q fare==2"] + close(3, "d"), (0, [])), ("다른 인스턴스의 옛 수", SWAP + ["out Charged ride=q fare==2"] + close(1, "d"), (1, WRONG)),
+                   ("한 걸음의 출력은 모은 뒤에 본다", SWAP + ["out Charged ride=r fare==3", spent(4)] + close(6), (0, [])),
+                   ("양은 그 걸음 앞의 수", ["in Arrive ride=q fare==1", "out Charged ride=q fare==1", "out Doubled cab=d"] + close(3, "d"), (0, []))), self.DAY)
+
+    def test_a_row_of_its_own_changes_the_same_number(self):
+        """does 와 남의 효과가 저마다 한 번만 더해진다: 5 + 2 + 2, 그리고 0 으로 둔 뒤에는 0 + 2."""
+        self.same((("행, 효과", SWAP[:1] + FARE + close(9), (0, [])), ("효과, 행", FARE + SWAP[:1] + close(9), (0, [])),
+                   ("조건이 읽음: 9 에 2 를 더 받지 않는다", SWAP[:1] + FARE + SWAP[:1] + close(9), (0, [])),
+                   ("넘기지 않은 칸 뒤의 출력은 위반이고 더하지 않는다", SWAP[:1] + [spent(1)] + close(7), (1, [UNEXPECTED]))), self.DAY)
+        self.c.edit("day_shift.goethe", "emitted  : Settled, Alarm", "emitted  : Settled, Alarm, Spent")      # 제 출력은 그런 효과를 가질 수 없어 두 번 셈할 것이 없다
+        self.assertEqual(codes(self.monitor(close(5), self.DAY)), ["effect-target"])
+
+    def test_a_deadline_reads_it(self):
+        """L1 은 'within 9 seconds of Settled(cab): cab.till equals 0' 이다."""
+        end = "+20 in Arrive ride=r fare==0"
+        self.same((("정산 뒤에 채움", close(5) + FARE + [end], (1, [LATE])), ("기한 뒤에 채움", close(5) + ["+20 " + FARE[0], FARE[1]], (0, [])),
+                   ("채웠다가 비움", close(5) + FARE + ["in Arrive ride=r fare==0", spent(2), end], (0, []))), self.DAY)
+
+    def test_the_state_and_the_counts_are_left(self):
+        """효과 뒤에도 On 이라 정산하고, A1(Swap: only after Sell)은 견주지 않은 출력이 있어도 Sell 을 기다린다."""
+        self.same((("상태", FARE + close(7) + close(0)[:1], (0, [])), ("가정", FARE + ["in Swap cab=c", "out Alarm cab=c", spent(1)] + close(6), (1, [BROKEN])),
+                   ("효과가 없는 출력", ["in Arrive ride=r fare==0", "out Waved cab=c"] + close(5), (0, []))), self.DAY)
+
+    def test_it_stops_where_the_number_is_lost(self):
+        self.stops(((SWAP + ["out Charged ride=r fare==3"] + close(7), 3, "handed"), (["in Arrive ride=q fare==0", spent(2, "d")] + close(1, "d"), 2, "unreceived"),
+                    (["in Arrive ride=r fare==0", spent(1, "zz")], 2, "unreceived"), (["in Arrive ride=r fare==0", spent(10)], 2, "unreceived"),
+                    (close(5) + FARE[:1] + [spent(1), "+20 " + FARE[1]], 4, "unreceived")), self.DAY)      # 기한이 되었을 때 -1 이다
+        res = self.monitor(SWAP + ["out Charged ride=r fare==3"], self.DAY)
+        self.assertIn("Cab(c).till 의 값 10 이(가) Won 의 한계 0~9 밖입니다", res["errors"][0]["message"])
+
+    def test_the_bound_counts_it(self):
+        self.c.edit("day.world", "  cab c: till 5\n", "  bound Cab.till: up to 7\n  cab c: till 5\n")
+        for items, n in ((FARE + close(7), 0), (SWAP + [FARE[1]] + close(9), 1), (SWAP + ["out Charged ride=r fare==2", spent(2)] + close(7), 0)):
+            with self.subTest(items[-1]):
+                res = self.monitor(items, self.DAY)
+                self.assertEqual((res["exit"], res["beyond_bound"]), (0, n), res["errors"])
+
+    def test_the_audit_judges_the_log_again(self):
+        self.on("check", self.DAY)
+        good = SWAP + [FARE[1]] + close(9) + ["+20 in Arrive ride=r fare==0"]
+        self.assertEqual(self.monitor(good, self.DAY)["evidence"]["statements"], ["A1", "L1"])
+        self.assertEqual(self.on("audit", self.DAY)["exit"], 0)
+        self.c.write("x.jsonl", log(SWAP + [FARE[1]] + close(7)))
+        self.assertIn("monitored-violated", codes(self.on("audit", self.DAY)))
+
+
 class DocsTest(unittest.TestCase):
+    def test_no_document_leaves_the_numbers_of_the_subject(self):
+        for path, said in ((("guide-ai.md",), "다른 기능이 효과 없이 바꾼 필드는 로그에 없어 모른다"),
+                           (("language", "12-evidence.md"), "다른 기능이 효과 없이 바꾼 필드는 기록에 없어 반영하지 못합니다")):
+            self.assertEqual(self.text(*path).count(said), 1)
+            self.assertNotIn("대상 자신의 필드는 그대로", self.text(*path))
+
     def text(self, *path):
         return read(os.path.join(DOCS, *path))
 

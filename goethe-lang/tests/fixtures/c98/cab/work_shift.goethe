@@ -1,0 +1,30 @@
+feature WorkShift uses CabWords grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : ClockOut
+  emitted  : Settled
+  state    : none
+
+reactions Cab
+  | # | on       | when | does    | emits                    |
+  | 1 | ClockOut | any  | nothing | Settled(money: cab.till) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

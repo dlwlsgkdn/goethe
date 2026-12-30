@@ -194,9 +194,9 @@ class HandedEffectTest(unittest.TestCase):
         self.same((("늦은 출력", late + SOLD, (1, [MISSING])), ("늦은 출력과 풀림", late + [FREED] + GETS, (1, [MISSING]))))
         self.stopped(late + [HELD], 4, "값 -1")
 
-    def test_the_fields_of_the_subject_itself_are_left(self):
-        """L2 는 'within 9 seconds of Held(order): order.noted equals 0' 이다. 대상 자신의 필드는 전처럼 그대로다(결정 188의 3)."""
-        self.assertEqual(self.told(CUT + ["out:Noted@o1", "+20 in:Buy@o3", "out:SoldOut@o3"]), (0, []))
+    def test_the_numbers_of_the_subject_itself_are_changed_too(self):
+        """L2 는 'within 9 seconds of Held(order): order.noted equals 0' 이다. C-98 부터 대상 자신의 수도 바뀐다(결정 472. 예전에는 (0, []))."""
+        self.assertEqual(self.told(CUT + ["out:Noted@o1", "+20 in:Buy@o3", "out:SoldOut@o3"]), (1, [LATE]))
 
     def test_logs_without_such_an_output_are_judged_as_before(self):
         self.same((("효과가 없는 사건", CUT + ["out:Refunded@o1"] + SOLD, (0, [])), ("어휘에 없는 사건", CUT + ["out:Other@o1"] + SOLD, (0, [])),

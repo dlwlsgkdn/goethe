@@ -1,0 +1,25 @@
+{
+  "DayShift": {
+    "spec_hash": "5d3f1917f8c8",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to day"
+      },
+      "A1": {
+        "monitored": "monitored, good.jsonl"
+      },
+      "L1": {
+        "checked": "checked up to day",
+        "monitored": "monitored, good.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "good.jsonl": {
+        "path": "good.jsonl"
+      }
+    }
+  }
+}

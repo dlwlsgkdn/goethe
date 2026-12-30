@@ -1832,9 +1832,19 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c98-monitor-log-folder`, `c98-json-monitor-log-folder` | 로그의 자리가 폴더. 코드는 `file-not-found` 그대로이고 `params`의 `form`과 `reason`이 까닭을 말함 |
 | `c98-check-feature-folder`, `c98-check-world-folder`, `c98-test-impl-folder` | 기능, 기능 옆의 기본 범위, 구현의 자리가 폴더 |
 
-파이프와 장치는 사례의 파일로 둘 수 없어 `test_c98_review_loop_36.py`가 단위 시험으로 봅니다(9개). `NotAFileTest`는 폴더, 이름 있는 파이프, 그것을 가리키는 링크, 장치를 명령 다섯의 자리마다 주고, `StandardInputTest`는 파일을 돌려 넣은 `/dev/stdin`은 읽히고 파이프는 읽히지 않는 것을, `DocsTest`는 안내서와 `count of`의 글을 봅니다.
+`cmd`의 주석이 `C-98(결정 472)`로 시작하는 사례 일곱은 견주지 않은 출력의 효과가 바꾼 표의 대상 자신의 수를 `monitor`와 `audit`이 반영하는지 봅니다. 고정 자료는 `fixtures/c98/cab/`입니다. 고치기 전에는 일곱이 모두 실패합니다.
 
-기대 출력이 바뀐 기존 사례는 둘입니다. `c03-json-file-not-found`와 `c48-json-approval-world-folder`의 `repairs`에 할 일 한 문장(파이프나 장치로 준 것이면 파일로 저장)이 더해졌습니다. 종료 코드, 코드, 메시지는 그대로입니다.
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c98-monitor-own-paid`, `c98-monitor-own-short` | 0(1), 1(0) | 받지 않는 사건 뒤의 요금 2가 till을 5에서 7로 늘린 뒤의 정산. 7은 옳고 5는 위반 |
+| `c98-monitor-own-handed` | 0(1) | 넘긴 칸 뒤의 출력이 그 걸음을 낸 인스턴스의 수를 바꿈. 제 행의 `does`가 바꾼 수에 이어 셈함 |
+| `c98-json-monitor-own-limit` | 2(0) | 그 수가 타입의 한계를 벗어나면 그 줄에서 멈춤 |
+| `c98-monitor-own-deadline` | 1(0) | 기한의 조건이 반영한 수를 읽음 |
+| `c98-audit-own-read`, `c98-audit-own-stale` | 0(1), 1(0) | 감사가 로그를 다시 대조할 때도 같음. 뒤의 것은 전의 검사기가 증거를 남긴 틀린 로그 |
+
+파이프와 장치는 사례의 파일로 둘 수 없어 `test_c98_review_loop_36.py`가 단위 시험으로 봅니다(그 파일은 17개). `NotAFileTest`는 폴더, 이름 있는 파이프, 그것을 가리키는 링크, 장치를 명령 다섯의 자리마다 주고, `StandardInputTest`는 파일을 돌려 넣은 `/dev/stdin`은 읽히고 파이프는 읽히지 않는 것을, `DocsTest`는 안내서와 `count of`의 글을 봅니다. `OwnNumberTest`는 결정 472의 갈래(그 인스턴스와 다른 인스턴스, 모아 셈하기, 제 행의 `does`와 섞임, 기한, `bound`, 멈춤, 상태와 횟수, 감사)를 봅니다.
+
+기대 출력이 바뀐 기존 사례는 둘입니다. `c03-json-file-not-found`와 `c48-json-approval-world-folder`의 `repairs`에 할 일 한 문장(파이프나 장치로 준 것이면 파일로 저장)이 더해졌습니다. 종료 코드, 코드, 메시지는 그대로입니다. 결정 472로는 `test_c95_review_loop_33.py`와 `test_c96_review_loop_34.py`의 기대가 하나씩 0에서 1로 바뀌었습니다(대상 자신의 필드는 그대로라고 못 박던 것).
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 
