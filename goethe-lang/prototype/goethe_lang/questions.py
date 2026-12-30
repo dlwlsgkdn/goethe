@@ -563,9 +563,10 @@ def judge(m2, max_states):
     for limit in dict.fromkeys((min(MUTANT_BUDGET, max_states), max_states)):
         rep = explore(m2, limit)
         probs = exploration_problems(m2, rep, notes=False)      # 기각한 문장만 쓰므로 포화의 알림은 짓지 않는다(C-50)
-        if not rep["truncated"]:
+        if not rep["truncated"] and not rep["unwalked"]:
             return probs, True
-        probs = [p for p in probs if p["code"] not in ("truncated", "cited-false")]
+        # 다시 들어온 상태의 기한만 다 보지 못했으면(결정 479) 탐색은 끝났으므로 인용한 명제의 거짓은 그대로 기각의 근거다
+        probs = [p for p in probs if p["code"] != "truncated" and (p["code"] != "cited-false" or not rep["truncated"])]
         if probs:
             break
     return probs, False
@@ -771,7 +772,7 @@ def run_questions(args, progress=None):
     if sites:       # 단위를 바꿔 붙인 식이 없으면 지금 출력 그대로다
         res["as_sites"] = sites
     if cut:
-        return failed(res, GoetheError("truncated", {"file": rel(world.path), "role": "world"}, limit=args.max_states))
+        return failed(res, GoetheError("truncated", {"file": rel(world.path), "role": "world"}, **wrong[0]["params"]))
     auto, same, answered, open_q, unfinished = [], [], [], [], []
     unjudged = []       # 탐색을 끝내지 못했고 기각한 문장도 드러나지 않은 변이마다 바꾼 문장(own)
     early = []          # 문제가 드러난 뒤 탐색을 끝내지 않은 변이마다 바꾼 문장
