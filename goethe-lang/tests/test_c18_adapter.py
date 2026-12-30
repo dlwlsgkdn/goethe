@@ -2080,11 +2080,12 @@ class Client(Base):
         self.assertFalse(os.path.exists(cwd), cwd)
 
     def test_audit_reruns_the_adapter(self):
-        """감사는 test 를 별도 프로세스로 다시 돌려 어댑터의 tested 증거를 다시 만들고, 어댑터 파일이 바뀌면 무효로 한다."""
-        res, _ = self.judge()
+        """감사는 test 를 별도 프로세스로 다시 돌려 어댑터의 tested 증거를 다시 만들고, 어댑터 파일이 바뀌면 무효로 한다.
+        감사가 치는 크기(기본, 결정 475)로 돌린다."""
+        res, _ = self.judge(walks=2000)
         self.assertEqual(res["exit"], 0, res)
         code, out, err = self.goethe("audit", "cart_quantity.goethe", "--world", "basket.world")
-        self.assertIn("[tested 1830 cases, cart_adapter@", out, err)
+        self.assertIn("[tested 120030 cases, cart_adapter@", out, err)
         with open(os.path.join(self.dir, "cart_adapter"), "a", encoding="utf-8") as fh:
             fh.write("# 바뀜\n")
         code, out, err = self.goethe("audit", "cart_quantity.goethe", "--world", "basket.world")

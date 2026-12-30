@@ -1907,7 +1907,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 - **`monitor`의 닫는 줄이나 `opaque`의 목록만 바뀐 것 8개.** `c01-demo-7-monitor-ok`, `c06-booking-monitor`는 닫는 줄이, `c03-json-demo-7-monitor-ok`, `c03-json-monitor-no-evidence`, `c03-json-monitor-unexercised`, `c72-json-monitor-done-early`, `c72-json-monitor-undecided`, `c100-json-monitor-opaque-both`는 `--json`의 목록이 바뀌었습니다(39-1).
 - **`no-exit`의 글과 `form`만 바뀐 것 3개.** `c01-no-timer`, `c03-json-no-timer`, `c03-json-sub-unknown-basis`는 하나만 없는 진술입니다(39-2).
 
-단위 시험은 다섯 파일을 고쳤습니다. `test_c20_evidence.py`, `test_c79_review_loop_22.py`, `test_c99_review_loop_37.py`는 충족이나 다른 까닭의 무효를 보려고 쌓던 `test`를 기본 크기로 옮겼고, `test_c49_review_fixes.py`는 0의 결과 줄의 새 글과 기본 크기의 줄을 봅니다. `test_c46_review_fixes.py`는 손으로 쓴 장부의 크기를 기본으로 옮겼습니다.
+시험 파일은 일곱을 고쳤습니다. `test_c18_adapter.py`, `test_c20_evidence.py`, `test_c79_review_loop_22.py`, `test_c99_review_loop_37.py`는 충족이나 다른 까닭의 무효를 보려고 쌓던 `test`를 기본 크기로 옮겼고, `test_c49_review_fixes.py`는 0의 결과 줄의 새 글과 기본 크기의 줄을 봅니다. `test_c46_review_fixes.py`는 손으로 쓴 장부의 크기를 기본으로 옮겼습니다. `prototype/test_goethe.py`의 `AuditTest`도 감사 앞의 `test`를 기본 크기로 옮겼습니다. 손으로 돌리는 실험 `c20_compare_experiments.py`의 7-audit도 같습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 
