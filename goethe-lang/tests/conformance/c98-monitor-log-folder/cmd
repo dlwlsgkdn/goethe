@@ -1,0 +1,2 @@
+# C-98(결정 471): 로그의 자리가 폴더다(inputs 가 그 안에 파일 하나를 놓아 폴더를 만든다). 있는 것을 찾지 못했다고 하지 않고 폴더라고 말한다. 종료 코드는 전과 같다
+monitor w/pour.goethe w/logs --world w/one.world

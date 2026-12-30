@@ -333,7 +333,7 @@ define weight(line) : Gram
 | 부정 | `not <묶음>` | 비교는 괄호로 묶습니다 |
 | 비교 | `at least`, `at most`, `more than`, `less than`, `equals`, `is not`, `between … and … inclusive`, `is one of …` | 하나만 씁니다. `yes or no`를 내는 부름은 `yes`나 `no`와는 `equals`로만 견주고, 부름끼리는 `equals`와 `is not`으로 견줍니다 |
 | 식 | `<항> + <항> - <항>`, `<항> times <항>`, `<항> divided by <항> rounded <방향> to <단위>`, `remainder of <항> by <항>`, `larger of <항> and <항>`, `smaller of <항> and <항>` | 다른 연산과 함께 쓰면 괄호로 묶습니다. 기호 `*`, `/`는 없습니다. 끝에 `as <단위>`를 붙일 수 있습니다(14절) |
-| 항 | 정수, `( <식> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<식>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
+| 항 | 정수, `( <식> )`, 이름, `<이름>.<필드>`, `<정의>(<인자>: <식>, …)`, `count of <사건>(<항>)`, `sum of …`, `<엔티티> of <경로>` | `count of`와 `sum of`는 견주거나 셈할 때 괄호로 묶습니다. 필드는 한 번 붙입니다. 다른 엔티티를 가리키는 필드 뒤에만 한 번 더 붙입니다 |
 
 둘 가운데 적어도 하나(둘 다여도 참)는 `either <묶음> or <묶음>`입니다. 앞에 `either`가 없는 `or`, 소수, 기호 `*`와 `/`는 없습니다. `whenever`, `exactly when`은 `always`, `within`, `expect`와 함수의 `requires`에만 씁니다. `between`은 거기에 더해 `when` 칸과 함수의 `when` 갈래, 결정표의 칸에도 씁니다.
 

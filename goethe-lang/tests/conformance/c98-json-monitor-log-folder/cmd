@@ -1,0 +1,2 @@
+# C-98(결정 471): c98-monitor-log-folder 의 --json. 코드는 전처럼 file-not-found 이고 params 의 form 과 reason 이 까닭을 말한다
+monitor w/pour.goethe w/logs --world w/one.world --json

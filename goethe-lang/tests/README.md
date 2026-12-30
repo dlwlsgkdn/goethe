@@ -1823,6 +1823,19 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 사례의 기대 출력은 하나도 바뀌지 않았습니다. `test_c97_review_loop_35.py`가 단위 시험입니다(16개). `SharedLogTest`는 결정 468을, `LedgerTest`는 469와 470을, `CheatsheetTest`는 치트북 8절의 글을 봅니다. `test_c96_review_loop_34.py`의 `test_monitor_tells_what_it_saw_before_it_stopped`는 위반을 보고 멈춘 실행의 기록이 남는 것으로 기대를 바꿨습니다.
 
+### 평가 반복 36바퀴의 반영 (C-98)
+
+`cmd`의 주석이 `C-98(결정 471)`로 시작하는 사례 다섯입니다. 기능과 범위는 `fixtures/c97/cafe/`의 것이고, 폴더는 `fixtures/c98/folder/note.txt`를 그 안에 놓아 만듭니다. 종료 코드는 모두 2이고, 고치기 전(`5bac22c9`의 검사기)에는 다섯이 모두 실패합니다("찾지 못했습니다"라고 함).
+
+| 사례 | 지키는 것 |
+| --- | --- |
+| `c98-monitor-log-folder`, `c98-json-monitor-log-folder` | 로그의 자리가 폴더. 코드는 `file-not-found` 그대로이고 `params`의 `form`과 `reason`이 까닭을 말함 |
+| `c98-check-feature-folder`, `c98-check-world-folder`, `c98-test-impl-folder` | 기능, 기능 옆의 기본 범위, 구현의 자리가 폴더 |
+
+파이프와 장치는 사례의 파일로 둘 수 없어 `test_c98_review_loop_36.py`가 단위 시험으로 봅니다(9개). `NotAFileTest`는 폴더, 이름 있는 파이프, 그것을 가리키는 링크, 장치를 명령 다섯의 자리마다 주고, `StandardInputTest`는 파일을 돌려 넣은 `/dev/stdin`은 읽히고 파이프는 읽히지 않는 것을, `DocsTest`는 안내서와 `count of`의 글을 봅니다.
+
+기대 출력이 바뀐 기존 사례는 둘입니다. `c03-json-file-not-found`와 `c48-json-approval-world-folder`의 `repairs`에 할 일 한 문장(파이프나 장치로 준 것이면 파일로 저장)이 더해졌습니다. 종료 코드, 코드, 메시지는 그대로입니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
