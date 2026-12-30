@@ -2553,7 +2553,7 @@ class GuideTest(unittest.TestCase):
         want = [plain(m) for k, _n, p in self.pieces if k in ("line", "cell") for m in re.findall(r"\*\*(.+?)\*\*", p)]
         got = [text_of(m) for m in re.findall(r"<strong>(.*?)</strong>", self.html)]
         self.assertEqual(got, want)
-        self.assertEqual(len(got), 22)
+        self.assertEqual(len(got), 21)
 
     def test_words_of_each_block_are_not_changed(self):
         """블록마다 찍은 글이 원고의 글과 같다(MarkdownTest 와 같은 꼴). 항목의 글은 딸린 블록까지 함께 본다."""
@@ -2610,8 +2610,8 @@ class GuideTest(unittest.TestCase):
             ("- **숨기지 않는다.**", "* **숨기지 않는다.**", 14, "목록"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 [세 가지](x) 원칙이 나온다.", 11, "링크"),
             ("여기서 세 가지 원칙이 나온다.", "여기서 *세 가지* 원칙이 나온다.", 11, "강조"),
-            ("<!-- /generated -->\n\n검사를", "\n검사를", 377, "다시 엽니다"),
-            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 392, "절이 바뀝니다"),
+            ("<!-- /generated -->\n\n검사를", "\n검사를", 378, "다시 엽니다"),
+            ("<!-- /generated -->\n\n이 가운데", "\n이 가운데", 393, "절이 바뀝니다"),
             ("```python", "```py thon", 284, "언어 표시"),
         ]
         for old, new, line, what in cases:
@@ -2736,8 +2736,8 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 247)
-        self.assertEqual(total["cell"], 1278)
+        self.assertEqual(total["fence"], 248)
+        self.assertEqual(total["cell"], 1281)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2767,7 +2767,7 @@ class LanguageTest(unittest.TestCase):
             got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
             self.assertEqual(got, want, fn)
             n += len(got)
-        self.assertEqual(n, 190)
+        self.assertEqual(n, 191)
         self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
 
     def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):
