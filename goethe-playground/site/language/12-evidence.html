@@ -130,7 +130,7 @@
 결과: 위반이 관측되었습니다.
 </code></pre></div>
 <p>기한은 그것이 끝나는 때의 상태로만 판정합니다(8장 4절). <code lang="en" translate="no">log_ok.jsonl</code>의 <code lang="en" translate="no">b3</code>은 기한이 끝나는 바로 그 시각에 취소되었고, <code lang="en" translate="no">monitor</code>는 그 시각의 사건까지 센 뒤에 보므로 지킨 것입니다. 기록이 기한보다 먼저 끝나면 그 기한은 판정하지 않습니다. 꾸러미를 이미 받아 갔어도 같습니다. 그런 기한은 <code translate="no">참고</code>가 알리고, 판정한 기한이 하나도 없는 문장에는 <code lang="en" translate="no">monitored</code> 증거도 남지 않습니다. 타이머가 있는 기능이면 기록이 그 타이머를 시험했는지도 알립니다. 타이머를 지킨 것은 증거로 세지 않습니다.</p>
-<p><code lang="en" translate="no">handled by</code>로 넘긴 칸은 <code lang="en" translate="no">monitor</code>도 <code lang="en" translate="no">test</code>처럼 견주지 않습니다. 그 칸에 닿은 사건 뒤, 다음에 받은 사건 앞까지 나온 출력은 다른 기능의 것일 수 있어 위반으로 세지 않고, "견주지 않음" 줄에 걸음과 출력의 수를 적습니다. 그 사건이 <code lang="en" translate="no">drop</code> 없는 가정을 깨면 <code lang="en" translate="no">if broken</code>의 경보가 나왔는지는 봅니다. 그 출력에 어휘가 적은 효과(<code lang="en" translate="no">effect:</code>)가 있으면, 넘긴 일이 바꾼 재고 같은 수를 반영해 뒤의 사건을 판정합니다. 바뀐 수가 타입의 한계를 벗어나거나 효과를 셈할 수 없으면 그 줄에서 멈춥니다(종료 코드 2). 넘겨받은 기능이나 범위의 일일 수 있습니다.</p>
+<p><code lang="en" translate="no">handled by</code>로 넘긴 칸은 <code lang="en" translate="no">monitor</code>도 <code lang="en" translate="no">test</code>처럼 견주지 않습니다. 그 칸에 닿은 사건 뒤, 다음에 받은 사건 앞까지 나온 출력은 다른 기능의 것일 수 있어 위반으로 세지 않고, "견주지 않음" 줄에 걸음과 출력의 수를 적습니다. 그 사건이 <code lang="en" translate="no">drop</code> 없는 가정을 깨면 <code lang="en" translate="no">if broken</code>의 경보가 나왔는지는 봅니다. 그 출력에 어휘가 적은 효과(<code lang="en" translate="no">effect:</code>)가 있으면, 넘긴 일이 바꾼 재고 같은 수를 반영해 뒤의 사건을 판정합니다. 바뀐 수가 타입의 한계를 벗어나거나 효과를 셈할 수 없으면 그 줄에서 멈춥니다(종료 코드 2). 넘겨받은 기능이나 범위의 일일 수 있습니다. 다른 기능이 효과 없이 바꾼 필드는 기록에 없어 반영하지 못합니다.</p>
 <p>이 기능이 받지 않는 사건(<code lang="en" translate="no">received</code>에 없는 사건) 뒤의 출력도 다른 기능의 것으로 보아 똑같이 다룹니다. "견주지 않음" 줄은 따로 적습니다. 이렇게 견주지 않는 줄은 어휘의 선언에 맞는 꼴인지만 봅니다. 사건이나 출력이 이 표의 대상이 아닌 엔티티의 것이어도 읽으므로, 대상이 다른 기능들도 기록 하나를 함께 쓸 수 있습니다. 받지 않는 사건의 줄에 범위에 없는 인스턴스를 적었어도 멈추지 않고, 그 사건이 왔다는 <code translate="no">주의</code>만 냅니다.</p>
 <p>대신 구현이 받지 말아야 할 사건에 반응해 낸 출력은 어느 명령도 잡지 못합니다.</p>
 <p>위반이 관측된 기록은 지우거나 고치지 않습니다. 그것도 금지된 수리입니다(<code lang="en" translate="no">goethe-lang/docs/guide-ai.md</code> 8절). 기록과 진술과 구현 가운데 무엇이 틀렸는지는 사람이 정합니다.</p>
@@ -168,7 +168,7 @@ $ python3 $GOETHE audit share_basket.goethe
 <p>다른 두 증거도 같습니다. <code lang="en" translate="no">test</code>는 탐색과 무작위 실행 어디에서도 견주지 않은 불변식에 <code lang="en" translate="no">tested</code>를 남기지 않고, <code lang="en" translate="no">monitor</code>는 기한이 되었어도 조건을 견주지 않은 기한에 <code lang="en" translate="no">monitored</code>를 남기지 않습니다. 세 명령 모두 통과하고 종료 코드는 0이며, 빠진 문장과 까닭을 알립니다. 증거는 하나라도 견준 문장에만 남깁니다.</p>
 <p><code lang="en" translate="no">test</code>는 성립하지 않는 것을 본 문장에도 <code lang="en" translate="no">tested</code>를 남기지 않습니다. 탐색은 사건의 횟수를 3까지만 세고 무작위 실행은 끝까지 세므로(6장 10절), <code lang="en" translate="no">(count of Fill(b1)) at most 3</code> 같은 불변식은 <code lang="en" translate="no">check</code>를 통과하고도 무작위 실행에서 깨질 수 있습니다. 이때 <code lang="en" translate="no">test</code>는 <code translate="no">무작위 실행이 성립하지 않는 상태에 닿아 tested 증거를 기록하지 않습니다</code>라고 그 상태에 이른 시나리오와 함께 알립니다. 구현은 진술과 맞으므로 <code lang="en" translate="no">test</code>는 통과하고, <code lang="en" translate="no">requires tested</code>인 그 문장은 감사에서 미달입니다. 문장과 표 가운데 틀린 쪽을 고칩니다. 불변식은 가정 아래의 주장이므로, 탐색에서 성립했고 가정이나 타이머를 깬 사건이 있어야만 깨지는 것은 세지 않습니다.</p>
 <p>감사는 아직 실패입니다. 진술이 승인되지 않았기 때문입니다. 승인은 13장에서 봅니다.</p>
-<p>위반이 관측된 기록이 장부에 있으면, 감사는 그 기록을 다시 대조해 위반을 찾고 실패합니다. 위반이 관측된 문장의 <code lang="en" translate="no">monitored</code>는 다른 기록이 있어도 무효입니다. 가장 나쁜 결과가 이깁니다. 읽지 못하는 줄이나 한계를 벗어난 수에서 멈춰 끝까지 다시 대조하지 못한 기록이 있어도 실패합니다. 남은 줄에 위반이 있는지 모르기 때문입니다. 멈추기 전까지 본 위반은 <code lang="en" translate="no">monitor</code>도 감사도 멈춘 까닭과 함께 알립니다. 위반을 보고 멈춘 기록도 장부에 남습니다. 파일이 없어졌거나 파이프로 넣어 다시 읽을 수 없는 기록은 대조하지 못하고, 그 기록이 준 증거만 무효가 됩니다.</p>
+<p>위반이 관측된 기록이 장부에 있으면, 감사는 그 기록을 다시 대조해 위반을 찾고 실패합니다. 위반이 관측된 문장의 <code lang="en" translate="no">monitored</code>는 다른 기록이 있어도 무효입니다. 가장 나쁜 결과가 이깁니다. 읽지 못하는 줄이나 한계를 벗어난 수에서 멈춰 끝까지 다시 대조하지 못한 기록이 있어도 실패합니다. 남은 줄에 위반이 있는지 모르기 때문입니다. 멈추기 전까지 본 위반은 <code lang="en" translate="no">monitor</code>도 감사도 멈춘 까닭과 함께 알립니다. 위반을 보고 멈춘 기록도 장부에 남습니다. 파일이 없어졌거나, 그 자리에 파일이 아닌 것(폴더, 파이프)이 있거나, <code translate="no">/dev/stdin &lt; 파일</code>로 돌려 넣어 다시 읽을 수 없는 기록은 대조하지 못하고, 그 기록이 준 증거만 무효가 됩니다. 파이프로 준 기록은 <code lang="en" translate="no">monitor</code>가 처음부터 받지 않습니다(종료 코드 2). 파일로 저장해 줍니다.</p>
 <div class="scroll wide"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
 결과: 통과. 'checked up to pantry_small' 증거를 장부에 기록했습니다.
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
@@ -212,7 +212,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="11-examples.html"><span class="dir">앞 쪽</span> 11장. 예시와 판별 질문</a><a class="next" rel="next" href="13-changes.html"><span class="dir">다음 쪽</span> 13장. 진술을 고칠 때</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–286행 (파일의 sha256 <code lang="en" translate="no">39ec05a29285</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/12-evidence.md</code> 1–286행 (파일의 sha256 <code lang="en" translate="no">64d4f6e52c45</code>)</p>
 </footer>
 </article>
 </main>

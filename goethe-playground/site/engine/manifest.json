@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "ac652411e50ac7602c4efa796a99fb6ce645f781f17799407493275a9ff85d70"
+    "sha256": "01309208ec8e2e57430f2a8c6b2e12fc55ad1d34a259ca73c165f685471707b2"
   },
   "engine": {
     "bytes": 1923,
@@ -185,10 +185,10 @@
           "sha256": "6016951f2422cca36843102d404baa2eb73aa471030fbea277c8494caa9e2b3a"
         },
         {
-          "bytes": 49522,
-          "file": "goethe_lang/monitor.4d88b6463bf2.py.txt",
+          "bytes": 49514,
+          "file": "goethe_lang/monitor.fb8de4d54ae8.py.txt",
           "name": "monitor.py",
-          "sha256": "4d88b6463bf21463ea647054dbfed20dbe0132141ed200c5178802189749bd57"
+          "sha256": "fb8de4d54ae810fef8db19acdb1ec5ea895bfd7f117c934832d265edfa3259be"
         },
         {
           "bytes": 89071,
@@ -209,10 +209,10 @@
           "sha256": "24d69f9129a99bc7acdea791e68ce7e863ed90256e51cd794dc884e43034ccc1"
         },
         {
-          "bytes": 268911,
-          "file": "goethe_lang/registry.1394fa042192.py.txt",
+          "bytes": 269728,
+          "file": "goethe_lang/registry.ccfbe25d5010.py.txt",
           "name": "registry.py",
-          "sha256": "1394fa04219237fb2e2f0c6dfe8d0f96f17f87846b92e4114d03f592475e6217"
+          "sha256": "ccfbe25d501026f9155d8f7b8bf2573160ff046821406dfeb4b01417c5ec0943"
         },
         {
           "bytes": 18013,
@@ -221,10 +221,10 @@
           "sha256": "19d91f9a56fc1d8bb573fbb8d07712ab0352ad5df485bd5ebfa1e84ea6761208"
         },
         {
-          "bytes": 179562,
-          "file": "goethe_lang/syntax.52843f5a7c86.py.txt",
+          "bytes": 180082,
+          "file": "goethe_lang/syntax.fd21374dbb35.py.txt",
           "name": "syntax.py",
-          "sha256": "52843f5a7c866ce115676e7988937d4ca9c7d3109a389fcf8d0d54b585a88706"
+          "sha256": "fd21374dbb35decbabed0475f8da8e50d1621c000313a49c39416a3285bc5778"
         },
         {
           "bytes": 31729,

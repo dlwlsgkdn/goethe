@@ -355,10 +355,10 @@ guide("void", "`주의` (audit): 증거를 무효로 처리함", "진술이나 �
       ["check, test, monitor를 다시 실행해 증거를 쌓는다."], ["lower-requires"])
 guide("unapproved", "`승인되지 않은 진술입니다` (audit)", "사람이 아직 승인하지 않았다.",
       ["사람에게 승인을 요청한다."], ["edit-human-files"], "always")
-guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`, `파일 … 을(를) 열어 읽을 수 없습니다`",
-      "명령에 준 파일이 없거나, 있어도 열어 읽을 수 없다(읽을 권한 따위).",
-      # C-48(평가 반복 7바퀴의 오류 5): 열지 못하는 파일(file-unreadable)도 이 행이다
-      ["파일 이름과 경로를 고쳐 다시 실행한다.", "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."],
+guide("not-found", "`… 파일 … 을(를) 찾지 못했습니다`, `… 파일 … 을(를) 읽지 못했습니다`, `파일 … 을(를) 열어 읽을 수 없습니다`",
+      "명령에 준 파일이 없거나, 있어도 보통 파일이 아니거나(폴더, 파이프, 장치) 열어 읽을 수 없다(읽을 권한 따위).",
+      # C-48(평가 반복 7바퀴의 오류 5): 열지 못하는 파일(file-unreadable)도 이 행이다. 보통 파일이 아닌 것의 글은 C-98(결정 471)부터 따로다
+      ["파일 이름과 경로를 고쳐 다시 실행한다.", "파이프나 장치로 준 것이면 파일로 저장해 그 경로로 다시 실행한다.", "읽을 권한이 없는 파일이면 권한을 바꾸지 말고 사람에게 알린다."],
       # C-48 의 독립 검토: 사람에게 알리는 경우가 할 일에 있으므로 묻기는 conditional 이다(다른 행과 같은 꼴)
       [], "conditional")
 # C-52의 독립 검토: unknown-stock 의 entity 꼴(범위 … 의 Batch b2 이(가) 범위에 없는 Shelf C …)의 글도 이 행이다
@@ -686,9 +686,14 @@ entry("construct-place", "error", "오류",
                               "within 문장의 조건, examples 의 expect, 함수의 requires, 새 꼴의 표의 when 칸, 함수의 "
                               "when 갈래의 조건입니다"})
 entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지 못했습니다", "not-found", "usage",
-      parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현"})
+      # 결정 471(C-98): 그 자리에 있지만 보통 파일이 아니면 이 글이다. 까닭은 장부와 승인 기록(ledger-syntax, approval-syntax)의 것과 같다
+      forms={"not-file": "{what} 파일 {path} 을(를) 읽지 못했습니다: {reason}"},
+      parts={"feature": "기능", "world": "범위", "log": "로그", "impl": "구현",
+             "folder": "파일이 아니라 폴더입니다. 파일의 경로를 줍니다",
+             "special": "보통 파일이 아닙니다(파이프나 장치 따위). 파일로 저장해 그 경로를 줍니다"})
 # C-48(평가 반복 7바퀴의 오류 5): 있는 파일을 열거나 읽다가 난 OSError(읽을 권한 따위). 예전에는 Traceback 이었다.
-# 폴더는 예전처럼 file-not-found 다(어휘는 찾을 때 건너뛰어 vocabulary-not-found). 무엇의 파일인지는 자리(role)에 있다
+# 폴더의 코드는 예전처럼 file-not-found 이고 글만 다르다(위의 not-file 꼴. 어휘는 찾을 때 건너뛰어 vocabulary-not-found). 무엇의
+# 파일인지는 자리(role)에 있다
 # 어휘를 찾으려고 기능 옆의 파일 목록을 읽지 못한 폴더도 이 코드다(평가 반복 8바퀴의 오류 9, C-49. 예전에는 Traceback)
 entry("file-unreadable", "error", "오류", "파일 {path} 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)", "not-found", "usage",
       forms={"folder": "기능 파일이 있는 폴더 {path} 의 파일 목록을 읽을 수 없어 어휘 {name} 을(를) 찾지 못했습니다"

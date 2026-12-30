@@ -1,0 +1,2 @@
+# C-98(결정 472): 넘긴 칸 뒤의 Spent 가 그 걸음을 낸 택시 자신의 till 을 7 에서 4 로 줄였다. 앞의 7 은 제 행의 does 가 만든 수다
+monitor w/day_shift.goethe w/spent.jsonl --world w/day.world

@@ -219,7 +219,7 @@ class UnreceivedTest(unittest.TestCase):
                    ("-1 을 거쳐 1", go + [HELD, FREED, FREED] + GETS, (0, [])),
                    ("두 배도 그 사건 앞의 0 을", go + [FREED, "out:Doubled@o1 shelf=s"] + GETS + ["in:Buy@o3", "out:SoldOut@o3"], (0, [])),
                    ("사건이 다르면 앞의 것까지 센 수에서", go + [FREED, AWAY, "out:Doubled@o1 shelf=s"] + GETS + ["in:Buy@o3", "out:SoldOut@o3"], (0, [])),
-                   ("대상 자신의 필드는 그대로", go + ["out:Noted@o1", "+20 in:Buy@o3", "out:SoldOut@o3"], (0, []))))
+                   ("대상 자신의 수도(결정 472. C-98 전에는 0)", go + ["out:Noted@o1", "+20 in:Buy@o3", "out:SoldOut@o3"], (1, [LATE]))))
 
     def test_it_stops_where_the_number_is_lost(self):
         go = TAKEN[:2] + [AWAY]

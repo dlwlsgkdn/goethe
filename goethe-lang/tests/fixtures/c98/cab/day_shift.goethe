@@ -1,0 +1,39 @@
+feature DayShift uses CabWords grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  A1  Swap: only after Sell, at most 3 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : Sell, Swap, ClockOut
+  emitted  : Settled, Alarm
+  state    : Cab.state, Cab.till
+
+lifecycle Cab.state resting: On, Off
+  | # | in  | on       | when                           | next | does                                    | emits                    |
+  | 1 | On  | Sell     | (cab.till + price) at most 9   | On   | cab.till increases by price since guard | nothing                  |
+  | 2 | On  | Sell     | (cab.till + price) more than 9 | On   | nothing                                 | nothing                  |
+  | 3 | On  | ClockOut | any                            | Off  | cab.till becomes 0                      | Settled(money: cab.till) |
+  | 4 | On  | Swap     | handled by Garage |
+  | 5 | Off | Sell     | ignored |
+  | 6 | Off | ClockOut | ignored |
+  | 7 | Off | Swap     | handled by Garage |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 9 seconds of Settled(cab): cab.till equals 0
+      requires monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

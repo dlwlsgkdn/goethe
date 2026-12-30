@@ -1,0 +1,28 @@
+vocabulary CabWords owner: human grammar: 2
+
+-- C-98 의 시험 자료(결정 472). 두 기능의 대상은 Cab 이고, 요금을 받는 기능은 다른 파일에 있다고 본다
+
+type Won is integer, between 0 and 9 inclusive
+
+entity Cab
+  till : Won (changes)
+  state : one of On, Off
+
+entity Ride
+  cab : Cab
+
+event ClockOut(cab)
+event Sell(cab, price: Won)
+event Swap(cab)
+event Settled(cab, money: Won)
+event Alarm(cab)
+
+-- 아래는 이 기능들이 내보내지 않는 사건이다
+event Arrive(ride, fare: Won)
+event Charged(ride, fare: Won)
+  effect: cab of ride.cab till increases by fare
+event Spent(cab, money: Won)
+  effect: cab.till decreases by money
+event Doubled(cab)
+  effect: cab.till increases by cab.till
+event Waved(cab)

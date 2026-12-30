@@ -1,0 +1,2 @@
+# C-98(결정 472): 넘긴 칸 뒤의 출력이 대상 자신의 till 을 타입의 한계 밖(10)으로 늘리면 그 줄에서 멈춘다(종료 코드 2)
+monitor --json w/day_shift.goethe w/over.jsonl --world w/day.world

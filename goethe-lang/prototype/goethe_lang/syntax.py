@@ -2336,9 +2336,15 @@ def in_file(role, path, fn, *a):
 
 
 def need_file(role, path):
-    if not os.path.isfile(path):
-        raise GoetheError("file-not-found", {"file": rel(path), "role": role},
-                          what=part("file-not-found", role), path=rel(path))
+    """명령에 준 파일(기능, 범위, 로그, 구현)은 보통 파일이어야 한다. 그 자리에 있어도 폴더, 파이프, 장치이면 열지 않고 그 까닭을 말한다(결정 471,
+    C-98. 예전에는 있는데도 찾지 못했다고 했다). 파일을 돌려 넣은 /dev/stdin 은 보통 파일로 보이므로 읽는다."""
+    if os.path.isfile(path):
+        return
+    more = {}
+    if os.path.exists(path):
+        more = {"form": "not-file", "reason": part("file-not-found", "folder" if os.path.isdir(path) else "special")}
+    raise GoetheError("file-not-found", {"file": rel(path), "role": role},
+                      what=part("file-not-found", role), path=rel(path), **more)
 
 
 def load(feature_path, world_path=None, legacy_within=False):

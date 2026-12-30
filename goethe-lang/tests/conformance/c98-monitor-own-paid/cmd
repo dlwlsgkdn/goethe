@@ -1,0 +1,2 @@
+# C-98(결정 472): WorkShift 가 받지 않는 Arrive 뒤의 Charged 가 대상 자신의 till 을 5 에서 7 로 늘렸고, 다음 정산이 7 을 냈다. 위반이 아니다. 예전에는 5 를 내야 한다며 위반이라고 했다(종료 코드 1)
+monitor w/work_shift.goethe w/paid.jsonl --world w/work.world

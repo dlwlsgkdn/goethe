@@ -1,0 +1,76 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "log-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "로그 3번째 줄을 해석하지 못했습니다: handled by 칸 뒤의 출력 Charged 의 효과(cab of ride.cab till increases by fare)를 수에 반영하지 못합니다: Cab(c).till 의 값 10 이(가) Won 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/over.jsonl",
+        "role": "log",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 3,
+        "reason": "handled by 칸 뒤의 출력 Charged 의 효과(cab of ride.cab till increases by fare)를 수에 반영하지 못합니다: Cab(c).till 의 값 10 이(가) Won 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
+        "why": "handed"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 인자와 값을 이름으로 모두 싣는다.",
+          "장부가 깨졌거나 장부에 쓰지 못했으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않고, 쓸 권한도 바꾸지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [
+    {
+      "code": "log-syntax",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "로그 3번째 줄을 해석하지 못했습니다: handled by 칸 뒤의 출력 Charged 의 효과(cab of ride.cab till increases by fare)를 수에 반영하지 못합니다: Cab(c).till 의 값 10 이(가) Won 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/over.jsonl",
+        "role": "log",
+        "line": 3,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "no": 3,
+        "reason": "handled by 칸 뒤의 출력 Charged 의 효과(cab of ride.cab till increases by fare)를 수에 반영하지 못합니다: Cab(c).till 의 값 10 이(가) Won 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다",
+        "why": "handed"
+      },
+      "repairs": {
+        "allowed": [
+          "로그는 줄마다 v(2), seq, t, dir, event, args 가 있는 기록 형식 2판의 JSON 으로 만든다. args 에는 사건의 엔티티 인자와 값을 이름으로 모두 싣는다.",
+          "장부가 깨졌거나 장부에 쓰지 못했으면 사람에게 알린다. 장부는 도구가 쓰므로 손으로 고치지 않고, 쓸 권한도 바꾸지 않는다."
+        ],
+        "forbidden": []
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "warnings": []
+}

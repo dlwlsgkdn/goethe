@@ -1,0 +1,2 @@
+# C-98(결정 472): 기한 L1 의 조건이 읽는 till 을 다른 기능의 출력이 정산 뒤에 다시 채웠다. 기한 위반이다(종료 코드 1)
+monitor w/day_shift.goethe w/refilled.jsonl --world w/day.world
