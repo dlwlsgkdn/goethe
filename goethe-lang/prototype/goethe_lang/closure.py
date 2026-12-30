@@ -156,8 +156,9 @@ def closure(feat, vocab, core=None, world=None):
                                  most=Model.MOST))
     non_resting = [s for s in vocab.states if s not in feat.resting]
     if non_resting and not (feat.timers and feat.within):
+        form = {"form": "no-within"} if feat.timers else {"form": "no-timer"} if feat.within else {}
         problems.append(diag("no-exit", sec("lifecycle"), states=", ".join(non_resting),
-                             state_list=non_resting))
+                             state_list=non_resting, **form))
     for nm, d in vocab.defines.items():
         if d["has_sub"]:
             vat = {"file": rel(vocab.path), "role": "vocabulary", "line": d.get("line")}

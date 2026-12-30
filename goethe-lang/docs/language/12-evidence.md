@@ -149,12 +149,12 @@ $ python3 $GOETHE test share_basket.goethe --impl basket_service_buggy.py
 ```
 $ python3 $GOETHE monitor share_basket.goethe log_ok.jsonl
 로그 log_ok.jsonl: 수신 사건 4개, 송신 사건 7개를 기능 ShareBasket 와(과) 대조
-  위반 없음. 동작이 진술과 일치하고, 가정과 기한이 지켜졌습니다.
+  위반 없음. 동작이 진술과 일치하고, 이 로그가 시험한 가정과 기한이 지켜졌습니다.
   타이머 T1: 이 로그가 시험했고 지켜졌습니다. 타이머는 증거로 세지 않습니다
 결과: 통과. 'monitored' 증거를 장부에 기록했습니다.
 ```
 
-`monitor`는 표대로 내보냈는지, 가정이 지켜졌는지, 그리고 `check`가 보지 않던 초의 수를 봅니다(8장 5절). 알림 뒤 20만 초가 지나서야 받아 간 기록(`log_late.jsonl`)은 L1을 어깁니다.
+`monitor`는 표대로 내보냈는지, 가정이 지켜졌는지, 그리고 `check`가 보지 않던 초의 수를 봅니다(8장 5절). "지켜졌습니다"는 이 로그가 시험한 것만 말합니다. `opaque` 가정 A2가 지켜졌는지는 기계가 알 수 없습니다. 알림 뒤 20만 초가 지나서야 받아 간 기록(`log_late.jsonl`)은 L1을 어깁니다.
 
 ```
 $ python3 $GOETHE monitor share_basket.goethe log_late.jsonl

@@ -5,11 +5,14 @@
 감사가 치지 않는다고 말한다. 고정 자료는 fixtures/c101/pail 이다. 불변식 I1(담근 횟수는 세 번까지)은 탐색이 횟수를 3에서 멈춰 세어 놓치고 긴 실행에서만 깨진다.
 결정 476: 넘긴 칸에서 깬 가정이 요구한 경보를 견주는 출력으로 읽지 못하면, monitor 는 그 출력이 빠졌다고 하지 않고 그 줄에서 멈춘다. 고정 자료는
 fixtures/c101/harbor 다. 경보 Shout 와 Horn 은 첫 엔티티 인자가 대상(배)이 아니라 부두다.
+평가 반복 39바퀴의 글 셋: monitor 는 opaque 가정이 있으면 이 로그가 시험한 것만 지켜졌다고 하고(39-1), check 는 타이머와 within 문장 가운데 없는 것만
+없다고 하고(39-2), 결정 기록의 대체 관계는 두 쪽에서 서로 가리킨다(39-3). 앞의 둘의 고정 자료는 fixtures/c101/kettle 이다.
 
   cd goethe-lang
   python3 -m unittest tests.test_c101_review_loop_39
 """
 import os
+import re
 import unittest
 
 from tests.test_c42_review_fixes import codes, read
@@ -178,6 +181,72 @@ class HandedAlarmTest(unittest.TestCase):
         self.run_log([CAST, SHOUT])
         res = self.on("audit")
         self.assertEqual((res["exit"], sorted(x for x in codes(res) if x in (VIOLATED, STOPPED))), (1, sorted([VIOLATED, STOPPED])))
+
+
+LIGHT, WHISTLE, BOILED = "in Light pot=a", "out Whistle pot=a", "+50 in Boiled pot=a"
+ALL, TESTED = "가정과 기한이 지켜졌습니다.", "이 로그가 시험한 가정과 기한이 지켜졌습니다."
+A1 = "  A1  opaque: the stove is level\n      if broken: emit Smoke\n      requires assumed\n"
+
+
+class ClosingLineTest(unittest.TestCase):
+    """39-1. 지켜졌다는 말은 그 로그가 시험한 것까지다(원칙 8)."""
+
+    def closing(self, items, *edits):
+        c = folder(self, "kettle", "c101")
+        for old, new in edits:
+            c.edit("boil_pot.goethe", old, new)
+        res = c.write("x.jsonl", log(items)).run("monitor", "boil_pot.goethe", c.path("x.jsonl"), "--world", "small.world")
+        self.assertEqual(res["exit"], 0, res["errors"])
+        return cli.render(res), res
+
+    def test_the_table(self):
+        kept = [LIGHT, WHISTLE, BOILED, "+40 " + LIGHT]
+        bare = (A1, "  none\n")
+        for title, items, edits, all_, opaque in (
+                ("opaque 가정", kept, (), False, ["A1"]), ("그 경보가 나온 로그", kept[:2] + ["out Smoke pot=a"] + kept[2:], (), False, ["A1"]),
+                ("if broken 이 없는 opaque 가정", kept, (("      if broken: emit Smoke\n", ""),), False, ["A1"]), ("가정이 없음", kept, (bare,), True, None)):
+            with self.subTest(title):
+                said, res = self.closing(items, *edits)
+                self.assertEqual((TESTED in said, ALL in said), (not all_, True))
+                self.assertEqual(res.get("opaque"), opaque)
+
+    def test_a_timer_that_the_log_did_not_test(self):
+        """기한은 시험했지만 타이머의 사건이 없는 로그. 타이머도 바깥에 대한 가정이라, 시험하지 못했으면 모두 지켜졌다고 하지 않는다."""
+        said, res = self.closing([LIGHT, WHISTLE, "+90 " + LIGHT], (A1, "  none\n"), ("equals Hot", "is one of Boiling, Hot"))
+        self.assertEqual(res["timers"], {"exercised": [], "unexercised": ["T1"]})
+        self.assertIn(TESTED, said)
+        self.assertIn("타이머 T1: 이 로그에는 이 타이머를 시험하는 사건이 없습니다", said)
+
+
+class ExitTest(unittest.TestCase):
+    """39-2. 머물 수 없는 상태에는 타이머와 within 문장이 모두 있어야 한다. 없는 것만 없다고 한다."""
+
+    def test_the_table(self):
+        c = folder(self, "kettle", "c101")
+        neither = read(c.path("heat_pot.goethe"))
+        cut = re.search(r"(?m)^  L1 .*\n.*\n", neither).group(0)
+        c.write("cold_pot.goethe", neither.replace("feature HeatPot ", "feature ColdPot ").replace(cut, "  none\n"))
+        for name, form, said, unsaid in (("warm_pot", "no-within", "에 within 문장이 없습니다. 타이머만으로는", "타이머와"), ("heat_pot", "no-timer", "에 타이머가 없습니다. within 문장만으로는", "타이머와"),
+                                         ("cold_pot", None, "에 타이머와 within 문장이 없습니다", "만으로는"), ("boil_pot", None, None, None)):
+            with self.subTest(name):
+                res = c.run("check", name + ".goethe", "--world", "small.world")
+                found = [d for d in res["diagnostics"] if d["code"] == "no-exit"]
+                self.assertEqual((res["exit"], len(found)), (1, 1) if said else (0, 0))
+                for d in found:
+                    self.assertEqual((d["params"].get("form"), d["params"]["state_list"]), (form, ["Boiling"]))
+                    self.assertIn("머물 수 있다고 선언하지 않은 상태 Boiling " + said, d["message"])
+                    self.assertNotIn(unsaid, d["message"])
+
+
+class DecisionLinkTest(unittest.TestCase):
+    """39-3. 앞의 결정을 바꾼 결정과 바뀐 결정이 서로 가리킨다."""
+
+    def test_both_sides(self):
+        text = read(os.path.join(DOCS, "decisions.md"))
+        part = {int(m.group(1)): m.group(2) for m in re.finditer(r'(?s)<a id="d(\d+)"></a>\n(.*?)(?=<a id="|\Z)', text)}
+        for new, old in ((439, 327), (439, 256), (112, 9), (112, 76), (331, 323), (381, 78), (381, 345), (384, 229), (384, 231), (475, 245), (475, 249), (476, 461), (476, 468), (476, 474)):
+            with self.subTest(new=new, old=old):
+                self.assertTrue(f"(#d{old})" in part[new] and f"(#d{new})" in part[old])
 
 
 if __name__ == "__main__":

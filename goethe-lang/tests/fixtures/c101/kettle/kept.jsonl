@@ -1,0 +1,5 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Light", "args": {"pot": "a"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "Whistle", "args": {"pot": "a"}}
+{"v": 2, "seq": 2, "t": 5, "dir": "out", "event": "Smoke", "args": {"pot": "a"}}
+{"v": 2, "seq": 3, "t": 50, "dir": "in", "event": "Boiled", "args": {"pot": "a"}}
+{"v": 2, "seq": 4, "t": 90, "dir": "in", "event": "Light", "args": {"pot": "a"}}

@@ -662,6 +662,9 @@ def run_monitor(args):
     timers = [t["id"] for t in feat.timers if t["id"] in exercised]
     if feat.timers:     # 증거로 세지 않지만 시험되었는지는 알린다(결정 446, C-83). 타이머가 있을 때만 둔다
         res["timers"] = {"exercised": timers, "unexercised": [t["id"] for t in feat.timers if t["id"] not in exercised]}
+    opaque = [a["id"] for a in feat.assumptions if a["opaque"]]
+    if opaque:          # 지켜졌는지 기계가 알 수 없는 가정(평가 반복 39바퀴의 39-1, C-101). 사람용 줄이 지켜졌다고 하지 않게 한다
+        res["opaque"] = opaque
     late = {w["id"] for w in feat.within}
     out = {}
     for i in unseen:
@@ -751,8 +754,9 @@ def print_monitor(res):
         print_timers(res, kept=False)       # 시험한 타이머는 위의 글에 있다
         print("\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다.")
         return
-    # 시험하지 못한 문장이나 판정하지 못한 기한이 있으면 지켜졌다는 말을 시험한 것에만 붙인다(C-72, 평가 반복 19바퀴의 오류 5)
-    partly = "이 로그가 시험한 " if res["unexercised"] or res["undecided"] else ""
+    # 시험하지 못한 문장이나 타이머, 판정하지 못한 기한, 기계가 알 수 없는 opaque 가정이 있으면 지켜졌다는 말을 시험한 것에만 붙인다(C-72, 평가 반복
+    # 19바퀴의 오류 5. 타이머와 opaque 는 C-101, 39바퀴의 39-1)
+    partly = "이 로그가 시험한 " if res["unexercised"] or res["undecided"] or res.get("opaque") or res.get("timers", {}).get("unexercised") else ""
     skipped = sum(x["steps"] for x in res.get("skipped", []) if x["kind"] == "handled") + sum(d["code"] == "log-unknown-event" and d["params"].get("form") != "sent" for d in res["warnings"])
     whole = "동작이 진술과 일치하고" if "skipped" not in res else \
         "견준 걸음의 동작이 진술과 일치하고" if skipped < res["received"] else "동작을 견준 걸음은 없고"

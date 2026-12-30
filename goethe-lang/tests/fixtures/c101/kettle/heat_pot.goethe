@@ -1,0 +1,31 @@
+feature HeatPot                               uses Kettle  grammar: 2
+approved: tester, 2026-12-31
+
+assumes
+  A1  opaque: the stove is level
+      if broken: emit Smoke
+      requires assumed
+
+observes
+  received : Light
+  emitted  : Whistle, Smoke
+  state    : Pot.state
+
+lifecycle Pot.state                           resting: Cold, Hot
+  | # | in      | on     | when | next    | does    | emits     |
+  | 1 | Cold    | Light  | any  | Boiling | nothing | Whistle() |
+  | 4 | Boiling, Hot | Light | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 1 minutes of Whistle(pot): pot.state equals Hot
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none

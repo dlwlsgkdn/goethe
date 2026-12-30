@@ -1,0 +1,9 @@
+vocabulary Kettle                             owner: human  grammar: 2
+
+entity Pot
+  state : one of Cold, Boiling, Hot
+
+event Light(pot)
+event Boiled(pot)
+event Whistle(pot)
+event Smoke(pot)

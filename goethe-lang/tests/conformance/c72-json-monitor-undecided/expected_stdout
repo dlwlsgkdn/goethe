@@ -139,5 +139,8 @@
     "unexercised": [
       "T1"
     ]
-  }
+  },
+  "opaque": [
+    "A2"
+  ]
 }
