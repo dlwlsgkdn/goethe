@@ -1,0 +1,11 @@
+vocabulary Belfry                             owner: human  grammar: 2
+
+entity Bell
+  state : one of Quiet, Rung
+
+event Press(bell)
+event Reset(bell)
+event Kick(bell)
+event Wave(bell)
+event Ding(bell)
+event Alarm(bell)

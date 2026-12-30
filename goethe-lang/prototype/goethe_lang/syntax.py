@@ -2494,9 +2494,23 @@ def emitted_used(feat):
     for c in [a["constraint"] for a in feat.assumptions if a.get("constraint")] + feat.timers:
         used += c["broken_emits"]
     for a in feat.assumptions:
-        if a.get("broken"):
-            used += [x.split()[1] for x in a["broken"].split(",") if x.strip().startswith("emit") and len(x.split()) > 1]
+        used += broken_events(a)
     return dict.fromkeys(used)
+
+
+def broken_events(a):
+    """가정 a 의 if broken 의 글이 내보내는 사건의 이름들(적힌 차례)."""
+    return [x.split()[1] for x in (a.get("broken") or "").split(",") if x.strip().startswith("emit") and len(x.split()) > 1]
+
+
+def opaque_alarms(feat):
+    """opaque 가정의 if broken 이 내보내는 사건 → 그것을 적은 opaque 가정들의 번호. 그 가정이 깨졌는지는 기계가 알 수 없으므로 진술이 그 사건을
+    언제 요구하는지 정하지 못한다(결정 474, C-100)."""
+    out = {}
+    for a in feat.assumptions:
+        for e in dict.fromkeys(broken_events(a) if a["opaque"] else ()):
+            out.setdefault(e, []).append(a["id"])
+    return out
 
 
 def check_constraint_events(feat):

@@ -1,0 +1,2 @@
+# C-100(38-1, 결정 474): 다시 대조하는 로그에도 같은 규칙이다. 예전에는 위반이라고 했다(종료 코드 1)
+audit w/keep_bell.goethe --world w/small.world

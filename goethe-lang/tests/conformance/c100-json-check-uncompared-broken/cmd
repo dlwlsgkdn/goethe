@@ -1,0 +1,2 @@
+# C-100(38-2): c100-check-uncompared-broken 의 JSON 꼴. form 이 invariant-uncompared 다
+check w/hear_raps.goethe --world w/porch.world --json

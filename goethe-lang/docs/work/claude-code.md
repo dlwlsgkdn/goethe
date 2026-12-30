@@ -335,6 +335,7 @@ goethe/                        저장소 최상위
 | C-97 | 평가 반복 35바퀴의 오류 셋(`monitor`가 견주지 않는 줄을 어휘의 꼴만 보고 읽어, 표의 대상이 다른 기능들이 로그 하나를 함께 씀. 결정 468. 글 둘)과 설계 변경 하나: 위반을 보고 멈춘 로그도 장부에 남김(35-2, 결정 469). 다시 읽을 수 없는 로그를 `audit`이 없어진 로그처럼 다룸(결정 470) | 0 | C-96 | 대기 |
 | C-98 | 평가 반복 36바퀴의 오류 하나: 있지만 보통 파일이 아닌 것(폴더, 파이프, 장치)을 명령에 주면 찾지 못했다고 하지 않고 그 까닭을 말하고(결정 471), 파이프로 넣은 로그를 `monitor`가 읽는다던 결정 470과 안내서를 고침. 작은 글 하나(`count of`의 괄호 안). 결정 465의 4를 다시 여쭌 답: `monitor`가 견주지 않은 출력의 효과가 바꾼 표의 대상 자신의 수도 반영함(결정 472) | 0 | C-97 | 대기 |
 | C-99 | 평가 반복 37바퀴의 오류 둘: 부르는 함수와 결정표의 승인 줄을 장부의 진술 해시에서 빼고(결정 329의 2), 구현의 자리가 보통 파일이 아니면 감사가 그 까닭을 말함. C-98에서 미룬 둘(이름 있는 파이프인 `small.world`에서 멈추던 감사, 효과의 대상의 글). 37-1의 답: `monitor`가 이 기능의 `emitted`에 없는 출력을 어디서든 다른 기능의 것으로 봄(결정 473) | 0 | C-98 | 대기 |
+| C-100 | 평가 반복 38바퀴의 발견: 탐색이 한 번도 견주지 않은 불변식을 `check`가 성립했다고 적지 않고(38-2), `opaque` 가정의 `if broken`의 경보를 `monitor`가 위반이 아니라 견주지 않은 출력으로 셈(38-1의 답, 결정 474). PR #264의 남은 질문 셋의 답을 결정 473에 적음 | 0 | C-99 | 대기 |
 
 아래는 goethe-playground의 작업이다. "단계"는 그 모듈의 설계 문서 10절의 단계다. 위 표의 단계와 다른 축이다. PG-11의 "새 어휘"는 10절의 소절 "새 어휘 틀"이고, PG-12, PG-17, PG-18, PG-19의 "유지"는 10절의 단계 밖의 작은 작업이다(PG-17은 2026-11-29의 결정 79, PG-18은 2026-11-30의 결정 85, PG-19는 2026-12-01에 프로젝트 세션이 정한 PR #152의 남은 질문 3). PG-13~PG-15의 "문서"도 10절의 단계 밖의 작업이고, 소유자가 2026-11-26에 3단계 뒤, 작업실 본판 앞에 두었다(결정 66). PG-16의 "안내서"도 10절의 단계 밖의 작업이고, 프로젝트 세션이 2026-11-28에 두었다(결정 74). 행은 PG-16 하나이고 단위 둘(PG-16a, PG-16b)은 `claude-code-done.md`의 PG-16 절에 있다. PG-20의 "양식"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-18에 직접 청했다(결정 258). PG-21의 "유지"도 10절의 단계 밖의 작업이고, 프로젝트 세션이 2026-12-25에 두었다(글은 결정 144와 274가, 넓은 표의 판면은 결정 230이 뒤의 PG 작업으로 미뤘다). PG-22의 "평가"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-25에 직접 청했다. PG-23의 "유지"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-26에 직접 골랐다. PG-24의 "유지"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-27에 직접 골랐다. PG-25의 "안내서"도 10절의 단계 밖의 작업이고, 소유자가 2026-12-27에 장의 자리와 수를 직접 정했다.
 
@@ -911,6 +912,15 @@ goethe/                        저장소 최상위
 - **맡는 파일.** §5.3의 C-99 행이다.
 - **상태 칸.** 조각에 `상태: C-99 완료`를 적는다. 조각에는 `## 모듈: goethe-lang (끝자리)`와 `## 모듈: goethe-playground (끝자리)` 절과, 두 작업 문서의 `## 문서:` 절을 둔다.
 
+### C-100 평가 반복 38바퀴의 발견
+
+- **정한 것.** 38-2: 실제 횟수로 깨지는 불변식의 주의(결정 334의 4)는, 탐색이 그 불변식을 한 번도 견주지 않았으면 성립했다고 하지 않고 견주지 않았다고 한다. 견주었는지는 결정 450의 셈을 쓴다. 38-1: `opaque` 가정의 `if broken`의 경보는 진술이 따로 요구한 만큼만 견주고, 더 나온 것은 센다(결정 474).
+- **산출물.** 고친 `explore.py`, `registry.py`, `monitor.py`, `syntax.py`, `fmt.py`, `result.py`의 머리글, 결정 474, 결정 334의 덧붙임과 결정 473의 "누가", `guide-ai.md` 4절, 7절, 10절, `guide-human.md`, 치트북, 언어 안내서 6장, 9장, 12장, 시험 `tests/test_c100_review_loop_38.py`, 적합성 사례 `c100-*`와 고정 자료 `tests/fixtures/c100/`, 발견 기록 `docs/reviews/2026-12-30-review-loop-38.md`, 다시 찍은 `goethe-playground/site/`, 변경 조각.
+- **지키는 것.** 38-2에서는 `check`의 판정, 종료 코드, 남기는 증거. 38-1에서는 행과 다른 가정과 타이머가 요구한 출력의 판정, 다른 `emitted` 사건의 판정, `check`와 `test`. 언어의 문법을 바꾸지 않는다. 승인 기록(`.approval`)을 고치지 않고 새 예제를 넣지 않는다.
+- **완료 조건.** 새 시험이 고치기 전의 검사기에서 떨어진다. 기대가 바뀐 기존 시험마다 까닭이 있다. `scripts/check.sh --changed`와 고친 곳의 시험이 통과한다.
+- **맡는 파일.** §5.3의 C-100 행이다.
+- **상태 칸.** 조각에 `상태: C-100 완료`를 적는다. 조각에는 `## 모듈: goethe-lang (끝자리)`와 `## 모듈: goethe-playground (끝자리)` 절과, 두 작업 문서의 `## 문서:` 절을 둔다.
+
 ### PG 작업의 읽는 법
 
 PG 작업의 산출물과 완료 조건은 `goethe-playground/docs/design.md` 10절의 그 단계에 있다. 아래에는 세션이 따로 알아야 할 것만 적는다. 범위, 선행, 설계 문서와 달라진 점이다. §2의 11이 공통 규칙이다. 10절의 단계 밖의 작업 가운데 PG-12~PG-15와 PG-17은 할 일과 완료 조건이 `claude-code-done.md`의 그 절에 있다.
@@ -1262,6 +1272,7 @@ goethe-lang의 작업과 goethe-playground의 작업을 한 표에 놓는다.
 | C-97 | `goethe-lang/prototype/goethe_lang/`의 `monitor.py`, `evidence.py`, `registry.py`, `goethe-lang/tests/`의 `test_c97_review_loop_35.py`(새로), `test_c96_review_loop_34.py`(시험 하나), `fixtures/c97/`(새로), `c97-` 적합성 사례, `README.md`, `goethe-lang/docs/`의 `decisions.md`, `guide-ai.md`, `guide-human.md`, `cheatsheet.md`, `language/`(12장), `reviews/2026-12-30-review-loop-35.md`(새로), 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/c97-review-loop-35.md` |
 | C-98 | `goethe-lang/prototype/goethe_lang/`의 `syntax.py`, `registry.py`, `monitor.py`, `goethe-lang/tests/`의 `test_c98_review_loop_36.py`(새로), `test_diagnostics.py`(주석), `test_c95_review_loop_33.py`와 `test_c96_review_loop_34.py`(기대 하나씩), `fixtures/c98/`(새로), `c98-` 적합성 사례, 기대를 고친 사례 둘, `README.md`, `goethe-lang/docs/`의 `decisions.md`, `guide-ai.md`, `guide-human.md`, `cheatsheet.md`, `language/`(6장, 12장), `reviews/2026-12-30-review-loop-36.md`(새로)와 35바퀴의 기록, 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/`의 `c98-review-loop-36.md`(새로)와 `c97-review-loop-35.md`(고침) |
 | C-99 | `goethe-lang/prototype/goethe_lang/`의 `ledger.py`, `registry.py`, `syntax.py`, `monitor.py`, `fmt.py`, `result.py`(머리글), `goethe-lang/tests/`의 `test_c99_review_loop_37.py`(새로), 기대를 고친 `test_c37_log.py`, `test_c46_review_fixes.py`, `test_c63_review_fixes.py`, `test_c94_review_loop_32.py`~`test_c98_review_loop_36.py`, `fixtures/c99/`(새로), `c99-` 적합성 사례, 기대를 고친 사례 39개, `README.md`, `goethe-lang/README.md`, `goethe-lang/docs/`의 `decisions.md`, `guide-ai.md`, `guide-human.md`, `cheatsheet.md`, `language/`(2장, 6장, 8장, 12장, 13장, 15장), `reviews/2026-12-30-review-loop-37.md`(새로), 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/`의 `c99-review-loop-37.md`(새로) |
+| C-100 | `goethe-lang/prototype/goethe_lang/`의 `explore.py`, `registry.py`, `monitor.py`, `syntax.py`, `fmt.py`, `result.py`(머리글), `goethe-lang/tests/`의 `test_c100_review_loop_38.py`(새로), 기대를 고친 `test_c87_unheld.py`, `fixtures/c100/`(새로), `c100-` 적합성 사례, `README.md`, `goethe-lang/docs/`의 `decisions.md`, `guide-ai.md`, `guide-human.md`, `cheatsheet.md`, `language/`의 `06-conditions.md`, `09-assumptions.md`, `12-evidence.md`, `reviews/2026-12-30-review-loop-38.md`(새로), 두 작업 문서, 다시 찍은 `goethe-playground/site/`, `changes/`의 `c100-review-loop-38.md`(새로) |
 | 없음(CI 축소) | 최상위 `scripts/`(`check.sh`, `check.py`, `unit_shards.py`, `test_check.py`), `.githooks/pre-push`, `.github/workflows/`의 세 워크플로, `CONVENTIONS.md`의 "검사", 검사를 적은 문서의 문장 |
 | 넘겨받은 P 작업의 결과 | 넘긴 내용이 정한 파일. `project-session.md` §4의 그 작업 상태와 §7 변경 기록은 조각으로 고친다 |
 | 묶음 PR(§5.6) | `tools/changes.py bundle`이 고치는 파일만: 모듈의 `VERSION`과 `CHANGELOG.md`, 작업 문서의 문서 버전 줄·변경 기록 절·상태 칸, `changes/`의 묶은 조각 |
@@ -1335,7 +1346,7 @@ Claude Code의 작업은 단계에 이렇게 놓인다.
 
 | 단계 | 작업 |
 | --- | --- |
-| 0. 기반 | C-00~C-07, C-20, C-21, C-23(옛 P-01), C-24, C-25~C-99, C-18(goethe 2 1단계 뒤, 결정 105) |
+| 0. 기반 | C-00~C-07, C-20, C-21, C-23(옛 P-01), C-24, C-25~C-100, C-18(goethe 2 1단계 뒤, 결정 105) |
 | 1. 형성 연구와 AI 기준선 | C-08~C-13, C-22(상시, 옛 P-12) |
 | 2. 실험적 공개 | C-14 |
 | 4. 표준형, 버전, 결정표 | C-15~C-17 |

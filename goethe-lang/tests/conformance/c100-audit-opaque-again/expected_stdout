@@ -1,0 +1,27 @@
+주의: w/keep_bell.goethe:17: observes 의 emitted 에 적은 Siren 은(는) 어휘 Belfry 에 선언되어 있지 않습니다. 견줄 선언이 없어 이름이 틀렸는지는 보지 못합니다
+
+감사 보고: KeepBell   진술 해시 62a6e4939a63   approved: tester, 2026-12-30
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to small]
+  A1        monitored           충족  [monitored, both.jsonl]
+  A2        assumed             신뢰  [증거 없음]
+  A3        assumed             신뢰  [증거 없음]
+
+이 단위가 기대는 것
+  가정      A1, A2, A3   (그중 기계가 확인할 수 없는 것: A2, A3)
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   #6 → Care
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+  impossible  #4: 근거 A1  Reset: only after Ding, at most 1 in total
+
+  주의  승인이 기록 파일 w/keep_bell.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 55b1d6f2a627 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+
+결과: 통과. 문장 4개 가운데 2개가 요구한 증거를 갖췄고, 2개(A2, A3)는 증거 없이 신뢰합니다.

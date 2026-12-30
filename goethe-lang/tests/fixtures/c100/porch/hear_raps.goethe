@@ -1,0 +1,34 @@
+feature HearRaps                              uses Porch  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Rap, Lift
+  emitted  : Rapped, Lifted
+  state    : Hatch.open
+
+reactions Hatch
+  | # | on   | when                | does                                  | emits    |
+  | 1 | Rap  | any                 | nothing                               | Rapped() |
+  | 2 | Lift | hatch.open equals 0 | hatch.open increases by 1 since guard | Lifted() |
+  | 3 | Lift | hatch.open equals 1 | nothing                               | nothing  |
+  requires checked
+
+always
+  I1  for every hatch in hatchs: whenever (count of Rap(hatch)) at least 4: hatch.open equals 1
+      requires checked
+  I2  for every hatch in hatchs: (count of Rap(hatch)) less than 5
+      requires checked
+  I3  for every hatch in hatchs: whenever (count of Rap(hatch)) at least 4: hatch.open at most 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

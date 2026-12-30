@@ -61,7 +61,9 @@ class WalkTest(Unheld):
         """check 의 판정과 주의는 그대로다(결정 334의 4)."""
         res = self.go("check", "fill.goethe")
         self.assertEqual((res["exit"], res["evidence"]["statements"]), (0, ["reactions", "I1", "I4"]))
-        self.assertEqual([d["params"]["id"] for d in res["diagnostics"] if d["params"].get("form") == "invariant"], ["I1", "I2"])
+        # I2 는 탐색이 견주지 않은 불변식이라 C-100(38-2)부터 꼴이 다르다. 예전에는 둘 다 invariant 였다
+        self.assertEqual([(d["params"]["id"], d["params"]["form"]) for d in res["diagnostics"] if d["code"] == "saturated" and "id" in d["params"]],
+                         [("I1", "invariant"), ("I2", "invariant-uncompared")])
 
 
 class AssumptionTest(Unheld):

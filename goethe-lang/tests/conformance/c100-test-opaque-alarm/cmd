@@ -1,0 +1,2 @@
+# C-100(38-1, 결정 474): test 는 opaque 가정의 경보를 낸 구현을 전처럼 불일치로 본다
+test w/guard_bell.goethe --impl w/bell_impl.py --world w/small.world --walks 20

@@ -1,0 +1,11 @@
+vocabulary Porch                              owner: human  grammar: 2
+
+type Way is integer times, between 0 and 1 inclusive
+
+entity Hatch
+  open : Way (changes)
+
+event Rap(hatch)
+event Lift(hatch)
+event Rapped(hatch)
+event Lifted(hatch)

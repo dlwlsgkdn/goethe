@@ -13,8 +13,9 @@ C-37 마), 받은 사건과 내보낸 사건의 인자와 값을 args 에 이름
 않고 그 줄의 log-syntax 오류로 멈춘다(undefined_step).
 사건의 횟수는 상한(Model.CAP) 없이 센다(평가 반복 9바퀴의 설계 변경 9-1의 답 (가), 결정 250, C-51). 로그는 정해진 걸음
 하나를 따라가므로 탐색처럼 상태를 유한하게 묶을 까닭이 없다. 예시(결정 247)와 같은 Model.uncapped() 의 길이다.
-견주지 않는 출력은 셋이다. 이 기능의 observes 의 emitted 에 없는 사건은 어디에 나오든 다른 기능의 것으로 본다(결정 473). emitted 에 있는
-사건은 handled by 로 넘긴 칸 뒤(결정 461)나 이 기능이 받지 않는 사건 뒤(결정 467)에 나온 것만 견주지 않는다. 셋을 똑같이 다룬다: 그 수를 적고,
+견주지 않는 출력은 넷이다. 이 기능의 observes 의 emitted 에 없는 사건은 어디에 나오든 다른 기능의 것으로 본다(결정 473). emitted 에 있는
+사건은 handled by 로 넘긴 칸 뒤(결정 461)나 이 기능이 받지 않는 사건 뒤(결정 467)에 나온 것만 견주지 않는다. opaque 가정의 if broken 의
+경보는 그 가정이 깨졌는지를 알 수 없으므로 행이나 다른 가정, 타이머가 요구한 것보다 더 나온 것을 견주지 않는다(결정 474). 넷을 똑같이 다룬다: 그 수를 적고,
 가정과 타이머의 only after 의 판정에는 세고(결정 463) count of 와 기한의 기점에는 세지 않으며, 어휘가 그 사건에 적은 효과(effect:)는 표의
 행이 낸 것처럼 수에 반영한다(결정 465, 472, Apart). drop 없는 가정이나 타이머를 깨 요구하는 if broken 의 경보는 넘긴 칸 뒤에서도 본다.
 견주지 않는 줄(받지 않는 사건과 견주지 않는 출력)은 어휘의 선언에 맞는 꼴인지만 본다. 엔티티 인자가 표의 대상이 아니거나 여럿이거나
@@ -40,7 +41,7 @@ from .model import Model, View, ev, item_entities, safe_step
 from .registry import TIMER_KEPT, TIMER_UNEXERCISED, diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member, members_text
-from .syntax import UNIT_KO, declared_whole, emitted_used, need_file, rel, utf8_file
+from .syntax import UNIT_KO, declared_whole, emitted_used, need_file, opaque_alarms, rel, utf8_file
 from .table import free_names
 
 V2_KEYS = ("v", "seq", "t", "dir", "event", "args")     # 기록 형식 2판의 줄이 가지는 키(제안 문서 5절)
@@ -470,9 +471,10 @@ def run_monitor(args):
     beyond = 0      # 받은 사건을 넣은 뒤의 상태가 범위의 bound 를 넘은 걸음의 수(결정 189). 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
     # 이 기능이 내보내는 사건. 행이나 if broken 이 내보내는데 emitted 에 빠뜨린 것도 이 기능의 것이다(check 가 따로 알린다)
     own = {*feat.emitted, *emitted_used(feat)}
+    alarms, told = opaque_alarms(feat), set()       # opaque 가정의 경보(결정 474)와, 이 로그에 더 나온 경보를 적은 가정들
     # 견주지 않은 것의 수: 넘긴 칸에 닿은 걸음과 그 뒤의 출력(결정 461), 이 기능이 받지 않는 사건과 그 뒤의 출력(결정 467), emitted 에 없는
-    # 출력(결정 473. 앞의 둘 뒤에 나왔어도 여기에만 센다)
-    aside = {"handed": {"steps": 0, "outputs": 0}, "unreceived": {"steps": 0, "outputs": 0}, "unemitted": {"outputs": 0}}
+    # 출력(결정 473)과 opaque 가정의 경보(결정 474). 뒤의 둘은 앞의 둘 뒤에 나왔어도 여기에만 센다
+    aside = {"handed": {"steps": 0, "outputs": 0}, "unreceived": {"steps": 0, "outputs": 0}, "unemitted": {"outputs": 0}, "opaque": {"outputs": 0}}
     nameless = set()    # emitted 에도 어휘에도 없는 출력의 이름. 이름마다 한 번 알린다
     alerted = 0         # 넘긴 칸에 닿은 걸음에서 견준 if broken 의 경보의 수
     rest = None         # 마지막 수신 사건 뒤의 제 출력을 견주지 않는 까닭(handed, unreceived). 견주면 None 이다
@@ -576,12 +578,14 @@ def run_monitor(args):
                                 deadlines.append({"w": w, "o": who, "start": t, "due": t + w["seconds"]})
                 else:
                     n_out += 1
-                    kind = rest if rec["event"] in own else "unemitted"        # 견주지 않는 까닭
+                    kind = "opaque" if rec["event"] in alarms else rest if rec["event"] in own else "unemitted"       # 견주지 않는 까닭
                     if kind == "unemitted" and rec["event"] not in vocab.events and rec["event"] not in nameless:
                         nameless.add(rec["event"])
                         warn(res, [diag("log-unknown-event", log_at(no), no=no, event=rec["event"], form="sent")])
                     if now == "v2":     # 기대에 든 후보가 있으면 그것, 없으면 앞의 것('진술에 없는 출력'의 글)
-                        cands = reader.sent(rec, no, kind is not None)
+                        # opaque 가정의 경보라도 이 걸음이 요구한 사건이면 견주는 출력으로 읽는다. 읽지 못하는 꼴이면(out-params) 빠졌다고 하지 않고 멈춘다
+                        asked = kind == "opaque" and rest is None and any(n > 0 and x[0] == rec["event"] for x, n in expected.items())
+                        cands = reader.sent(rec, no, kind is not None and not asked)
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
                             reader.check_rest(rec, no)
@@ -599,6 +603,7 @@ def run_monitor(args):
                         expected[tup] -= 1
                     elif kind is not None and not (counted and kind == "unreceived"):    # 받지 않는 사건 뒤에 늦게 나온 제 출력은 전처럼 알린다(결정 467의 5)
                         aside[kind]["outputs"] += 1
+                        told.update(alarms.get(rec["event"], ()))
                         if now == "v2" and not counted:
                             st = apart.add(rec, no, st, kind)
                         if who != (None,):      # 대상의 인스턴스를 가리키는 출력만 only after 의 판정에 센다(결정 463, 468)
@@ -635,6 +640,8 @@ def run_monitor(args):
         skipped.append({"kind": "unreceived", **aside["unreceived"]})
     if aside["unemitted"]["outputs"]:
         skipped.append({"kind": "unemitted", **aside["unemitted"]})
+    if aside["opaque"]["outputs"]:
+        skipped.append({"kind": "opaque", **aside["opaque"], "statements": [a["id"] for a in feat.assumptions if a["id"] in told]})
     if skipped:
         res["skipped"] = skipped
     if deadlines:
@@ -724,7 +731,7 @@ def print_monitor(res):
         print(f"  범위가 열지 않은 값 {res['unopened_values']}개를 진술과 대조함")
     for x in res.get("skipped", []):        # 결정 461. test 의 줄과 같은 말이다
         steps = f"{'사건' if x['kind'] == 'unreceived' else '걸음'} {x['steps']}개, " if "steps" in x else ""
-        print(skipped_line(x["kind"], f"{steps}견주지 않은 출력 {x['outputs']}개"))
+        print(skipped_line(x["kind"], f"{steps}견주지 않은 출력 {x['outputs']}개", x.get("statements", ())))
         if x.get("alerts_compared"):
             print(f"               다만 그 걸음이 깬 가정이나 타이머의 if broken 의 경보는 내야 하므로, "
                   f"그 경보만 견주었습니다({x['alerts_compared']}개)")
