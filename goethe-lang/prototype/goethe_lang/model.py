@@ -360,9 +360,9 @@ class Model:
         self.own_memo, self._reads = {}, {}
         # 상태 밖에서 센 받은 사건: {(사건, 인스턴스): 횟수}. 모니터가 handled by 칸으로 간 받은 사건을 여기에 센다. 그 칸은
         # 상태를 그대로 두지만(결정 188의 3) 가정의 판정은 그 사건도 받은 것으로 센다(평가 반복 10바퀴의 오류 2, C-52).
-        # 비었으면 예전과 같다. 식의 count of 는 상태의 횟수만 읽으므로 이것을 보지 않는다
+        # 둘 다 비었으면 예전과 같다. 식의 count of 는 상태의 횟수만 읽으므로 이것을 보지 않는다
         self.handed = {}
-        # 모니터가 그 칸 뒤의 견주지 않은 출력을 센 것. 가정과 타이머의 only after 뒤의 사건이 일어났는지만 본다(결정 463, C-95). at most 는
+        # 모니터가 그 칸이나 받지 않는 사건(결정 467) 뒤의 견주지 않은 출력을 센 것. 가정과 타이머의 only after 뒤의 사건이 일어났는지만 본다(결정 463, C-95). at most 는
         # 받은 사건을 세므로 보지 않는다. 같은 이름의 사건을 받기도 하는 기능이 있어 handed 와 따로 둔다
         self.handed_sent = {}
         self.calling = []       # 부르는 중인 (정의, 인자)들. 자기를 다시 부르는 정의를 알린다(ev 의 call)
@@ -729,7 +729,7 @@ class Model:
         if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다)
             idx = self._cidx[key] = (self.count_index(c["after"], o), [self.count_index(e, o) for e in c["events"]])
         counts = st[2]
-        if self.handed:     # 모니터가 상태 밖에서 센 handled by 칸의 받은 사건과 그 뒤의 출력을 더한다(오류 2, C-52. 결정 463)
+        if self.handed or self.handed_sent:     # 모니터가 상태 밖에서 센 handled by 칸의 받은 사건과 견주지 않은 출력을 더한다(오류 2, C-52. 결정 463, 467)
             h = self.handed
             return (counts[idx[0]] + h.get((c["after"], o), 0) + self.handed_sent.get((c["after"], o), 0) >= 1
                     and sum(counts[i] for i in idx[1]) + sum(h.get((e, o), 0) for e in c["events"]) < c["max"])

@@ -1,0 +1,2 @@
+# C-96(결정 467): 위의 --json 판. skipped 에 kind 가 handled 인 것과 unreceived 인 것이 따로 있다
+monitor w/lend_tool.goethe w/lent.jsonl --world w/one.world --json

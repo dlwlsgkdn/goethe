@@ -1,0 +1,4 @@
+world two
+  shelf s: left 5
+  box b1: shelf s
+  box b2: shelf s

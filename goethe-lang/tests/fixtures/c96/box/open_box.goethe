@@ -1,0 +1,33 @@
+feature OpenBox uses Boxes grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  none
+
+observes
+  received : Unlock, Break
+  emitted  : Opened
+  state    : Box.state
+
+lifecycle Box.state resting: Shut, Open
+  | # | in   | on            | when | next | does    | emits    |
+  | 1 | Shut | Unlock        | any  | Open | nothing | Opened() |
+  | 2 | Shut | Break         | handled by FixBox |
+  | 3 | Open | Unlock, Break | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 5 seconds of Opened(box): box.state is one of Open
+      requires monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

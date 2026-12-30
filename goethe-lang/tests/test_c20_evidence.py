@@ -527,7 +527,7 @@ class ReviewTest(Workspace):
             fh.write(b"\xff\xfe not utf-8\n")
         code, out = self.goethe("audit place_order.goethe")
         self.assertEqual(code, 1, out)
-        self.assertIn("monitored 증거를 무효로 처리했습니다", out)
+        self.assertIn("로그 log_ok.jsonl 을(를) 끝까지 다시 대조하지 못했습니다. 이 로그의 monitored 증거는 무효이고", out)     # C-96(결정 466): 까닭도 적는다
 
     def test_logs_with_the_same_name_in_two_folders(self):
         """로그의 기록은 파일 이름이 아니라 장부 폴더에서 본 경로로 묶인다."""

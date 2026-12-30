@@ -1,0 +1,25 @@
+{
+  "OpenBox": {
+    "spec_hash": "47f766d74a11",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to two"
+      },
+      "L1": {
+        "checked": "checked up to two",
+        "monitored": "monitored, good.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "good.jsonl": {
+        "path": "good.jsonl"
+      },
+      "bad.jsonl": {
+        "path": "bad.jsonl"
+      }
+    }
+  }
+}

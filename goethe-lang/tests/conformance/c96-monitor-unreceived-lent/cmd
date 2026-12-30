@@ -1,0 +1,2 @@
+# C-96(결정 467): 이 기능이 받지 않는 Judged 뒤의 Shelved 는 다른 기능의 것이다. 견주지 않고 선반의 수에 반영해, 뒤의 Lent(b) 가 옳다. 예전에는 발견 셋, 종료 코드 1
+monitor w/lend_tool.goethe w/lent.jsonl --world w/one.world

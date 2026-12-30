@@ -1,0 +1,2 @@
+check w/buy_yard.goethe --world w/one.world
+monitor w/buy_yard.goethe w/freed.jsonl --world w/one.world

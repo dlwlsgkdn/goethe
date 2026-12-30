@@ -70,11 +70,13 @@ class HandedOutputTest(unittest.TestCase):
                 (GO + "in:MainsLost in:MainsBack out:SwitchOver", [UNEXPECTED], one),                   # 넘긴 칸 다음의 무시하는 칸 뒤
                 (GO + "in:MainsLost in:MainsLost@o2 out:SwitchOver@o2 out:SwitchOver", [UNEXPECTED], one),  # 다른 인스턴스의 걸음 뒤
                 (GO + "in:MainsLost in:Cooled", [MISSING], one),
-                ("in:MainsBack in:MainsLost out:SwitchBack", [MISSING], [dict(one[0], outputs=1)]),     # 앞 걸음의 늦은 출력
-                (GO + "in:MainsLost in:StopEngine out:SwitchOver", [UNEXPECTED], one)):                     # 이 기능이 받지 않는 사건 뒤
+                ("in:MainsBack in:MainsLost out:SwitchBack", [MISSING], [dict(one[0], outputs=1)])):    # 앞 걸음의 늦은 출력
             with self.subTest(text=text):
                 got = self.told(text)
                 self.assertEqual(got[:3], (1, found, skipped))
+        # 이 기능이 받지 않는 사건 뒤의 출력은 C-96 부터 견주지 않고 따로 센다(결정 467. 예전에는 1, UNEXPECTED 였다)
+        got = self.told(GO + "in:MainsLost in:StopEngine out:SwitchOver")
+        self.assertEqual(got[:3], (0, [], one + [{"kind": "unreceived", "steps": 1, "outputs": 1}]))
 
     def test_the_form_of_an_uncompared_line_is_still_read(self):
         """견주지 않는 출력도 로그의 줄이라, 읽지 못하는 줄은 넘긴 칸 뒤에서도 전처럼 오류(종료 코드 2)다."""

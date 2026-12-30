@@ -737,7 +737,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
 | `c55-reactions-unknown-received`, `c55-json-reactions-unknown-received` | 오류 1. reactions 표의 9행의 모르는 사건은 "reactions #9: observes 에 없는 수신 사건 Zap". `--json`의 `params`에 `table`. 종료 코드 1 | "lifecycle #9: …", 종료 코드 1 |
-| `c55-monitor-alert-one-line` | 오류 2. 평가의 재현. `drop` 없는 A1이 깨진 `Pickup`이 `impossible` 행에 닿은 걸음에 "상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 만 판정했습니다". 발견과 종료 코드 1은 그대로 | "아무 일도 일으키지 않았습니다 … 판정에 넣지 않았습니다" |
+| `c55-monitor-alert-one-line` | 오류 2. 평가의 재현. `drop` 없는 A1이 깨진 `Pickup`이 `impossible` 행에 닿은 걸음에 "상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 만 판정했습니다"(C-96부터 "을(를) 판정했습니다"). 발견과 종료 코드 1은 그대로 | "아무 일도 일으키지 않았습니다 … 판정에 넣지 않았습니다" |
 | `c55-monitor-reactions-no-row-alert` | 오류 2. reactions 표의 행이 없는 칸에서 경보 `Silenced`를 판정한 걸음의 글. 가정의 발견과 종료 코드 1은 그대로 | 같은 판정에 "아무 일도 일으키지 않았습니다" |
 | `c55-assumption-form-minus`, `c55-timer-form` | 오류 4. `assumption-form`의 글이 가정의 꼴과 타이머의 꼴(`opaque`는 가정에만)을 덧붙임. 종료 코드 2 | 해석하지 못했다는 말만 |
 | `c55-assumption-event-unknown`, `c55-timer-event-unknown`, `c55-json-assumption-event-unknown` | 11-1. 콜론 앞의 사건이 `received`에 없으면 `assumption-event`, 종료 코드 2 | 주문 접수의 가정은 4행과 10행의 `impossible`이 도달한다는 엉뚱한 오류, 타이머는 4행의 그 오류와 기한(L1)의 오류 둘(둘 다 종료 코드 1), 구독 일시정지는 통과(종료 코드 0) |
@@ -1778,6 +1778,32 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c95-check-unit-unmet`, `c95-json-check-unit-unmet`, `c95-check-decision-unmet` | 값을 낸 입력이 없는 갈래와 행. 1 | 1. "통과 … 입력 0가지" |
 
 기존 사례의 기대 출력은 하나도 바뀌지 않았습니다. `test_c95_review_loop_33.py`가 단위 시험입니다(19개). `OnlyAfterTest`는 결정 463을, `UnmetTest`는 464를, `HandedEffectTest`는 465를 봅니다. `test_c94_review_loop_32.py`의 `test_the_output_is_not_counted_elsewhere`는 `only after`의 답이 바뀌어 기대를 뒤집고 이름을 `test_the_output_is_counted_only_for_only_after`로 고쳤습니다.
+
+### 평가 반복 34바퀴의 반영 (C-96)
+
+`cmd`의 주석이 `C-96(결정 466)`, `C-96(결정 467`, `C-96(오류 3)`으로 시작하는 사례 12개입니다. 고정 자료는 `fixtures/c96/`이고, 467의 뒤 세 사례는 `fixtures/c95/yard/`의 진술과 범위도 씁니다. 고치기 전(`4c5ae1c5`의 검사기)에는 12개가 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c96-monitor-stopped-seen`, `c96-json-monitor-stopped-seen` | 멈추기 전까지 본 위반을 멈춘 까닭과 함께 냄. 2 | 2. 멈춘 까닭만 |
+| `c96-audit-stopped-violated` | 위반이 든 로그가 뒤의 줄에서 멈춤. 위반과 까닭을 적음. 1 | 0. 말없이 건너뜀 |
+| `c96-audit-stopped-clean` | 위반 없이 멈춘 로그. 요구한 증거는 다른 로그가 줌. 1 | 0 |
+| `c96-json-audit-stopped-evidence` | 증거를 준 로그가 멈춤. `voids`에 까닭이 한 번. 1 | 1. 까닭이 없음 |
+| `c96-monitor-unknown-event-time` | `observes`에 없는 사건 하나로 시각이 지나 기한이 판정됨. 0 | 0. "아무 일도 일으키지 않습니다" |
+| `c96-monitor-unreceived-lent`, `c96-json-monitor-unreceived-lent` | 받지 않는 사건 뒤의 출력을 견주지 않고 수에 반영한 뒤의 옳은 걸음. 0 | 1. 발견 셋 |
+| `c96-monitor-unreceived-none` | 같은 로그의 뒤가 틀린 걸음. 1 | 1. 그 출력만 위반이고 틀린 걸음은 옳다고 함 |
+| `c96-monitor-unreceived-limit` | 그 출력이 수를 한계 밖으로 옮긴 줄에서 멈춤. 2 | 1 |
+| `c96-monitor-unreceived-late` | 앞의 걸음이 내지 못한 출력이 그 구간에 나오면 전처럼 알림. 1 | 1. 주의의 글만 다름 |
+| `c96-audit-unreceived-freed` | 감사가 다시 대조한 로그. 1(승인되지 않음) | 1. 그 로그의 위반도 |
+
+기존 사례 17개의 글이 바뀌었습니다(발견과 종료 코드는 그대로).
+
+- 행이 없는 칸의 주의(`log-no-row`): `c49-json-log-no-row`, `c49-json-log-no-row-lifecycle`, `c49-log-no-row`, `c52-monitor-no-row-alert`, `c55-monitor-reactions-no-row-alert`, `c82-json-monitor-both-alarm`, `c82-monitor-both-alarm`, `c82-monitor-timer-alarm`
+- `impossible` 행의 주의(`log-impossible-row`): `c50-json-monitor-impossible`, `c50-monitor-impossible`, `c52-monitor-impossible-alert`, `c55-monitor-alert-one-line`, `c56-monitor-count-impossible`, `c63-monitor-broken-impossible`
+- `observes`에 없는 사건의 주의(`log-unknown-event`): `c03-json-monitor-no-evidence`
+- 위반의 할 일의 글("위반이나 멈춘 까닭을 …"): `c03-json-demo-9-audit`, `c20-evidence-json-monitor-violated`
+
+`test_c96_review_loop_34.py`가 단위 시험입니다(23개). `StoppedLogTest`는 결정 466을, `PassedOverTest`는 주의의 글을, `CountArgumentTest`는 부록 가의 `count of`를, `UnreceivedTest`는 467을 봅니다. `test_c94_review_loop_32.py`의 받지 않는 사건 뒤의 출력은 기대를 1에서 0으로 뒤집었습니다. 멈춘 로그를 보던 `test_c20_evidence.py`, `test_c90_review_loop_28.py`, `test_c93_review_loop_31.py`, `test_c95_review_loop_33.py`는 새 진단이나 멈추기 전까지의 위반을 보고, 주의의 글을 옮겨 적은 `test_c49_review_fixes.py`, `test_c50_review_fixes.py`, `test_c55_review_fixes.py`, `test_c82_answers_of_245.py`는 글만 고쳤습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

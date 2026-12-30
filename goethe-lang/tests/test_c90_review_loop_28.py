@@ -53,7 +53,10 @@ class PartlyMissingItemTest(unittest.TestCase):
         self.told("monitor", self.c.path(self.LOG))
         self.assertEqual(audited(), ("met", [], []))
         self.c.write(self.LOG, self.b1)
-        self.assertEqual(audited(), ("unmet", [f"monitored 증거를 무효로 처리했습니다: 로그 {self.LOG} 을(를) 다시 대조했더니 통과하지 않습니다."], []))
+        status, (said,), others = audited()
+        self.assertEqual((status, others), ("unmet", []))
+        self.assertIn(f"로그 {self.LOG} 을(를) 끝까지 다시 대조하지 못했습니다.", said)        # C-96(결정 466): 까닭도 적는다
+        self.assertIn("멈춘 까닭: 범위 pantry_small 의 Basket b1 이(가) 범위에 없는 Shelf oil 을(를) 가리킵니다", said)
 
 
 class AcceptedInputsTest(unittest.TestCase):

@@ -1,0 +1,2 @@
+# C-96(결정 467 의 5): 앞의 걸음에서 빠졌다고 알린 Held 가 그 구간에 나오면 전처럼 알리고 효과는 두 번 셈하지 않는다. 판정과 발견은 전과 같고 앞의 주의의 글만 다르다
+monitor w/buy_yard.goethe w/late.jsonl --world w/one.world

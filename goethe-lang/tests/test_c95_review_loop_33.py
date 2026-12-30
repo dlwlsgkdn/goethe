@@ -138,7 +138,7 @@ class HandedEffectTest(unittest.TestCase):
 
     def stopped(self, items, line, *said, **kw):
         res = self.run_log(items, **kw)
-        self.assertEqual((res["exit"], codes(res)), (2, [STOP]))
+        self.assertEqual((res["exit"], codes(res)[-1], len(res["errors"])), (2, STOP, 1))     # 앞에는 멈추기 전까지 본 위반이 있을 수 있다(C-96, 결정 466)
         d = res["errors"][0]
         self.assertEqual((d["location"]["line"], d["params"]["why"]), (line, "handed"))
         for s in said + ("넘겨받은 기능이나 범위의 일일 수 있습니다",):

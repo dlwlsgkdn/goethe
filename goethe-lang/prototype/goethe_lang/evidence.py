@@ -9,6 +9,7 @@ check 와 monitor 는 이 프로세스에서 다시 돌리지만, 구현(남이 
 그래서 이 모듈은 check, monitor 를 부르며 패키지의 모듈 가운데 맨 아래(cli 바로 위)에 있다.
 기록된 monitor 실행은 증거를 준 것이든 위반을 본 것이든 모두 다시 대조한다. 위반이 나온 로그가 하나라도 있으면
 그 위반이 짚은 문장의 monitored 는 다른 로그가 있어도 무효이고 감사는 실패한다(가장 나쁜 결과가 이긴다).
+끝까지 다시 대조하지 못하고 멈춘 로그가 있어도 감사는 실패한다. 그 뒤에 위반이 있는지 모르기 때문이다(결정 466, C-96).
 무작위 실행을 하지 않은(walks 나 length 가 0 인) test 의 기록은 tested 로 치지 않는다(발견 4, 0.2.0 전 수리).
 견준 것이 0건인 test 의 기록도 치지 않는다(결정 448, C-84).
 requires 가 없는 문장은 미달이다. assumed 는 증거가 아니므로 충족이 아니라 신뢰(증거 없음)로 보이고,
@@ -198,7 +199,8 @@ def child_groups(pid):
 
 def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
-    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)]) 를 돌려준다.
+    (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)], [(로그, 멈춘 까닭)]) 를 돌려준다. 멈춘 로그가
+    그 전까지 본 위반은 위반에도 든다(결정 466).
     runs(사전)를 주면 다시 만든 tested 의 test 결과를 runs["tested"] 에 둔다(범위의 끝에서 끊은 무작위 실행, 결정 163). 다시 돌린 check 가 한 번도
     견주지 않은 문장은 runs["idle"] 에 {종류: {문장: 그 진단}} 으로 둔다(결정 450, 452. test 와 monitor 도 같고, test 에서 성립하지 않은 문장도 든다, 결정 454).
     다시 대조한 로그가 bound 를 넘은 걸음을 대조했으면 runs["log_edges"] 에 [{"log", "count"}, …] 로 둔다(결정 188)."""
@@ -207,7 +209,8 @@ def rerun(args, entry, items, runs=None):
         for k, d in got.items():
             claimed.setdefault(k, {})[sid] = d
     base = os.path.dirname(ledger_path(args.feature))
-    made, voids, violated, idle = {}, [], [], {"checked": {}, "tested": {}, "monitored": {}}
+    made, voids, violated, stopped, idle = {}, [], [], [], {"checked": {}, "tested": {}, "monitored": {}}
+    cut = set()     # 멈춘 로그가 남긴 증거의 (종류, 문장). 그 로그의 줄(monitored-stopped)이 까닭과 무효를 함께 말하므로 무효의 줄을 따로 두지 않는다
     if runs is not None:
         runs["idle"] = idle
 
@@ -219,7 +222,7 @@ def rerun(args, entry, items, runs=None):
 
     def unconfirmed(kind):
         return sorted(sid for sid, d in claimed.get(kind, {}).items()
-                      if not isinstance(d, str) or d not in made.get(sid, {}).get(kind, ()))
+                      if (not isinstance(d, str) or d not in made.get(sid, {}).get(kind, ())) and (kind, sid) not in cut)
 
     if "checked" in claimed:
         run = entry.get("checked_run")
@@ -276,9 +279,12 @@ def rerun(args, entry, items, runs=None):
                 if _ok(r):
                     confirm("monitored", r)
                 continue
-            if isinstance(r, dict) and r.get("exit") == 1 and r.get("findings"):
+            if isinstance(r, dict) and r.get("findings"):
                 violated.append((p, r["findings"]))
-            if name in names:
+            if not isinstance(r, dict) or r.get("exit") != 1:     # 끝까지 대조하지 못했다. 예전에는 이 로그의 증거가 필요할 때만 알렸다(결정 466, C-96)
+                stopped.append((p, r["errors"][0]["message"] if isinstance(r, dict) else part("monitored-stopped", "crash")))
+                cut |= {("monitored", sid) for sid, d in claimed.get("monitored", {}).items() if isinstance(d, str) and d.split(", ", 1)[-1] == name}
+            elif name in names:
                 trouble.setdefault(name, part("monitored-void", "failed", log=p))
         idle["monitored"] = {sid: d for sid, d in idle["monitored"].items() if sid not in compared}
         left = unconfirmed("monitored") if "monitored" in claimed else []
@@ -293,7 +299,7 @@ def rerun(args, entry, items, runs=None):
         if kind not in ("checked", "tested", "monitored") or any(k == kind for k, _ in voids):
             continue
         voids += _unmade(kind, unconfirmed(kind), idle[kind])
-    return made, voids, violated
+    return made, voids, violated, stopped
 
 
 def _unmade(kind, sids, idle):
@@ -856,7 +862,7 @@ def run_audit(args):
              for sid, got in items.items()}
     try:
         runs = {}
-        made, voids, violated = rerun(args, {} if stale else entry, items, runs)
+        made, voids, violated, stopped = rerun(args, {} if stale else entry, items, runs)
     except GoetheError as e:
         return failed(res, e)
     for kind, why in voids:
@@ -875,6 +881,8 @@ def run_audit(args):
         res["voids"].append(add(res, diag("monitored-violated", {"file": lpath, "role": "ledger"}, log=log,
                                           n=len(findings), which=", ".join(which), statements=sids,
                                           findings=[f_["message"] for f_ in findings])))
+    for log, reason in stopped:
+        res["voids"].append(add(res, diag("monitored-stopped", {"file": lpath, "role": "ledger"}, log=log, reason=reason)))
     res["verified"] = sorted({k for got in made.values() for k in got})
     items = {sid: {k: d for k, d in got.items() if isinstance(d, str) and d in made.get(sid, {}).get(k, ())}
              for sid, got in items.items()}
@@ -934,7 +942,7 @@ def run_audit(args):
     called = list((getattr(vocab, "functions", None) or {}).values())
     form = "decisions" if any(c["function"].KIND == "decision" for c in called) else "functions" if called else None
     approvals(res, args.feature, {"file": fpath, "role": "feature", "line": None}, approved, record, ahash, form)
-    return finish(res, 1 if (unmet or violated or not res["approved"] or res["approval_stale"]) else 0)
+    return finish(res, 1 if (unmet or violated or stopped or not res["approved"] or res["approval_stale"]) else 0)
 
 
 def print_audit(res):
@@ -970,6 +978,8 @@ def print_audit(res):
         why = [f"요구 증거 미달 {res['unmet']}건."] if res["unmet"] else []
         seen = sum(1 for d in res["voids"] if d["code"] == "monitored-violated")
         why += [f"기록된 로그 {seen}개에서 위반이 관측되었습니다."] if seen else []
+        cut = sum(1 for d in res["voids"] if d["code"] == "monitored-stopped")
+        why += [f"기록된 로그 {cut}개를 끝까지 다시 대조하지 못했습니다."] if cut else []
         why += ["승인되지 않은 진술입니다."] if res["unapproved"] else []
         why += ["승인 뒤에 진술이 바뀌었습니다."] if res["approval_stale"] else []
         print(f"\n결과: 실패. {' '.join(why)}")

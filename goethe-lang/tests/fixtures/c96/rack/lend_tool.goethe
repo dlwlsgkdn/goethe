@@ -1,0 +1,34 @@
+feature LendTool uses Racks grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Ask, Broke
+  emitted  : Lent, NoneLeft
+  state    : Loan.state, Rack.free
+
+lifecycle Loan.state resting: Asked, Out
+  | # | in    | on    | when                          | next  | does    | emits                          |
+  | 1 | Asked | Ask   | loan.rack.free at least 1     | Out   | nothing | Lent(rack: rack of loan.rack)  |
+  | 2 | Asked | Ask   | loan.rack.free less than 1    | Asked | nothing | NoneLeft()                     |
+  | 3 | Asked | Broke | ignored |
+  | 4 | Out   | Broke | handled by MendTool |
+  | 5 | Out   | Ask   | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

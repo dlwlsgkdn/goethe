@@ -16,8 +16,10 @@ C-37 마), 받은 사건과 내보낸 사건의 인자와 값을 args 에 이름
 handled by 로 넘긴 칸에 닿은 받은 사건 뒤, 다음 받은 사건 앞까지 나온 출력은 이 진술이 정하지 않는다. test 처럼 견주지 않고 그 수를
 적으며, drop 없는 가정이나 타이머를 깨 요구하는 if broken 의 경보만 본다(결정 461). 그 출력은 가정과 타이머의 only after 의 판정에는 센다
 (결정 463). count of 와 기한의 기점에는 세지 않는다. 어휘가 그 사건에 적은 효과(effect:)는 표의 행이 낸 것처럼 수에 반영한다(결정 465, Apart).
+이 기능이 받지 않는 사건(received 에 없음) 뒤의 출력도 다른 기능의 것으로 보아 똑같이 다룬다(결정 467).
 위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
+로그를 끝까지 읽지 못하고 멈추면(종료 코드 2) 그 전까지 본 위반을 까닭과 함께 낸다. 증거도 실행의 기록도 남기지 않는다(결정 466).
 """
 import json
 import os
@@ -298,12 +300,13 @@ class Reader:
 
 
 class Apart:
-    """handled by 칸에 닿은 걸음 하나 뒤의 견주지 않은 출력이 바꾸는 수(결정 465, C-95. 예전에는 버려서 뒤의 걸음을 틀린 수로 판정했다).
+    """넘긴 칸에 닿은 걸음이나 이 기능이 받지 않는 사건(kind 가 handed 나 unreceived, 결정 467) 하나 뒤의 견주지 않은 출력이 바꾸는 수(결정 465,
+    C-95. 예전에는 버려서 뒤의 걸음을 틀린 수로 판정했다).
     표의 행과 같은 규칙으로 모아 셈한다: 대상과 양은 그 걸음 앞의 상태에서 읽고(결정 109), 더하는 중간값에는 한계가 없다(결정 110, 135).
     한계는 무엇이든 그 수를 읽기 전에(기한의 조건, 다음 받은 사건, 로그의 끝) settle 이 본다. 표의 대상 자신의 필드는 그대로 둔다(결정 188의 3)."""
 
-    def __init__(self, reader, st):
-        self.reader, self.m, self.before, self.values, self.changed = reader, reader.m, st, list(st[1]), {}
+    def __init__(self, reader, st, kind):
+        self.reader, self.m, self.before, self.values, self.changed, self.kind = reader, reader.m, st, list(st[1]), {}, kind
 
     def add(self, rec, no, st):
         """출력 rec 의 효과를 더한 상태."""
@@ -331,7 +334,7 @@ class Apart:
                 raise self.stop(event, text, no, str(w)) from None
 
     def stop(self, event, text, no, detail):
-        return bad_line(no, self.reader.at(no), "handed", event=event, effect=text, detail=detail)
+        return bad_line(no, self.reader.at(no), self.kind, event=event, effect=text, detail=detail)
 
 
 def undefined_step(model, st, o, r, step, no, at):
@@ -412,7 +415,7 @@ def run_monitor(args):
                 deadlines.remove(d)
 
     def leave():
-        """넘긴 칸의 걸음을 떠난다: 그 뒤의 출력이 바꾼 수의 한계를 보고, bound 를 넘었는지 센다."""
+        """넘긴 칸의 걸음이나 받지 않는 사건을 떠난다: 그 뒤의 출력이 바꾼 수의 한계를 보고, bound 를 넘었는지 센다."""
         nonlocal beyond
         if apart is not None:
             apart.settle()
@@ -429,10 +432,12 @@ def run_monitor(args):
     reader = Reader(model, lpath)
     form, prev = None, None     # 로그의 꼴("v2" 나 "v1". 첫 줄이 정하고 섞어 쓰지 않음)과 앞 줄의 (seq, t)
     beyond = 0      # 받은 사건을 넣은 뒤의 상태가 범위의 bound 를 넘은 걸음의 수(결정 189). 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
-    handed = {"steps": 0, "outputs": 0, "alerts": 0}    # 넘긴 칸에 닿은 걸음, 그 뒤의 견주지 않은 출력, 그 걸음에서 견준 if broken 의 경보의 수
-    apart = None        # 마지막 받은 사건이 넘긴 칸에 닿았으면 그 걸음 뒤의 출력이 바꾸는 수(결정 461, 465)
+    # 견주지 않은 것의 수: 넘긴 칸에 닿은 걸음과 그 뒤의 출력(결정 461), 이 기능이 받지 않는 사건과 그 뒤의 출력(결정 467)
+    aside = {"handed": {"steps": 0, "outputs": 0}, "unreceived": {"steps": 0, "outputs": 0}}
+    alerted = 0         # 넘긴 칸에 닿은 걸음에서 견준 if broken 의 경보의 수
+    apart = None        # 마지막 받은 사건이 그 둘 가운데 하나이면 그 뒤의 출력이 바꾸는 수(결정 465)
     late = Counter()    # 진술이 요구했으나 제때 나오지 않은 출력. 뒤늦게 나오면 그 효과는 그 걸음에서 이미 셈했다
-    no = 0
+    no, over = 0, False     # over: 읽은 줄이 앞의 걸음을 끝냈는가(받은 사건의 줄, 로그의 끝). 그 줄에서 멈춰도 그 걸음에서 빠진 출력은 본 위반이다
     try:
         need_file("log", args.log)
         # 읽을 권한이 없음 따위는 file-unreadable(C-48, 평가 반복 7바퀴의 오류 5), UTF-8 이 아닌 바이트는 그 줄의
@@ -458,7 +463,7 @@ def run_monitor(args):
                     if prev is not None and rec["t"] < prev[1]:
                         raise bad_line(no, log_at(no), "t-order", prev=prev[1])
                     prev = (rec["seq"], rec["t"])
-                t = rec["t"]
+                t, over = rec["t"], rec["dir"] == "in"
                 if deadlines:
                     need_time(t, no, lpath)
                 check_deadlines(t, no)
@@ -472,6 +477,7 @@ def run_monitor(args):
                             raise GoetheError("unknown-order", log_at(no), world=world.name, order=o,
                                               where=part("unknown-order", "log-line", no=no))
                     flush()
+                    over = False
                     n_in += 1
                     if evn not in feat.received:
                         warn(res, [diag("log-unknown-event", log_at(no), no=no, event=evn)])
@@ -491,7 +497,7 @@ def run_monitor(args):
                     # 그 경보가 타이머의 것이면 타이머라고 적는다(결정 441, C-82)
                     alerts = {"alerts": ", ".join(fmt_em(em) for em in r.em),
                               "whose": alert_owner(model, model.broken(st, evn, o))} if r.em else {}
-                    if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
+                    if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 상태와 횟수를 바꾸지 않는 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
                         if alerts:
                             more["form"] = "lifecycle-alert" if more else "alert"
@@ -500,12 +506,14 @@ def run_monitor(args):
                         warn(res, [diag("log-impossible-row", log_at(no), no=no, event=fmt_ev(step),
                                         table=getattr(feat, "table", "lifecycle"), rid=r.row,
                                         **(dict(alerts, form="alert") if alerts else {}))])
-                    apart = Apart(reader, r.st) if r.kind == "handled" else None
-                    if apart is None:       # 넘긴 칸의 걸음은 그 뒤의 출력까지 반영한 수로 본다(leave)
+                    away = "unreceived" if evn not in feat.received else "handed" if r.kind == "handled" else None
+                    apart = Apart(reader, r.st, away) if away else None
+                    if apart is None:       # 견주지 않는 걸음은 그 뒤의 출력까지 반영한 수로 본다(leave)
                         beyond += model.beyond(r.st)
                     else:
-                        handed["steps"] += 1
-                        handed["alerts"] += len(r.em)
+                        aside[away]["steps"] += 1
+                    if away == "handed":
+                        alerted += len(r.em)
                         # handled by 칸은 상태를 그대로 둔다(결정 188의 3). 그래도 받은 사건이므로 가정의 판정은 그 사건을
                         # 센다(평가 반복 10바퀴의 오류 2, C-52). 예전에는 세지 않아 'at most 1 in total' 을 깬 로그도 지켜졌다고
                         # 냈다. drop 이 없는 깨진 가정의 if broken 사건은 기대에 넣는다(오류 3)
@@ -537,28 +545,37 @@ def run_monitor(args):
                         late[tup] -= 1
                     if expected[tup] > 0:
                         expected[tup] -= 1
-                    elif apart is not None:
-                        handed["outputs"] += 1
+                    elif apart is not None and not (counted and apart.kind == "unreceived"):    # 받지 않는 사건 뒤에 늦게 나온 제 출력은 전처럼 알린다(결정 467의 5)
+                        aside[apart.kind]["outputs"] += 1
                         if now == "v2" and not counted:
                             st = apart.add(rec, no, st)
                         model.handed_sent[tup[:2]] = model.handed_sent.get(tup[:2], 0) + 1      # only after 의 판정에만(결정 463)
                     else:
                         findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
+        over = True
         leave()
         flush()
         if deadlines:
             need_time(t, no, lpath)
         check_deadlines(t, no, final=True)
     except GoetheError as e:
+        if over:
+            flush()
+        if findings:        # 멈추기 전까지 본 위반. 예전에는 버리고 멈춘 까닭만 냈다(결정 466, C-96)
+            res["findings"] = [add(res, f_) for f_ in findings]
         return failed(res, e)
     res.update(feature=feat.name, log=os.path.basename(args.log), received=n_in, sent=n_out,
                findings=[add(res, f_) for f_ in findings], undecided=None, no_evidence=None,
                unexercised=[], evidence=None)
     res["beyond_bound"] = beyond      # 결정 188. 결과의 형식 4부터 늘 둔다(넘지 않았으면 0, 1단계의 사)
     res["unopened_values"] = reader.unopened    # 범위가 열지 않은 받은 값의 수(1단계의 사). 늘 둔다
-    if handed["steps"]:     # test 의 skipped 처럼 그런 걸음이 있을 때만 둔다(결정 461)
-        res["skipped"] = [{"kind": "handled", "steps": handed["steps"], "outputs": handed["outputs"],
-                           **({"alerts_compared": handed["alerts"]} if handed["alerts"] else {})}]
+    skipped = []        # test 의 skipped 처럼 그런 것이 있을 때만 둔다(결정 461). 받지 않는 사건은 log-unknown-event 가 알리므로 견주지 않은 출력이 있을 때만이다
+    if aside["handed"]["steps"]:
+        skipped.append({"kind": "handled", **aside["handed"], **({"alerts_compared": alerted} if alerted else {})})
+    if aside["unreceived"]["outputs"]:
+        skipped.append({"kind": "unreceived", **aside["unreceived"]})
+    if skipped:
+        res["skipped"] = skipped
     if deadlines:
         res["undecided"] = add(res, diag("deadline-undecided", {"file": lpath, "role": "log"}, n=len(deadlines)))
     if findings:
@@ -633,6 +650,11 @@ def print_timers(res, kept=True):
 
 def print_monitor(res):
     if "log" not in res:
+        if res.get("findings"):     # 멈춘 로그(결정 466). 까닭은 뒤의 오류 줄이다
+            print(f"로그를 끝까지 대조하지 못하고 멈췄습니다. 멈추기 전까지 본 위반 {len(res['findings'])}건:\n")
+            for d in res["findings"]:
+                print(f"  {d['label']}  {d['message']}")
+            print()
         return
     print(f"로그 {res['log']}: 수신 사건 {res['received']}개, 송신 사건 {res['sent']}개를 "
           f"기능 {res['feature']} 와(과) 대조\n")
@@ -641,7 +663,7 @@ def print_monitor(res):
     if res.get("unopened_values"):
         print(f"  범위가 열지 않은 값 {res['unopened_values']}개를 진술과 대조함")
     for x in res.get("skipped", []):        # 결정 461. test 의 줄과 같은 말이다
-        print(skipped_line(x["kind"], f"걸음 {x['steps']}개, 견주지 않은 출력 {x['outputs']}개"))
+        print(skipped_line(x["kind"], f"{'사건' if x['kind'] == 'unreceived' else '걸음'} {x['steps']}개, 견주지 않은 출력 {x['outputs']}개"))
         if x.get("alerts_compared"):
             print(f"               다만 그 걸음이 깬 가정이나 타이머의 if broken 의 경보는 내야 하므로, "
                   f"그 경보만 견주었습니다({x['alerts_compared']}개)")
@@ -662,8 +684,8 @@ def print_monitor(res):
         return
     # 시험하지 못한 문장이나 판정하지 못한 기한이 있으면 지켜졌다는 말을 시험한 것에만 붙인다(C-72, 평가 반복 19바퀴의 오류 5)
     partly = "이 로그가 시험한 " if res["unexercised"] or res["undecided"] else ""
-    skipped = sum(x["steps"] for x in res.get("skipped", []))
-    whole = "동작이 진술과 일치하고" if not skipped else \
+    skipped = sum(x["steps"] for x in res.get("skipped", []) if x["kind"] == "handled") + sum(d["code"] == "log-unknown-event" for d in res["warnings"])
+    whole = "동작이 진술과 일치하고" if "skipped" not in res else \
         "견준 걸음의 동작이 진술과 일치하고" if skipped < res["received"] else "동작을 견준 걸음은 없고"
     print(f"  위반 없음. {whole}, {partly}가정과 기한이 지켜졌습니다.")
     for d in res["unexercised"]:

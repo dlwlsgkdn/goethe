@@ -1,0 +1,19 @@
+vocabulary Boxes  owner: human  grammar: 2
+
+-- C-96 의 시험 자료(결정 466): 잠긴 상자를 열고, 부서진 상자는 다른 기능이 고쳐 다시 채운다
+
+type Count is integer, between 0 and 9 inclusive
+
+entity Shelf
+  left : Count (changes)
+
+entity Box
+  shelf : Shelf
+  state : one of Shut, Open
+
+event Unlock(box)
+event Break(box)
+event Knock(box)
+event Opened(box)
+event Refilled(box, shelf, more: Count)
+  effect: shelf.left increases by more

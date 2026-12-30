@@ -1,0 +1,6 @@
+tests/fixtures/c96/box/boxes.goethe w/boxes.goethe
+tests/fixtures/c96/box/open_box.goethe w/open_box.goethe
+tests/fixtures/c96/box/two.world w/two.world
+tests/fixtures/c96/box/good.jsonl w/good.jsonl
+tests/fixtures/c96/box/goodcut.jsonl w/bad.jsonl
+tests/fixtures/c96/box/ledger.json w/.goethe-evidence.json

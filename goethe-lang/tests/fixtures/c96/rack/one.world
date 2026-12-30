@@ -1,0 +1,4 @@
+world one
+  rack r: free 1
+  loan a: rack r
+  loan b: rack r

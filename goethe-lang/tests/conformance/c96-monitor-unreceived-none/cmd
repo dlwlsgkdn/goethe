@@ -1,0 +1,2 @@
+# C-96(결정 467): 같은 로그의 끝이 NoneLeft(b) 이면 반영한 수로 위반이다. 예전에는 Shelved 만 위반이라 하고 이 틀린 걸음을 옳다고 보았다
+monitor w/lend_tool.goethe w/none.jsonl --world w/one.world

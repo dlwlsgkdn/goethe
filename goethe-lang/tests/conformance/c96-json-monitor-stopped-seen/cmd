@@ -1,0 +1,2 @@
+# C-96(결정 466): 위의 --json 판. 멈춘 까닭은 한계를 벗어난 효과(결정 465)다. findings 가 멈추기 전까지 본 위반이다
+monitor w/open_box.goethe w/bad9.jsonl --world w/two.world --json

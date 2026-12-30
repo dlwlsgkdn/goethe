@@ -116,6 +116,9 @@
     C-95 가 판을 올리지 않고 더한 것(평가 반복 33바퀴). 함수와 결정표의 check 의 places 의 how 의 새 값 not-computed(열거한 입력 가운데 그 값을 낸
     것이 없음. 예전에는 inputs 가 0 인 explored 였다, 결정 464). log-syntax 의 why 의 새 값 handed(monitor 가 넘긴 칸 뒤의 출력의 효과를 수에
     반영하지 못함, 결정 465)
+    C-96 이 판을 올리지 않고 더한 것(평가 반복 34바퀴). 로그를 읽다가 멈춘 monitor(종료 코드 2)의 findings(멈추기 전까지 본 위반. 있을 때만 있음)와
+    audit 의 voids 의 새 진단 코드 monitored-stopped(params 의 log 와 reason, 결정 466). monitor 의 skipped 의 kind 의 새 값 unreceived(이 기능이 받지 않는 사건의 수와 그 뒤의
+    견주지 않은 출력의 수. 그런 출력이 있을 때만 있음)와 log-syntax 의 why 의 새 값 unreceived(그 출력의 효과를 수에 반영하지 못함, 결정 467)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

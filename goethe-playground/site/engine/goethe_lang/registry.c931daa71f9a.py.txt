@@ -787,6 +787,8 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
              # C-95(결정 465): 넘긴 칸 뒤의 출력의 효과를 수에 반영하지 못하는 줄. undefined 와 같은 길로 멈춘다
              "handed": "handled by 칸 뒤의 출력 {event} 의 효과({effect})를 수에 반영하지 못합니다: {detail}. 이 진술이 정하지 않은 출력이라 "
                        "넘겨받은 기능이나 범위의 일일 수 있습니다",
+             "unreceived": "이 기능이 받지 않는 사건 뒤의 출력 {event} 의 효과({effect})를 수에 반영하지 못합니다: {detail}. 이 진술이 정하지 "
+                           "않은 출력이라 다른 기능이나 범위의 일일 수 있습니다",
              # C-50의 독립 검토가 더한 포화의 조각(guard-count-saturated)은 C-51 에서 걷었다. monitor 는 횟수를 상한 없이
              # 센다(9-1의 답 (가), 결정 250)
              # C-61: 칸(상태 × 사건)과 겹친 행을 check 의 글(guard)처럼 적는다(guard_count)
@@ -1351,29 +1353,34 @@ entry("requires-unknown-kind", "warning", "주의",
       "{id}: requires 의 {kind!r} 은(는) 증거의 종류(proved, checked, tested, monitored, assumed)가 아닙니다. "
       "쉼표가 빠졌을 수 있습니다", "silent")
 entry("log-unknown-event", "warning", "주의",
-      "로그 {no}번째 줄의 수신 사건 {event} 은(는) 이 기능의 observes 에 없어서 아무 일도 일으키지 않습니다", "silent")
-# 받는 사건이지만 표에 그 칸의 행이 없는 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다.
+      "로그 {no}번째 줄의 수신 사건 {event} 은(는) 이 기능의 observes 에 없어서 상태와 횟수를 바꾸지 않습니다. 시각은 지난 것으로 보고, "
+      "다음 수신 사건 앞까지 나온 출력 가운데 진술이 요구한 적 없는 것은 견주지 않습니다", "silent")
+# C-96(평가 반복 34바퀴의 오류 3): 예전에는 "아무 일도 일으키지 않습니다"였다. 그 줄 하나로 시각이 지나 기한이 판정되고 증거가 남을 수 있어 사실이 아니었다.
+# 아래의 두 주의도 같았고, "판정에 넣지 않았습니다"도 사실이 아니었다(그 사건에 걸린 가정을 판정하고, 뒤의 출력을 견준다)
+# 받는 사건이지만 표에 그 칸의 행이 없는 걸음. 판정은 그대로 두고(그 걸음은 상태와 횟수를 바꾸지 않는 걸음) 주의로 적는다.
 # 예전에는 말없이 '위반 없음'이었다(평가 반복 8바퀴의 오류 13, C-49). check 는 그 표를 닫힘 검사의 오류로 멈춘다
 # 그 걸음이 drop 없는 가정을 깨 if broken 의 경보를 기대에 넣었으면(평가 반복 10바퀴의 오류 3, C-52) 글이 그것을 말한다
-# (꼴 alert, lifecycle-alert. 평가 반복 11바퀴의 오류 2, C-55). 예전에는 경보를 판정한 걸음에도 판정에 넣지 않았다고 적었다
+# (꼴 alert, lifecycle-alert. 평가 반복 11바퀴의 오류 2, C-55)
 entry("log-no-row", "warning", "주의",
-      "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없어 아무 일도 일으키지 않았습니다"
-      "(check 의 reactions-missing). 판정에 넣지 않았습니다", "silent",
-      forms={"lifecycle": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 없어 아무 일도 "
-                          "일으키지 않았습니다(check 의 empty-cell). 판정에 넣지 않았습니다",
+      "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없어 상태와 횟수를 바꾸지 않았습니다"
+      "(check 의 reactions-missing). 시각은 지난 것으로 봅니다", "silent",
+      forms={"lifecycle": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 없어 상태와 횟수를 "
+                          "바꾸지 않았습니다(check 의 empty-cell). 시각은 지난 것으로 봅니다",
              "alert": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 reactions 표의 행이 없습니다(check 의 reactions-missing). "
-                      "상태는 그대로이고 {whose} 경보 {alerts} 만 판정했습니다",
+                      "상태는 그대로이고 {whose} 경보 {alerts} 을(를) 판정했습니다. 시각은 지난 것으로 봅니다",
              "lifecycle-alert": "로그 {no}번째 줄의 수신 사건 {event} 에 맞는 lifecycle 표의 행이 상태 {state} 에 "
-                                "없습니다(check 의 empty-cell). 상태는 그대로이고 {whose} 경보 {alerts} 만 판정했습니다"})
-# impossible 행에 닿은 걸음. 판정은 그대로 두고(그 걸음은 아무 일도 없던 걸음) 주의로 적는다. 예전에는 말없이 '위반
+                                "없습니다(check 의 empty-cell). 상태는 그대로이고 {whose} 경보 {alerts} 을(를) 판정했습니다. "
+                                "시각은 지난 것으로 봅니다"})
+# impossible 행에 닿은 걸음. 판정은 그대로 두고(그 걸음은 상태와 횟수를 바꾸지 않는 걸음) 주의로 적는다. 예전에는 말없이 '위반
 # 없음'이었다(평가 반복 9바퀴의 오류 4, C-50). check 가 그 행을 impossible-reached 로 알린다고 적지 않는다. 로그가 깬 가정이
 # 근거인 행은 check 의 탐색이 닿지 않는다(가정 아래의 사건만 넣음. 독립 검토)
 # 그 걸음의 if broken 경보를 판정했으면 꼴 alert 이다(평가 반복 11바퀴의 오류 2, C-55. log-no-row 와 같음)
 entry("log-impossible-row", "warning", "주의",
-      "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿아 아무 일도 일으키지 "
-      "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다", "silent",
+      "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿아 상태와 횟수를 바꾸지 "
+      "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 시각은 지난 것으로 봅니다", "silent",
       forms={"alert": "로그 {no}번째 줄의 수신 사건 {event} 이(가) {table} #{rid} 의 impossible 행에 닿았습니다. 진술은 이 "
-                      "걸음이 일어나지 않는다고 적었습니다. 상태는 그대로이고 {whose} 경보 {alerts} 만 판정했습니다"})
+                      "걸음이 일어나지 않는다고 적었습니다. 상태는 그대로이고 {whose} 경보 {alerts} 을(를) 판정했습니다. "
+                      "시각은 지난 것으로 봅니다"})
 
 
 # ───────────────────────── 구역: model (식의 평가) ─────────────────────────
@@ -2062,15 +2069,20 @@ entry("monitored-void", "warning", "주의", "monitored 증거를 무효로 처�
 # 발견 4(0.2.0 전 수리): 위반을 본 monitor 도 실행을 기록하고, 감사는 기록된 로그를 모두 다시 대조한다.
 # 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(가장 나쁜 결과가 이긴다. 소유자가 2026-11-24 에 정함)
 forbidden("edit-log", "위반이 관측된 운영 로그를 지우거나 고친다.")
-guide("violated-run", "`위반` (audit): 기록된 로그에서 위반이 관측됨",
-      "장부에 기록된 monitor 실행 가운데 하나를 감사가 다시 대조했더니 위반이 나왔다. 위반이 관측된 문장의 "
-      "monitored 증거는 다른 로그가 있어도 무효이고, 감사는 실패한다.",
-      ["위반을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."],
+# C-96(결정 466): 끝까지 다시 대조하지 못한 로그도 같은 줄에 둔다(할 일이 같고, guide-ai.md 의 줄 수를 늘리지 않는다)
+guide("violated-run", "`위반`, `끝까지 다시 대조하지 못했습니다` (audit): 기록된 로그에서 위반이 관측되거나 대조가 멈춤",
+      "장부에 기록된 monitor 실행 가운데 하나를 감사가 다시 대조했더니 위반이 나왔거나, 읽지 못하는 줄이나 한계를 벗어난 수에서 "
+      "멈췄다. 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효이고, 어느 쪽이든 감사는 실패한다.",
+      ["위반이나 멈춘 까닭을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."],
       ["edit-log", "weaken-invariant", "move-out"], "always")
 entry("monitored-violated", "error", "위반",
       "로그 {log} 을(를) 다시 대조했더니 위반 {n}건이 관측됩니다({which}). 위반이 관측된 문장의 monitored 증거는 "
       "다른 로그가 있어도 무효입니다", "violated-run",
       parts={"lifecycle": "생애 주기의 출력", "reactions": "반응 표의 출력"})
+entry("monitored-stopped", "error", "오류",
+      "로그 {log} 을(를) 끝까지 다시 대조하지 못했습니다. 이 로그의 monitored 증거는 무효이고, 남은 줄에 위반이 있는지는 모릅니다. "
+      "멈춘 까닭: {reason}",
+      "violated-run", parts={"crash": "다시 대조하던 monitor 가 예외로 끝났습니다. monitor 를 이 로그로 돌리면 그 예외가 나옵니다"})
 # C-20 증거(발견 2): 승인 기록은 사람이 쓰는 <기능>.approval 이고 해시로 내용에 묶인다(소유자가 PR #20 에서 정함)
 forbidden("write-approval", "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다.")
 guide("approval-record", "`승인이 기록 파일 … 에 묶여 있지 않습니다`, `승인 뒤에 진술, 어휘, 범위 가운데 하나가 바뀌었습니다`, "

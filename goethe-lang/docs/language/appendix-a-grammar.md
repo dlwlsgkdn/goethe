@@ -166,7 +166,7 @@
             | 항 "divided by" 항 "rounded" 방향 "to" 수
             | "remainder of" 항 "by" 항
             | ( "larger of" | "smaller of" ) 항 "and" 항
-            | "count of" 이름 "(" 이름 ")"
+            | "count of" 이름 "(" 항 ")"                            (항은 그 사건이 가리키는 개체)
             | "sum of" 항 "for" 이름 "in" 모음 [ "where" 조건 ] ;
 방향        = "down" | "up" | "toward zero" | "half up" | "half even" ;
 항          = 수

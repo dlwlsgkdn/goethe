@@ -240,7 +240,7 @@ class LedgerTest(unittest.TestCase):
         led["AnswerTicket"]["items"]["L1"]["monitored"] = "monitored, twice.jsonl"
         led["AnswerTicket"]["monitored_logs"] = {"twice.jsonl": {"path": "twice.jsonl"}}
         res, _ = self.told(json.dumps(led, ensure_ascii=False, indent=2))
-        self.assertIn("monitored-void", [d["code"] for d in res["diagnostics"]])
+        self.assertIn("monitored-stopped", [d["code"] for d in res["diagnostics"]])     # C-96(결정 466): 멈춘 까닭을 적는 진단. 예전에는 monitored-void
 
     def test_a_plain_ledger_is_read_as_before(self):
         res, same = self.told(self.good)
