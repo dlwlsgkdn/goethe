@@ -1,0 +1,2 @@
+# C-99(결정 473): 첫 받은 사건 앞의 출력도 같은 규칙이다. 예전에는 위반이었다(종료 코드 1)
+monitor w/pay_cart.goethe w/first.jsonl --world w/small.world

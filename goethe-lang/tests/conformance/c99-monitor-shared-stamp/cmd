@@ -1,0 +1,2 @@
+# C-99(결정 473): 같은 로그를 다른 기능으로 대조한다. Receipt 는 StampCard 의 emitted 에 없다. 예전에는 위반이었다(종료 코드 1)
+monitor w/stamp_card.goethe w/both.jsonl --world w/stamp.world

@@ -1,0 +1,2 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Pay", "args": {"cart": "a"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "Stamped", "args": {"cart": "a"}}

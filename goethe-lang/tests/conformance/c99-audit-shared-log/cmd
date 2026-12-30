@@ -1,0 +1,2 @@
+# C-99(결정 473): 다시 대조하는 로그에도 같은 규칙이다. 넘기지 않은 칸(Sell) 뒤의 Spent 가 till 을 7 에서 6 으로 줄였고 정산이 6 을 냈다. 예전에는 위반이라고 했다(종료 코드 1)
+audit w/day_shift.goethe --world w/day.world

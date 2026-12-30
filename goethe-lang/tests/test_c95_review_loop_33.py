@@ -136,12 +136,13 @@ class HandedEffectTest(unittest.TestCase):
             with self.subTest(title):
                 self.assertEqual(self.told(items, *args, **kw), want)
 
-    def stopped(self, items, line, *said, **kw):
+    def stopped(self, items, line, *said, why="unemitted", **kw):
+        """멈추는 줄과 까닭. 까닭은 마지막으로 바꾼 출력의 것이고, emitted 에 없는 것은 C-99 부터 unemitted 다(결정 473. 예전에는 모두 handed)."""
         res = self.run_log(items, **kw)
         self.assertEqual((res["exit"], codes(res)[-1], len(res["errors"])), (2, STOP, 1))     # 앞에는 멈추기 전까지 본 위반이 있을 수 있다(C-96, 결정 466)
         d = res["errors"][0]
-        self.assertEqual((d["location"]["line"], d["params"]["why"]), (line, "handed"))
-        for s in said + ("넘겨받은 기능이나 범위의 일일 수 있습니다",):
+        self.assertEqual((d["location"]["line"], d["params"]["why"]), (line, why))
+        for s in said + ("넘겨받은 기능이나 범위의 일일 수 있습니다" if why == "handed" else "다른 기능이나 범위의 일일 수 있습니다",):
             self.assertIn(s, d["message"])
 
     def test_the_two_logs_of_the_review(self):
@@ -168,9 +169,9 @@ class HandedEffectTest(unittest.TestCase):
                    ("넘긴 걸음 둘", CUT + [FREED] + GETS + ["in:Cancel@o2", "out:Freed@o2 shelf=s", "in:Cancel@o1", FREED], (0, []))))
 
     def test_it_stops_when_the_number_leaves_its_type(self):
-        self.stopped(CUT + [HELD] + GETS, 4, "Held 의 효과(shelf.free decreases by 1)", "Shelf(s).free 의 값 -1 이(가) Room 의 한계 0~3 밖입니다")
+        self.stopped(CUT + [HELD] + GETS, 4, "Held 의 효과(shelf.free decreases by 1)", "Shelf(s).free 의 값 -1 이(가) Room 의 한계 0~3 밖입니다", why="handed")
         self.stopped(CUT + [topped(3), FREED, "out:Refunded@o1"] + GETS, 5, "Freed", "값 4 이(가)")     # 그 수를 마지막으로 바꾼 줄
-        self.stopped(CUT + [HELD], 4, "값 -1")                                                           # 읽는 줄이 뒤에 없어도
+        self.stopped(CUT + [HELD], 4, "값 -1", why="handed")                                                           # 읽는 줄이 뒤에 없어도
         self.stopped(CUT + ["out:Paired@o1 rack=r more=1"] + GETS, 4, "Rack(r).pairs 의 값 1", "step 2")
 
     def test_it_stops_when_the_effect_cannot_be_computed(self):
@@ -186,13 +187,13 @@ class HandedEffectTest(unittest.TestCase):
         self.same((("기한 앞에 풀림", go + [FREED, "+20 in:Buy@o3", "out:SoldOut@o3"], (1, [LATE])),
                    ("기한 뒤에 풀림", go + ["+20 " + FREED, "in:Buy@o3", "out:SoldOut@o3"], (0, [])),
                    ("기한 앞의 합이 0", go + [FREED, HELD, "+20 in:Buy@o3", "out:SoldOut@o3"], (0, []))))
-        self.stopped(go + [HELD, "+20 " + FREED], 6, "값 -1")       # 기한이 되었을 때의 수가 한계 밖이면 그것으로 판정하지 않는다
+        self.stopped(go + [HELD, "+20 " + FREED], 6, "값 -1", why="handed")       # 기한이 되었을 때의 수가 한계 밖이면 그것으로 판정하지 않는다
 
     def test_a_late_output_of_an_earlier_step_is_counted_once(self):
         """Held 는 그 걸음에서 빠진 출력으로 알렸고 그 효과는 이미 셈했다. 두 번 셈하면 -1 이 되어 멈춘다."""
         late = ["in:Buy@o1", "in:Cancel@o1", HELD]
         self.same((("늦은 출력", late + SOLD, (1, [MISSING])), ("늦은 출력과 풀림", late + [FREED] + GETS, (1, [MISSING]))))
-        self.stopped(late + [HELD], 4, "값 -1")
+        self.stopped(late + [HELD], 4, "값 -1", why="handed")
 
     def test_the_numbers_of_the_subject_itself_are_changed_too(self):
         """L2 는 'within 9 seconds of Held(order): order.noted equals 0' 이다. C-98 부터 대상 자신의 수도 바뀐다(결정 472. 예전에는 (0, []))."""
@@ -201,7 +202,9 @@ class HandedEffectTest(unittest.TestCase):
     def test_logs_without_such_an_output_are_judged_as_before(self):
         self.same((("효과가 없는 사건", CUT + ["out:Refunded@o1"] + SOLD, (0, [])), ("어휘에 없는 사건", CUT + ["out:Other@o1"] + SOLD, (0, [])),
                    ("출력이 없음", CUT + SOLD, (0, [])), ("넘긴 칸이 없음", CUT[:2] + SOLD, (0, [])),
-                   ("넘기지 않은 칸 뒤의 효과는 위반일 뿐", CUT[:2] + [FREED] + SOLD, (1, [UNEXPECTED]))))
+                   ("넘기지 않은 칸 뒤의 제 출력은 위반일 뿐", CUT[:2] + [HELD] + SOLD, (1, [UNEXPECTED])),
+                   # emitted 에 없는 Freed 는 넘기지 않은 칸 뒤에서도 효과까지 읽는다(C-99, 결정 473. 예전에는 앞의 것이 (1, [UNEXPECTED]) 였다)
+                   ("넘기지 않은 칸 뒤의 효과, 옛 수", CUT[:2] + [FREED] + SOLD, (1, WRONG)), ("넘기지 않은 칸 뒤의 효과", CUT[:2] + [FREED] + GETS, (0, []))))
 
     def test_the_reactions_table(self):
         self.same((("풀린 뒤 Held", CUT + [FREED] + GETS, (0, [])), ("풀린 뒤 SoldOut", CUT + [FREED] + SOLD, (1, WRONG)),
@@ -217,7 +220,8 @@ class HandedEffectTest(unittest.TestCase):
 
     def test_the_count_of_uncompared_outputs_is_as_before(self):
         res = self.run_log(CUT + [FREED, "out:Refunded@o1"] + GETS)
-        self.assertEqual(res["skipped"], [{"kind": "handled", "steps": 1, "outputs": 2}])
+        self.assertEqual(res["skipped"], [{"kind": "handled", "steps": 1, "outputs": 0}, {"kind": "unemitted", "outputs": 2}])     # C-99 부터 따로(결정 473)
+        self.assertEqual(self.run_log(CUT + [FREED, HELD] + SOLD)["skipped"], [{"kind": "handled", "steps": 1, "outputs": 1}, {"kind": "unemitted", "outputs": 1}])
 
     def test_the_audit_judges_the_log_again(self):
         for name, world, exit, found in (("held.jsonl", "free2.world", 1, True), ("freed.jsonl", "free1.world", 0, False)):

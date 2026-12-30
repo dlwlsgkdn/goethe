@@ -48,11 +48,13 @@ class HandedOutputTest(unittest.TestCase):
 
     def test_outputs_after_a_handed_step_are_not_compared(self):
         for text, outputs in (("in:MainsLost", 0), ("in:MainsLost out:SwitchOver", 1), ("in:MainsLost out:SwitchOver out:SwitchOver out:StopEngine", 3),
-                              ("in:MainsLost out:SwitchOver@o2", 1), ("in:MainsLost out:Restart", 1), ("in:MainsLost out:Cooled", 1),
-                              ("in:MainsLost out:Alarm", 1)):
+                              ("in:MainsLost out:SwitchOver@o2", 1), ("in:MainsLost out:Alarm", 1)):
             with self.subTest(text=text):
                 got = self.told(GO + text)
                 self.assertEqual(got[:3], (0, [], [{"kind": "handled", "steps": 1, "outputs": outputs}]))
+        for text in ("in:MainsLost out:Restart", "in:MainsLost out:Cooled"):      # emitted 에 없는 것은 C-99 부터 따로 센다(결정 473)
+            with self.subTest(text=text):
+                self.assertEqual(self.told(GO + text)[:3], (0, [], [{"kind": "handled", "steps": 1, "outputs": 0}, {"kind": "unemitted", "outputs": 1}]))
 
     def test_the_alert_of_a_handed_step_is_still_compared(self):
         """Storm 두 번: 둘 다 넘긴 칸에 닿고, 둘째가 at most 1 을 깨 Alarm 을 내야 한다."""
@@ -92,9 +94,11 @@ class HandedOutputTest(unittest.TestCase):
 
     def test_a_step_dropped_by_a_broken_assumption_is_not_handed(self):
         got = self.told("in:Press out:Light in:Mute out:Light in:Mute out:Light", "hand_all.goethe", "horn", key="horn", one="h1")
-        self.assertEqual(got[:3], (1, [BROKEN, UNEXPECTED], [{"kind": "handled", "steps": 2, "outputs": 2}]))
+        # Light 는 이 기능의 emitted 에 없어 자리와 상관없이 다른 기능의 것이다(C-99, 결정 473. 예전에는 마지막 것이 UNEXPECTED 였다)
+        self.assertEqual(got[:3], (1, [BROKEN], [{"kind": "handled", "steps": 2, "outputs": 0}, {"kind": "unemitted", "outputs": 3}]))
 
     def test_the_words(self):
+        other = "  견주지 않음: 이 기능의 emitted 에 없는 사건은 다른 기능의 출력으로 봅니다(견주지 않은 출력 {}개)\n"
         line = "  견주지 않음: handled by 칸에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다(걸음 {}개, 견주지 않은 출력 {}개)\n"
         only = "다만 그 걸음이 깬 가정이나 타이머의 if broken 의 경보는 내야 하므로, 그 경보만 견주었습니다(1개)"
         for text, feature, where, key, said, unsaid in (
@@ -102,7 +106,7 @@ class HandedOutputTest(unittest.TestCase):
                  [line.format(1, 1), "위반 없음. 견준 걸음의 동작이 진술과 일치하고, 이 로그가 시험한 가정과"], ["다만 그 걸음이"]),
                 (GO + "in:Cooled out:StopEngine", "run_outage.goethe", "outage", {}, ["위반 없음. 동작이 진술과 일치하고, "], ["견주지 않음"]),
                 ("in:Press in:Mute out:Light", "hand_all.goethe", "horn", {"key": "horn", "one": "h1"},
-                 [line.format(2, 1), "위반 없음. 동작을 견준 걸음은 없고, 가정과 기한이 지켜졌습니다."], ["일치하고"]),
+                 [line.format(2, 0), other.format(1), "위반 없음. 동작을 견준 걸음은 없고, 가정과 기한이 지켜졌습니다."], ["일치하고"]),
                 (GO + "in:Storm in:Storm out:SwitchOver", "run_outage.goethe", "outage", {},
                  [line.format(2, 1), only, "진술이 요구한 출력이 없습니다: Alarm(o1)"], ["진술에 없는 출력"])):
             with self.subTest(text=text):
@@ -113,11 +117,12 @@ class HandedOutputTest(unittest.TestCase):
                     self.assertNotIn(s, shown)
 
     def test_the_reactions_table(self):
-        for text, found in (("in:Press out:Hoot in:Mute out:Light", []), ("in:Mute out:Light in:Press", [MISSING]),
-                            ("in:Mute out:Light in:Press out:Light", [UNEXPECTED, MISSING])):
+        for text, found, own, others in (("in:Press out:Hoot in:Mute out:Light", [], 0, 1), ("in:Mute out:Light in:Press", [MISSING], 0, 1),
+                                         ("in:Mute out:Hoot in:Press out:Hoot", [], 1, 0), ("in:Mute in:Press out:Hoot out:Hoot", [UNEXPECTED], 0, 0),
+                                         ("in:Mute out:Light in:Press out:Light", [MISSING], 0, 2)):     # C-99 전에는 둘째 Light 가 UNEXPECTED 였다(결정 473)
             with self.subTest(text=text):
                 got = self.told(text, "sound_horn.goethe", "horn", key="horn", one="h1")
-                self.assertEqual(got[:3], (int(bool(found)), found, [{"kind": "handled", "steps": 1, "outputs": 1}]))
+                self.assertEqual(got[:3], (int(bool(found)), found, [{"kind": "handled", "steps": 1, "outputs": own}] + [{"kind": "unemitted", "outputs": others}] * bool(others)))
 
     def test_the_output_is_counted_only_for_only_after(self):
         """견주지 않은 출력은 count of 에 세지 않는다. only after 에는 C-95 부터 센다(결정 463. 예전에는 BROKEN, UNEXPECTED 였다)."""

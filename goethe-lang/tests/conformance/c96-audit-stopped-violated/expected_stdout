@@ -1,7 +1,7 @@
 감사 보고: OpenBox   진술 해시 47f766d74a11   approved: tester, 2026-12-30
   위반  로그 bad.jsonl 을(를) 다시 대조했더니 위반 1건이 관측됩니다(생애 주기의 출력). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
         t=0s Unlock(b1): 진술이 요구한 출력이 없습니다: Opened(b1)
-  오류  로그 bad.jsonl 을(를) 끝까지 다시 대조하지 못했습니다. 이 로그의 monitored 증거는 무효이고, 남은 줄에 위반이 있는지는 모릅니다. 멈춘 까닭: 로그 3번째 줄을 해석하지 못했습니다: handled by 칸 뒤의 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 넘겨받은 기능이나 범위의 일일 수 있습니다
+  오류  로그 bad.jsonl 을(를) 끝까지 다시 대조하지 못했습니다. 이 로그의 monitored 증거는 무효이고, 남은 줄에 위반이 있는지는 모릅니다. 멈춘 까닭: 로그 3번째 줄을 해석하지 못했습니다: 이 기능의 emitted 에 없는 출력 Refilled 의 효과(shelf.left increases by more)를 수에 반영하지 못합니다: Shelf(s).left 의 값 14 이(가) Count 의 한계 0~9 밖입니다. 이 진술이 정하지 않은 출력이라 다른 기능이나 범위의 일일 수 있습니다
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to two]

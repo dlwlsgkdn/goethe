@@ -115,7 +115,9 @@ SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row"
 
 def skipped_line(kind, counts):
     """갈래 kind 의 칸에 닿아 견주지 않은 걸음의 줄. test 와 monitor(결정 461)가 같은 말을 쓴다. counts 는 저마다 센 수의 글이다.
-    unreceived 는 monitor 만의 것으로, 이 기능이 받지 않는 사건 뒤의 출력이다(결정 467)."""
+    unreceived 와 unemitted 는 monitor 만의 것으로, 이 기능이 받지 않는 사건 뒤의 출력(결정 467)과 이 기능의 emitted 에 없는 출력(결정 473)이다."""
+    if kind == "unemitted":
+        return f"  견주지 않음: 이 기능의 emitted 에 없는 사건은 다른 기능의 출력으로 봅니다({counts})"
     if kind == "unreceived":
         return f"  견주지 않음: 이 기능이 받지 않는 사건 뒤의 출력은 이 진술이 정하지 않습니다({counts})"
     return f"  견주지 않음: {SKIPPED[kind]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다({counts})"

@@ -1,0 +1,2 @@
+# C-99(결정 473): 어휘에도 emitted 에도 없는 Foo 는 두 번 나와도 주의 하나로 알리고 다른 기능의 것으로 센다. 예전에는 위반이었다(종료 코드 1)
+monitor w/pay_cart.goethe w/undeclared.jsonl --world w/small.world
