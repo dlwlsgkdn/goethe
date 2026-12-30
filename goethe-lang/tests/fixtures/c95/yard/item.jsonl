@@ -1,0 +1,4 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Buy", "args": {"order": "o1"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "Held", "args": {"order": "o1", "shelf": "s"}}
+{"v": 2, "seq": 2, "t": 3, "dir": "in", "event": "Cancel", "args": {"order": "o1"}}
+{"v": 2, "seq": 3, "t": 4, "dir": "out", "event": "Returned", "args": {"order": "o1", "line": {"shelf": "z", "count": 1}}}

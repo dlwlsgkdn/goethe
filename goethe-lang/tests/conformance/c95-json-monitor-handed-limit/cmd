@@ -1,0 +1,2 @@
+# C-95(결정 465): 같은 멈춤의 --json. 코드는 log-syntax 이고 why 는 handed 다
+monitor w/buy.goethe w/held.jsonl --world w/free1.world --json

@@ -117,10 +117,10 @@ class HandedOutputTest(unittest.TestCase):
                 got = self.told(text, "sound_horn.goethe", "horn", key="horn", one="h1")
                 self.assertEqual(got[:3], (int(bool(found)), found, [{"kind": "handled", "steps": 1, "outputs": 1}]))
 
-    def test_the_output_is_not_counted_elsewhere(self):
-        """견주지 않은 출력은 전처럼 only after 와 count of 에 세지 않는다. 이것을 바꿀지는 PR 의 남은 질문이다."""
+    def test_the_output_is_counted_only_for_only_after(self):
+        """견주지 않은 출력은 count of 에 세지 않는다. only after 에는 C-95 부터 센다(결정 463. 예전에는 BROKEN, UNEXPECTED 였다)."""
         text = GO + "in:MainsLost out:SwitchOver in:Cooled out:StopEngine"
-        self.assertEqual(self.told(text, "after_over.goethe")[1], [BROKEN, UNEXPECTED])
+        self.assertEqual(self.told(text, "after_over.goethe")[1], [])
         self.assertEqual(self.told(text, "count_over.goethe")[1], [])
         self.assertEqual(self.told(text.replace(" out:StopEngine", ""), "count_over.goethe")[1], [MISSING])
 

@@ -1,0 +1,37 @@
+feature BuyYard uses YardWords grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Buy, Cancel
+  emitted  : Held, SoldOut
+  state    : Order.state, Shelf.free
+
+lifecycle Order.state resting: Draft, Taken
+  | # | in    | on     | when                         | next  | does    | emits                             |
+  | 1 | Draft | Buy    | order.shelf.free at least 1  | Taken | nothing | Held(shelf: shelf of order.shelf) |
+  | 2 | Draft | Buy    | order.shelf.free less than 1 | Draft | nothing | SoldOut()                         |
+  | 3 | Draft | Cancel | ignored |
+  | 4 | Taken | Buy    | ignored |
+  | 5 | Taken | Cancel | handled by Refund |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 5 seconds of SoldOut(order): order.shelf.free equals 0
+      requires monitored
+  L2  within 9 seconds of Held(order): order.noted equals 0
+      requires monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

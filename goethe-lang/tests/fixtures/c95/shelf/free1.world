@@ -1,0 +1,5 @@
+world free1
+  shelf s: free 1
+  order o1: shelf s
+  order o2: shelf s
+  order o3: shelf s

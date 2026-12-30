@@ -1,0 +1,2 @@
+# C-95(결정 465): 넘긴 칸 뒤의 출력이 빈자리를 -1 로 만들면 그 줄에서 멈추고 까닭을 적는다
+monitor w/buy.goethe w/held.jsonl --world w/free1.world

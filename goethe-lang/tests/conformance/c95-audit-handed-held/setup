@@ -1,0 +1,2 @@
+check w/buy.goethe --world w/free2.world
+monitor w/buy.goethe w/held.jsonl --world w/free2.world

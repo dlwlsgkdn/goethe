@@ -1,0 +1,2 @@
+# C-95(결정 464): 같은 check 의 --json. places 의 how 가 not-computed 다
+check w/keep_low.goethe --world w/low.world --json

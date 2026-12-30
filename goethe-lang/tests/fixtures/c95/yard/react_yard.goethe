@@ -1,0 +1,32 @@
+feature ReactYard uses YardWords grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Buy, Cancel
+  emitted  : Held, SoldOut
+  state    : Shelf.free
+
+reactions Order
+  | # | on     | when                         | does    | emits                             |
+  | 1 | Buy    | order.shelf.free at least 1  | nothing | Held(shelf: shelf of order.shelf) |
+  | 2 | Buy    | order.shelf.free less than 1 | nothing | SoldOut()                         |
+  | 3 | Cancel | handled by Refund |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

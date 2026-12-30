@@ -1,0 +1,45 @@
+vocabulary YardWords owner: human grammar: 2
+
+-- C-95 의 시험 자료(결정 465). 넘긴 칸 뒤의 출력이 바꾸는 수의 갈래마다 사건을 하나씩 둔다
+
+type Room is integer, between 0 and 3 inclusive
+type Pair is integer, between 0 and 8 inclusive, step 2
+
+entity Shelf
+  free : Room (changes)
+
+entity Rack
+  pairs : Pair (changes)
+
+entity Line
+  shelf : Shelf
+  count : Room
+
+entity Order
+  shelf : Shelf
+  lines : list of Line
+  noted : Room (changes)
+  state : one of Draft, Taken
+
+event Buy(order)
+event Cancel(order)
+event SoldOut(order)
+event Held(order, shelf)
+  effect: shelf.free decreases by 1
+event Freed(order, shelf)
+  effect: shelf.free increases by 1
+
+-- 아래는 이 기능들이 내보내지 않는 사건이다
+event Topped(order, shelf, more: Room)
+  effect: shelf.free increases by more
+event Returned(order, line)
+  effect: shelf of line.shelf free increases by line.count
+event Marked(order)
+  effect: shelf of order.shelf free increases by 1
+event Doubled(order, shelf)
+  effect: shelf.free increases by shelf.free
+event Paired(order, rack, more: Room)
+  effect: rack.pairs increases by more
+event Noted(order)
+  effect: order.noted increases by 1
+event Refunded(order)

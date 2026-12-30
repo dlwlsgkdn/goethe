@@ -1,0 +1,2 @@
+# C-95(결정 465): reactions 표도 같다. Freed 뒤이므로 o2 의 SoldOut 은 틀렸다
+monitor w/react_yard.goethe w/react.jsonl --world w/react.world
