@@ -1867,13 +1867,18 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 평가 반복 38바퀴의 반영 (C-100)
 
-`cmd`의 주석이 `C-100`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c100/`의 `porch`입니다. "전"은 `fa5e72fe`의 검사기입니다.
+`cmd`의 주석이 `C-100`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c100/`의 `porch`와 `belfry`입니다. "전"은 `fa5e72fe`의 검사기입니다.
 
 | 사례 | 종료 코드(전) | 지키는 것 |
 | --- | --- | --- |
 | `c100-check-uncompared-broken`, `c100-json-check-uncompared-broken` | 0(0) | 탐색이 한 번도 견주지 않은 불변식이 실제 횟수로 깨지면 성립했다고 하지 않고 견주지 않았다고 함(38-2). 견준 것은 전처럼 성립했다고 함 |
+| `c100-monitor-opaque-late` | 0(1) | `opaque` 가정의 `if broken`의 경보가 받은 사건 뒤에 늦게 나온 로그. 위반이 아니라 견주지 않은 출력으로 세고 그 가정의 번호를 적음(결정 474) |
+| `c100-monitor-opaque-missing` | 1(1) | 같은 경보가 있어도 행이 요구한 출력이 빠진 것은 위반임 |
+| `c100-json-monitor-opaque-both` | 0(1) | 행이 요구한 경보는 채우고, 더 나온 것과 넘긴 칸 뒤의 것은 `kind`가 `opaque`인 항목 하나에 셈 |
+| `c100-audit-opaque-again` | 0(1) | 다시 대조하는 로그에도 같은 규칙임 |
+| `c100-test-opaque-alarm` | 1(1) | `test`는 그 경보를 낸 구현을 전처럼 불일치로 봄 |
 
-`test_c100_review_loop_38.py`가 단위 시험입니다. `UncomparedInvariantTest`가 38-2를 봅니다. 기대가 바뀐 기존 시험은 `test_c87_unheld.py`의 `test_check_is_as_before` 하나입니다. 그 I2는 탐색이 견주지 않은 불변식이라 꼴이 `invariant-uncompared`가 되었습니다.
+`test_c100_review_loop_38.py`가 단위 시험입니다. `UncomparedInvariantTest`가 38-2를, `OpaqueAlarmTest`가 결정 474를 봅니다(앞뒤 비교 표는 `ROWS`). 기대가 바뀐 기존 시험은 `test_c87_unheld.py`의 `test_check_is_as_before` 하나입니다. 그 I2는 탐색이 견주지 않은 불변식이라 꼴이 `invariant-uncompared`가 되었습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

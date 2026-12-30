@@ -1,0 +1,2 @@
+# C-100(38-1, 결정 474): opaque 가정 A1 의 if broken 의 경보가 받은 사건의 5초 뒤에 나왔다. 그 가정이 깨졌는지는 기계가 알 수 없으므로 위반이 아니라 견주지 않은 출력으로 센다. 예전에는 '진술에 없는 출력'이라고 했다(종료 코드 1)
+monitor w/guard_bell.goethe w/late.jsonl --world w/small.world

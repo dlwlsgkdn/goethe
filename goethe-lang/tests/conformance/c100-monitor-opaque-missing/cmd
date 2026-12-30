@@ -1,0 +1,2 @@
+# C-100(38-1, 결정 474): 같은 경보가 있어도 행이 요구한 Ding 이 빠진 것은 전처럼 위반이다
+monitor w/guard_bell.goethe w/missing.jsonl --world w/small.world

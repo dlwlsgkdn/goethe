@@ -1,0 +1,40 @@
+feature KeepBell                              uses Belfry  grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  A1  Reset: only after Ding, at most 1 in total
+      if broken: emit Alarm
+      requires monitored
+  A2  opaque: the lid is closed
+      if broken: emit Alarm
+      requires assumed
+  A3  opaque: the rope is dry
+      if broken: emit Alarm, emit Siren
+      requires assumed
+
+observes
+  received : Press, Reset, Kick
+  emitted  : Ding, Alarm, Siren
+  state    : Bell.state
+
+lifecycle Bell.state                          resting: Quiet, Rung
+  | # | in    | on    | when | next  | does    | emits   |
+  | 1 | Quiet | Press | any  | Rung  | nothing | Ding()  |
+  | 2 | Rung  | Press | ignored |
+  | 3 | Rung  | Reset | any  | Quiet | nothing | nothing |
+  | 4 | Quiet | Reset | impossible since A1 |
+  | 5 | Quiet | Kick  | any  | Quiet | nothing | Alarm() |
+  | 6 | Rung  | Kick  | handled by Care |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

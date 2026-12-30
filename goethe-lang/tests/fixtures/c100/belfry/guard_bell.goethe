@@ -1,0 +1,30 @@
+feature GuardBell                             uses Belfry  grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  A1  opaque: the lid is closed
+      if broken: emit Alarm
+      requires assumed
+
+observes
+  received : Press
+  emitted  : Ding, Alarm
+  state    : Bell.state
+
+lifecycle Bell.state                          resting: Quiet, Rung
+  | # | in    | on    | when | next | does    | emits  |
+  | 1 | Quiet | Press | any  | Rung | nothing | Ding() |
+  | 2 | Rung  | Press | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

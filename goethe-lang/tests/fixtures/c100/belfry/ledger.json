@@ -1,0 +1,21 @@
+{
+  "KeepBell": {
+    "spec_hash": "62a6e4939a63",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small"
+      },
+      "A1": {
+        "monitored": "monitored, both.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "both.jsonl": {
+        "path": "both.jsonl"
+      }
+    }
+  }
+}
