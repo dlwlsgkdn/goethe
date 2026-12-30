@@ -28,7 +28,7 @@ LEDGER = ".goethe-evidence.json"
 HUMAN = "approved: human, 0 questions"
 LATER = "approved: kim, 0 questions"
 SPECIAL = "보통 파일이 아닙니다(파이프나 장치 따위)"
-CALLED = {"keep": ("half", "step", "low"), "half": ("step", "low"), "step": ("low",)}     # 부르는 쪽 → 거쳐서 부르는 것까지
+CALLED = {"keep": ("half", "step", "trim"), "half": ("step", "trim"), "step": ("trim",)}     # 부르는 쪽 → 거쳐서 부르는 것까지
 
 
 def warned(res, code):
@@ -57,7 +57,7 @@ def apart(c, *argv):
 
 
 class CalledApprovalTest(unittest.TestCase):
-    """기능 Keep 이 함수 Half 를, Half 가 결정표 Step 을, Step 이 함수 Low 를 부른다."""
+    """기능 Keep 이 함수 Half 를, Half 가 결정표 Step 을, Step 이 함수 Trim 을 부른다."""
 
     def setUp(self):
         self.c = folder(self, "tub", "c99")
@@ -70,7 +70,7 @@ class CalledApprovalTest(unittest.TestCase):
         return self.c.run("audit", f"{name}.goethe")
 
     def test_approving_a_called_unit_keeps_the_evidence(self):
-        for one in ("half", "step", "low"):
+        for one in ("half", "step", "trim"):
             self.c.edit(f"{one}.goethe", HUMAN, LATER)
             for name in CALLED:
                 with self.subTest(changed=one, audited=name):
@@ -81,7 +81,7 @@ class CalledApprovalTest(unittest.TestCase):
             self.c.edit(f"{one}.goethe", LATER, HUMAN)
 
     def test_anything_else_in_a_called_unit_makes_it_stale(self):
-        for one in ("half", "step", "low"):
+        for one in ("half", "step", "trim"):
             self.c.edit(f"{one}.goethe", "I1  result at most n", "I1  result at most 4")
             for name, called in CALLED.items():
                 with self.subTest(changed=one, audited=name):
@@ -104,7 +104,7 @@ class CalledApprovalTest(unittest.TestCase):
                     self.c.run("check", "half.goethe"), self.audit("half")]
             return [json.dumps(r, ensure_ascii=False, sort_keys=True) for r in runs]
         first = results()
-        for one in ("step", "low"):     # half 는 제 명령도 돌리므로 그대로 둔다
+        for one in ("step", "trim"):     # half 는 제 명령도 돌리므로 그대로 둔다
             self.c.edit(f"{one}.goethe", HUMAN, "unapproved")
         second = results()
         self.assertIn("unapproved", second[-1])
@@ -159,7 +159,7 @@ class PipeTest(unittest.TestCase):
         c = folder(self, "tub", "c99")
         c.write("other.world", read(c.path("small.world")))
         self.assertEqual(c.run("test", "keep.goethe", "--impl", "keep_impl.py", "--walks", "2", "--length", "3")["exit"], 0)
-        for name, exit in (("tub.goethe", 2), ("half.goethe", 2), ("low.goethe", 2), ("small.world", 2), (LEDGER, 2), ("keep.approval", 2),
+        for name, exit in (("tub.goethe", 2), ("half.goethe", 2), ("trim.goethe", 2), ("small.world", 2), (LEDGER, 2), ("keep.approval", 2),
                            ("keep_impl.py", 1), ("aaa.goethe", 1)):     # 끝의 둘은 읽지 않고 지나간다. 요구한 checked 가 없어 1 이다
             kept = os.path.exists(c.path(name))
             if kept:

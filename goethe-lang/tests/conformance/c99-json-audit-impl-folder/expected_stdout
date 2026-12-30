@@ -83,7 +83,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 13af94635766 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "message": "승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 020167734b3f 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
       "who": null,
       "location": {
         "file": "w/keep.approval",
@@ -96,7 +96,7 @@
       "trace": null,
       "params": {
         "path": "w/keep.approval",
-        "hash": "13af94635766"
+        "hash": "020167734b3f"
       },
       "repairs": {
         "allowed": [
@@ -120,7 +120,7 @@
   "errors": [],
   "warnings": [],
   "feature": "Keep",
-  "spec_hash": "a4b9d0289949",
+  "spec_hash": "c5f3cb602c22",
   "approval": "approved: human, 0 questions",
   "stale": null,
   "void": {
@@ -286,16 +286,16 @@
         "edges": []
       },
       {
-        "name": "Low",
-        "kind": "function",
-        "file": "w/low.goethe",
+        "name": "Step",
+        "kind": "decision",
+        "file": "w/step.goethe",
         "approval": "approved: human, 0 questions",
         "edges": []
       },
       {
-        "name": "Step",
-        "kind": "decision",
-        "file": "w/step.goethe",
+        "name": "Trim",
+        "kind": "function",
+        "file": "w/trim.goethe",
         "approval": "approved: human, 0 questions",
         "edges": []
       }
@@ -308,7 +308,7 @@
     "severity": "warning",
     "label": "주의",
     "kind": null,
-    "message": "승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 13af94635766 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "message": "승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 020167734b3f 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
     "who": null,
     "location": {
       "file": "w/keep.approval",
@@ -321,7 +321,7 @@
     "trace": null,
     "params": {
       "path": "w/keep.approval",
-      "hash": "13af94635766"
+      "hash": "020167734b3f"
     },
     "repairs": {
       "allowed": [
@@ -346,7 +346,7 @@
     "path": "w/keep.approval",
     "exists": false,
     "hash": null,
-    "current_hash": "13af94635766",
+    "current_hash": "020167734b3f",
     "bound": false
   }
 }

@@ -2,7 +2,7 @@ tests/fixtures/c99/tub/tub.goethe w/tub.goethe
 tests/fixtures/c99/tub/keep.goethe w/keep.goethe
 tests/fixtures/c99/tub/half.goethe w/half.goethe
 tests/fixtures/c99/tub/step.goethe w/step.goethe
-tests/fixtures/c99/tub/low.goethe w/low.goethe
+tests/fixtures/c99/tub/trim.goethe w/trim.goethe
 tests/fixtures/c99/tub/small.world w/small.world
 tests/fixtures/c98/folder/note.txt w/keep_impl.py/note.txt
 tests/fixtures/c99/tub/ledger.json w/.goethe-evidence.json

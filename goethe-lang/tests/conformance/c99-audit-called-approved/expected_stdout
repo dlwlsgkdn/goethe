@@ -1,4 +1,4 @@
-감사 보고: Keep   진술 해시 a4b9d0289949   approved: human, 0 questions
+감사 보고: Keep   진술 해시 c5f3cb602c22   approved: human, 0 questions
 
   문장      요구                상태  달성한 증거
   lifecycle checked             충족  [checked up to tub; tested 14 cases, keep_impl.py@ed7a41f6baef]
@@ -19,10 +19,10 @@
   타입 한계  필드 Tub.m: 도달한 값에서
   since     lifecycle #1 의 m: 부른 함수 Half 의 check 에 기댐
   부른 단위  함수 Half (w/half.goethe): approved: human, 0 questions
-            함수 Low (w/low.goethe): approved: human, 0 questions
             결정표 Step (w/step.goethe): approved: human, 0 questions
+            함수 Trim (w/trim.goethe): approved: human, 0 questions
             담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
 
-  주의  승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 13af94635766 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 020167734b3f 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 통과. 모든 문장이 요구한 증거를 갖췄습니다.

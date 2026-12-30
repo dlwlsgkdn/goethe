@@ -1,4 +1,4 @@
-function Low(n: N) : N                  uses Tub  grammar: 2
+function Trim(n: N) : N                 uses Tub  grammar: 2
 approved: human, 0 questions
 
 requires

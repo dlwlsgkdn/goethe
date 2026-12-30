@@ -1,4 +1,4 @@
-감사 보고: Keep   진술 해시 df8490a08ad3   approved: human, 0 questions
+감사 보고: Keep   진술 해시 af69bdffeb9a   approved: human, 0 questions
   주의  장부의 증거는 다른 판의 진술에 대한 것이어서 모두 무효로 처리했습니다.
 
   문장      요구                상태  달성한 증거
@@ -20,10 +20,10 @@
   타입 한계  필드 Tub.m: 탐색하지 않음(다시 만든 checked 증거가 없음)
   since     lifecycle #1 의 m: 부른 함수 Half 의 check 에 기댐
   부른 단위  함수 Half (w/half.goethe): approved: human, 0 questions
-            함수 Low (w/low.goethe): approved: human, 0 questions
             결정표 Step (w/step.goethe): approved: human, 0 questions
+            함수 Trim (w/trim.goethe): approved: human, 0 questions
             담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐
 
-  주의  승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 735840ea1d92 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+  주의  승인이 기록 파일 w/keep.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 5722fb993e28 를 적으면 승인 뒤의 변경을 감사가 잡습니다
 
 결과: 실패. 요구 증거 미달 2건.

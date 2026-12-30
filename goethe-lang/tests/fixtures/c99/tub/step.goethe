@@ -2,10 +2,10 @@ decision Step(n: N, m: N) : N           uses Tub  grammar: 2
 approved: human, 0 questions
 
 table
-  | # | n          | m           | result    |
-  | 1 | at least 2 | at most 2   | Low(n: n) |
-  | 2 | at least 2 | more than 2 | 0         |
-  | 3 | at most 1  | any         | 0         |
+  | # | n          | m           | result     |
+  | 1 | at least 2 | at most 2   | Trim(n: n) |
+  | 2 | at least 2 | more than 2 | 0          |
+  | 3 | at most 1  | any         | 0          |
 always
   I1  result at most n
       requires checked
