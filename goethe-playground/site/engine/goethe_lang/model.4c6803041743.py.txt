@@ -220,13 +220,19 @@ NEW_NODES = {"times", "div", "rem", "larger", "smaller", "as", "since"}
 
 def ev_new(e, env, v):
     k = e[0]
-    if k == "since" and getattr(v.m, "citing", None) is not None:     # 인용을 적어 두는 식: 그 안에서 부른 단위를 적어 둔다(Model.cite)
-        v.m.citing.append(e[2])
+    if k == "since":       # 단위와 근거는 값을 바꾸지 않는다
+        citing, grounds = getattr(v.m, "citing", None), getattr(v.m, "grounds", None)
+        if citing is not None:      # 인용을 적어 두는 식: 그 안에서 부른 단위를 적어 둔다(Model.cite)
+            citing.append(e[2])
         try:
-            return ev(e[1], env, v)
+            got = ev(e[1], env, v)
         finally:
-            v.m.citing.pop()
-    if k in ("as", "since"):       # 단위와 근거는 값을 바꾸지 않는다
+            if citing is not None:
+                citing.pop()
+        if grounds is not None:     # 감사의 탐색: 근거를 단 이 값을 셈했다(결정 462)
+            grounds.add(id(e))
+        return got
+    if k == "as":
         return ev(e[1], env, v)
     a, b = ev(e[1], env, v), ev(e[2], env, v)
     if k == "times":
@@ -407,6 +413,8 @@ class Model:
         self.last_cited = []       # 마지막 step 의 행이 다른 단위의 명제를 근거로 든 부름들(cite)
         # 인용을 적어 두는 식(행의 when, does, emits 와 cites 가 보는 문장)을 셈하는 동안 그 값을 감싼 since 의 근거들. 그 밖에는 None
         self.citing = self.citing_row = None
+        # 셈한 since 노드의 id 들. 감사(evidence.reliance)만 집합을 둔다. 탐색이 한 번도 셈하지 않은 근거를 "확인"이라 적지 않기 위해서다(결정 462)
+        self.grounds = None
         # 인용한 부름이 든 when 칸들과 불변식·기한들. 거의 모든 진술에서 비어 있어 탐색이 느려지지 않는다(결정 407)
         self.citing_guards = {id(t.cond.guard) for t in self.core.transitions
                               if t.kind == "transition" and t.cond.guard is not None and cites_call(t.cond.guard)}

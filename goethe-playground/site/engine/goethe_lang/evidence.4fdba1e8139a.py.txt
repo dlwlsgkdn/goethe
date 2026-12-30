@@ -34,7 +34,7 @@ from .fn_audit import (approvals, explained, hidden, hidden_lines, print_unit_au
                        unmet_diag)
 from .fn_questions import reached_text
 from .function import is_unit, resting_on
-from .ir import sentence_texts
+from .ir import sentence_texts, walk
 from .ledger import (NO_LEDGER, TESTED_RUN, approval_hash, approval_load, approval_world, dry_run, hashes, impl_trouble,
                      ledger_load, ledger_path)
 from .lint import load
@@ -384,7 +384,14 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     rep = model = None
     if max_states is not None:
         model = Model(vocab, feat, world)
+        model.grounds = set()
         rep = explore(model, max_states)
+
+    def shown_by(e, row=None):
+        """식 e(행 row 의 것)에 단 근거의 how(결정 462). 탐색이 근거를 단 값을 모두 한 번은 셈했을 때만 "확인"(explored)이다."""
+        if rep is None or all(id(n) in model.grounds for n in walk(e) if n[0] == "since"):
+            return "explored"
+        return "not-reached" if row is not None and row not in rep["reached"] else "not-computed"
     out = {"explored": rep is not None,
            "bounds": [{"field": f"{k}.{f}", "n": n} for (k, f), n in world.bounds.items()],
            "scope_edges": [], "inputs": [], "states": [], "branches": [], "limits": {}, "since": []}
@@ -460,6 +467,9 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
             # 구문 짝이 아닌 여러 갈래(2단계의 다, 결정 259)는 탐색이 도달한 값마다 정확히 하나가 성립하는지 본다. 결과의 판은
             # 올리지 않는다(C-52 의 unreached_cells 처럼 있을 때만 있는 키. result.py)
             branch["by"] = "explored"
+        if rep is not None and (len(ids) == 1 or "by" in branch) \
+                and not any(c in rep["cells"] for c, i in cells.items() if i == ids):
+            branch["by"] = "not-reached"    # 탐색이 그 칸에 닿지 않아 조건을 셈한 적이 없다(결정 462)
         # 조건이 리터럴과의 비교뿐이면 선언된 전체에서도 겹침과 빈틈을 본다(2단계의 마, whole.py). 볼 수 있을 때만 있는 키다. 판정은
         # 그대로다. 둘 다 없으면 없다는 줄을 적는다(2단계의 바, PR #208 의 남은 질문 2). 구문 짝은 구문이 이미 모든 값에서 정하므로
         # 적지 않는다
@@ -483,15 +493,19 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
     declared = [nm for nm, d in vocab.defines.items() if d.get("basis") == "type"]
     reached = [nm for nm, d in vocab.defines.items() if d.get("bounds") is not None and d.get("basis") != "type"]
     fields = [f"{k}.{f}" for k, f in vocab.dynamic if (k, f) in vocab.field_types]
-    out["limits"] = {"declared": declared, "reached": reached, "fields": fields}
+    # 결과를 한 번도 셈하지 않은 정의와 인스턴스가 없는 필드의 한계는 도달한 값에서 본 것이 아니다(결정 462). 그런 것이 있을 때만 있는 키다
+    empty = [f"정의 {nm}" for nm in reached if shown_by(vocab.defines[nm]["expr"]) != "explored"]
+    empty += [f"필드 {k}.{f}" for k, f in vocab.dynamic if (k, f) in vocab.field_types and rep is not None and not world.ents.get(k)]
+    out["limits"] = {"declared": declared, "reached": [nm for nm in reached if f"정의 {nm}" not in empty],
+                     "fields": [f for f in fields if f"필드 {f}" not in empty], **({"uncomputed": empty} if empty else {})}
     if declared:
         out["since"].append({"places": ["정의 " + ", ".join(declared)], "refs": [], "how": "type"})
     for nm, d in vocab.defines.items():
         refs = since_refs_of(d["expr"])
         if refs:
-            out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": "explored"})
+            out["since"].append({"places": [f"정의 {nm}"], "refs": refs, "how": shown_by(d["expr"])})
     verdict = {}
-    out["since"] += row_since(vocab, feat, verdict, opened)
+    out["since"] += row_since(vocab, feat, verdict, opened, shown_by)
     # 부른 함수와 결정표(13-3 의 답 (가), 결정 280). 부르는 것이 있을 때만 키를 둔다(unreached_cells 처럼. 부르지 않는 기능의
     # 출력은 --json 까지 그대로). 담는 자리와 근거는 기능의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댄다
     units = [d["function"] for nm, d in sorted((getattr(vocab, "functions", None) or {}).items())
@@ -502,7 +516,7 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
         out["calls"] = [{"name": g.name, "kind": g.KIND, "file": rel(g.path), **hidden(g, world)} for g in units]
         # 부른 단위의 값이 다른 단위의 명제를 since 로 인용하면 그 근거도 따라 올린다(발견 18, 17.7, 2단계의 마). 있을 때만 있는 키다
         for g, c in zip(units, out["calls"]):
-            got = sinces(g)
+            got = sinces(g, world if rep is not None else None)
             if got:
                 c["since"] = got
     # 근거 없는 효과: 담는 필드의 한계는 탐색이 도달한 값에서만 본다(결정 111의 1. 효과의 근거는 라의 does).
@@ -516,11 +530,14 @@ def reliance(vocab, feat, world, max_states, tested=None, log_edges=None):
         if evn in senders:      # 새 꼴의 행이 내보내는 사건의 효과: 근거는 내보내는 행의 when 이다(결정 169)
             guarded = [r for r in senders[evn] if r["guard"] is not None]
             unraised = rep is not None and evn not in rep["raised"]
-            if guarded:
-                item = WithReceived(places=[f"사건 {evn} 의 효과"],
-                                    refs=[f"{feat.table} #{r['id']} 의 when" for r in guarded],
-                                    how="not-occurred" if unraised else "explored")
-                for r in guarded:
+            parts = {}      # 그 사건을 한 번도 내보내지 않은 행의 when 은 확인한 근거가 아니다(결정 462)
+            for r in guarded:
+                how = "not-occurred" if unraised else "explored" if rep is None or (r["id"], evn) in rep["raisers"] else \
+                    "not-computed" if r["id"] in rep["reached"] else "not-reached"
+                parts.setdefault(how, []).append(r)
+            for how, rows in parts.items():
+                item = WithReceived(places=[f"사건 {evn} 의 효과"], refs=[f"{feat.table} #{r['id']} 의 when" for r in rows], how=how)
+                for r in rows:
                     args = [a["expr"] for s in r["sends"] if s["event"] == evn for a in s.get("args", ())]
                     item.received += [i for i in received_by(r, args, opened) if i not in item.received]
                 out["since"].append(item)
@@ -570,11 +587,12 @@ def received_by(r, exprs, opened):
     return out
 
 
-def row_since(vocab, feat, verdict=None, opened=None):
+def row_since(vocab, feat, verdict=None, opened=None, shown_by=lambda e, row: "explored"):
     """새 꼴의 행이 담는 값(does 의 새 값, 내보낸 사건의 수 값)의 근거(결정 169). since 가 있으면 탐색이 보고, 없으면
     구간 산술(numeric.row_basis)이 타입으로 확인한 것만 "타입으로 확인"이다. 확인되지 않은 것은 근거 없음이다(닫힘 검사의
     no-basis. 독립 검토: 예전에는 since 가 없으면 모두 타입으로 확인이라 적었다). verdict 에 행의 판정을 모은다. opened 는 받은
-    값의 inputs 항목들이다. 탐색으로 확인한 근거는 그 행이 읽는 받은 값이 범위가 연 값일 때만 본 것이므로 함께 적는다(C-61)."""
+    값의 inputs 항목들이다. 탐색으로 확인한 근거는 그 행이 읽는 받은 값이 범위가 연 값일 때만 본 것이므로 함께 적는다(C-61).
+    shown_by(식, 행의 번호)는 그 근거를 탐색이 확인했는지의 how 다(결정 462)."""
     from .numeric import row_basis
     from .function import call_names
     verdict = {} if verdict is None else verdict
@@ -600,7 +618,7 @@ def row_since(vocab, feat, verdict=None, opened=None):
             if not called and (name, e, obj) in others:
                 continue        # 수가 아닌 값의 자리는 부름이 있을 때만 적는다
             if refs:
-                out.append(WithReceived(places=[name], refs=refs, how="explored"))
+                out.append(WithReceived(places=[name], refs=refs, how=shown_by(e, r["id"])))
                 out[-1].received = received_by(r, [e], opened or {})
             elif called and (verdict.get(id(obj)) or (name, e, obj) in others):
                 # 부른 함수나 결정표의 결과 타입으로 확인한 자리는 그 단위의 check 에 기댄다(13-3 의 답 (가), 사용자가
@@ -668,6 +686,11 @@ LABELS = {"가정": "가정      ", "위임": "위임      ", "관할 밖": "관
           "닿지 않은 칸": "닿지 않은 칸 ", "적지 않음": "적지 않음 ",
           "밖의 문장": "밖의 문장  ", "축소": "축소      ", "범위의 끝": "범위의 끝  ", "전수": "전수      ", "겹침·빈틈": "겹침·빈틈  ",
           "타입 한계": "타입 한계  ", "since": "since     ", "impossible": "impossible  ", "경계": "경계      ", "부른 단위": "부른 단위  "}
+
+
+# 탐색이 한 번도 셈하지 않아 확인하지 않은 근거(since 의 how)의 까닭(결정 462)
+NOT_SHOWN = {"not-occurred": "탐색에서 일어나지 않은 사건", "not-reached": "탐색이 그 행에 닿지 않음",
+             "not-computed": "탐색이 그 값을 셈한 적이 없음"}
 
 
 def print_reliance(rel, tr):
@@ -739,6 +762,8 @@ def print_reliance(rel, tr):
     def basis(b):
         if not rel["explored"] and (len(b["rows"]) == 1 or b.get("by") == "explored"):
             return unexplored
+        if b.get("by") == "not-reached":
+            return "확인하지 않음(탐색이 그 칸에 닿지 않음)"
         if len(b["rows"]) == 1:
             return f"탐색으로({seen(b)}에서 조건이 늘 성립)"
         return (f"탐색으로({seen(b)}에서 정확히 한 갈래가 성립)" if b.get("by") == "explored"
@@ -752,6 +777,8 @@ def print_reliance(rel, tr):
         lines.append(f"정의 {', '.join(lim['reached'])}: {where}")
     if lim["fields"]:
         lines.append(f"필드 {', '.join(lim['fields'])}: {where}")
+    if lim.get("uncomputed"):
+        lines.append(f"{', '.join(lim['uncomputed'])}: 확인하지 않음({NOT_SHOWN['not-computed']})")
     print_block("타입 한계", lines)
     lines = []
     for s in rel["since"]:
@@ -761,8 +788,8 @@ def print_reliance(rel, tr):
             lines.append(f"{', '.join(s['places'])}: 부른 {', '.join(s['calls'])} 의 check 에 기댐")
         else:
             how = f"탐색으로 확인({seen(s)}에서)" if rel["explored"] else "확인하지 않음"
-            if s["how"] == "not-occurred":
-                how = "확인하지 않음(탐색에서 일어나지 않은 사건)"
+            if s["how"] in NOT_SHOWN:
+                how = f"확인하지 않음({NOT_SHOWN[s['how']]})"
                 lines.append(f"{', '.join(s['places'])}: 근거 {', '.join(s['refs']) or '없음'}, {how}")
             elif s["how"] == "unbased":
                 lines.append(f"{', '.join(s['places'])}: " + ("근거 없이 " + how if rel["explored"] else "근거 없음, " + how))
@@ -780,6 +807,7 @@ def print_reliance(rel, tr):
         print_block("부른 단위", [ln for c in rel["calls"] for ln in hidden_lines(c, noun[c["kind"]])]
                     + [f"{noun[c['kind']]} {c['name']} 의 {s['branch']} 의 since: 근거 {', '.join(s['refs'])}"
                        + (f" 이(가) 성립하는 모든 값에서{resting_on(s)}" if s["how"] == "cited" else
+                          ", 확인하지 않음(범위가 연 입력 가운데 이 갈래에 맞는 것이 없음)" if s["how"] == "not-computed" else
                           " 만으로는 보이지 못해 범위가 연 입력에서 본 것(탐색)에 기댐")
                        for c in rel["calls"] for s in c.get("since", ())]
                     + ["담는 자리와 근거는 이 단위의 check 가 함께 보고, 갈래와 명제는 그 파일의 check 에 기댐"])
