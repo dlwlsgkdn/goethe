@@ -2039,9 +2039,11 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              # C-87(결정 454): 성립하지 않는 것을 본 문장에 옛 검사기가 적은 것
              "unheld": "다시 대조했더니 무작위 실행이 성립하지 않는 상태에 닿는 문장입니다 ({statements})",
              "unheld-input": "다시 대조했더니 예시의 입력에서 성립하지 않는 명제입니다 ({statements})",
-             # 발견 4(0.2.0 전 수리): 무작위 실행을 하지 않은 test 는 늦은 버그에 닿지 않는다
+             # 발견 4(0.2.0 전 수리), 결정 475(C-101): 걷지 않았거나 기본 크기보다 짧게 걸은 test 는 늦은 버그에 닿지 않는다
              "no-walks": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks {walks} --length {length}). "
-                         "걷지 않은 테스트는 tested 로 치지 않습니다",
+                         "기본 크기(--walks {full_walks} --length {full_length})로 다시 돌려야 tested 로 칩니다",
+             "short-walks": "장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks {walks} --length {length}). "
+                            "기본 크기(--walks {full_walks} --length {full_length})로 다시 돌려야 tested 로 칩니다",
              # C-84(결정 448): 옛 검사기가 적은 'tested 0 cases'. 예전에는 충족으로 보았다
              "no-cases": "구현 {path} 을(를) 다시 대조했더니 견준 것이 0건입니다. 0건은 tested 로 치지 않습니다",
              # C-48(평가 반복 7바퀴의 오류 3): 구현 파일을 열어 읽지 못함(읽을 권한 따위). 예전에는 Traceback 이었다

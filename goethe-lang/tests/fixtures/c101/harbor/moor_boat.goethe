@@ -1,0 +1,34 @@
+feature MoorBoat                              uses Harbor  grammar: 2
+approved: tester, 2026-12-31
+
+assumes
+  A1  Cast: only after Moored, at most 1 in total
+      if broken: emit Shout
+      requires monitored
+  A2  opaque: the rope is dry
+      if broken: emit Horn
+      requires assumed
+
+observes
+  received : Dock, Cast
+  emitted  : Moored, Shout, Horn
+  state    : Boat.state
+
+lifecycle Boat.state                          resting: Afloat, Tied
+  | # | in           | on   | when | next | does    | emits    |
+  | 1 | Afloat       | Dock | any  | Tied | nothing | Moored() |
+  | 2 | Tied         | Dock | ignored |
+  | 3 | Afloat, Tied | Cast | handled by Pilot |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

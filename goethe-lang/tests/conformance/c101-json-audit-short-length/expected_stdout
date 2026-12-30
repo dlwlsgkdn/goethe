@@ -1,0 +1,450 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 3,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/dip_bucket.goethe",
+        "role": "feature",
+        "line": 19,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "where": "I1",
+        "cap": 3,
+        "op": "at most",
+        "n": 3
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "tested-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks 2000 --length 2). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다.",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks 2000 --length 2). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "lifecycle: 요구한 증거 tested 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/dip_bucket.goethe",
+        "role": "feature",
+        "line": 12,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "missing": "tested",
+        "kinds": [
+          "tested"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다.",
+          "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "I1: 요구한 증거 tested 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/dip_bucket.goethe",
+        "role": "feature",
+        "line": 19,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "id": "I1",
+        "missing": "tested",
+        "kinds": [
+          "tested"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다.",
+          "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "approval-unbound",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "승인이 기록 파일 w/dip_bucket.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 f14aa973032b 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "who": null,
+      "location": {
+        "file": "w/dip_bucket.approval",
+        "role": "approval",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "w/dip_bucket.approval",
+        "hash": "f14aa973032b"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [
+    {
+      "code": "count-over-cap",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "I1: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다",
+      "who": null,
+      "location": {
+        "file": "w/dip_bucket.goethe",
+        "role": "feature",
+        "line": 19,
+        "section": "always",
+        "row": null,
+        "statement": "I1"
+      },
+      "trace": null,
+      "params": {
+        "where": "I1",
+        "cap": 3,
+        "op": "at most",
+        "n": 3
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "feature": "DipBucket",
+  "spec_hash": "e7aca44a856e",
+  "approval": "approved: tester, 2026-12-31",
+  "stale": null,
+  "void": null,
+  "voids": [
+    {
+      "code": "tested-void",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks 2000 --length 2). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다.",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "reason": "장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks 2000 --length 2). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다"
+      },
+      "repairs": {
+        "allowed": [
+          "check, test, monitor를 다시 실행해 증거를 쌓는다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "verified": [
+    "checked"
+  ],
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to yard"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "lifecycle: 요구한 증거 tested 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/dip_bucket.goethe",
+          "role": "feature",
+          "line": 12,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "id": "lifecycle",
+          "missing": "tested",
+          "kinds": [
+            "tested"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다.",
+            "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    },
+    {
+      "statement": "I1",
+      "requires": [
+        "checked",
+        "tested"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to yard"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "I1: 요구한 증거 tested 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/dip_bucket.goethe",
+          "role": "feature",
+          "line": 19,
+          "section": "always",
+          "row": null,
+          "statement": "I1"
+        },
+        "trace": null,
+        "params": {
+          "id": "I1",
+          "missing": "tested",
+          "kinds": [
+            "tested"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다.",
+            "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    }
+  ],
+  "taken_on_trust": [],
+  "unmet": 2,
+  "trust": {
+    "assumptions": [],
+    "opaque": [],
+    "delegated": [],
+    "outside": [],
+    "handed": [],
+    "given": []
+  },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [],
+    "branches": [],
+    "limits": {
+      "declared": [],
+      "reached": [],
+      "fields": []
+    },
+    "since": [],
+    "walk_edges": null,
+    "log_edges": []
+  },
+  "approved": true,
+  "unapproved": null,
+  "unbound": {
+    "code": "approval-unbound",
+    "severity": "warning",
+    "label": "주의",
+    "kind": null,
+    "message": "승인이 기록 파일 w/dip_bucket.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 f14aa973032b 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "who": null,
+    "location": {
+      "file": "w/dip_bucket.approval",
+      "role": "approval",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "path": "w/dip_bucket.approval",
+      "hash": "f14aa973032b"
+    },
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+        "승인 기록은 고치지 않는다."
+      ],
+      "forbidden": [
+        {
+          "id": "write-approval",
+          "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+        },
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/dip_bucket.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "f14aa973032b",
+    "bound": false
+  }
+}

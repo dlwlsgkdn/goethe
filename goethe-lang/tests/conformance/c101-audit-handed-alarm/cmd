@@ -1,0 +1,2 @@
+# C-101(결정 476): 감사가 다시 대조하는 로그에도 같은 규칙이다. 깨진 가정과, 끝까지 대조하지 못한 것을 함께 알린다
+audit w/moor_boat.goethe --world w/small.world

@@ -1,0 +1,2 @@
+# C-101(26-1, 결정 475): 기본 크기에서는 I1 이 깨져 tested 가 없는데, 한 걸음짜리로 다시 돌린 기록이 충족이었다(종료 코드 0). 이제 무효다
+audit w/dip_bucket.goethe --world w/yard.world

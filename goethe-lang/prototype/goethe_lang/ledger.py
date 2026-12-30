@@ -237,8 +237,16 @@ MERGED = ("monitored_logs",)   # 로그마다 따로 쌓이는 실행 기록. �
 TESTED_RUN = ("walks", "length", "seed", "max_states")   # test --impl 이 tested_impl 에 남기는 실행 인자(정수)
 # test 의 --walks 와 --length 의 위 한계(결정 245, 평가 반복 7바퀴의 W-1, C-48). 지금의 기본값이다. 더 큰 값은 test 가
 # bad-arguments 로 받지 않고(cli), 장부의 tested_impl 에 적힌 그런 값은 ledger-syntax 다. 음수도 같다(결정 249, 252).
-# 0 은 받는다(무작위 실행을 하지 않은 test, 감사가 tested 로 치지 않음)
+# 더 작은 값은 받고 기록하지만 감사가 tested 로 치지 않는다(short_run)
 RUN_MAX = {"walks": 2000, "length": 60}
+
+
+def short_run(run):
+    """기능의 test 의 실행 인자 run(walks, length)이 기본 크기(RUN_MAX)보다 작으면 그 까닭의 조각 이름, 아니면 None. 그런 기록은 감사가 tested 로 치지
+    않는다(결정 475, C-101. 결정 249 는 0 만 그랬다). 짧은 실행은 기본 크기가 닿는 차이와 깨지는 불변식에 닿지 않기 때문이다."""
+    if run["walks"] < 1 or run["length"] < 1:
+        return "no-walks"
+    return "short-walks" if any(run[k] < most for k, most in RUN_MAX.items()) else None
 
 
 @contextlib.contextmanager

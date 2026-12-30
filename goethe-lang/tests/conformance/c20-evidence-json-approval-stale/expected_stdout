@@ -73,7 +73,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -113,7 +113,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -128,7 +128,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -142,7 +142,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -156,7 +156,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -170,7 +170,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -184,7 +184,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -198,7 +198,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -212,7 +212,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null
@@ -226,7 +226,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 23812 cases, order_service_buggy.py@59cad8344b14"
+        "tested 135835 cases, order_service_buggy.py@59cad8344b14"
       ],
       "trusted": [],
       "diagnostic": null

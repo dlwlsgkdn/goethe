@@ -1,0 +1,2 @@
+check w/moor_boat.goethe --world w/small.world
+monitor w/moor_boat.goethe w/heard.jsonl --world w/small.world

@@ -187,7 +187,7 @@ class AuditUnseenTest(Case):
 
     def tested(self, *edits, impl="service.py"):
         self.assertEqual(self.run_on("watch.goethe", *edits)["exit"], 0)
-        return self.c.run("test", "watch.goethe", "--impl", impl, "--walks", "5", "--world", self.WORLD)
+        return self.c.run("test", "watch.goethe", "--impl", impl, "--world", self.WORLD)
 
     def audit(self):
         res = self.c.run("audit", "watch.goethe", "--world", self.WORLD)

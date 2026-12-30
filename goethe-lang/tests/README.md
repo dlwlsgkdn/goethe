@@ -1880,6 +1880,29 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `test_c100_review_loop_38.py`가 단위 시험입니다. `UncomparedInvariantTest`가 38-2를, `OpaqueAlarmTest`가 결정 474를 봅니다(앞뒤 비교 표는 `ROWS`). 기대가 바뀐 기존 시험은 `test_c87_unheld.py`의 `test_check_is_as_before` 하나입니다. 그 I2는 탐색이 견주지 않은 불변식이라 꼴이 `invariant-uncompared`가 되었습니다.
 
+### 줄인 `test`와 넘긴 칸의 경보 (C-101)
+
+`cmd`의 주석이 `C-101`로 시작하는 사례입니다. 고정 자료는 `fixtures/c101/`의 `pail`과 `harbor`입니다. "전"은 `0034415f`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c101-test-short-walks` | 0(0) | 기본 크기보다 줄인 `test`는 통과하고 기록하지만, 결과 줄이 감사가 치지 않는다고 말함(결정 475) |
+| `c101-audit-short-walks` | 1(0) | 기본 크기로 돌린 뒤 `--walks 1 --length 2`로 다시 돌린 기록은 무효임. 전에는 기본 크기에서 깨지던 I1이 충족이었음(26-1) |
+| `c101-json-audit-short-length` | 1(0) | `--length`만 줄여도 같음 |
+| `c101-monitor-handed-alarm` | 2(1) | 넘긴 칸에서 깬 가정이 요구한 경보가 나왔지만 읽지 못하면 그 줄에서 멈춤(결정 476). 전에는 요구한 출력이 없다고 함 |
+| `c101-monitor-handed-alarm-missing` | 1(1) | 그 경보가 정말 빠진 것은 전처럼 위반임 |
+| `c101-audit-handed-alarm` | 1(1) | 다시 대조하는 로그에도 같은 규칙임. 깨진 가정과 멈춘 것을 함께 알림 |
+
+`test_c101_review_loop_39.py`가 단위 시험입니다. `DefaultSizeTest`가 결정 475를, `HandedAlarmTest`가 결정 476을 봅니다(앞뒤 비교 표는 `ROWS`).
+
+기대가 바뀐 기존 사례는 22개이고, 종료 코드와 문장마다의 충족과 미달은 모두 그대로입니다.
+
+- **결과 줄만 바뀐 것 10개.** `c18-test-adapter-pass`, `c49-walks-zero`, `c51-test-walk-undefined`, `c56-test-walk-none`, `c61-test-impl-gone`, `c63-test-skipped-steps`, `c78-test-adapter-unseen`, `c78-test-unseen`, `c79-test-adapter-line`, `c79-test-state-line`. 줄인 `test`를 돌리는 사례라 감사가 치지 않는다는 말이 붙었습니다.
+- **무효의 글만 바뀐 것 2개.** `c20-evidence-tested-no-walks`와 그 `--json` 판. 기본 크기로 다시 돌리라는 말이 붙었습니다.
+- **충족을 보려던 감사라 기본 크기로 옮긴 것 10개.** `c20-evidence-`의 일곱(`approved`, `approval-stale`, `monitor-violated`, `requires-empty`와 뒤의 셋의 `--json` 판)은 `setup`의 `--walks 100`을 지웠고, `c79-audit-unseen`, `c79-json-audit-unseen`, `c99-audit-called-approved`는 고정 자료의 장부를 기본 크기로 다시 쌓았습니다. 줄인 채로 두면 보려던 것 대신 크기의 무효만 나옵니다. 견준 수만 바뀌었습니다.
+
+단위 시험은 다섯 파일을 고쳤습니다. `test_c20_evidence.py`, `test_c79_review_loop_22.py`, `test_c99_review_loop_37.py`는 충족이나 다른 까닭의 무효를 보려고 쌓던 `test`를 기본 크기로 옮겼고, `test_c49_review_fixes.py`는 0의 결과 줄의 새 글과 기본 크기의 줄을 봅니다. `test_c46_review_fixes.py`는 손으로 쓴 장부의 크기를 기본으로 옮겼습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

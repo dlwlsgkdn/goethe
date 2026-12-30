@@ -1,0 +1,2 @@
+# C-101(26-1, 결정 475): --length 만 하나 줄여도 같다. 진단의 글이 돌린 크기와 기본 크기를 함께 싣는다
+audit w/dip_bucket.goethe --world w/yard.world --json

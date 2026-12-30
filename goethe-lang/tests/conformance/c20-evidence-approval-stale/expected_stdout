@@ -1,18 +1,18 @@
 감사 보고: PlaceOrder   진술 해시 704ed2b54b61   approved: human, 3 questions
 
   문장      요구                상태  달성한 증거
-  lifecycle checked, tested     충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
+  lifecycle checked, tested     충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
   A1        monitored           충족  [monitored, c20_log_late_ignored.jsonl]
   A2        assumed             신뢰  [증거 없음]
-  I1        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I2        checked, tested     충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I3        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I4        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I6        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I7        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I8        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I9        checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
-  I10       checked             충족  [checked up to small; tested 23812 cases, order_service_buggy.py@59cad8344b14]
+  I1        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I2        checked, tested     충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I3        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I4        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I6        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I7        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I8        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I9        checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
+  I10       checked             충족  [checked up to small; tested 135835 cases, order_service_buggy.py@59cad8344b14]
   L1        checked, monitored  충족  [checked up to small; monitored, c20_log_late_ignored.jsonl]
 
 이 단위가 기대는 것

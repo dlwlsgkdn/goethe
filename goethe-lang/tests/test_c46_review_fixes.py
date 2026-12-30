@@ -20,9 +20,11 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from tests import conformance
 from tests.test_c42_review_fixes import cli, codes
+from goethe_lang import evidence  # noqa: E402
 
 FIXTURES = os.path.join(conformance.GOETHE_LANG, "tests", "fixtures")
 LEDGER = conformance.LEDGER
@@ -41,6 +43,7 @@ FORMS = {
             "impl": "vend_impl.py", "log": "vend_ok.jsonl"},
 }
 COMMANDS = ("check", "test", "monitor", "audit")
+QUICK = ("--walks", "2", "--length", "3")       # 증거를 감사로 보지 않는 test 의 크기
 
 # ledger-syntax 의 조각마다 메시지에 들어가는 글
 REASONS = {
@@ -69,15 +72,15 @@ class Folder:
     def path(self, name):
         return os.path.join(self.dir, name)
 
-    def argv(self, command):
+    def argv(self, command, size=QUICK):
         f = self.form
         world = ["--world", self.path(f["world"])] if f["world"] else []
-        more = {"check": [], "test": ["--impl", self.path(f["impl"]), "--walks", "2", "--length", "3"],
+        more = {"check": [], "test": ["--impl", self.path(f["impl"]), *size],
                 "monitor": [self.path(f["log"])], "audit": []}[command]
         return [command, self.path(f["feature"])] + more + world
 
-    def run(self, command):
-        return cli.run(self.argv(command))
+    def run(self, command, size=QUICK):
+        return cli.run(self.argv(command, size))
 
     def put(self, ledger):
         with open(self.path(LEDGER), "w", encoding="utf-8") as fh:
@@ -89,11 +92,11 @@ class Folder:
 
 
 def valid_ledger(form):
-    """check, test --impl, monitor 가 쓴 바른 장부."""
+    """check, test --impl, monitor 가 쓴 바른 장부. test 는 기본 크기로 돌린다. 줄인 것은 감사가 다시 돌리지 않고 무효로 친다(결정 475, C-101)."""
     w = Folder(form)
     try:
         for c in ("check", "test", "monitor"):
-            res = w.run(c)
+            res = w.run(c, size=())
             assert res["exit"] == 0, (form, c, res["diagnostics"])
         return w.ledger()
     finally:
@@ -265,6 +268,19 @@ class MutationSweepTest(unittest.TestCase):
                 piece = expected(at, v)
                 yield (f"{'지움' if v is DELETED else '바꿈'} {label}" + ("" if v is DELETED else f" = {v!r}"),
                        at, m, piece, None if piece else verdict(at, v))
+
+    def setUp(self):
+        """변이마다 진술과 구현과 실행 인자가 같으므로, 감사가 다시 돌리는 test 는 인자마다 한 번만 돌려 그 결과를 함께 쓴다."""
+        real, seen = evidence._test_apart, {}
+
+        def once(args, impl, run):
+            key = (os.path.basename(args.feature), os.path.basename(impl), repr(sorted(run.items())))
+            if key not in seen:
+                seen[key] = real(args, impl, run)
+            return copy.deepcopy(seen[key])
+        patch = mock.patch.object(evidence, "_test_apart", once)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def test_no_command_stops(self):
         for form in FORMS:

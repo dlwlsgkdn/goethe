@@ -1,0 +1,29 @@
+feature DipBucket                             uses Pail  grammar: 2
+approved: tester, 2026-12-31
+
+assumes
+  none
+
+observes
+  received : Dip
+  emitted  : Dipped
+  state    : Bucket.state
+
+lifecycle Bucket.state                        resting: Up, Down
+  | # | in   | on  | when | next | does    | emits    |
+  | 1 | Up   | Dip | any  | Down | nothing | Dipped() |
+  | 2 | Down | Dip | any  | Up   | nothing | nothing  |
+  requires checked, tested
+
+always
+  I1  for every bucket in buckets: (count of Dip(bucket)) at most 3
+      requires checked, tested
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

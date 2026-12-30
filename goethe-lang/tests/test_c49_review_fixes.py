@@ -295,7 +295,8 @@ class BrokenPipeTest(unittest.TestCase):
 
 class RunArgsTest(unittest.TestCase):
     """오류 10(결정 249): test 의 음수 --walks/--length 는 위 한계(결정 245)와 같은 자리(cli.py 의 _AtMost)에서 막는다.
-    고치기 전에는 '통과, 증거 기록'을 찍고 감사가 곧 무효로 쳤다. 0 은 받고, 결과 줄이 감사가 tested 로 치지 않는다고 말한다."""
+    고치기 전에는 '통과, 증거 기록'을 찍고 감사가 곧 무효로 쳤다. 0 은 받고, 결과 줄이 감사가 tested 로 치지 않는다고 말한다. 기본 크기보다 줄인 것도
+    그렇게 된 것은 결정 475(C-101)다."""
 
     def order(self):
         return Copy(self, ORDER + ("order_service.py",))
@@ -328,13 +329,11 @@ class RunArgsTest(unittest.TestCase):
                 self.assertEqual(code, 0, out + err)
                 last = out.strip().splitlines()[-1]
                 self.assertTrue(last.startswith("결과: 통과. 'tested "), last)
-                self.assertTrue(last.endswith(f"에 묶어 기록했지만, 무작위 실행을 하지 않아({shown}) 감사는 이 증거를 "
-                                              "tested 로 치지 않습니다."), last)
+                self.assertIn(f"에 묶어 기록했지만, 무작위 실행을 하지 않아({shown}) 감사는 이 증거를 tested 로 치지 않습니다", last)
 
-    def test_one_walk_keeps_the_line(self):
+    def test_the_default_size_keeps_the_line(self):
         c = self.order()
-        code, out, err = plain(c.dir, "test", "place_order.goethe", "--impl", "order_service.py", "--walks", "1",
-                               "--length", "1")
+        code, out, err = plain(c.dir, "test", "place_order.goethe", "--impl", "order_service.py")
         self.assertEqual(code, 0, out + err)
         self.assertTrue(out.strip().endswith("에 묶어 기록했습니다."), out)
 

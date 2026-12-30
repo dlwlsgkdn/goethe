@@ -1,0 +1,15 @@
+vocabulary Harbor                             owner: human  grammar: 2
+
+entity Quay
+  deep : yes or no
+
+entity Boat
+  quay  : Quay
+  state : one of Afloat, Tied
+
+event Dock(boat)
+event Cast(boat)
+event Wave(boat)
+event Moored(boat)
+event Shout(quay, boat)
+event Horn(quay, boat)

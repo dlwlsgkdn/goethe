@@ -1,0 +1,25 @@
+주의: w/dip_bucket.goethe:19: I1: 사건 횟수는 3 에서 멈추므로(포화) 'at most 3' 비교는 실제 횟수와 다를 수 있습니다
+
+감사 보고: DipBucket   진술 해시 e7aca44a856e   approved: tester, 2026-12-31
+  주의  tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks 1 --length 2). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다.
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     미달  [checked up to yard]
+  I1        checked, tested     미달  [checked up to yard]
+
+이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+
+  주의  승인이 기록 파일 w/dip_bucket.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 f14aa973032b 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+
+결과: 실패. 요구 증거 미달 2건.

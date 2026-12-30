@@ -583,8 +583,9 @@ def run_monitor(args):
                         nameless.add(rec["event"])
                         warn(res, [diag("log-unknown-event", log_at(no), no=no, event=rec["event"], form="sent")])
                     if now == "v2":     # 기대에 든 후보가 있으면 그것, 없으면 앞의 것('진술에 없는 출력'의 글)
-                        # opaque 가정의 경보라도 이 걸음이 요구한 사건이면 견주는 출력으로 읽는다. 읽지 못하는 꼴이면(out-params) 빠졌다고 하지 않고 멈춘다
-                        asked = kind == "opaque" and rest is None and any(n > 0 and x[0] == rec["event"] for x, n in expected.items())
+                        # 견주지 않는 출력이라도 이 걸음이 요구한 사건이면(넘긴 칸에서 깬 가정의 경보, opaque 가정과 함께 적은 경보) 견주는
+                        # 출력으로 읽는다. 읽지 못하는 꼴이면(out-params) 빠졌다고 하지 않고 멈춘다(결정 474의 3, 476)
+                        asked = kind is not None and any(n > 0 and x[0] == rec["event"] for x, n in expected.items())
                         cands = reader.sent(rec, no, kind is not None and not asked)
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다

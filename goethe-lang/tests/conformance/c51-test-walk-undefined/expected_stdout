@@ -11,4 +11,4 @@
   주의  I1: 무작위 실행이 성립하지 않는 상태에 닿아 tested 증거를 기록하지 않습니다. 횟수를 상한에서 멈춰 센 탐색에서는 성립했습니다
         시나리오: Report(c1) → Report(c1) → Report(c1) → Report(c1) → Report(c1) → Report(c1)
 
-결과: 통과. 'tested 4281 cases' 증거를 구현 해시 8e1a9d991f69 에 묶어 기록했습니다.
+결과: 통과. 'tested 4281 cases' 증거를 구현 해시 8e1a9d991f69 에 묶어 기록했지만, 무작위 실행을 기본 크기보다 줄여(--walks 200 --length 30) 감사는 이 증거를 tested 로 치지 않습니다(기본 크기는 --walks 2000 --length 60). 장부에는 마지막 test 의 기록만 남습니다.
