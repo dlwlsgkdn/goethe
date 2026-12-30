@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "d7e6bd0106fc323119e5e199c3b237abab6463c79d325645fa00f7138b47251d"
+    "sha256": "fc6babad47ccbf7b96938c811c92942562e9c9dd1a62cf1ed5e0b95f1f23160d"
   },
   "engine": {
     "bytes": 1923,
@@ -83,10 +83,10 @@
           "sha256": "525757c47d935b379cd95475aaf68656dc3d68c43a88f536ce9ea10175764a71"
         },
         {
-          "bytes": 70159,
-          "file": "goethe_lang/explore.ee0d9f413007.py.txt",
+          "bytes": 81039,
+          "file": "goethe_lang/explore.1fb92e8fe3d2.py.txt",
           "name": "explore.py",
-          "sha256": "ee0d9f4130076de20fe1e981581d3a92acefbef53d244bbd6081e72c903bb509"
+          "sha256": "1fb92e8fe3d2ed6ef638479c7cb61d1df3ce9e7e9ba88364e6812f1234b9c606"
         },
         {
           "bytes": 31196,
@@ -197,10 +197,10 @@
           "sha256": "2479b760f7846c0444069f54816a188302583a93109c6dfd7d81c6e0a3701b40"
         },
         {
-          "bytes": 55627,
-          "file": "goethe_lang/questions.38a3486f4fda.py.txt",
+          "bytes": 55855,
+          "file": "goethe_lang/questions.6b8d0537fa5d.py.txt",
           "name": "questions.py",
-          "sha256": "38a3486f4fda36da0b8e7e729558a789b831386331fbbdbd6020cb57c5cc827a"
+          "sha256": "6b8d0537fa5d7c6f734fb44c21bb45c330df510a40c49430163721ce216da469"
         },
         {
           "bytes": 22174,
@@ -209,10 +209,10 @@
           "sha256": "24d69f9129a99bc7acdea791e68ce7e863ed90256e51cd794dc884e43034ccc1"
         },
         {
-          "bytes": 274240,
-          "file": "goethe_lang/registry.879d52add65e.py.txt",
+          "bytes": 275794,
+          "file": "goethe_lang/registry.ffa26809abe1.py.txt",
           "name": "registry.py",
-          "sha256": "879d52add65ebc96e3a7e56ca9a20e26cb54754a119f8ceaf2883e2518412685"
+          "sha256": "ffa26809abe1b7c7e3377c7bc34b464f42410ff7895b7befd31d1de6532da972"
         },
         {
           "bytes": 19500,

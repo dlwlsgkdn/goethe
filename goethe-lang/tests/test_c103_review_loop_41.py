@@ -79,7 +79,7 @@ class IgnoredTimerTest(Case):
         self.assertEqual([c for c, _ in codes(res)], ["impossible-reached", "within"])
 
     def test_ignoring_a_timer_is_not_a_way_out(self):
-        """상태는 그대로이므로 머물 수 없는 상태를 벗어나게 하지는 못한다. 전과 같다."""
+        """상태는 그대로이므로 머물 수 없는 상태를 벗어나게 하지는 못한다. timer-exit 는 전과 같다."""
         res = self.fitting(("resting: Fresh, Booked, Dropped", "resting: Fresh, Booked"))
         self.assertEqual([(d["code"], d["params"]["state"]) for d in errors(res)], [("timer-exit", "Dropped"), ("no-deadline", "Dropped")])
 
