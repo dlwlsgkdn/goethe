@@ -922,6 +922,14 @@
         }
       },
       {
+        "starts": "  L1  within",
+        "snippet": {
+          "base": "ch08",
+          "file": "share_basket.goethe",
+          "replace": "  L1  within 2 days of PickupNotice(basket): basket.state is one of Collected, Cancelled"
+        }
+      },
+      {
         "starts": "lifecycle Basket.state",
         "snippet": {
           "base": "ch08",
