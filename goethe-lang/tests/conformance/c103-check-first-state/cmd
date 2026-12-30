@@ -1,0 +1,2 @@
+# C-103(41바퀴): 처음 상태가 resting 에 없다. 시작된 기한이 있을 수 없으므로 resting 에 넣는 길만 말한다
+check w/remind_early.goethe --world w/small.world

@@ -1,0 +1,2 @@
+# C-103(41-1): ignored 행이 처리한 DayBefore 도 세므로 L1 을 채운다. 예전에는 DayBefore 를 하는 일이 없는 전이로 적었을 때만 통과했다
+check w/remind.goethe --world w/small.world

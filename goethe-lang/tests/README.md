@@ -1933,6 +1933,22 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `goethe-playground/press/test_press.py`가 세어 둔 수 여섯도 안내서를 따라 옮겼습니다. `guide-ai.md`의 진단 표에 `never-received`의 행이 하나 늘어 그 뒤의 줄 번호 둘이 하나씩 밀렸고(378, 393), 10절의 `proved`를 다른 항목에 합쳐 굵은 글이 하나 줄었습니다(21). 언어 안내서 8장에 상자 하나와 그 `검사:` 줄 하나가 늘었고(248, 191), 14장의 표에 세 칸짜리 행이 하나 늘었습니다(1281).
 
+### 다시 들어온 상태의 기한, 평가 반복 41바퀴의 반영 (C-103)
+
+`cmd`의 주석이 `C-103`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c103/`의 `fitting`과 `task`입니다. "전"은 `cd04ceba`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c103-check-ignored-timer` | 0(1) | `ignored` 행이 처리한 타이머의 사건도 그 횟수를 기다리는 기한을 채움(41-1) |
+| `c103-check-first-state` | 1(1) | 처음 상태에 기다리는 기한이 없으면 `resting`에 넣는 길만 말함. 전에는 할 수 없는 일을 함께 권했음 |
+| `c103-check-reentered` | 1(0) | 채워진 기한만 있는 상태에 다시 들어오면 막고, 들어온 사건의 이름과 할 일을 적음(결정 479) |
+| `c103-json-check-reentered` | 1(0) | 같은 것의 `--json` 판 |
+| `c103-check-reentered-covered` | 0(0) | 다시 들어오는 사건에서 시작하는 기한이 있으면 통과함 |
+
+`test_c103_review_loop_41.py`가 단위 시험입니다. `IgnoredTimerTest`가 41-1을, `ReenteredStateTest`가 결정 479의 앞뒤 비교 표를, `CutWalkTest`가 따로 걷는 것이 상한에 걸린 때를, `ReadmeModulesTest`가 언어 README의 모듈 표와 실제 `import`를 봅니다.
+
+@@CHANGED@@
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

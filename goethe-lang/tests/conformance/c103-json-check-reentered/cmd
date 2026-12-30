@@ -1,0 +1,2 @@
+# C-103(결정 479): 같은 것의 --json 판
+check w/finish_once.goethe --world w/small.world --json
