@@ -1929,6 +1929,8 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 - **기각한 문장에서 상관없는 기한이 빠진 것 1개.** `c06-booking-questions`의 변이 둘은 L1이 시작되지 않은 `Held`에 갇힙니다.
 - **진술 해시만 바뀐 것 1개.** `c88-audit-violated-log`는 고정 자료의 `resting`에 `Running`을 넣어 해시가 바뀌었습니다(`fixtures/c88/logs/`의 진술 셋과 `ledgers/violated.json`). 넣지 않으면 보려던 로그의 위반 대신 `check`의 실패만 나옵니다.
 
+시험 파일은 하나를 고쳤습니다. `test_c86_uncompared_rest.py`의 `only`는 기한을 하나만 남긴 진술을 만드는데, W1만 남기면 `Running`에 기다리는 기한이 없어 `check`가 증거를 남기지 않습니다. 장부를 보려는 시험이라 `resting`에 `Running`을 넣습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

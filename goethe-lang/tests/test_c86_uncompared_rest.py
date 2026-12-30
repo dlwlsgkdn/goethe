@@ -193,8 +193,8 @@ class MonitorTest(Rest):
         self.assertEqual((res["exit"], [d["params"]["id"] for d in res["findings"]]), (1, ["W2"]))
 
     def only(self, sid):
-        """기한이 sid 하나인 진술."""
-        text = read(self.source("run.goethe"))
+        """기한이 sid 하나인 진술. W1 은 Running 에서 견주지 않으므로 그 하나로는 Running 이 막힌다(결정 477). 그래서 머물러도 되는 상태로 둔다."""
+        text = read(self.source("run.goethe")).replace("resting: Waiting, Done", "resting: Waiting, Running, Done")
         a, b = text.index("  W1 "), text.index("\ndelegated")
         parts = {x[2:4]: x for x in ("  W" + p for p in text[a:b].split("  W")[1:])}
         self.c.write("run.goethe", text[:a] + parts[sid] + text[b:])
