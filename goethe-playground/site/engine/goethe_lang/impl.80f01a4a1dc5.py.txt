@@ -31,7 +31,7 @@ from .adapter import HostDied, is_adapter
 from . import adapter
 from .closure import closure
 from .errors import GoetheError, WDViolation
-from .ledger import hashes, impl_hash, ledger_path, ledger_record
+from .ledger import RUN_MAX, hashes, impl_hash, ledger_path, ledger_record, short_run
 from .explore import exploration_problems, explore, untested_notes
 from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipped_line
 from .function import is_unit
@@ -1124,7 +1124,9 @@ def print_test(res):
     print("  사건의 차례: 한 걸음에 내보낸 사건은 차례를 보지 않고 견주었습니다")
     print_untested(res)
     tail = "기록했습니다."
-    if res["walks"] < 1 or res["length"] < 1:   # 걷지 않은 test 는 감사가 tested 로 치지 않는다(evidence 의 no-walks, C-49)
-        tail = (f"기록했지만, 무작위 실행을 하지 않아(--walks {res['walks']} --length {res['length']}) "
-                f"감사는 이 증거를 tested 로 치지 않습니다.")
+    short = short_run(res)
+    if short:       # 감사가 tested 로 치지 않는 크기다(결정 249, 475). 앞서 기본 크기로 돌린 기록도 이 기록으로 바뀐다
+        why = "무작위 실행을 하지 않아" if short == "no-walks" else "무작위 실행을 기본 크기보다 줄여"
+        tail = (f"기록했지만, {why}(--walks {res['walks']} --length {res['length']}) 감사는 이 증거를 tested 로 치지 않습니다"
+                f"(기본 크기는 --walks {RUN_MAX['walks']} --length {RUN_MAX['length']}). 장부에는 마지막 test 의 기록만 남습니다.")
     print(f"\n결과: 통과. 'tested {res['cases']} cases' 증거를 구현 해시 {res['evidence']['impl_hash']} 에 묶어 {tail}")

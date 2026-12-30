@@ -62,7 +62,7 @@
       "status": "met",
       "evidence": [
         "checked up to small",
-        "tested 1204 cases, service.py@3ddc28bf7d49"
+        "tested 120004 cases, service.py@3ddc28bf7d49"
       ],
       "trusted": [],
       "diagnostic": null

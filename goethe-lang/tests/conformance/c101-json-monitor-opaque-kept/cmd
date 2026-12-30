@@ -1,0 +1,2 @@
+# C-101(39-1): 위의 --json 판. opaque 에 그 가정의 번호가 있다
+monitor w/boil_pot.goethe w/kept.jsonl --world w/small.world --json

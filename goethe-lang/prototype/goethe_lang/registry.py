@@ -290,7 +290,7 @@ guide("overlap", "`겹침: … 에 행이 여럿입니다`", "한 칸(상태와 
 guide("if-broken", "`깨졌을 때의 동작(if broken)이 없습니다`", "가정이나 타이머가 깨졌을 때의 동작이 없다.",
       ["`if broken` 절을 쓴다.", "동작을 요청에서 알 수 없으면 질문에 올린다."],
       ["opaque-assumption"], "conditional")
-guide("no-exit", "`머물 수 있다고 선언하지 않은 상태 …`", "머물 수 없는 상태에 타이머와 기한이 없다.",
+guide("no-exit", "`머물 수 있다고 선언하지 않은 상태 …`", "머물 수 없는 상태에 타이머나 기한이 없다. 둘 다 있어야 한다.",
       ["그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.", "판단할 수 없으면 묻는다."],
       ["move-out"], "conditional")
 guide("sub-basis", "`뺄셈에 since 근거가 없습니다`, `정의 …: 근거 … 이(가) 없습니다`, `… since 근거가 없습니다`, "
@@ -1527,7 +1527,10 @@ entry("no-if-broken", "error", "오류", "{what} {id}: 깨졌을 때의 동작(i
 entry("assumption-over-cap", "error", "오류",
       "{what} {id} 의 at most {max} in total 은(는) 탐색이 셀 수 있는 수 {most} 을(를) 넘습니다. 넘은 뒤의 판정은 확인할 수 없습니다",
       "limit", parts={"assumption": "가정", "timer": "타이머"})
-entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit")
+entry("no-exit", "error", "오류", "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머와 within 문장이 없습니다", "no-exit",
+      # C-101(평가 반복 39바퀴의 39-2): 하나만 없는 때. 예전에는 있는 것도 없다고 했다
+      forms={"no-timer": "머물 수 있다고 선언하지 않은 상태 {states} 에 타이머가 없습니다. within 문장만으로는 모자라고 둘 다 있어야 합니다",
+             "no-within": "머물 수 있다고 선언하지 않은 상태 {states} 에 within 문장이 없습니다. 타이머만으로는 모자라고 둘 다 있어야 합니다"})
 entry("sub-no-since", "error", "오류", "정의 {name}: 뺄셈에 since 근거가 없습니다", "sub-basis")
 entry("sub-unknown-basis", "error", "오류", "정의 {name}: 근거 {since} 이(가) 없습니다", "sub-basis",
       forms={"aside": "정의 {name}: 근거로 든 {since} 은(는) {kind}의 문장이라 근거가 되지 못합니다. 근거는 가정, 타이머, 불변식, 기한의 "
@@ -2039,9 +2042,11 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              # C-87(결정 454): 성립하지 않는 것을 본 문장에 옛 검사기가 적은 것
              "unheld": "다시 대조했더니 무작위 실행이 성립하지 않는 상태에 닿는 문장입니다 ({statements})",
              "unheld-input": "다시 대조했더니 예시의 입력에서 성립하지 않는 명제입니다 ({statements})",
-             # 발견 4(0.2.0 전 수리): 무작위 실행을 하지 않은 test 는 늦은 버그에 닿지 않는다
+             # 발견 4(0.2.0 전 수리), 결정 475(C-101): 걷지 않았거나 기본 크기보다 짧게 걸은 test 는 늦은 버그에 닿지 않는다
              "no-walks": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks {walks} --length {length}). "
-                         "걷지 않은 테스트는 tested 로 치지 않습니다",
+                         "기본 크기(--walks {full_walks} --length {full_length})로 다시 돌려야 tested 로 칩니다",
+             "short-walks": "장부의 테스트는 무작위 실행을 기본 크기보다 줄였습니다(--walks {walks} --length {length}). "
+                            "기본 크기(--walks {full_walks} --length {full_length})로 다시 돌려야 tested 로 칩니다",
              # C-84(결정 448): 옛 검사기가 적은 'tested 0 cases'. 예전에는 충족으로 보았다
              "no-cases": "구현 {path} 을(를) 다시 대조했더니 견준 것이 0건입니다. 0건은 tested 로 치지 않습니다",
              # C-48(평가 반복 7바퀴의 오류 3): 구현 파일을 열어 읽지 못함(읽을 권한 따위). 예전에는 Traceback 이었다

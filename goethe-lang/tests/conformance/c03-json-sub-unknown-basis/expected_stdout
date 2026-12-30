@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": null,
-      "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 타이머와 within 문장이 없습니다",
+      "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 within 문장이 없습니다. 타이머만으로는 모자라고 둘 다 있어야 합니다",
       "who": null,
       "location": {
         "file": "c03_no_within.goethe",
@@ -29,7 +29,8 @@
         "states": "AwaitingPayment",
         "state_list": [
           "AwaitingPayment"
-        ]
+        ],
+        "form": "no-within"
       },
       "repairs": {
         "allowed": [
@@ -184,7 +185,7 @@
         "severity": "error",
         "label": "오류",
         "kind": null,
-        "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 타이머와 within 문장이 없습니다",
+        "message": "머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 within 문장이 없습니다. 타이머만으로는 모자라고 둘 다 있어야 합니다",
         "who": null,
         "location": {
           "file": "c03_no_within.goethe",
@@ -199,7 +200,8 @@
           "states": "AwaitingPayment",
           "state_list": [
             "AwaitingPayment"
-          ]
+          ],
+          "form": "no-within"
         },
         "repairs": {
           "allowed": [

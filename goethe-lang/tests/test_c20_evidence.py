@@ -33,7 +33,7 @@ sys.path.insert(0, PROTOTYPE)
 from goethe_lang.cli import render  # noqa: E402  사람용 출력과 같은 글을 결과에서 만든다(C-21)
 
 # test 의 무작위 실행은 줄여 둔다. 감사가 같은 인자로 다시 돌리므로 시험의 뜻은 같고, 시간은 크게 준다.
-WALKS = "--walks 100"
+WALKS = "--walks 2000"       # 기본 크기. 더 줄이면 감사가 tested 로 치지 않는다(결정 475, C-101. 예전에는 100 이었다)
 EVIDENCE = ("check {f}", "test {f} --impl order_service.py " + WALKS, "monitor {f} log_ok.jsonl")
 
 
@@ -325,7 +325,7 @@ class LedgerTest(Workspace):
         """명령이 남기는 기록까지 꾸며도, 다시 돌린 결과와 다르면 무효다(꾸민 tested_impl 한 줄)."""
         self.hand_ledger({"checked_run": {"max_states": 200000},
                           "tested_impl": {"path": "order_service.py", "hash": "c40fa197db20",
-                                          "walks": 2000, "length": 30, "seed": 0, "max_states": 200000},
+                                          "walks": 2000, "length": 60, "seed": 0, "max_states": 200000},
                           "monitored_logs": {"log_ok.jsonl": {"path": "log_ok.jsonl"}}})
         code, out, res = self.audit_only()
         self.assertEqual(code, 1, out)
@@ -342,11 +342,11 @@ class LedgerTest(Workspace):
         for line in EVIDENCE:
             self.goethe(line.format(f="place_order.goethe"))
         led = self.read_ledger()
-        led["PlaceOrder"]["tested_impl"]["walks"] = 5
+        led["PlaceOrder"]["tested_impl"]["seed"] = 1     # 예전에는 walks 를 5 로 바꿨다. 그것은 이제 크기 때문에 무효다(결정 475)
         self.write_ledger(led)
         code, out, res = self.audit_only()
         self.assertEqual(code, 1, out)
-        self.assertIn("tested 증거를 무효로 처리했습니다", out)
+        self.assertIn("tested 증거를 무효로 처리했습니다: 다시 대조한 결과가 장부와 다릅니다", out)
 
     def test_checked_with_another_detail_is_void(self):
         self.goethe("check place_order.goethe")
@@ -446,7 +446,7 @@ class LedgerTest(Workspace):
 
     def test_tested_with_walks_is_kept(self):
         self.goethe("check place_order.goethe")
-        self.goethe("test place_order.goethe --impl order_service.py --walks 1 --length 1")
+        self.goethe("test place_order.goethe --impl order_service.py " + WALKS)      # 예전에는 1회 1걸음도 쳤다(결정 475)
         code, out, res = self.audit_only()
         self.assertNotIn("tested-void", self.codes(res))
         self.assertEqual(self.rows(res)["I2"]["status"], "met")

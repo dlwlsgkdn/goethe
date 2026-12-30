@@ -1,0 +1,4 @@
+world small
+  quay q: deep yes
+  boat a: quay q
+  boat b: quay q

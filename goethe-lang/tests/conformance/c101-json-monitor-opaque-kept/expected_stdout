@@ -1,0 +1,52 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [],
+  "errors": [],
+  "warnings": [],
+  "feature": "BoilPot",
+  "log": "kept.jsonl",
+  "received": 3,
+  "sent": 2,
+  "findings": [],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": {
+    "kind": "monitored",
+    "detail": "monitored, kept.jsonl",
+    "statements": [
+      "L1"
+    ]
+  },
+  "beyond_bound": 0,
+  "unopened_values": 0,
+  "skipped": [
+    {
+      "kind": "opaque",
+      "outputs": 1,
+      "statements": [
+        "A1"
+      ]
+    }
+  ],
+  "exercised": [
+    "L1"
+  ],
+  "timers": {
+    "exercised": [
+      "T1"
+    ],
+    "unexercised": []
+  },
+  "opaque": [
+    "A1"
+  ]
+}

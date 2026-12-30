@@ -1,8 +1,8 @@
 감사 보고: Keep   진술 해시 c5f3cb602c22   approved: human, 0 questions
 
   문장      요구                상태  달성한 증거
-  lifecycle checked             충족  [checked up to tub; tested 14 cases, keep_impl.py@ed7a41f6baef]
-  I1        checked, tested     충족  [checked up to tub; tested 14 cases, keep_impl.py@ed7a41f6baef]
+  lifecycle checked             충족  [checked up to tub; tested 120008 cases, keep_impl.py@ed7a41f6baef]
+  I1        checked, tested     충족  [checked up to tub; tested 120008 cases, keep_impl.py@ed7a41f6baef]
 
 이 단위가 기대는 것
   가정      없음

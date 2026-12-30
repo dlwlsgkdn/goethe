@@ -1,0 +1,2 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Cast", "args": {"boat": "a"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "Moored", "args": {"boat": "a"}}

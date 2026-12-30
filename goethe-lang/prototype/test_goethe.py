@@ -161,8 +161,9 @@ class MonitorTest(GoetheCase):
 
 class AuditTest(GoetheCase):
     def gather(self):
+        # test 는 기본 크기로 돌린다. 줄인 것은 감사가 치지 않는다(결정 475)
         for args in (("check", "place_order.goethe"),
-                     ("test", "place_order.goethe", "--impl", "order_service.py", "--walks", "50"),
+                     ("test", "place_order.goethe", "--impl", "order_service.py"),
                      ("monitor", "place_order.goethe", "log_ok.jsonl")):
             code, out = self.run_goethe(*args)
             self.assertEqual(code, 0, out)

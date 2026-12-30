@@ -1,7 +1,7 @@
 감사 보고: Watch   진술 해시 ff59b452ca4f   unapproved
 
   문장      요구                상태  달성한 증거
-  lifecycle checked             충족  [checked up to small; tested 1204 cases, service.py@3ddc28bf7d49]
+  lifecycle checked             충족  [checked up to small; tested 120004 cases, service.py@3ddc28bf7d49]
   견주지 않음: Desk.alarms 은(는) state 줄에 없고 구현이 돌려주지 않아 test 가 견주지 않았습니다
 
 이 단위가 기대는 것

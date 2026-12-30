@@ -1,0 +1,2 @@
+check w/dip_bucket.goethe --world w/yard.world
+test w/dip_bucket.goethe --world w/yard.world --impl w/dip_impl.py --length 2

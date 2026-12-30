@@ -2,7 +2,7 @@
 
 [1/4] 닫힘 검사
   오류  lifecycle #4: 근거 T1 이(가) 이 기능에 없습니다
-  오류  머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 타이머와 within 문장이 없습니다
+  오류  머물 수 있다고 선언하지 않은 상태 AwaitingPayment 에 타이머가 없습니다. within 문장만으로는 모자라고 둘 다 있어야 합니다
   참고  어휘 Commerce 에서 기능 PlaceOrder 과(와) 범위 small 이(가) 쓰지 않는 선언 13개: type Money, define line_within_limit, define all_lines_within_limit, define submittable, entity Refund, event RefundSubmitted, event RefundApproved, event RefundDeclined, event RefundTimeout, event RefundCompleted, event RefundCancelRequested, event Alert, event RefundAssumptionAlert. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
 
 [2/4] 유한 범위 탐색

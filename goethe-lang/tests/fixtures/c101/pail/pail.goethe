@@ -1,0 +1,7 @@
+vocabulary Pail                               grammar: 2
+
+entity Bucket
+  state   : one of Up, Down
+
+event Dip(bucket)
+event Dipped(bucket)

@@ -150,7 +150,7 @@ test("7-dies   (늦은 승인에서 프로세스를 끝냄)", fresh(), "place_or
 # 진짜 장부를 만든 뒤 tested 의 구현만 꾸미는 구현으로 바꿔 적는다. 그 구현은 불러올 때 장부와 같은 증거의
 # JSON 을 찍고 프로세스를 끝낸다. 예전에는 감사가 그 JSON 을 test 의 결과로 읽었다.
 d = fresh()
-for a in (["check", "place_order.goethe"], ["test", "place_order.goethe", "--impl", "order_service.py", "--walks", "50"],
+for a in (["check", "place_order.goethe"], ["test", "place_order.goethe", "--impl", "order_service.py"],
           ["monitor", "place_order.goethe", "log_ok.jsonl"]):
     run(d, *a)
 forge = '''import hashlib, json, os, sys

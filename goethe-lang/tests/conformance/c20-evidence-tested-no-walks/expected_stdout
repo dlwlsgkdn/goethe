@@ -1,5 +1,5 @@
 감사 보고: PlaceOrder   진술 해시 d01e80704bac   approved: human, 3 questions
-  주의  tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 걷지 않은 테스트는 tested 로 치지 않습니다.
+  주의  tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다.
 
   문장      요구                상태  달성한 증거
   lifecycle checked, tested     미달  [checked up to small]

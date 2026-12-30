@@ -14,7 +14,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 걷지 않은 테스트는 tested 로 치지 않습니다.",
+      "message": "tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다.",
       "who": null,
       "location": {
         "file": ".goethe-evidence.json",
@@ -26,7 +26,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 걷지 않은 테스트는 tested 로 치지 않습니다"
+        "reason": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다"
       },
       "repairs": {
         "allowed": [
@@ -205,7 +205,7 @@
       "severity": "warning",
       "label": "주의",
       "kind": null,
-      "message": "tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 걷지 않은 테스트는 tested 로 치지 않습니다.",
+      "message": "tested 증거를 무효로 처리했습니다: 장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다.",
       "who": null,
       "location": {
         "file": ".goethe-evidence.json",
@@ -217,7 +217,7 @@
       },
       "trace": null,
       "params": {
-        "reason": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 걷지 않은 테스트는 tested 로 치지 않습니다"
+        "reason": "장부의 테스트는 무작위 실행을 하지 않았습니다(--walks 0 --length 0). 기본 크기(--walks 2000 --length 60)로 다시 돌려야 tested 로 칩니다"
       },
       "repairs": {
         "allowed": [

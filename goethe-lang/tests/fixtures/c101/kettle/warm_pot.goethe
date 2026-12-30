@@ -1,0 +1,34 @@
+feature WarmPot                               uses Kettle  grammar: 2
+approved: tester, 2026-12-31
+
+assumes
+  A1  opaque: the stove is level
+      if broken: emit Smoke
+      requires assumed
+
+observes
+  received : Light, Boiled
+  emitted  : Whistle, Smoke
+  state    : Pot.state
+  timer T1 : Boiled: only after Whistle, at most 1 in total; if broken: drop, emit Smoke
+
+lifecycle Pot.state                           resting: Cold, Hot
+  | # | in      | on     | when | next    | does    | emits     |
+  | 1 | Cold    | Light  | any  | Boiling | nothing | Whistle() |
+  | 2 | Cold    | Boiled | impossible since T1 |
+  | 3 | Boiling | Boiled | any  | Hot     | nothing | nothing   |
+  | 4 | Boiling, Hot | Light | ignored |
+  | 5 | Hot     | Boiled | impossible since T1 |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

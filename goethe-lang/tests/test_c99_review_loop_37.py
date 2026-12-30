@@ -63,7 +63,7 @@ class CalledApprovalTest(unittest.TestCase):
         self.c = folder(self, "tub", "c99")
         for name in CALLED:
             self.assertEqual(self.c.run("check", f"{name}.goethe")["exit"], 0)
-        self.assertEqual(self.c.run("test", "keep.goethe", "--impl", "keep_impl.py", "--walks", "2", "--length", "3")["exit"], 0)
+        self.assertEqual(self.c.run("test", "keep.goethe", "--impl", "keep_impl.py")["exit"], 0)
         self.before = {name: self.audit(name) for name in CALLED}
 
     def audit(self, name):
@@ -100,7 +100,7 @@ class CalledApprovalTest(unittest.TestCase):
             log = '{"v": 2, "seq": 1, "t": 0, "dir": "in", "event": "Take", "args": {"tub": "b1"}}\n'
             self.c.write("x.jsonl", log + log.replace('"in"', '"out"').replace("Take", "Done").replace('"seq": 1', '"seq": 2'))
             runs = [self.c.run("check", "keep.goethe"), self.c.run("questions", "keep.goethe"), self.c.run("monitor", "keep.goethe", self.c.path("x.jsonl")),
-                    self.c.run("test", "keep.goethe", "--impl", "keep_impl.py", "--walks", "2", "--length", "3"), self.audit("keep"),
+                    self.c.run("test", "keep.goethe", "--impl", "keep_impl.py"), self.audit("keep"),
                     self.c.run("check", "half.goethe"), self.audit("half")]
             return [json.dumps(r, ensure_ascii=False, sort_keys=True) for r in runs]
         first = results()
