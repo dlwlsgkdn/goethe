@@ -33,7 +33,7 @@ from .closure import closure
 from .errors import GoetheError, WDViolation
 from .ledger import hashes, impl_hash, ledger_path, ledger_record
 from .explore import exploration_problems, explore, untested_notes
-from .fmt import describe, fmt_em, fmt_ems, fmt_trace, json_text
+from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipped_line
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_world_stocks, load
@@ -718,11 +718,6 @@ def names_of(model, evn):
     return [d["name"] for d in model.declared(evn)] if model.valued else []
 
 
-# 진술이 구현의 동작을 정하지 않아 견주지 않는 걸음의 갈래(model.Res 의 kind)와 사람용 출력의 글
-SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row": "행이 없는 칸",
-           "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
-
-
 NO_EVIDENCE = "\n결과: 위반은 없지만 증거도 없습니다. 장부에 기록하지 않았습니다."
 
 
@@ -1106,8 +1101,7 @@ def print_test(res):
     print(f"  전수 대조  : 도달 가능한 상태 {res['states']}개 × 모든 사건 = {res['exhaustive']}건")
     print(f"  무작위 실행: {res['walks']}회 × 최대 {res['length']}걸음 = {res['random']}건")
     for x in res.get("skipped", []):
-        print(f"  견주지 않음: {SKIPPED[x['kind']]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다"
-              f"(전수 대조 {x['exhaustive']}건, 무작위 실행 {x['random']}건)")
+        print(skipped_line(x["kind"], f"전수 대조 {x['exhaustive']}건, 무작위 실행 {x['random']}건"))
         left = x.get("alerts_dropped", [])
         kept = [e for e in x.get("alerts", []) if e not in left]
         if kept:

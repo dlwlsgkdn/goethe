@@ -1,0 +1,2 @@
+# C-94(결정 461): 같은 걸음에서 경보가 빠지면 다른 출력이 있어도 전처럼 missing-output 이다
+monitor w/run_outage.goethe w/quiet.jsonl

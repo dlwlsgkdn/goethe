@@ -1,0 +1,2 @@
+# C-94(결정 461): 넘긴 칸에 닿아 drop 없는 가정 A2 를 깬 걸음. 경보 Alarm 은 기대에 들어 맞고, 함께 나온 SwitchOver 는 견주지 않는다
+monitor w/run_outage.goethe w/alarm.jsonl

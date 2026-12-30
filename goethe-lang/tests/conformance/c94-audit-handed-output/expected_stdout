@@ -1,0 +1,26 @@
+감사 보고: RunOutage   진술 해시 fa0a7d35e289   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     미달  [checked up to small]
+  A1        monitored           충족  [monitored, more.jsonl]
+  A2        monitored           미달  [없음]
+
+이 단위가 기대는 것
+  가정      A1, A2
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   #5 → NextOutage
+  닿지 않은 칸 #7: Over 에서 Cooled (탐색이 닿지 않아 확인하지 않음)
+            #8: Running 에서 Storm (탐색이 닿지 않아 확인하지 않음)
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+  impossible  #3: 근거 A1  Cooled: only after SwitchBack, at most 1 in total
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 2건. 승인되지 않은 진술입니다.

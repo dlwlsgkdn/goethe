@@ -117,7 +117,7 @@ def explore(model, max_states=MAX_STATES):
     parent, q, order = {init: None}, deque([init]), []
     rep = {"errors": {}, "reached": {}, "frontier": {}, "inv": {}, "wd": {},
            "edges": 0, "truncated": False, "max_states": max_states,
-           "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set(), "inv_st": {},
+           "within_hit": set(), "saturated": {}, "scope_edges": {}, "raised": set(), "raisers": set(), "inv_st": {},
            "at": {}, "cells": set()}
 
     def trace(st):
@@ -233,6 +233,7 @@ def explore(model, max_states=MAX_STATES):
                 if r.row and r.row not in rep["reached"]:
                     rep["reached"][r.row] = (tr(), st, r, o)
                 rep["raised"].update(e[0] for e in r.em)    # 효과를 셈한 사건(audit 의 since, 결정 111의 1)
+                rep["raisers"].update((r.row, e[0]) for e in r.em)      # 그 사건을 내보낸 행(결정 462)
                 if model.bounds and beyond_bounds(model, r.st, rep, tr):
                     continue        # 범위의 끝: 그 자리에서 탐색을 끊는다(결정 138). 행은 쓰인 것으로 친다
                 if r.st not in parent:

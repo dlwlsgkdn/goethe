@@ -1,0 +1,2 @@
+# C-94(결정 461): 넘긴 칸 다음의 넘기지 않은 칸(4행)의 틀린 출력은 전처럼 위반이다. 견주지 않은 줄은 위반이 있어도 적는다
+monitor w/run_outage.goethe w/next.jsonl

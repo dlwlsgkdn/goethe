@@ -16,8 +16,8 @@ from itertools import product
 
 from .errors import GoetheError
 from .fn_questions import edge_line, edges, required
-from .function import (enumerated, examine, load, problems, resting_on, unit_basis, unit_calls, values_problems,
-                       why_explored)
+from .function import (enumerated, examine, load, problems, resting_on, settled, unit_basis, unit_calls,
+                       values_problems, why_explored)
 from .ledger import (approval_hash, approval_load, approval_path, approval_world, impl_trouble, ledger_load, ledger_path,
                      unit_hashes)
 from .registry import diag
@@ -29,11 +29,18 @@ NOUN = {"function": "함수", "decision": "결정표"}
 MAKERS = {"checked": "check", "tested": "test", "monitored": "monitor"}     # 증거의 종류를 남기는 명령
 
 
-def sinces(f):
+def sinces(f, world=None):
     """값의 근거가 다른 단위의 명제인 갈래들의 [2/3] 항목(how 는 cited 나 explored). 기능의 audit 이 쓴다. 기능의 audit 은
-    탐색을 다시 하지 않으므로 explored 의 입력의 수는 싣지 않는다."""
-    return [{k: v for k, v in c.items() if k != "inputs" or c["how"] == "cited"} for c in unit_basis(f)[1]
-            if c["how"] in ("cited", "explored")]
+    탐색을 다시 하지 않으므로 explored 의 입력의 수는 싣지 않는다. 범위 world 를 주면, 그 범위가 연 입력 가운데 그 갈래에 맞는 것이
+    하나도 없는 explored 는 본 적이 없으므로 not-computed 로 바꾼다(결정 462). 그런 갈래는 그 단위의 check 가 공허함으로 알린다."""
+    out = [{k: v for k, v in c.items() if k != "inputs" or c["how"] == "cited"} for c in unit_basis(f)[1]
+           if c["how"] in ("cited", "explored")]
+    if world is not None and any(c["how"] == "explored" for c in out) and not values_problems(f, world):
+        met = {f.matched(dict(zip(f.params, args)))[0]["line"] for args in settled(f, world)}
+        for c in out:
+            if c["how"] == "explored" and c["line"] not in met:
+                c["how"] = "not-computed"
+    return out
 
 
 def carried(g, world):

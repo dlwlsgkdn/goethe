@@ -87,8 +87,9 @@ class StoppedLogTest(unittest.TestCase):
         self.stopped(line(seq=2).replace('"t": 0', '"t": ' + HUGE), "4300자리")
 
     def test_the_audit_of_such_a_log(self):
-        """이름이 대리 문자인 출력은 진술에 없는 출력(위반)이다. monitor 가 그 로그를 장부에 적고, 다시 대조하는 audit 도 멈추지 않는다."""
-        steps = [("in", "Accept"), ("out", "Accepted"), ("in", "Finish"), ("out", "FoodReady"), ("in", "Pickup"), ("out", "\ud800")]
+        """이름이 대리 문자인 출력은 진술에 없는 출력(위반)이다. monitor 가 그 로그를 장부에 적고, 다시 대조하는 audit 도 멈추지 않는다.
+        그 출력은 넘기지 않은 칸(Finish) 뒤에 둔다. 넘긴 칸(Pickup) 뒤의 출력은 견주지 않는다(결정 461, C-94)."""
+        steps = [("in", "Accept"), ("out", "Accepted"), ("in", "Finish"), ("out", "FoodReady"), ("out", "\ud800"), ("in", "Pickup")]
         c = kitchen(self).write("log.jsonl", "".join(line(event, way, seq, order="o1") for seq, (way, event) in enumerate(steps)))
         at = ("--world", "delivery.world")
         for command, want in ((("monitor", "kitchen_alert.goethe", "log.jsonl"), "unexpected-output"),

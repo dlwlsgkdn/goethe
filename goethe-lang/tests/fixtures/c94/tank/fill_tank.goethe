@@ -1,0 +1,38 @@
+feature FillTank uses TankWords grammar: 2
+unapproved
+
+-- C-94 의 시험 자료(결정 462). small.world 의 bound(level 3까지)에서는 Full 에 닿지 못해 4행과 5행을 보지 못한다. wide.world 에서는
+-- 4행의 since guard 가 틀렸다(level 은 5라 level - 7 이 음수다)
+
+assumes
+  none
+
+observes
+  received : Pour, Drain
+  emitted  : Told
+  state    : Tank.state, Tank.level, Tank.spare
+
+lifecycle Tank.state resting: Filling, Full
+  | # | in      | on    | when                       | next    | does | emits |
+  | 1 | Filling | Pour  | tank.level less than 5     | Filling | tank.level increases by 1 since guard | nothing |
+  | 2 | Filling | Pour  | not (tank.level less than 5) | Full  | nothing | nothing |
+  | 3 | Filling | Drain | ignored |
+  | 4 | Full    | Drain | tank.level at least 5      | Filling | tank.spare decreases by 1 since guard; tank.level becomes 0 | Told(left: tank.level - 7 since guard) |
+  | 5 | Full    | Drain | tank.level less than 3     | Filling | nothing | nothing |
+  | 6 | Full    | Pour  | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

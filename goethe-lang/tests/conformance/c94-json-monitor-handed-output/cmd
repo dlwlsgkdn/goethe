@@ -1,0 +1,2 @@
+# C-94(결정 461): 같은 로그의 --json. 넘긴 칸에 닿은 걸음이 있을 때만 있는 skipped
+monitor w/run_outage.goethe w/more.jsonl --json

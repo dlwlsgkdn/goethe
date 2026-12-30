@@ -1740,6 +1740,26 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 사례의 기대 출력은 바뀌지 않습니다. `test_c93_review_loop_31.py`가 단위 시험입니다(24개). `OnceTest`는 함께 쓰는 읽기를, `LogTest`, `ReplyTest`, `ApprovalTest`, `LedgerTest`는 자리마다의 답과 전과 같아야 하는 것을, `MigrateTest`는 이전 도구를, `WrittenTest`는 안내서의 글을 봅니다.
 
+### 평가 반복 32바퀴의 반영 (C-94)
+
+`cmd`의 주석이 `C-94(결정 461)`이나 `C-94(결정 462)`로 시작하는 사례 13개입니다. 고정 자료는 `fixtures/c94/`이고, `c94-audit-ground-unit`은 `fixtures/c54/tools/`와 `fixtures/c60/`의 단위도 씁니다. 고치기 전(`724b34f9`의 검사기)에는 13개가 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c94-monitor-handed-output`, `c94-json-monitor-handed-output` | 넘긴 칸 뒤의 출력은 견주지 않음. 0 | 1. 진술에 없는 출력 |
+| `c94-monitor-handed-next` | 그다음의 넘기지 않은 칸의 틀린 출력. 1 | 1. 넘긴 칸 뒤의 출력도 위반 |
+| `c94-monitor-handed-alarm` | 경보와 다른 출력이 함께 나온 넘긴 걸음. 1(가정이 깨짐) | 1. 다른 출력도 위반 |
+| `c94-monitor-handed-quiet` | 경보가 빠지고 다른 출력만 나온 넘긴 걸음. 1(경보가 없음) | 1. 다른 출력도 위반 |
+| `c94-monitor-handed-reactions` | `reactions` 표의 넘긴 행. 0 | 1 |
+| `c94-monitor-handed-all` | 걸음이 모두 넘긴 칸에 닿은 로그. 0 | 1 |
+| `c94-audit-handed-output` | 감사가 다시 대조한 로그. 1(승인되지 않음) | 1. 그 로그의 위반도 |
+| `c94-audit-ground-unreached`, `c94-json-audit-ground-unreached` | 탐색이 닿지 않은 행과 칸의 근거. 1(승인되지 않음) | 1. "탐색으로 확인" |
+| `c94-audit-ground-uncomputed` | 빈 목록과, 셈한 적 없는 정의의 근거. 1 | 1. "탐색으로 확인" |
+| `c94-audit-ground-computed` | 셈한 근거는 전처럼 확인. 1 | 1. 쓰지 않는 정의도 "탐색으로 확인" |
+| `c94-audit-ground-unit` | 부른 함수의 갈래에 맞는 입력이 없음. 1 | 1. "범위가 연 입력에서 본 것에 기댐" |
+
+기존 사례 여섯에 "견주지 않음" 줄이나 `skipped`가 늘었습니다(발견과 종료 코드는 그대로): `c52-json-monitor-handed-count-alert`, `c52-monitor-handed-alert`, `c52-monitor-handed-count`, `c56-monitor-count-handled`, `c57-monitor-handled-alert`, `c57-monitor-handled-only-after`. `test_c94_review_loop_32.py`가 단위 시험입니다(21개). `HandedOutputTest`는 `monitor`를, `HandedAuditTest`는 다시 대조하는 감사를, `GroundTest`는 근거의 글과 `how`를 봅니다. `test_c63_review_fixes.py`의 `test_the_audit_of_such_a_log`는 위반이어야 할 출력이 넘긴 칸 뒤에 있어, 로그에서 그 앞으로 옮겼습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

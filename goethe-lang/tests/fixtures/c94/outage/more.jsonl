@@ -1,0 +1,6 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "MainsBack", "args": {"outage": "o1"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "SwitchBack", "args": {"outage": "o1"}}
+{"v": 2, "seq": 2, "t": 3, "dir": "in", "event": "MainsLost", "args": {"outage": "o1"}}
+{"v": 2, "seq": 3, "t": 4, "dir": "out", "event": "SwitchOver", "args": {"outage": "o1"}}
+{"v": 2, "seq": 4, "t": 5, "dir": "in", "event": "Cooled", "args": {"outage": "o1"}}
+{"v": 2, "seq": 5, "t": 6, "dir": "out", "event": "StopEngine", "args": {"outage": "o1"}}

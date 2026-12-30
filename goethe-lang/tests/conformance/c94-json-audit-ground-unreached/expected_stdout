@@ -1,0 +1,257 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "unapproved",
+      "severity": "error",
+      "label": "주의",
+      "kind": null,
+      "message": "승인되지 않은 진술입니다.",
+      "who": null,
+      "location": {
+        "file": "w/fill_tank.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {},
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "FillTank",
+  "spec_hash": "b9cf4d525fa5",
+  "approval": "unapproved",
+  "stale": null,
+  "void": null,
+  "voids": [],
+  "verified": [
+    "checked"
+  ],
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to small"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    }
+  ],
+  "taken_on_trust": [],
+  "unmet": 0,
+  "trust": {
+    "assumptions": [],
+    "opaque": [],
+    "delegated": [],
+    "outside": [],
+    "handed": [],
+    "given": []
+  },
+  "reliance": {
+    "explored": true,
+    "bounds": [
+      {
+        "field": "Tank.level",
+        "n": 3
+      }
+    ],
+    "scope_edges": [
+      {
+        "field": "Tank.level",
+        "n": 3,
+        "count": 1
+      }
+    ],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Tank.level",
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "field": "Tank.spare",
+        "values": [
+          0
+        ]
+      }
+    ],
+    "branches": [
+      {
+        "rows": [
+          "1",
+          "2"
+        ]
+      },
+      {
+        "rows": [
+          "4",
+          "5"
+        ],
+        "by": "not-reached",
+        "whole": {
+          "gap": "tank.level 3",
+          "overlap": null
+        }
+      }
+    ],
+    "limits": {
+      "declared": [],
+      "reached": [],
+      "fields": [
+        "Tank.level",
+        "Tank.spare"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "lifecycle #4 의 level"
+        ],
+        "refs": [],
+        "how": "type"
+      },
+      {
+        "places": [
+          "lifecycle #1 의 level"
+        ],
+        "refs": [
+          "guard"
+        ],
+        "how": "explored"
+      },
+      {
+        "places": [
+          "lifecycle #4 의 spare"
+        ],
+        "refs": [
+          "guard"
+        ],
+        "how": "not-reached"
+      },
+      {
+        "places": [
+          "lifecycle #4 의 Told.left"
+        ],
+        "refs": [
+          "guard"
+        ],
+        "how": "not-reached"
+      }
+    ],
+    "unwritten": {
+      "changes": [
+        "Tank.level",
+        "Tank.spare"
+      ],
+      "zero": []
+    },
+    "walk_edges": null,
+    "log_edges": [],
+    "edges": [
+      {
+        "row": "1",
+        "cond": "tank.level less than 5",
+        "expr": "tank.level",
+        "values": [],
+        "missing": [
+          4,
+          5
+        ]
+      },
+      {
+        "row": "4",
+        "cond": "tank.level at least 5",
+        "expr": "tank.level",
+        "values": [],
+        "missing": [
+          4,
+          5
+        ]
+      },
+      {
+        "row": "5",
+        "cond": "tank.level less than 3",
+        "expr": "tank.level",
+        "values": [],
+        "missing": [
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "approved": false,
+  "unapproved": {
+    "code": "unapproved",
+    "severity": "error",
+    "label": "주의",
+    "kind": null,
+    "message": "승인되지 않은 진술입니다.",
+    "who": null,
+    "location": {
+      "file": "w/fill_tank.goethe",
+      "role": "feature",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {},
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다."
+      ],
+      "forbidden": [
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "unbound": null,
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/fill_tank.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "bf056b4f7eaa",
+    "bound": false
+  }
+}

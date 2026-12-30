@@ -1,0 +1,2 @@
+# C-94(결정 462): 줄과 Label 이 있는 범위에서는 셈한 근거라 전처럼 '탐색으로 확인'이다. 상태마다 셈하지 않는 tight 만 확인하지 않음이다
+audit w/pack_crate.goethe --world w/full.world

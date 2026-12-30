@@ -1,0 +1,45 @@
+feature CountOver uses Power grammar: 2
+unapproved
+
+-- C-94 의 시험 자료(결정 461). 표의 조건이 SwitchOver 의 횟수를 읽는다. 넘긴 칸 뒤의 SwitchOver 는 그 횟수에 들지 않는다
+
+assumes
+  A1  Cooled: only after SwitchBack, at most 1 in total
+      if broken: drop
+      requires monitored
+  A2  Storm: only after SwitchBack, at most 1 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : MainsBack, MainsLost, Cooled, Storm
+  emitted  : SwitchBack, SwitchOver, StopEngine, Alarm
+  state    : Outage.state
+
+lifecycle Outage.state resting: Running, Cooling, Over
+  | # | in      | on        | when | next    | does    | emits        |
+  | 1 | Running | MainsLost | any  | Running | nothing | SwitchOver() |
+  | 2 | Running | MainsBack | any  | Cooling | nothing | SwitchBack() |
+  | 3 | Running | Cooled | impossible since A1 |
+  | 4 | Cooling | Cooled | (count of SwitchOver(outage)) equals 0 | Over | nothing | StopEngine() |
+  | 9 | Cooling | Cooled | not ((count of SwitchOver(outage)) equals 0) | Over | nothing | nothing |
+  | 5 | Cooling | MainsLost, Storm | handled by NextOutage |
+  | 6 | Cooling | MainsBack | ignored |
+  | 7 | Over | MainsBack, MainsLost, Cooled | ignored |
+  | 8 | Running, Over | Storm | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

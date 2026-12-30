@@ -1,0 +1,39 @@
+feature PackCrate uses CrateWords grammar: 2
+unapproved
+
+-- C-94 의 시험 자료(결정 462). 1행에 닿는 상자의 줄이 비었으면 for every 안의 since guard 는 셈한 적이 없다
+
+assumes
+  none
+
+observes
+  received : Pack, Undo
+  emitted  : Taken, Shown
+  state    : Crate.state, Crate.total, Shelf.taken
+
+lifecycle Crate.state resting: Open, Packed
+  | # | in     | on   | when | next | does | emits |
+  | 1 | Open   | Pack | crate.total equals 0 | Packed | for every line in crate.lines: crate.total increases by line.quantity since guard | for every line in crate.lines: Shown(line: line, left: line.quantity - 1 since guard), for every line in crate.lines: Taken(line: line) |
+  | 2 | Open   | Pack | not (crate.total equals 0) | Packed | nothing | for every line in crate.lines: Taken(line: line) |
+  | 3 | Open   | Undo | ignored |
+  | 4 | Packed | Pack | ignored |
+  | 5 | Packed | Undo | any | Packed | nothing | nothing |
+  requires checked
+
+always
+  I1  for every label in labels: label.width at least 1
+      requires checked
+  I2  for every crate in crates: crate.size at least 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

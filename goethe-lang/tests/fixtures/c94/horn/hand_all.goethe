@@ -1,0 +1,33 @@
+feature HandAll uses HornWords grammar: 2
+unapproved
+
+-- C-94 의 시험 자료(결정 461): 행이 모두 넘긴 행이라 견준 걸음이 없는 기능
+assumes
+  A1  Mute: only after Press, at most 1 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Press, Mute
+    state    : none
+
+reactions Horn
+  | # | on    | when | does | emits |
+  | 1 | Press | handled by QuietHours |
+  | 2 | Mute  | handled by QuietHours |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

@@ -1,0 +1,2 @@
+# C-94(결정 461): 걸음이 모두 넘긴 칸에 닿으면 견준 걸음이 없다고 적는다. 가정 A1 의 증거는 남는다
+monitor w/hand_all.goethe w/light.jsonl
