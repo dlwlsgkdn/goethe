@@ -1,0 +1,15 @@
+vocabulary Basket owner: human grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+
+entity Basket
+  state : one of Empty, Full (changes)
+  lit   : N (changes)
+
+event Go(basket)
+event Out(basket)
+event Done(basket)
+event Alarm(basket)
+event 123(basket)
+event Lit(basket)
+  effect: basket.lit increases by 1

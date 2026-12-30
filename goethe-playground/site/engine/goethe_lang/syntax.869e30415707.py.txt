@@ -639,6 +639,8 @@ def parse_vocab(path, errs=None):
                     m = re.match(r"event\s+(\w+)\s*\(([^()]*)\)\s*$", head)
                     if m is None:
                         raise GoetheError("event-form", at_line(head), text=head)
+                    if not EVENT_NAME.match(m.group(1)):    # 예전에는 event 123(basket) 을 받았다(결정 457, C-91)
+                        raise GoetheError("event-form", at_line(head), text=head, event=m.group(1), form="name")
                 else:
                     m = re.match(r"event\s+(\w+)\s*(?:\(([\w, ]*)\))?", head)
                 # event 로 시작하지만 꼴이 틀린 머리(C-40, 발견 4. 예전에는 AttributeError). 머리만 있는 event 줄도
@@ -1608,7 +1610,32 @@ def check_requires(sid, text, at, errs, **form):
     return True
 
 
-def parse_constraint(cid, text, broken, at=None, timer=False):
+# 사건의 이름. 언어 안내서 부록 가의 '이름' 이고, 식(expr.TOK)이 이름으로 읽는 글과 같다(결정 457, C-91)
+EVENT_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+EVENT_CALL = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+
+
+def event_items(text):
+    """쉼표로 이은 사건의 목록의 항목. 괄호 안의 쉼표에서는 나누지 않는다: Alarm(basket, line) 은 괄호를 붙인 이름 하나다."""
+    return [x.strip() for x in re.split(r",(?![^()]*\))", text)]
+
+
+def check_broken_event(cid, item, at):
+    """if broken 의 항목 하나(emit <사건>)의 사건은 이름이다. 아니면 broken-action 이다(평가 반복 29바퀴의 오류 1, 결정 457, C-91). 예전에는
+    emit 뒤의 빈칸 없는 아무 글(Alarm(), 123, a-b)을 사건의 이름으로 삼아, test 와 monitor 가 낼 수 없는 사건을 요구했고 효과가 있는
+    사건(결정 426)도 괄호를 붙이면 통과했다."""
+    words = item.split(None, 1)
+    if len(words) < 2 or words[0] != "emit" or EVENT_NAME.match(words[1]):
+        return
+    given = words[1]
+    call = EVENT_CALL.match(given)
+    if call:
+        raise GoetheError("broken-action", at, id=cid, text=item, event=call.group(1), form="call")
+    if len(given.split()) == 1:     # 낱말이 여럿이면(emit a b) 예전의 글이 맞다
+        raise GoetheError("broken-action", at, id=cid, text=given, form="name")
+
+
+def parse_constraint(cid, text, broken, at=None, timer=False, grammar=1):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
         # 글이 받는 꼴을 알린다(평가 반복 11바퀴의 오류 4, C-55). 타이머는 opaque 를 받지 않으므로 그 꼴의 글이다
@@ -1617,8 +1644,10 @@ def parse_constraint(cid, text, broken, at=None, timer=False):
     if broken:
         # 깨졌을 때의 동작은 drop 과 emit <사건> 뿐이다(design.md 5절). drop 이 없으면 사건을 버리지 않고
         # 표대로 처리한다(C-20 비교, 발견 12). drop 에 뜻이 생겼으므로 알 수 없는 낱말(오타)은 받지 않는다.
-        for x in broken.split(","):
+        for x in event_items(broken) if grammar == 2 else broken.split(","):
             words = x.split()
+            if grammar == 2:        # 옛 꼴은 이전 도구만 읽고 예전처럼 둔다
+                check_broken_event(cid, x, at)
             if words == ["drop"]:
                 drop = True
             elif len(words) == 2 and words[0] == "emit":
@@ -1629,14 +1658,34 @@ def parse_constraint(cid, text, broken, at=None, timer=False):
             "after": m.group(2), "max": whole(m.group(3), at), "broken": broken, "broken_emits": emits, "drop": drop}
 
 
+def event_names(f, key, val, l, errs):
+    """observes 의 received 와 emitted 줄에 적은 사건의 이름들. 이름이 아닌 항목(Alarm(), Alarm;, 123, a b)은 observes-line 이다(결정 457,
+    C-91). 예전에는 그 글을 사건의 이름으로 받아, emitted 는 선언되어 있지 않다는 주의만 냈고 received 는 'event Alarm()(<대상>)' 으로
+    선언하라고 했다. 항목에 든 이름은 목록과 f.guessed 에 두어, 다른 검사가 그 사건이 observes 나 어휘에 없다고 덧붙이지 않게 한다."""
+    names = []
+    for x in event_items(val):
+        if EVENT_NAME.match(x):
+            names.append(x)
+        elif x:
+            call = EVENT_CALL.match(x)
+            errs.errors.append(GoetheError("observes-line", at_line(l, section="observes"), text=x, key=key,
+                                           **({"form": "call", "event": call.group(1)} if call else {"form": "name"})))
+            guess = [call.group(1)] if call else re.findall(r"\w+", x)
+            names += guess
+            f.guessed.update(guess)
+    return names
+
+
 def check_opaque_broken(cid, broken, at, grammar=1):
     """opaque 가정의 if broken. 닫힘 검사(closure)는 emit 으로 시작하는 항목의 둘째 낱말을 내보내는 사건으로 거두므로,
     그 낱말이 없는 항목은 broken-action 이다(C-40, 발견 2. 예전에는 closure 에서 IndexError).
     새 꼴에서는 emit <사건> 으로도 drop 으로도 읽히지 않는 글(shout loudly, emitter Foo, emit Foo loudly)도 같은 오류다
     (결정 336, C-64. 예전에는 말없이 버렸다). drop 도 새 꼴에서는 오류다. opaque 가정에는 깨진 사건이 없어 버릴 것이 없다(221-3 의
     답, 결정 363, C-66). 쉼표 앞뒤의 빈 항목도 새 꼴에서는 오류다(결정 387의 6, C-70. 그 전에는 결정 363의 2대로 받았다)."""
-    for x in broken.split(","):
+    for x in event_items(broken) if grammar == 2 else broken.split(","):
         words = x.split()
+        if grammar == 2:
+            check_broken_event(cid, x, at)
         if grammar == 2 and not words:
             raise GoetheError("broken-action", at, id=cid, text="", form="blank")
         if grammar == 2 and words == ["drop"]:
@@ -1925,8 +1974,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 raise GoetheError("assumption-form", stmt_at(s, "assumes"), id=s["id"], text=s["text"], form="opaque-empty")
             f.assumptions.append({
                 "id": s["id"], "text": s["text"], "opaque": opaque, "broken": broken,
-                "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken,
-                                                                   stmt_at(s, "assumes")),
+                "constraint": None if opaque else parse_constraint(s["id"], s["text"], broken, stmt_at(s, "assumes"),
+                                                                   grammar=f.grammar),
                 "requires": req_set(s["clauses"].get("requires")), "line": s["line"]})
             if f.assumptions[-1]["constraint"]:
                 placed.append((f.assumptions[-1]["constraint"], stmt_at(s, "assumes", "if broken")))
@@ -1934,6 +1983,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
     # observes
     f.received, f.emitted, f.observed_state, f.timers = [], [], [], []
     listed = {}                 # observes 의 줄의 이름 → 그 목록(둘째 줄을 가른다)
+    f.guessed = set()           # observes 의 이름이 아닌 항목에서 짐작한 이름(event_names)
     f.observes_blank = []       # observes 의 received, emitted, state 줄의 (이름, 빈 항목 수, 줄이 빔, 줄 번호)(결정 256, C-52)
     f.observes_unread = "observes" in spilled   # 읽지 못한 글이 있음(check_observed_state)
     for l in buf["observes"]:
@@ -1944,7 +1994,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     raise GoetheError("timer-form", at_line(l, section="observes"), text=l)
                 body, _, br = m.group(2).partition("; if broken:")
                 t = parse_constraint(m.group(1), body.strip(), br.strip() or None,
-                                     at_line(l, section="observes", statement=m.group(1)), timer=True)
+                                     at_line(l, section="observes", statement=m.group(1)), timer=True, grammar=f.grammar)
                 t["line"] = l.no
                 f.timers.append(t)
                 placed.append((t, at_line(l, section="observes", statement=t["id"])))
@@ -1957,6 +2007,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     raw = [x.strip() for x in val.split(",")]
                     f.observes_blank.append((key.strip(), raw.count("") if len(raw) > 1 else 0,
                                              not val.strip(), l.no))
+                if f.grammar == 2 and key.strip() in ("received", "emitted"):
+                    vals = event_names(f, key.strip(), val, l, errs)
                 if f.grammar == 2 and key.strip() in listed:
                     # 같은 이름의 둘째 줄(결정 361의 3, C-66). 예전에는 뒤의 것이 앞의 것을 말없이 덮었다. 두 줄의 이름을 모두 받아
                     # 두어, 다른 검사가 앞 줄의 이름을 모르는 이름이라고 덧붙이지 않는다
@@ -2643,7 +2695,7 @@ def check_received(vocab, feat, world):
     out = []
     for evn in dict.fromkeys(feat.received):
         d = vocab.events.get(evn)
-        if d is None and evn in getattr(vocab, "event_heads", ()):
+        if d is None and (evn in getattr(vocab, "event_heads", ()) or evn in feat.guessed):
             continue
         if d is None:
             out.append(GoetheError("received-undeclared",

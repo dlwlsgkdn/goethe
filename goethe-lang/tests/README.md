@@ -1691,6 +1691,22 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 새 어휘 틀의 글은 `goethe-playground/press/test_press.py`의 `NewVocabularyFrameTest`가 봅니다.
 
+### 평가 반복 29바퀴의 반영 (C-91)
+
+`cmd`의 주석이 `C-91(결정 457)`로 시작하는 사례 8개입니다. 사건의 이름만 받는 자리를 고정합니다. 고정 자료는 `fixtures/c91/`이고, 바른 기능 `move.goethe`에서 한두 줄만 바꾼 것들입니다. 고치기 전(`9498d15a`의 검사기)에는 다음과 같았습니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c91-check-broken-call`, `c91-json-check-broken-call` | 가정의 `emit Alarm()`. 2 | 0. `Alarm()`이 `emitted`에 없다는 주의 |
+| `c91-test-broken-call` | 같은 진술과 `Alarm`을 바르게 내는 구현. 2 | 1. `emits Alarm()(b1)`을 요구함 |
+| `c91-monitor-broken-call` | 같은 진술과 바른 로그. 2 | 1. 진술에 없는 출력 `Alarm`과 나오지 않은 `Alarm()`을 적음 |
+| `c91-check-broken-places` | 가정의 `emit 123`, `opaque`의 `emit Lit()`(효과가 있는 사건), 타이머의 `emit a-b`. 2 | 0. 주의 둘. `opaque`는 말없이 받음 |
+| `c91-check-observes-names` | `received`의 `Out;`, `emitted`의 `Done()`과 `1Go`. 2 | 2. `received`만 알리고, `event Out;(<대상>)`으로 선언하라고 함 |
+| `c91-check-event-name` | 어휘의 `event 123(basket)`. 2 | 0 |
+| `c91-check-broken-undeclared` | 이름 꼴이지만 선언하지 않은 사건. 0 | 같음(0). 그대로 두기로 한 짝 |
+
+기존 사례의 기대 출력은 바뀌지 않습니다. `test_c91_review_loop_29.py`가 단위 시험입니다(16개). `BrokenEmitTest`는 `if broken`의 세 자리를, `ObservesTest`는 `received`와 `emitted`를, `VocabularyEventTest`는 `event` 줄을, `PlacesTest`는 사건의 이름이 드는 다른 자리가 이름이 아닌 글을 말없이 받지 않는 것을, `DeclaredIdTest`는 안내서의 `id`의 글을 봅니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

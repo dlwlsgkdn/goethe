@@ -1,0 +1,3 @@
+오류: w/move.goethe:5: A1: if broken 의 emit 뒤에 적은 '123' 은(는) 사건의 이름이 아닙니다. emit 뒤에는 사건의 이름 하나만 적습니다. 이름은 영문자나 _ 로 시작하고 영문자, 숫자, _ 로만 이어집니다
+오류: w/move.goethe:8: A2: if broken 의 'emit Lit()' 에서 괄호를 빼고 'emit Lit' 으로 적습니다. if broken 의 emit 뒤에는 사건의 이름만 적고, 사건은 표의 대상의 인스턴스로 나갑니다
+오류: w/move.goethe:16: T1: if broken 의 emit 뒤에 적은 'a-b' 은(는) 사건의 이름이 아닙니다. emit 뒤에는 사건의 이름 하나만 적습니다. 이름은 영문자나 _ 로 시작하고 영문자, 숫자, _ 로만 이어집니다

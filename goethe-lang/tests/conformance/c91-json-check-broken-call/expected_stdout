@@ -1,0 +1,86 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "broken-action",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: if broken 의 'emit Alarm()' 에서 괄호를 빼고 'emit Alarm' 으로 적습니다. if broken 의 emit 뒤에는 사건의 이름만 적고, 사건은 표의 대상의 인스턴스로 나갑니다",
+      "who": null,
+      "location": {
+        "file": "w/move.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "emit Alarm()",
+        "event": "Alarm",
+        "form": "call"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "broken-action",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: if broken 의 'emit Alarm()' 에서 괄호를 빼고 'emit Alarm' 으로 적습니다. if broken 의 emit 뒤에는 사건의 이름만 적고, 사건은 표의 대상의 인스턴스로 나갑니다",
+      "who": null,
+      "location": {
+        "file": "w/move.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "emit Alarm()",
+        "event": "Alarm",
+        "form": "call"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

@@ -1,0 +1,2 @@
+# C-91(결정 457): 괄호를 붙인 if broken 의 emit 의 JSON 출력
+check w/move.goethe --world w/one.world --json

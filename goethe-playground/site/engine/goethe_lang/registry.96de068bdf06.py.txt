@@ -468,7 +468,11 @@ entry("observes-line", "error", "오류",
       "observes 의 줄 {text!r} 은(는) 읽지 않습니다. observes 에는 'received :', 'emitted :', 'state :' 와 timer 로 시작하는 "
       "줄만 적습니다", "form", "syntax",
       forms={"none": "observes 의 줄 {text!r} 은(는) 읽지 않습니다. 바꾸는 필드가 없으면 'state : none' 으로 적고, 받거나 내보내는 "
-                     "사건이 없으면 그 줄을 뺍니다"})
+                     "사건이 없으면 그 줄을 뺍니다",
+             # 결정 457(C-91). 예전에는 이름이 아닌 글도 사건의 이름으로 받았다
+             "call": "observes 의 {key} 에 적은 {text!r} 에서 괄호를 빼고 {event} 만 적습니다. {key} 에는 사건의 이름만 적습니다",
+             "name": "observes 의 {key} 에 적은 {text!r} 은(는) 사건의 이름이 아닙니다. {key} 에는 사건의 이름만 적고, 여럿이면 쉼표로 잇습니다. "
+                     "이름은 영문자나 _ 로 시작하고 영문자, 숫자, _ 로만 이어집니다"})
 # 나머지 짝은 18-1 과 221-4 의 답(결정 361, C-66)이 더했다
 entry("clause-unread", "error", "오류",
       "{id}: 이 문장의 부속 절은 읽지 않습니다", "form", "syntax",
@@ -715,7 +719,10 @@ entry("entity-form", "error", "오류", "{reason}: {text}", "human-file", "synta
              "world-word": "엔티티 이름 {name} 의 소문자 {word} 은(는) 범위 파일의 줄 낱말이라 인스턴스 줄이 그 줄로 "
                            "읽힙니다. 다른 이름을 씁니다"})
 # 평가 반복 1바퀴(C-40)의 발견 4와 그 이웃: event 나 vocabulary 로 시작하지만 꼴이 틀린 어휘의 머리(예전에는 Traceback)
-entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니다: {text}", "human-file", "syntax")
+entry("event-form", "error", "오류", "event 줄을 해석하지 못했습니다: {text}", "human-file", "syntax",
+      # 결정 457(C-91). 예전에는 event 123(basket) 을 받았다
+      forms={"name": "event 줄의 {event} 은(는) 사건의 이름으로 쓸 수 없습니다. 이름은 영문자나 _ 로 시작하고 영문자, 숫자, _ 로만 이어집니다: "
+                     "{text}"})
 entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습니다: {text}", "human-file", "syntax",
       # 결정 361의 5(C-66). 예전에는 말없이 버렸다
       forms={"trailing": "vocabulary 줄의 글 {rest!r} 은(는) 읽지 않습니다. 이 줄에는 이름과 owner: human, grammar: 2 만 한 번씩 "
@@ -880,7 +887,12 @@ entry("broken-action", "error", "오류",
              # 결정 387(C-70)
              "blank": "{id}: if broken 의 쉼표 앞이나 뒤에 동작이 없습니다. 빈 항목을 지우거나 빠뜨린 emit <사건> 을 적습니다",
              "opaque-next": "{id}: 따로 적은 줄 {text!r} 은(는) 가정의 글로 읽혀 아무 일도 하지 않습니다. 깨졌을 때의 동작은 if broken 줄 "
-                            "하나에 모두 적습니다(if broken: emit <사건>, emit <사건>)"})
+                            "하나에 모두 적습니다(if broken: emit <사건>, emit <사건>)",
+             # 결정 457(C-91). 예전에는 emit 뒤의 빈칸 없는 아무 글을 사건의 이름으로 삼았다
+             "call": "{id}: if broken 의 {text!r} 에서 괄호를 빼고 'emit {event}' 으로 적습니다. if broken 의 emit 뒤에는 사건의 이름만 적고, "
+                     "사건은 표의 대상의 인스턴스로 나갑니다",
+             "name": "{id}: if broken 의 emit 뒤에 적은 {text!r} 은(는) 사건의 이름이 아닙니다. emit 뒤에는 사건의 이름 하나만 적습니다. "
+                     "이름은 영문자나 _ 로 시작하고 영문자, 숫자, _ 로만 이어집니다"})
 
 
 # 어휘의 숨은 기본값과 읽히지 않던 글의 수리(평가 보고서 2026-11-24-proposal-vocabulary-grammar 의 발견 2, 3, 12,

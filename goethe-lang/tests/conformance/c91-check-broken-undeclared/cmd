@@ -1,0 +1,2 @@
+# C-91(결정 457): 이름 꼴이지만 선언하지 않은 사건은 그대로다(결정 369의 주의, 결정 363의 3)
+check w/move.goethe --world w/one.world
