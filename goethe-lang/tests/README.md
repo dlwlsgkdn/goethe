@@ -1865,6 +1865,16 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기대 출력이 바뀐 기존 사례는 39개입니다. 단위를 부르는 진술의 감사 14개는 진술 해시만, `c48-approval-world-folder`와 그 `--json` 판은 폴더의 까닭의 글만, `c94-`~`c98-`의 22개는 "견주지 않음" 줄의 까닭과 수나 멈춘 까닭의 앞말만 바뀌었고, `c97-monitor-other-subject-compared`는 2에서 0이 되었습니다. 단위 시험의 기대가 바뀐 까닭은 `docs/reviews/2026-12-30-review-loop-37.md` 2절에 있습니다.
 
+### 평가 반복 38바퀴의 반영 (C-100)
+
+`cmd`의 주석이 `C-100`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c100/`의 `porch`입니다. "전"은 `fa5e72fe`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c100-check-uncompared-broken`, `c100-json-check-uncompared-broken` | 0(0) | 탐색이 한 번도 견주지 않은 불변식이 실제 횟수로 깨지면 성립했다고 하지 않고 견주지 않았다고 함(38-2). 견준 것은 전처럼 성립했다고 함 |
+
+`test_c100_review_loop_38.py`가 단위 시험입니다. `UncomparedInvariantTest`가 38-2를 봅니다. 기대가 바뀐 기존 시험은 `test_c87_unheld.py`의 `test_check_is_as_before` 하나입니다. 그 I2는 탐색이 견주지 않은 불변식이라 꼴이 `invariant-uncompared`가 되었습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
