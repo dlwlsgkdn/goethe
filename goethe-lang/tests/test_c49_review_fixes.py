@@ -438,8 +438,8 @@ class NoRowTest(unittest.TestCase):
         self.assertEqual((res["exit"], errors(res)), (0, []))
         ws = warnings(res, "log-no-row")
         self.assertEqual(len(ws), 1, res["diagnostics"])
-        self.assertEqual(ws[0]["message"], "로그 1번째 줄의 수신 사건 Mute(b1) 에 맞는 reactions 표의 행이 없어 아무 일도 "
-                                           "일으키지 않았습니다(check 의 reactions-missing). 판정에 넣지 않았습니다")
+        self.assertEqual(ws[0]["message"], "로그 1번째 줄의 수신 사건 Mute(b1) 에 맞는 reactions 표의 행이 없어 상태와 "
+                                           "횟수를 바꾸지 않았습니다(check 의 reactions-missing). 시각은 지난 것으로 봅니다")
         self.assertEqual((ws[0]["location"]["role"], ws[0]["location"]["line"]), ("log", 1))
 
     def test_the_lifecycle_form(self):

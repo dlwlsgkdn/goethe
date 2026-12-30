@@ -1,0 +1,440 @@
+{
+  "format": 4,
+  "command": "audit",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 3,
+    "warnings": 1,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "monitored-violated",
+      "severity": "error",
+      "label": "위반",
+      "kind": null,
+      "message": "로그 bad.jsonl 을(를) 다시 대조했더니 위반 1건이 관측됩니다(생애 주기의 출력). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "log": "bad.jsonl",
+        "n": 1,
+        "which": "생애 주기의 출력",
+        "statements": [],
+        "findings": [
+          "t=0s Unlock(b1): 진술이 요구한 출력이 없습니다: Opened(b1)"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "위반이나 멈춘 까닭을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-log",
+            "text": "위반이 관측된 운영 로그를 지우거나 고친다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "monitored-stopped",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "로그 good.jsonl 을(를) 끝까지 다시 대조하지 못했습니다. 이 로그의 monitored 증거는 무효이고, 남은 줄에 위반이 있는지는 모릅니다. 멈춘 까닭: 로그 4번째 줄을 해석하지 못했습니다: JSON 이 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "log": "good.jsonl",
+        "reason": "로그 4번째 줄을 해석하지 못했습니다: JSON 이 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "위반이나 멈춘 까닭을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-log",
+            "text": "위반이 관측된 운영 로그를 지우거나 고친다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "evidence-unmet",
+      "severity": "error",
+      "label": "미달",
+      "kind": null,
+      "message": "L1: 요구한 증거 monitored 이(가) 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/open_box.goethe",
+        "role": "feature",
+        "line": 23,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "missing": "monitored",
+        "kinds": [
+          "monitored"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "해당 명령을 실행해 증거를 쌓는다.",
+          "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+        ],
+        "forbidden": [
+          {
+            "id": "lower-requires",
+            "text": "`requires`를 낮춘다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    },
+    {
+      "code": "approval-unbound",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "승인이 기록 파일 w/open_box.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 bf721414e226 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+      "who": null,
+      "location": {
+        "file": "w/open_box.approval",
+        "role": "approval",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "path": "w/open_box.approval",
+        "hash": "bf721414e226"
+      },
+      "repairs": {
+        "allowed": [
+          "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+          "승인 기록은 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "write-approval",
+            "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+          },
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "OpenBox",
+  "spec_hash": "47f766d74a11",
+  "approval": "approved: tester, 2026-12-30",
+  "stale": null,
+  "void": null,
+  "voids": [
+    {
+      "code": "monitored-violated",
+      "severity": "error",
+      "label": "위반",
+      "kind": null,
+      "message": "로그 bad.jsonl 을(를) 다시 대조했더니 위반 1건이 관측됩니다(생애 주기의 출력). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "log": "bad.jsonl",
+        "n": 1,
+        "which": "생애 주기의 출력",
+        "statements": [],
+        "findings": [
+          "t=0s Unlock(b1): 진술이 요구한 출력이 없습니다: Opened(b1)"
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "위반이나 멈춘 까닭을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-log",
+            "text": "위반이 관측된 운영 로그를 지우거나 고친다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "monitored-stopped",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "로그 good.jsonl 을(를) 끝까지 다시 대조하지 못했습니다. 이 로그의 monitored 증거는 무효이고, 남은 줄에 위반이 있는지는 모릅니다. 멈춘 까닭: 로그 4번째 줄을 해석하지 못했습니다: JSON 이 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/.goethe-evidence.json",
+        "role": "ledger",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "log": "good.jsonl",
+        "reason": "로그 4번째 줄을 해석하지 못했습니다: JSON 이 아닙니다"
+      },
+      "repairs": {
+        "allowed": [
+          "위반이나 멈춘 까닭을 사람에게 보고한다. 로그의 사건과 진술, 구현 가운데 어느 쪽이 틀렸는지는 사람이 정한다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-log",
+            "text": "위반이 관측된 운영 로그를 지우거나 고친다."
+          },
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "verified": [
+    "checked"
+  ],
+  "rows": [
+    {
+      "statement": "lifecycle",
+      "requires": [
+        "checked"
+      ],
+      "ok": true,
+      "status": "met",
+      "evidence": [
+        "checked up to two"
+      ],
+      "trusted": [],
+      "diagnostic": null
+    },
+    {
+      "statement": "L1",
+      "requires": [
+        "monitored"
+      ],
+      "ok": false,
+      "status": "unmet",
+      "evidence": [
+        "checked up to two"
+      ],
+      "trusted": [],
+      "diagnostic": {
+        "code": "evidence-unmet",
+        "severity": "error",
+        "label": "미달",
+        "kind": null,
+        "message": "L1: 요구한 증거 monitored 이(가) 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/open_box.goethe",
+          "role": "feature",
+          "line": 23,
+          "section": "within",
+          "row": null,
+          "statement": "L1"
+        },
+        "trace": null,
+        "params": {
+          "id": "L1",
+          "missing": "monitored",
+          "kinds": [
+            "monitored"
+          ]
+        },
+        "repairs": {
+          "allowed": [
+            "해당 명령을 실행해 증거를 쌓는다.",
+            "`한 번도 견주지 않습니다`이면 다시 실행해도 채워지지 않으므로 `공허함` 행의 할 일을 따른다."
+          ],
+          "forbidden": [
+            {
+              "id": "lower-requires",
+              "text": "`requires`를 낮춘다."
+            }
+          ]
+        },
+        "ask_human": "never"
+      }
+    }
+  ],
+  "taken_on_trust": [],
+  "unmet": 1,
+  "trust": {
+    "assumptions": [],
+    "opaque": [],
+    "delegated": [],
+    "outside": [],
+    "handed": [
+      {
+        "row": "2",
+        "feature": "FixBox"
+      }
+    ],
+    "given": []
+  },
+  "reliance": {
+    "explored": true,
+    "bounds": [],
+    "scope_edges": [],
+    "inputs": [],
+    "states": [
+      {
+        "field": "Shelf.left",
+        "values": [
+          5
+        ]
+      }
+    ],
+    "branches": [],
+    "limits": {
+      "declared": [],
+      "reached": [],
+      "fields": [
+        "Shelf.left"
+      ]
+    },
+    "since": [
+      {
+        "places": [
+          "사건 Refilled 의 효과"
+        ],
+        "refs": [],
+        "how": "not-occurred"
+      }
+    ],
+    "unwritten": {
+      "changes": [
+        "Shelf.left"
+      ],
+      "zero": []
+    },
+    "walk_edges": null,
+    "log_edges": []
+  },
+  "approved": true,
+  "unapproved": null,
+  "unbound": {
+    "code": "approval-unbound",
+    "severity": "warning",
+    "label": "주의",
+    "kind": null,
+    "message": "승인이 기록 파일 w/open_box.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 bf721414e226 를 적으면 승인 뒤의 변경을 감사가 잡습니다",
+    "who": null,
+    "location": {
+      "file": "w/open_box.approval",
+      "role": "approval",
+      "line": null,
+      "section": null,
+      "row": null,
+      "statement": null
+    },
+    "trace": null,
+    "params": {
+      "path": "w/open_box.approval",
+      "hash": "bf721414e226"
+    },
+    "repairs": {
+      "allowed": [
+        "사람에게 승인을 요청한다. 승인 뒤에 바뀐 것은 의미 diff로 보인다.",
+        "승인 기록은 고치지 않는다."
+      ],
+      "forbidden": [
+        {
+          "id": "write-approval",
+          "text": "승인 기록 파일(`<기능>.approval`)을 만들거나 고친다. 승인 기록은 사람이 쓴다."
+        },
+        {
+          "id": "edit-human-files",
+          "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+        }
+      ]
+    },
+    "ask_human": "always"
+  },
+  "approval_stale": null,
+  "approval_record": {
+    "path": "w/open_box.approval",
+    "exists": false,
+    "hash": null,
+    "current_hash": "bf721414e226",
+    "bound": false
+  }
+}

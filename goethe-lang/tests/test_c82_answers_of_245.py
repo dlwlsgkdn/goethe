@@ -186,15 +186,15 @@ class AlertOwnerTest(Case):
         for edits in ((), ((self.ROW.format("T1"), ""),)):
             with self.subTest(edits=edits):
                 text, = self.watched(*edits)
-                self.assertIn("상태는 그대로이고 타이머의 경보 Alarm(u1) 만 판정했습니다", text)
+                self.assertIn("상태는 그대로이고 타이머의 경보 Alarm(u1) 을(를) 판정했습니다. 시각은 지난 것으로 봅니다", text)
 
     def test_an_assumption(self):
         text, = self.watched((self.NONE, self.A1), (self.TIMER, ""), (self.ROW.format("T1"), self.ROW.format("A1")))
-        self.assertIn("상태는 그대로이고 가정의 경보 Alarm(u1) 만 판정했습니다", text)
+        self.assertIn("상태는 그대로이고 가정의 경보 Alarm(u1) 을(를) 판정했습니다. 시각은 지난 것으로 봅니다", text)
 
     def test_both(self):
         text, = self.watched((self.NONE, self.A1))
-        self.assertIn("상태는 그대로이고 가정 A1, 타이머 T1 의 경보 Alarm(u1) 만 판정했습니다", text)
+        self.assertIn("상태는 그대로이고 가정 A1, 타이머 T1 의 경보 Alarm(u1) 을(를) 판정했습니다. 시각은 지난 것으로 봅니다", text)
 
     def test_only_the_one_that_alarms(self):
         """경보를 내지 않는 문장도 함께 깨졌으면, 경보의 임자만 적는다."""

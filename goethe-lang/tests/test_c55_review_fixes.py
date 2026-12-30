@@ -7,7 +7,7 @@
 (가) 오류 1: reactions 표의 행의 unknown-received 글이 표의 이름(reactions #n)을 쓴다. 예전에는 늘 lifecycle #n 이었다.
      오류 2: monitor 의 log-impossible-row 와 행이 없는 칸의 log-no-row 가, 그 걸음의 if broken 경보를 기대에 넣어 판정했으면
      '상태는 그대로이고 가정의 경보 … 만 판정했습니다' 라고 한다(PR #191의 남은 질문 7). 예전에는 '아무 일도 일으키지
-     않았습니다 … 판정에 넣지 않았습니다' 였다. 판정은 그대로다.
+     않았습니다 … 판정에 넣지 않았습니다' 였다. 판정은 그대로다. C-96 이 "만"을 빼고 시각이 지난 것을 더했다(평가 반복 34바퀴의 오류 3).
      오류 4: assumption-form 의 글이 받는 꼴을 덧붙인다(가정은 고정된 꼴과 opaque, 타이머는 고정된 꼴).
 (나) 11-1의 답 (가), 결정 264: 가정과 타이머의 콜론 앞의 사건은 observes 의 received 에, only after 뒤의 사건은 received 나
      emitted 에 있어야 한다. 콜론 앞의 빈 항목도 같은 코드다(assumption-event, 종료 코드 2). 겹친 이름은 예전처럼 받는다.
@@ -97,7 +97,7 @@ class ReactionsTableNameTest(unittest.TestCase):
 # ───────────────────────────── 오류 2: 경보를 판정한 걸음의 주의 ─────────────────────────────
 
 ALERT_IMPOSSIBLE = ("로그 1번째 줄의 수신 사건 Pickup(o1) 이(가) lifecycle #6 의 impossible 행에 닿았습니다. 진술은 이 걸음이 "
-                    "일어나지 않는다고 적었습니다. 상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 만 판정했습니다")
+                    "일어나지 않는다고 적었습니다. 상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 을(를) 판정했습니다. 시각은 지난 것으로 봅니다")
 
 
 class AlertStepTextTest(unittest.TestCase):
@@ -127,7 +127,7 @@ class AlertStepTextTest(unittest.TestCase):
         res = monitor(c, "kitchen_flow.goethe", "cancelled_alert.jsonl", "delivery.world")
         self.assertEqual([d["message"] for d in warnings(res, "log-no-row")],
                          ["로그 3번째 줄의 수신 사건 Pickup(o1) 에 맞는 lifecycle 표의 행이 상태 Cancelled 에 없습니다(check 의 "
-                          "empty-cell). 상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 만 판정했습니다"])
+                          "empty-cell). 상태는 그대로이고 가정의 경보 AssumptionAlert(o1) 을(를) 판정했습니다. 시각은 지난 것으로 봅니다"])
 
     def test_a_reactions_cell_without_a_row(self):
         """도어벨 음소거에 drop 없는 A1(Unmute: only after Mute)을 두고 Unmute 의 행을 뺀 것. 먼저 온 Unmute 가 가정을 깬다."""
@@ -138,7 +138,7 @@ class AlertStepTextTest(unittest.TestCase):
         self.assertEqual(res["exit"], 1)
         self.assertEqual([d["message"] for d in warnings(res, "log-no-row")],
                          ["로그 1번째 줄의 수신 사건 Unmute(b1) 에 맞는 reactions 표의 행이 없습니다(check 의 "
-                          "reactions-missing). 상태는 그대로이고 가정의 경보 Silenced(b1) 만 판정했습니다"])
+                          "reactions-missing). 상태는 그대로이고 가정의 경보 Silenced(b1) 을(를) 판정했습니다. 시각은 지난 것으로 봅니다"])
         self.assertEqual([d["code"] for d in errors(res)], ["assumption-broken"])
 
     def test_without_an_alert_the_text_is_kept(self):
@@ -149,8 +149,8 @@ class AlertStepTextTest(unittest.TestCase):
         res = monitor(c, "pass_turnstile.goethe", "log.jsonl", "gate.world")
         self.assertEqual(res["exit"], 0)
         self.assertEqual([d["message"] for d in warnings(res, "log-impossible-row")],
-                         ["로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 일도 일으키지 "
-                          "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다"])
+                         ["로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 상태와 횟수를 바꾸지 "
+                          "않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 시각은 지난 것으로 봅니다"])
 
 
 # ───────────────────────────── 오류 4: assumption-form 의 글 ─────────────────────────────

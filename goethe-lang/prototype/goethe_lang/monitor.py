@@ -18,6 +18,7 @@ handled by 로 넘긴 칸에 닿은 받은 사건 뒤, 다음 받은 사건 앞�
 (결정 463). count of 와 기한의 기점에는 세지 않는다. 어휘가 그 사건에 적은 효과(effect:)는 표의 행이 낸 것처럼 수에 반영한다(결정 465, Apart).
 위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
+로그를 끝까지 읽지 못하고 멈추면(종료 코드 2) 그 전까지 본 위반을 까닭과 함께 낸다. 증거도 실행의 기록도 남기지 않는다(결정 466).
 """
 import json
 import os
@@ -432,7 +433,7 @@ def run_monitor(args):
     handed = {"steps": 0, "outputs": 0, "alerts": 0}    # 넘긴 칸에 닿은 걸음, 그 뒤의 견주지 않은 출력, 그 걸음에서 견준 if broken 의 경보의 수
     apart = None        # 마지막 받은 사건이 넘긴 칸에 닿았으면 그 걸음 뒤의 출력이 바꾸는 수(결정 461, 465)
     late = Counter()    # 진술이 요구했으나 제때 나오지 않은 출력. 뒤늦게 나오면 그 효과는 그 걸음에서 이미 셈했다
-    no = 0
+    no, over = 0, False     # over: 읽은 줄이 앞의 걸음을 끝냈는가(받은 사건의 줄, 로그의 끝). 그 줄에서 멈춰도 그 걸음에서 빠진 출력은 본 위반이다
     try:
         need_file("log", args.log)
         # 읽을 권한이 없음 따위는 file-unreadable(C-48, 평가 반복 7바퀴의 오류 5), UTF-8 이 아닌 바이트는 그 줄의
@@ -458,7 +459,7 @@ def run_monitor(args):
                     if prev is not None and rec["t"] < prev[1]:
                         raise bad_line(no, log_at(no), "t-order", prev=prev[1])
                     prev = (rec["seq"], rec["t"])
-                t = rec["t"]
+                t, over = rec["t"], rec["dir"] == "in"
                 if deadlines:
                     need_time(t, no, lpath)
                 check_deadlines(t, no)
@@ -472,6 +473,7 @@ def run_monitor(args):
                             raise GoetheError("unknown-order", log_at(no), world=world.name, order=o,
                                               where=part("unknown-order", "log-line", no=no))
                     flush()
+                    over = False
                     n_in += 1
                     if evn not in feat.received:
                         warn(res, [diag("log-unknown-event", log_at(no), no=no, event=evn)])
@@ -491,7 +493,7 @@ def run_monitor(args):
                     # 그 경보가 타이머의 것이면 타이머라고 적는다(결정 441, C-82)
                     alerts = {"alerts": ", ".join(fmt_em(em) for em in r.em),
                               "whose": alert_owner(model, model.broken(st, evn, o))} if r.em else {}
-                    if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 아무 일도 없던 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
+                    if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 상태와 횟수를 바꾸지 않는 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
                         if alerts:
                             more["form"] = "lifecycle-alert" if more else "alert"
@@ -544,12 +546,17 @@ def run_monitor(args):
                         model.handed_sent[tup[:2]] = model.handed_sent.get(tup[:2], 0) + 1      # only after 의 판정에만(결정 463)
                     else:
                         findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
+        over = True
         leave()
         flush()
         if deadlines:
             need_time(t, no, lpath)
         check_deadlines(t, no, final=True)
     except GoetheError as e:
+        if over:
+            flush()
+        if findings:        # 멈추기 전까지 본 위반. 예전에는 버리고 멈춘 까닭만 냈다(결정 466, C-96)
+            res["findings"] = [add(res, f_) for f_ in findings]
         return failed(res, e)
     res.update(feature=feat.name, log=os.path.basename(args.log), received=n_in, sent=n_out,
                findings=[add(res, f_) for f_ in findings], undecided=None, no_evidence=None,
@@ -633,6 +640,11 @@ def print_timers(res, kept=True):
 
 def print_monitor(res):
     if "log" not in res:
+        if res.get("findings"):     # 멈춘 로그(결정 466). 까닭은 뒤의 오류 줄이다
+            print(f"로그를 끝까지 대조하지 못하고 멈췄습니다. 멈추기 전까지 본 위반 {len(res['findings'])}건:\n")
+            for d in res["findings"]:
+                print(f"  {d['label']}  {d['message']}")
+            print()
         return
     print(f"로그 {res['log']}: 수신 사건 {res['received']}개, 송신 사건 {res['sent']}개를 "
           f"기능 {res['feature']} 와(과) 대조\n")

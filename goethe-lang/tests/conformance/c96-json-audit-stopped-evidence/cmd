@@ -1,0 +1,2 @@
+# C-96(결정 466): 증거를 준 good.jsonl 이 멈추게 되었다. voids 에 monitored-stopped 하나이고 무효의 까닭을 두 번 적지 않는다(bad.jsonl 의 위반은 따로)
+audit w/open_box.goethe --world w/two.world --json

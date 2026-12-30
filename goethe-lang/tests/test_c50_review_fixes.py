@@ -321,8 +321,8 @@ class ImpossibleRowTest(unittest.TestCase):
         self.assertEqual(res["exit"], 0)
         (d,) = found(res, "log-impossible-row")
         self.assertEqual(d["severity"], "warning")
-        self.assertEqual(d["message"], "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 아무 "
-                                       "일도 일으키지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 판정에 넣지 않았습니다")
+        self.assertEqual(d["message"], "로그 3번째 줄의 수신 사건 Empty(t1) 이(가) lifecycle #7 의 impossible 행에 닿아 상태와 "
+                                       "횟수를 바꾸지 않았습니다. 진술은 이 걸음이 일어나지 않는다고 적었습니다. 시각은 지난 것으로 봅니다")
 
     def test_an_ignored_row_says_nothing(self):
         c = folder(self, "gate", ("gate.goethe", "pass_turnstile.goethe", "gate.world"), "gate", ("log.jsonl",))
