@@ -1,0 +1,29 @@
+feature Keep                            uses Tub  grammar: 2
+approved: human, 0 questions
+
+assumes
+  none
+
+observes
+  received : Take
+  emitted  : Done
+  state    : Tub.state, Tub.m
+
+lifecycle Tub.state                     resting: Open, Shut
+  | # | in   | on   | when | next | does | emits  |
+  | 1 | Open | Take | any | Shut | tub.m becomes Half(n: tub.n) | Done() |
+  | 2 | Shut | Take | ignored |
+  requires checked
+
+always
+  I1  for every tub in tubs: tub.m at most 2
+      requires checked, tested
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

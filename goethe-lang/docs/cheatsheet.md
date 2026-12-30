@@ -368,7 +368,7 @@ table
 | 부르기 | `Delivery(net: total)`처럼 인자마다 이름을 붙입니다. 같은 폴더에서 같은 어휘를 쓰는 기능의 표와 `always`, 다른 함수와 결정표에서 부르고, 어휘의 정의에서는 부르지 못합니다. 자기 자신은 부르지 못하고, 자기 `always`에서도 같습니다. `requires`가 있거나 거절할 수 있는 단위는 부르는 자리가 좁습니다. 기능에서는 `when`이 `any`가 아닌 행의 `does`와 `emits` 칸에서만, 함수와 결정표에서는 그 부름이 값 전체인 `when` 갈래와 `result` 칸에서만 부르고, 그 부름 바로 뒤에 `since guard`를 적습니다. 그런 부름으로 열거 필드나 예·아니오 필드를 바꾸거나, 사건의 열거 값이나 예·아니오 값을 싣거나, 다른 단위의 열거 입력이나 예·아니오 입력에 줄 때도 적습니다(`Pick(ok: HasSome(n: box.n) since guard)`). 어느 단위를 부르든, 넘기는 수가 입력의 타입을 넘을 수 있으면 부름 바로 뒤나 넘기는 식에 근거를 적습니다(`Half(n: box.n - 1) since guard`, `Half(n: (box.n - 1) since guard)`). 함수와 결정표 안에서는 값(갈래의 값과 `result` 칸)의 맨 끝에만 적고(`Half(n: n - 1) since guard`), `requires`와 조건과 머리와 `always`에서는 한계를 넘지 않는 식을 넘깁니다(`Half(n: smaller of (n + 1) and 9)`) |
 | 예·아니오를 내는 부름 | 조건의 자리(함수의 값과 `result` 칸도)에서는 `Gentle(weight: w) equals yes`로 견줍니다. 예·아니오 값을 담는 자리(`does`의 새 값, 내보내는 값, 다른 단위의 입력)에는 부름을 그대로 적습니다(`parcel.soft becomes Gentle(weight: parcel.weight)`). 어휘의 정의의 부름도 같습니다. 비교 같은 조건은 담지 못하므로 두 행으로 나누어 `yes`와 `no`를 적습니다 |
 | 예시 | `E1  call: Delivery(net: 10000)`과 이어 쓴 줄 `expect: result equals 0`입니다 |
-| 장부와 승인 | 장부(`.goethe-evidence.json`)는 기능, 함수, 결정표의 이름마다 하나씩 적습니다. 승인한 사람은 진술 옆의 `<파일 이름>.approval`에 해시를 남깁니다. 해시에는 부르는 함수와 결정표의 글도 들어가서, 그것만 고쳐도 `audit`이 실패합니다. 함수와 결정표의 `audit`은 `check`를 그 자리에서 다시 돌립니다 |
+| 장부와 승인 | 장부(`.goethe-evidence.json`)는 기능, 함수, 결정표의 이름마다 하나씩 적습니다. 승인한 사람은 진술 옆의 `<파일 이름>.approval`에 해시를 남깁니다. 해시에는 부르는 함수와 결정표의 글도(승인 줄은 빼고) 들어가서, 그것만 고쳐도 `audit`이 실패합니다. 함수와 결정표의 `audit`은 `check`를 그 자리에서 다시 돌립니다 |
 
 ## 11. 검사기의 명령
 

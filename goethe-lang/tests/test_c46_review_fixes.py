@@ -371,8 +371,8 @@ class UnreadPlacesTest(unittest.TestCase):
         self.assertNotIn("ledger-syntax", codes(res))
 
     def test_implementation_path_that_is_a_folder(self):
-        """tested_impl 의 path 가 폴더를 가리키면(빈 글, ".") 구현 파일이 없는 것이다. 고치기 전에는 audit 가
-        IsADirectoryError 로 멈췄다(변이를 넓혀 본 실험에서 찾은 이웃)."""
+        """tested_impl 의 path 가 폴더를 가리키면(빈 글, ".") tested 가 무효이고, 보통 파일이 아니라고 말한다(C-99. 그 전에는 찾을 수
+        없다고 했다). C-46 전에는 audit 가 IsADirectoryError 로 멈췄다(변이를 넓혀 본 실험에서 찾은 이웃)."""
         for path in ("", ".", ".."):
             with self.subTest(path=path):
                 w = Folder("old")
@@ -384,7 +384,7 @@ class UnreadPlacesTest(unittest.TestCase):
                 not_internal(self, res, path)
                 void = [d for d in res["diagnostics"] if d["code"] == "tested-void"]
                 self.assertEqual(len(void), 1, res["diagnostics"])
-                self.assertIn(f"구현 {path} 을(를) 찾을 수 없습니다", void[0]["message"])
+                self.assertIn(f"구현 {path} 은(는) 보통 파일이 아니라서(파이프, 장치, 폴더) 다시 대조할 수 없습니다", void[0]["message"])
 
 
 class MessageTest(unittest.TestCase):

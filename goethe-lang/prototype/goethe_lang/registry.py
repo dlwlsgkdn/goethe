@@ -695,9 +695,12 @@ entry("file-not-found", "error", "오류", "{what} 파일 {path} 을(를) 찾지
 # 폴더의 코드는 예전처럼 file-not-found 이고 글만 다르다(위의 not-file 꼴. 어휘는 찾을 때 건너뛰어 vocabulary-not-found). 무엇의
 # 파일인지는 자리(role)에 있다
 # 어휘를 찾으려고 기능 옆의 파일 목록을 읽지 못한 폴더도 이 코드다(평가 반복 8바퀴의 오류 9, C-49. 예전에는 Traceback)
+# 보통 파일이 아닌 것은 열지 않고 그 까닭을 말한다(not-file, C-99). 승인이 묶이는 small.world 가 그럴 때다
 entry("file-unreadable", "error", "오류", "파일 {path} 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)", "not-found", "usage",
       forms={"folder": "기능 파일이 있는 폴더 {path} 의 파일 목록을 읽을 수 없어 어휘 {name} 을(를) 찾지 못했습니다"
-                       "(읽을 권한 따위)"})
+                       "(읽을 권한 따위)",
+             "not-file": "파일 {path} 을(를) 읽지 못했습니다: {reason}"},
+      parts={"folder": "파일이 아니라 폴더입니다", "special": "보통 파일이 아닙니다(파이프나 장치 따위)"})
 # C-42(평가 반복 2바퀴의 오류 4): 기능, 어휘, 범위 파일에 UTF-8 로 읽을 수 없는 바이트가 있으면 어느 파일이든 이 한 줄이다.
 # 자리의 줄은 처음 읽지 못한 바이트가 있는 줄이다(syntax.utf8_file)
 # 로그(monitor)의 UTF-8 이 아닌 바이트도 이 코드다(평가 반복 8바퀴의 오류 9, C-49. 예전에는 Traceback). 글은 form 으로 가른다
@@ -2016,6 +2019,7 @@ entry("ledger-stale", "warning", "주의", "장부의 증거는 다른 판의 �
 entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했습니다: {reason}.", "void",
       parts={"no-record": "어느 구현을 테스트했는지 장부에 기록이 없습니다",
              "missing": "구현 {path} 을(를) 찾을 수 없습니다",
+             "not-file": "구현 {path} 은(는) 보통 파일이 아니라서(파이프, 장치, 폴더) 다시 대조할 수 없습니다",
              "changed": "구현 {path} 이(가) 테스트한 뒤에 바뀌었습니다 (기록 {recorded}, 현재 {current})",
              # C-20 증거(발견 4): 감사가 장부의 실행 기록으로 test 를 다시 돌린다
              "no-run": "테스트의 실행 인자가 장부에 기록되어 있지 않습니다",

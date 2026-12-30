@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "usage",
-      "message": "파일 w/small.world 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)",
+      "message": "파일 w/small.world 을(를) 읽지 못했습니다: 파일이 아니라 폴더입니다",
       "who": null,
       "location": {
         "file": "w/small.world",
@@ -26,7 +26,9 @@
       },
       "trace": null,
       "params": {
-        "path": "w/small.world"
+        "path": "w/small.world",
+        "form": "not-file",
+        "reason": "파일이 아니라 폴더입니다"
       },
       "repairs": {
         "allowed": [
@@ -45,7 +47,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "usage",
-      "message": "파일 w/small.world 을(를) 열어 읽을 수 없습니다(읽을 권한 따위)",
+      "message": "파일 w/small.world 을(를) 읽지 못했습니다: 파일이 아니라 폴더입니다",
       "who": null,
       "location": {
         "file": "w/small.world",
@@ -57,7 +59,9 @@
       },
       "trace": null,
       "params": {
-        "path": "w/small.world"
+        "path": "w/small.world",
+        "form": "not-file",
+        "reason": "파일이 아니라 폴더입니다"
       },
       "repairs": {
         "allowed": [
