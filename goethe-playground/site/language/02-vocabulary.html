@@ -132,7 +132,7 @@ event Refused(basket)
 <p><code lang="en" translate="no">ItemHeld</code>는 꾸러미의 줄마다 하나씩 내보내는 사건입니다(5장의 <code translate="no">for every line in basket.lines: …</code>). 그래서 인자가 둘이고, 둘째 인자 <code lang="en" translate="no">line</code>이 그 줄입니다. 효과는 <code translate="no">&lt;대상&gt; &lt;수 필드&gt; increases by &lt;식&gt;</code>(또는 <code lang="en" translate="no">decreases by</code>) 꼴입니다. 대상은 <code lang="en" translate="no">shelf of line.item</code>, 곧 그 줄의 품목이 놓인 선반이고, 바뀌는 필드는 <code lang="en" translate="no">set_aside</code>, 늘어나는 양은 그 줄의 수입니다.</p>
 <p>효과가 바꾸는 필드는 사건이 일어날 때마다 달라지는 값입니다. 그래서 범위 파일에서 그 필드를 적지 않으면 0에서 시작합니다. 표의 <code lang="en" translate="no">does</code> 칸(5장)이 바꾸는 수 필드도 같습니다. 0이 그 필드의 타입의 값이 아니면 꼭 적어야 합니다(3장 4절).</p>
 <p>효과가 있는 사건은 표의 행의 <code lang="en" translate="no">emits</code> 칸에서만 내보냅니다. 가정과 타이머의 <code lang="en" translate="no">if broken</code>(9장)에 적으면 읽지 못합니다.</p>
-<p>효과는 사건 하나에 한 줄입니다. 대상이 될 수 있는 것은 선반처럼 다른 엔티티의 인스턴스입니다. 기능의 대상인 꾸러미 자신의 필드는 표의 <code lang="en" translate="no">does</code> 칸이 바꾸므로(5장) 효과의 대상으로 적으면 읽지 못하고, 꾸러미의 줄(목록의 항목)도 대상이 될 수 없습니다.</p>
+<p>효과는 사건 하나에 한 줄입니다. 대상이 될 수 있는 것은 선반처럼 다른 엔티티의 인스턴스입니다. 기능의 대상인 꾸러미 자신의 필드는 표의 <code lang="en" translate="no">does</code> 칸이 바꾸므로(5장), 그 기능이 내보내는 사건의 효과로 적으면 읽지 못합니다. 꾸러미의 줄(목록의 항목)은 어느 사건에서도 대상이 될 수 없습니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>event ItemHeld(basket, line)
   effect: line.quantity decreases by 1
 </code></pre></div>
@@ -207,7 +207,7 @@ event ItemHeld(basket, line)
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="01-getting-started.html"><span class="dir">앞 쪽</span> 1장. 시작하기</a><a class="next" rel="next" href="03-world.html"><span class="dir">다음 쪽</span> 3장. 범위</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–277행 (파일의 sha256 <code lang="en" translate="no">149f52ad6872</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–277행 (파일의 sha256 <code lang="en" translate="no">a6a97a4afe63</code>)</p>
 </footer>
 </article>
 </main>

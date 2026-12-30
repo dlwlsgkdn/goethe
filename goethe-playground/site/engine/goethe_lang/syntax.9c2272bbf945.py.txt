@@ -31,7 +31,10 @@ def utf8_file(path, role=None):
     """파일을 UTF-8 로 연 글 흐름(open(path, encoding="utf-8") 과 같게 읽음). 파일에 UTF-8 로 읽을 수 없는 바이트가
     있으면 읽기 전에 그 줄에 file-encoding 오류 한 줄이다(C-42, 평가 반복 2바퀴의 오류 4). 예전에는 어휘를 찾을 때
     그 파일을 건너뛰어 '어휘를 찾지 못했습니다'라는 틀린 안내가 나거나, 읽는 도중에 UnicodeDecodeError 로 멈췄다.
-    열거나 읽지 못하는 파일(읽을 권한이 없음 따위)은 file-unreadable 한 줄이다(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback)."""
+    열거나 읽지 못하는 파일(읽을 권한이 없음 따위)은 file-unreadable 한 줄이다(C-48, 평가 반복 7바퀴의 오류 5. 예전에는 Traceback).
+    보통 파일이 아니면 열지 않는다(파이프는 열면 기다리고, 장치는 끝없이 읽힌다. C-99)."""
+    if os.path.exists(path) and not os.path.isfile(path):
+        raise unreadable(path, role, form="not-file", reason=part("file-unreadable", "folder" if os.path.isdir(path) else "special"))
     try:
         with open(path, "rb") as fh:
             data = fh.read()
@@ -48,12 +51,12 @@ def utf8_file(path, role=None):
     return io.TextIOWrapper(io.BytesIO(data), encoding="utf-8")
 
 
-def unreadable(path, role=None):
-    """열거나 읽지 못한 파일 path 의 file-unreadable 오류(C-48). 자리의 구실(role)을 모르면 in_file 이 나중에 채운다."""
+def unreadable(path, role=None, **more):
+    """열거나 읽지 못한 파일 path 의 file-unreadable 오류(C-48). 자리의 구실(role)을 모르면 in_file 이 나중에 채운다. more 는 글의 꼴(form)과 까닭이다."""
     at = {"file": rel(path)}
     if role is not None:
         at["role"] = role
-    return GoetheError("file-unreadable", at, path=rel(path))
+    return GoetheError("file-unreadable", at, path=rel(path), **more)
 
 
 def read_lines(path):
