@@ -160,11 +160,13 @@ def parse_world(path, vocab, unit=False):
                                           reason=part("world-field", "twice-field", field=named))
                     if ml:
                         rec["items"].append((ml.group(1), whole(ml.group(2), at_line(s))))
-                    elif mf:
-                        v = mf.group(2)
-                        rec["fields"][mf.group(1)] = whole(v, at_line(s)) if v.isdecimal() else v   # 위 첨자(²)는 수가 아니다(C-42)
-                    elif mn:
-                        rec["fields"][mn.group(1)] = whole(mn.group(2), at_line(s))
+                    elif mf or mn:
+                        v = (mf or mn).group(2)
+                        # 수로 바꾸는 것은 수 필드의 값뿐이다. 이름, 참조, 열거, 예·아니오 필드의 값은 적은 글이다. 예전에는 숫자뿐인 값을 모두
+                        # 수로 바꿔 shelf 07 이 7 이 되었다(평가 반복 30바퀴의 오류 1, 결정 458, C-92). 없는 필드의 오류는 check_world 가 낸다
+                        sp = vocab.entities[kinds[m.group(1)]].spec(named)
+                        number = (mn or v.isdecimal()) and (sp is None or sp[0] == "num")      # 위 첨자(²)는 수가 아니다(C-42)
+                        rec["fields"][named] = whole(v, at_line(s)) if number else v
                     else:       # 목록 필드가 있는 엔티티면 목록의 항목을 받는 꼴을 알린다(C-63, 평가 반복 17바퀴의 오류 9)
                         lst = item_list(vocab, vocab.entities[kinds[m.group(1)]])
                         raise GoetheError("world-syntax", at_line(s), text=s,
@@ -228,8 +230,6 @@ def check_world(w, vocab, unit=False):
                     off = off_type(vocab, ename, f, val)
                     if off:
                         raise bad("member", field=f, value=val, **off)
-                    if sp[0] != "num":
-                        rec["fields"][f] = val = str(val)   # 이름은 늘 글자다 (room 1 의 1 도 이름)
                     if sp[0] == "enum" and val not in sp[1]:
                         raise bad("value", field=f, value=val)
                     named = named_enum(vocab, ename, f)
@@ -2235,7 +2235,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                 trace = []
                 for item in items:     # 읽지 못하는 항목을 말없이 버리지 않는다
                     from .table import parse_trace_item
-                    got = parse_trace_item(item, stmt_at(s, "examples"))
+                    got = parse_trace_item(item)
                     # 6칸 행의 기능에서는 읽지 못한 항목도 그 기능이 받는 꼴(값이 없는 꼴)만 알린다(독립 검토)
                     why = (("old-table" if not f.new_table else "form") if got is None
                            else "old-table" if got[2] and not f.new_table else None)

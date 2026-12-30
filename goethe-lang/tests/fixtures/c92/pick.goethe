@@ -1,0 +1,22 @@
+vocabulary Pick owner: human grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
+type Zone is one of 01, 1, z
+
+entity Shelf
+  sku  : Sku
+  zone : Zone
+  side : one of 02, 2, s
+  held : Count
+
+entity Line
+  sku   : Sku
+  count : Count
+
+entity Order
+  state : one of Open, Shut (changes)
+  shelf : Shelf
+  lines : list of Line
+
+event Move(order, zone: Zone)
+event Told(order, zone: Zone)

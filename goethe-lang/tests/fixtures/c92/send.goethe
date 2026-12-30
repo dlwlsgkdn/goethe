@@ -1,0 +1,32 @@
+feature Send uses Box grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Sent, Empty
+  state    : Box.state
+
+lifecycle Box.state resting: Open, Shut
+  | # | in   | on | when                        | next | does    | emits   |
+  | 1 | Open | Go | box.shelf.held at least 1   | Shut | nothing | Sent()  |
+  | 2 | Open | Go | not (box.shelf.held at least 1) | Shut | nothing | Empty() |
+  | 3 | Shut | Go | ignored |
+  requires tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

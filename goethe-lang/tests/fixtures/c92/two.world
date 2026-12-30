@@ -1,0 +1,5 @@
+world Two
+shelf 07: held 5
+shelf 7: held 0
+box full: shelf 07
+box bare: shelf 7

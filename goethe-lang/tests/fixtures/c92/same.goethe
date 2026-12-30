@@ -1,0 +1,33 @@
+feature Same uses Pick grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Move
+  emitted  : Told
+  state    : Order.state
+
+lifecycle Order.state resting: Open, Shut
+  | # | in   | on   | when | next | does    | emits            |
+  | 1 | Open | Move | any  | Shut | nothing | Told(zone: zone) |
+  | 2 | Shut | Move | ignored |
+  requires tested
+
+always
+  I1  for every o in orders : for every l in o.lines : o.shelf.sku equals l.sku
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Move(o1, zone: z)
+      expect o1.state equals Shut

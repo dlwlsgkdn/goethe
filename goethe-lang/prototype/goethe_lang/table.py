@@ -21,6 +21,7 @@ import re
 
 from .errors import GoetheError, glued, whole
 from .expr import Parser2, kind_of
+from .ir import step_of
 from .registry import part
 
 REST = "(상태 없음)"    # reactions 표의 대상이 머무는 자리. 상태 필드가 없으므로 펼친 꼴의 칸을 이 하나로 둔다
@@ -492,15 +493,21 @@ def check_send(vocab, s, where, table, rid):
 
 def check_example(vocab, feat, x, fat):
     """예시의 trace 가 싣는 값(이 단위가 정한 꼴 'Insert(m1, coin: 1000)'). 값은 이름을 붙여 적고, 선언된 값이어야 하고,
-    그 사건의 값을 표가 읽으면 그 값을 적어야 한다. 값의 소속은 타입이 정한다(범위의 values 가 아님)."""
+    그 사건의 값을 표가 읽으면 그 값을 적어야 한다. 값의 소속은 타입이 정한다(범위의 values 가 아님). 글로 읽은 값은 여기서 수 타입일
+    때만 수로 바꾼다. 예전에는 숫자뿐인 값을 모두 수로 바꿔 열거 타입의 값 01 을 적을 수 없었다(결정 458, C-92)."""
     from .syntax import declared_whole, type_members
     out = []
     where = dict(fat, section="examples", statement=x["id"], line=x.get("line"))
-    for item, raw in zip(x["trace"], x.get("trace_text", [])):
+    for k, (item, raw) in enumerate(zip(x["trace"], x.get("trace_text", []))):
         evn = item[0]
-        pairs = getattr(item, "args", ())
-        args = dict(pairs)
         decl = event_values(vocab, evn)
+        try:        # 선언되지 않은 이름의 값도 전처럼 수로 읽어, 자릿수의 상한(number-digits)을 먼저 알린다
+            pairs = [(n, whole(v, where) if re.match(r"^-?\d+$", v) and (n not in decl or decl[n] in vocab.types) else v)
+                     for n, v in getattr(item, "args", ())]
+        except GoetheError as e:
+            out.append(e)
+            break
+        args = dict(pairs)
         need = feat.reads.get(evn, [])
         twice = [n for i, (n, _) in enumerate(pairs) if n in [m for m, _ in pairs[:i]]]
         if twice:       # 같은 값을 두 번 적으면 앞의 값을 말없이 버리지 않는다(독립 검토)
@@ -528,11 +535,13 @@ def check_example(vocab, feat, x, fat):
                 break
         if out:
             break
+        x["trace"][k] = step_of(evn, item[1], tuple(pairs))
     return out
 
 
-def parse_trace_item(item, at=None):
-    """예시의 trace 의 항목 하나 → (사건, 인스턴스, ((이름, 값), …)). 읽지 못하면 None. at 은 그 예시의 자리다."""
+def parse_trace_item(item):
+    """예시의 trace 의 항목 하나 → (사건, 인스턴스, ((이름, 값), …)). 읽지 못하면 None. 값은 적은 글이고, 수 타입의 값은 어휘를 아는
+    check_example 이 수로 바꾼다(결정 458)."""
     m = re.match(r"^(\w+)\((\w+)((?:\s*,[^,()]+)*)\)$", item.strip())
     if m is None:
         return None
@@ -541,7 +550,6 @@ def parse_trace_item(item, at=None):
         mv = VALUE_ITEM.match(piece)
         if mv is None:
             return None
-        val = mv.group(2)
-        args.append((mv.group(1), whole(val, at) if re.match(r"^-?\d+$", val) else val))
+        args.append((mv.group(1), mv.group(2)))
     return m.group(1), m.group(2), tuple(args)
 

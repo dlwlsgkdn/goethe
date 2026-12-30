@@ -1,0 +1,2 @@
+# C-92(결정 458): 열거 타입의 값 01 을 예시의 trace 에 적는다. 예전에는 그 타입의 값이 아니라고 했다
+check w/same.goethe --world w/same.world

@@ -1,0 +1,4 @@
+world Lost
+shelf 7: sku 07, zone 001, side 2, held 7
+shelf 8: sku 07, zone 1, side 002, held 7
+order o1: shelf 07, 07 x 2
