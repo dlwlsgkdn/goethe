@@ -1,0 +1,2 @@
+# C-96(결정 467): audit 이 다시 대조한 로그도 같다. 예전에는 이 로그가 위반이라 증거가 없고 감사가 위반을 적었다
+audit w/buy_yard.goethe --world w/one.world

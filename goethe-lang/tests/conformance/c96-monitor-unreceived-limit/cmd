@@ -1,0 +1,2 @@
+# C-96(결정 467): 그 출력이 수를 한계 밖으로 옮기면 그 줄에서 멈춘다. 글은 넘긴 칸이라고 하지 않는다. 예전에는 발견 둘, 종료 코드 1
+monitor w/buy_yard.goethe w/limit.jsonl --world w/one.world

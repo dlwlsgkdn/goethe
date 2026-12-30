@@ -1,0 +1,5 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Buy", "args": {"order": "o1"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "in", "event": "Refunded", "args": {"order": "o1"}}
+{"v": 2, "seq": 2, "t": 3, "dir": "out", "event": "Held", "args": {"order": "o1", "shelf": "s"}}
+{"v": 2, "seq": 3, "t": 4, "dir": "in", "event": "Buy", "args": {"order": "o2"}}
+{"v": 2, "seq": 4, "t": 5, "dir": "out", "event": "SoldOut", "args": {"order": "o2"}}

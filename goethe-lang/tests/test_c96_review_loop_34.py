@@ -4,6 +4,7 @@
 1. 끝까지 대조하지 못하고 멈춘 로그: monitor 는 멈추기 전까지 본 위반을 까닭과 함께 내고, audit 은 그 로그를 까닭과 함께 적고 실패하는 것(결정 466).
 2. 상태와 횟수를 바꾸지 않은 받은 사건의 주의가 '아무 일도 일으키지 않았습니다'라고 하지 않는 것(오류 3).
 3. count of 의 인자가 부록 가에 적은 대로 그 사건이 가리키는 개체인 항인 것(오류 4).
+4. 이 기능이 받지 않는 사건 뒤의 출력을 견주지 않고 수에만 반영하는 것(34-1 의 답, 결정 467).
 
   cd goethe-lang
   python3 -m unittest tests.test_c96_review_loop_34
@@ -12,7 +13,10 @@ import os
 import unittest
 
 from tests.test_c42_review_fixes import codes, errors, read
-from tests.test_c94_review_loop_32 import folder
+from tests.test_c94_review_loop_32 import GO, folder
+from tests.test_c94_review_loop_32 import log as plain_log
+from tests.test_c95_review_loop_33 import CUT as TAKEN
+from tests.test_c95_review_loop_33 import FREED, GETS, HELD, SOLD, WRONG, topped
 from tests.test_c95_review_loop_33 import log as timed_log
 from goethe_lang import cli
 
@@ -133,7 +137,7 @@ class PassedOverTest(unittest.TestCase):
             res = c.write("x.jsonl", boxed(items)).run("monitor", "open_box.goethe", c.path("x.jsonl"), "--world", "two.world")
             self.assertEqual((res["exit"], errors(res), res["no_evidence"] is None), (0, [], exercised))
         said = res["warnings"][0]["message"]
-        self.assertIn("observes 에 없어서 상태와 횟수를 바꾸지 않습니다. 시각은 지난 것으로 봅니다", said)
+        self.assertIn("observes 에 없어서 상태와 횟수를 바꾸지 않습니다. 시각은 지난 것으로 보고, 다음 수신 사건 앞까지 나온 출력 가운데 진술이 요구한 적 없는 것은 견주지 않습니다", said)
         self.assertNotIn("아무 일도", said)
 
 
@@ -162,6 +166,118 @@ class CountArgumentTest(unittest.TestCase):
     def test_the_appendix_says_so(self):
         text = read(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "language", "appendix-a-grammar.md"))
         self.assertRegex(text, r'\| "count of" 이름 "\(" 항 "\)" +\(항은 그 사건이 가리키는 개체\)')
+
+
+AWAY = "in:Refunded@o1"         # 마당(c95/yard)의 기능이 받지 않는 사건. 효과가 없다
+TOLD = (UNEXPECTED, MISSING, BROKEN, LATE, STOP)
+
+
+class UnreceivedTest(unittest.TestCase):
+    """34-1 의 답(결정 467). 넘긴 칸 뒤의 출력(결정 461, 463, 465)과 같은 규칙이다."""
+
+    def run_log(self, items, feature="buy_yard.goethe", world="one.world"):
+        c = folder(self, "yard", "c95").write("x.jsonl", timed_log(items))
+        return c.run("monitor", feature, c.path("x.jsonl"), "--world", world)
+
+    def same(self, cases, *args):
+        for title, items, want in cases:
+            with self.subTest(title):
+                res = self.run_log(items, *args)
+                self.assertEqual((res["exit"], [x for x in codes(res) if x in TOLD]), want)
+
+    def test_the_three_logs_of_the_instruction(self):
+        for name, exit, found in (("lent.jsonl", 0, []), ("none.jsonl", 1, WRONG), ("noshelf.jsonl", 1, WRONG)):
+            with self.subTest(name):
+                c = folder(self, "rack", "c96")
+                res = c.run("monitor", "lend_tool.goethe", c.path(name), "--world", "one.world")
+                self.assertEqual((res["exit"], [x for x in codes(res) if x in TOLD]), (exit, found))
+                self.assertEqual(res["skipped"], [{"kind": "handled", "steps": 1, "outputs": 1}, {"kind": "unreceived", "steps": 1, "outputs": int(name != "noshelf.jsonl")}]
+                                 [:1 if name == "noshelf.jsonl" else 2])
+
+    def test_which_outputs_are_not_compared(self):
+        self.same((("받지 않는 사건 뒤", [AWAY, "out:Freed@o1 shelf=w"], (0, [])), ("잇달아 온 것 뒤", [AWAY, "in:Marked@o1", "out:Freed@o1 shelf=w", AWAY, "out:Other@o1"], (0, [])),
+                   ("이 기능이 내보내는 사건도", [AWAY, "out:SoldOut@o1"], (0, [])), ("넘긴 걸음 다음의 받지 않는 사건 뒤", TAKEN + [AWAY, FREED] + GETS, (0, [])),
+                   ("받지 않는 사건 다음의 넘긴 걸음 뒤", TAKEN[:2] + [AWAY] + TAKEN[2:] + [FREED] + GETS, (0, [])),
+                   ("첫 받은 사건 앞", ["out:Freed@o1 shelf=w", AWAY], (1, [UNEXPECTED])), ("다음 받은 사건 뒤", [AWAY, "in:Cancel@o1", "out:Refunded@o1"], (1, [UNEXPECTED]))))
+
+    def test_the_reactions_table(self):
+        self.same((("풀린 뒤 Held", TAKEN[:2] + [AWAY, FREED] + GETS, (0, [])), ("풀린 뒤 SoldOut", TAKEN[:2] + [AWAY, FREED] + SOLD, (1, WRONG)),
+                   ("효과 없음", TAKEN[:2] + [AWAY, "out:Refunded@o1"] + SOLD, (0, []))), "react_yard.goethe", "react.world")
+
+    def test_a_step_dropped_by_a_broken_assumption_is_compared(self):
+        c = folder(self, "outage")
+        res = c.write("x.jsonl", plain_log("in:StopEngine in:Cooled out:StopEngine")).run("monitor", "after_over.goethe", c.path("x.jsonl"))
+        self.assertEqual((res["exit"], codes(res)), (1, [BROKEN, UNEXPECTED]))
+
+    def test_the_effects_change_the_numbers(self):
+        go = TAKEN[:2] + [AWAY]             # s 의 빈자리는 0 이다
+        self.same((("1", go + [FREED] + GETS, (0, [])), ("효과가 없는 사건", go + ["out:Refunded@o1"] + SOLD, (0, [])), ("출력이 없음", go + SOLD, (0, [])),
+                   ("-1 을 거쳐 1", go + [HELD, FREED, FREED] + GETS, (0, [])),
+                   ("두 배도 그 사건 앞의 0 을", go + [FREED, "out:Doubled@o1 shelf=s"] + GETS + ["in:Buy@o3", "out:SoldOut@o3"], (0, [])),
+                   ("사건이 다르면 앞의 것까지 센 수에서", go + [FREED, AWAY, "out:Doubled@o1 shelf=s"] + GETS + ["in:Buy@o3", "out:SoldOut@o3"], (0, [])),
+                   ("대상 자신의 필드는 그대로", go + ["out:Noted@o1", "+20 in:Buy@o3", "out:SoldOut@o3"], (0, []))))
+
+    def test_it_stops_where_the_number_is_lost(self):
+        go = TAKEN[:2] + [AWAY]
+        for items, line, said in ((go + [HELD] + GETS, 4, "Shelf(s).free 의 값 -1 이(가) Room 의 한계 0~3 밖입니다"), (go + [topped(3), FREED], 5, "값 4 이(가)"),
+                                  (go + ["out:Freed@o1 shelf=z"], 4, "내보낸 사건 Freed 의 shelf z 은(는) 범위의 Shelf 인스턴스가 아닙니다")):
+            with self.subTest(said):
+                res = self.run_log(items)
+                d = res["errors"][0]
+                self.assertEqual((res["exit"], d["code"], d["location"]["line"], d["params"]["why"]), (2, STOP, line, "unreceived"))
+                self.assertIn("이 기능이 받지 않는 사건 뒤의 출력 ", d["message"])
+                self.assertIn(said, d["message"])
+                for word in ("handled by", "넘긴", "넘겨받은"):
+                    self.assertNotIn(word, d["message"])
+
+    def test_a_deadline_reads_the_number_but_does_not_start(self):
+        """L1 은 'within 5 seconds of SoldOut(order): order.shelf.free equals 0' 이다."""
+        go = TAKEN[:2] + SOLD + [AWAY]
+        self.same((("기한 앞에 풀림", go + [FREED, "+20 in:Buy@o3", "out:SoldOut@o3"], (1, [LATE])), ("기한 뒤에 풀림", go + ["+20 " + FREED, "in:Buy@o3", "out:SoldOut@o3"], (0, [])),
+                   ("그 구간의 SoldOut 은 기점이 아님", [AWAY, "out:SoldOut@o1", "+20 in:Buy@o3", "out:SoldOut@o3"], (0, []))))
+
+    def test_only_after_counts_it_and_count_of_does_not(self):
+        """after_over 의 A1 은 'Cooled: only after SwitchOver'이고, count_over 의 표는 count of SwitchOver 를 읽는다. 넘긴 걸음은 없다."""
+        for feature, text, found in (("after_over.goethe", "in:StopEngine out:SwitchOver in:Cooled out:StopEngine", []),
+                                     ("after_over.goethe", "in:StopEngine out:SwitchOver@o2 in:Cooled out:StopEngine", [BROKEN, UNEXPECTED]),
+                                     ("count_over.goethe", "in:StopEngine out:SwitchOver in:Cooled out:StopEngine", []),
+                                     ("count_over.goethe", "in:StopEngine out:SwitchOver in:Cooled", [MISSING])):
+            with self.subTest(feature=feature, text=text):
+                c = folder(self, "outage").write("x.jsonl", plain_log(GO + text))
+                self.assertEqual([x for x in codes(c.run("monitor", feature, c.path("x.jsonl"))) if x in TOLD], found)
+
+    def test_an_output_owed_by_an_earlier_step_is_told_as_before(self):
+        """앞의 걸음에서 빠졌다고 알린 Held 가 이 구간에 나오면 전처럼 알리고, 효과는 두 번 셈하지 않는다(그러면 -1 이 되어 멈춘다)."""
+        late = ["in:Buy@o1", AWAY, HELD]
+        self.same((("늦은 출력", late + SOLD, (1, WRONG[::-1])), ("늦은 출력과 풀림", late + [FREED] + GETS, (1, WRONG[::-1]))))
+        self.assertEqual(self.run_log(late + [FREED])["skipped"], [{"kind": "unreceived", "steps": 1, "outputs": 1}])
+
+    def test_the_steps_beyond_the_bound(self):
+        for title, items, n in (("안", TAKEN[:2] + [AWAY, FREED], 0), ("너머", TAKEN[:2] + [AWAY, topped(2)], 1), ("사이에만", TAKEN[:2] + [AWAY, topped(2), HELD], 0)):
+            with self.subTest(title):
+                self.assertEqual(self.run_log(items, "buy_yard.goethe", "bound.world")["beyond_bound"], n)
+
+    def test_the_words(self):
+        """견주지 않은 출력이 없으면 줄도 키도 없다. 두 까닭은 줄이 다르다."""
+        handed = "견주지 않음: handled by 칸에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다(걸음 1개, 견주지 않은 출력 1개)"
+        away = "견주지 않음: 이 기능이 받지 않는 사건 뒤의 출력은 이 진술이 정하지 않습니다(사건 1개, 견주지 않은 출력 2개)"
+        wait = ["+9 in:Cancel@o3"]           # L2 가 판정되는 때
+        for items, said, unsaid in ((TAKEN[:2] + [AWAY] + wait, ["위반 없음. 동작이 진술과 일치하고"], ["견주지 않음"]),
+                                    (TAKEN[:2] + [AWAY, FREED, "out:Other@o1"] + wait, [away, "위반 없음. 견준 걸음의 동작이 진술과 일치하고"], [handed]),
+                                    (TAKEN + [FREED, AWAY, "out:Refunded@o1", "out:Other@o1"] + wait, [handed, away], [])):
+            with self.subTest(said):
+                res = self.run_log(items)
+                shown = cli.render(res)
+                self.assertEqual((res["exit"], "skipped" in res), (0, "견주지 않음" in shown))
+                self.assertTrue(all(s in shown for s in said) and not any(s in shown for s in unsaid), shown)
+
+    def test_the_audit_judges_the_log_again(self):
+        for more, exit in ((GETS, 0), (SOLD, 1)):
+            with self.subTest(exit):
+                c = folder(self, "yard", "c95").write("x.jsonl", timed_log(TAKEN[:2] + [AWAY, FREED] + more + ["+9 in:Cancel@o3"]))
+                self.assertEqual(c.check("buy_yard.goethe", "--world", "one.world")["exit"], 0)
+                self.assertEqual(c.run("monitor", "buy_yard.goethe", c.path("x.jsonl"), "--world", "one.world")["exit"], exit)
+                self.assertEqual(VIOLATED in codes(c.run("audit", "buy_yard.goethe", "--world", "one.world")), bool(exit))
 
 
 if __name__ == "__main__":

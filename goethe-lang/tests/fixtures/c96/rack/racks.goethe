@@ -1,0 +1,22 @@
+vocabulary Racks  owner: human  grammar: 2
+
+-- C-96 의 시험 자료(결정 467): 공구를 빌려주는 기능과, 부러진 공구를 다른 기능이 작업대로 보냈다가 선반에 되돌리는 일
+
+type Count is integer, between 0 and 4 inclusive
+
+entity Rack
+  free : Count (changes)
+
+entity Loan
+  rack  : Rack
+  state : one of Asked, Out
+
+event Ask(loan)
+event Broke(loan)
+event Judged(loan)
+event NoneLeft(loan)
+event SentToBench(loan)
+event Lent(loan, rack)
+  effect: rack.free decreases by 1
+event Shelved(loan, rack)
+  effect: rack.free increases by 1
