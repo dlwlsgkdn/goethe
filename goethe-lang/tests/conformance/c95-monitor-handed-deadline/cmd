@@ -1,0 +1,2 @@
+# C-95(결정 465): 기한의 조건도 넘긴 칸 뒤의 출력이 바꾼 수를 읽는다. 예전에는 0 으로 읽어 지켜졌다고 했다
+monitor w/buy_yard.goethe w/deadline.jsonl --world w/one.world

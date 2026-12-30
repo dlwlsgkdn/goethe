@@ -1,0 +1,2 @@
+# C-95(결정 465): 넘긴 칸 뒤의 Freed 가 빈자리를 1로 되돌리므로 o2 의 Held 가 맞다. 예전에는 빈자리를 0으로 알아 위반이라고 했다
+monitor w/buy.goethe w/freed.jsonl --world w/free1.world

@@ -1,0 +1,149 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "function-vacuous",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "공허함: 함수 KeepLow 의 갈래 2 에 맞는 입력이 열거한 입력 가운데 없습니다",
+      "who": null,
+      "location": {
+        "file": "w/keep_low.goethe",
+        "role": "function",
+        "line": 9,
+        "section": "gives",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "name": "KeepLow",
+        "branch": 2
+      },
+      "repairs": {
+        "allowed": [
+          "조건이 틀렸으면 고친다.",
+          "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+          "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+          "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+          "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "function": "KeepLow",
+  "vocabulary": "Pool",
+  "world": {
+    "name": "low",
+    "inputs": 4
+  },
+  "branches": {
+    "inputs": 4,
+    "required": 4,
+    "branches": 2,
+    "refused": 0,
+    "values": 4,
+    "declared": [
+      {
+        "input": "grade",
+        "type": "Grade",
+        "values": [
+          "Basic",
+          "Gold"
+        ]
+      }
+    ],
+    "problems": [
+      {
+        "code": "function-vacuous",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "공허함: 함수 KeepLow 의 갈래 2 에 맞는 입력이 열거한 입력 가운데 없습니다",
+        "who": null,
+        "location": {
+          "file": "w/keep_low.goethe",
+          "role": "function",
+          "line": 9,
+          "section": "gives",
+          "row": null,
+          "statement": null
+        },
+        "trace": null,
+        "params": {
+          "name": "KeepLow",
+          "branch": 2
+        },
+        "repairs": {
+          "allowed": [
+            "조건이 틀렸으면 고친다.",
+            "범위가 좁아서라면 범위의 확장을 사람에게 제안한다.",
+            "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 행을 지우지 말고 docs/guide-ai.md 9절의 보고에 적는다.",
+            "주의 줄이 `… 에는 탐색이 닿지 않았습니다`이면 행을 고치지 말고 docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 그 칸을 적는다.",
+            "주의 줄이 `한 번도 견주지 않아 …`이면 같은 곳에 그 문장을 적는다. 증거를 얻으려고 문장이나 `requires`를 고치지 않는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ]
+  },
+  "places": {
+    "checked": [
+      {
+        "branch": "갈래 1",
+        "line": 8,
+        "how": "type",
+        "range": "0~0",
+        "type": "Won"
+      },
+      {
+        "branch": "갈래 2",
+        "line": 9,
+        "how": "not-computed",
+        "refs": [
+          "guard",
+          "Cut.I2"
+        ],
+        "inputs": 0,
+        "type": "Won",
+        "why": "open",
+        "input": "(total 10, grade Basic)",
+        "chosen": [
+          "Cut 의 결과 11"
+        ],
+        "detail": "결과 -1 이(가) Won 의 한계 0~60 밖입니다"
+      }
+    ],
+    "problems": []
+  },
+  "always": {
+    "statements": 0,
+    "inputs": 4,
+    "problems": []
+  },
+  "evidence": null
+}

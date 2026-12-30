@@ -1,0 +1,2 @@
+# C-95(결정 465): bound 를 넘은 걸음의 수도 반영한 수로 센다. 이 기능이 내보내지 않는 사건(Topped)의 효과와 값도 어휘대로 셈한다
+monitor w/buy_yard.goethe w/above.jsonl --world w/bound.world

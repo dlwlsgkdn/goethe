@@ -113,6 +113,9 @@
     없음), branches 의 by 의 새 값 not-reached(탐색이 그 칸에 닿지 않음. 이때는 조건 행이 하나인 칸에도 있음), limits 의 uncomputed(도달한
     값에서 보지 못한 정의와 필드의 글. 그런 것이 있을 때만 있고 reached 와 fields 에서 빠짐), calls 의 since 의 how 의 새 값
     not-computed(범위가 연 입력 가운데 그 갈래에 맞는 것이 없음, 결정 462)
+    C-95 가 판을 올리지 않고 더한 것(평가 반복 33바퀴). 함수와 결정표의 check 의 places 의 how 의 새 값 not-computed(열거한 입력 가운데 그 값을 낸
+    것이 없음. 예전에는 inputs 가 0 인 explored 였다, 결정 464). log-syntax 의 why 의 새 값 handed(monitor 가 넘긴 칸 뒤의 출력의 효과를 수에
+    반영하지 못함, 결정 465)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

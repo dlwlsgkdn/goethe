@@ -1,0 +1,10 @@
+decision PickLow(total: Won, grade: Grade) : Won     uses Pool  grammar: 2
+unapproved
+
+table
+  | # | grade | total        | result |
+  | 1 | any   | less than 10 | 0      |
+  | 2 | Basic | at least 10  | total - Cut(total: total, grade: Basic) since Cut.I2 |
+  | 3 | Gold  | at least 10  | 10     |
+always
+  none

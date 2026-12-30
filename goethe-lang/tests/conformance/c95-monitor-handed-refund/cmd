@@ -1,0 +1,2 @@
+# C-95(결정 465): 결제된 o1 의 Cancel 뒤에 재고가 풀리면 o3 의 접수가 맞다. 지금의 refund_order 는 StockReleased 를 내지 않으므로 그 두 줄은 지어낸 동작이다
+monitor w/place_order.goethe w/refund.jsonl

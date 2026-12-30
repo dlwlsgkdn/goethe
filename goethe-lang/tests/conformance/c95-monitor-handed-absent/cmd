@@ -1,0 +1,2 @@
+# C-95(결정 465): 효과의 대상이 범위에 없어 셈할 수 없으면 말없이 버리지 않고 그 줄에서 멈춘다
+monitor w/buy_yard.goethe w/item.jsonl --world w/one.world

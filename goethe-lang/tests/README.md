@@ -1760,6 +1760,25 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기존 사례 여섯에 "견주지 않음" 줄이나 `skipped`가 늘었습니다(발견과 종료 코드는 그대로): `c52-json-monitor-handed-count-alert`, `c52-monitor-handed-alert`, `c52-monitor-handed-count`, `c56-monitor-count-handled`, `c57-monitor-handled-alert`, `c57-monitor-handled-only-after`. `test_c94_review_loop_32.py`가 단위 시험입니다(21개). `HandedOutputTest`는 `monitor`를, `HandedAuditTest`는 다시 대조하는 감사를, `GroundTest`는 근거의 글과 `how`를 봅니다. `test_c63_review_fixes.py`의 `test_the_audit_of_such_a_log`는 위반이어야 할 출력이 넘긴 칸 뒤에 있어, 로그에서 그 앞으로 옮겼습니다.
 
+### 평가 반복 33바퀴의 반영 (C-95)
+
+`cmd`의 주석이 `C-95(결정 463)`, `C-95(결정 464)`, `C-95(결정 465)`로 시작하는 사례 14개입니다. 고정 자료는 `fixtures/c95/`이고, 463과 464의 사례는 `fixtures/c94/`, `fixtures/c54/tools/`, `fixtures/c60/`의 파일도 씁니다. 고치기 전(`bb28d11c`의 검사기)에는 14개가 모두 실패합니다.
+
+| 사례 | 지키는 것과 종료 코드 | 고치기 전 |
+| --- | --- | --- |
+| `c95-monitor-handed-freed` | 넘긴 칸 뒤의 출력이 빈자리를 되돌린 뒤의 옳은 걸음. 0 | 1. 그 걸음이 위반 |
+| `c95-monitor-handed-held`, `c95-audit-handed-held` | 넘긴 칸 뒤의 출력이 빈자리를 없앤 뒤의 틀린 걸음. 1 | `monitor`는 0이고 증거를 남김. 감사는 1이지만 위반을 말하지 않음 |
+| `c95-monitor-handed-limit`, `c95-json-monitor-handed-limit` | 바뀐 수가 타입의 한계를 벗어나면 그 줄에서 멈춤. 2 | 1. 뒤의 걸음이 위반 |
+| `c95-monitor-handed-absent` | 효과의 대상이 범위에 없으면 멈춤. 2 | 0 |
+| `c95-monitor-handed-deadline` | 기한의 조건이 바뀐 수를 읽음. 1 | 0 |
+| `c95-monitor-handed-bound` | `emitted`에 없는 사건과 값을 싣는 효과, `bound`를 넘은 걸음의 수. 0 | 1. 넘은 걸음을 세지 않음 |
+| `c95-monitor-handed-reactions` | `reactions` 표. 1 | 0 |
+| `c95-monitor-handed-refund` | `place_order`에서 결제된 주문의 취소가 재고를 푼 뒤의 접수(지어낸 로그). 0 | 1. 발견 6건 |
+| `c95-monitor-handed-only-after` | 넘긴 칸 뒤의 출력이 `only after`를 채움. 0 | 1. 가정이 깨짐 |
+| `c95-check-unit-unmet`, `c95-json-check-unit-unmet`, `c95-check-decision-unmet` | 값을 낸 입력이 없는 갈래와 행. 1 | 1. "통과 … 입력 0가지" |
+
+기존 사례의 기대 출력은 하나도 바뀌지 않았습니다. `test_c95_review_loop_33.py`가 단위 시험입니다(19개). `OnlyAfterTest`는 결정 463을, `UnmetTest`는 464를, `HandedEffectTest`는 465를 봅니다. `test_c94_review_loop_32.py`의 `test_the_output_is_not_counted_elsewhere`는 `only after`의 답이 바뀌어 기대를 뒤집고 이름을 `test_the_output_is_counted_only_for_only_after`로 고쳤습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

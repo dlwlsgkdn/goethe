@@ -1,0 +1,29 @@
+감사 보고: BuyOne   진술 해시 32a1f7cdc4b3   unapproved
+  위반  로그 held.jsonl 을(를) 다시 대조했더니 위반 2건이 관측됩니다(생애 주기의 출력). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
+        t=6s: 진술에 없는 출력 Held(o2, s)
+        t=5s Buy(o2): 진술이 요구한 출력이 없습니다: SoldOut(o2)
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked, tested     미달  [checked up to free2]
+  L1        checked, monitored  미달  [checked up to free2]
+
+이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   #5 → Refund
+  밖의 문장  없음
+  적지 않음 행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
+            범위에 적지 않아 0 에서 시작하는 필드: 없음
+  축소      없음
+  범위의 끝  없음
+  전수      상태 Shelf.free: 도달한 값 0부터 2까지 1 간격 3개
+  겹침·빈틈  #1·#2: 탐색으로(도달한 값에서 정확히 한 갈래가 성립)
+  타입 한계  필드 Shelf.free: 도달한 값에서
+  since     사건 Held 의 효과: 근거 lifecycle #1 의 when, 탐색으로 확인(도달한 값에서)
+            사건 Freed 의 효과: 근거 없음, 확인하지 않음(탐색에서 일어나지 않은 사건)
+  경계      #1 의 조건 'order.shelf.free at least 1': order.shelf.free 의 값 0, 1 에 닿음
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다. 승인되지 않은 진술입니다.

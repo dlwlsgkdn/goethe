@@ -138,6 +138,15 @@ def expand_emit(name, per, vocab, var, lst, item_fields, at):
     return emit, Update(eff.get("kind"), eff["field"], op, eff["target"], eff["amount"], at, eff["text"])
 
 
+def effect_update(vocab, event, via=None):
+    """사건 event 에 어휘의 effect: 가 있으면 그 갱신, 없으면 None. via 는 그것을 낳은 내보냄의 자리다. 표의 행이 내보내지 않는 사건은 None 이다
+    (monitor 가 넘긴 칸 뒤의 출력을 읽을 때, 결정 465)."""
+    eff = vocab.events.get(event, {}).get("effect")
+    if not eff:
+        return None
+    return Update(eff.get("kind"), eff["field"], "+" if eff["sign"] > 0 else "-", eff["target"], eff["amount"], via, eff["text"])
+
+
 def expand_new(r, cond, vocab, var, line):
     """새 꼴의 행(7칸 행과 reactions 표의 행, C-37 라)을 전이 하나로 펼친다. does 칸의 갱신이 먼저이고, 내보낸 사건마다
     어휘의 효과가 뒤따른다. 이름의 묶음은 syntax 의 check_rows 가 풀어 둔 대로다(내보냄의 entities 와 values)."""
@@ -147,11 +156,9 @@ def expand_new(r, cond, vocab, var, line):
     for s in r["sends"]:
         values = tuple((a["name"], a["expr"]) for a in s.get("values", []))
         emits.append(Emit(s["event"], s["foreach"], tuple(s.get("entities", [])), values, True))
-        eff = vocab.events.get(s["event"], {}).get("effect")
-        if eff:
-            op = "+" if eff["sign"] > 0 else "-"
-            updates.append(Update(eff.get("kind"), eff["field"], op, eff["target"], eff["amount"], len(emits) - 1,
-                                  eff["text"]))
+        u = effect_update(vocab, s["event"], len(emits) - 1)
+        if u is not None:
+            updates.append(u)
     if "binds" in r:
         binds = tuple(r["binds"])
     else:

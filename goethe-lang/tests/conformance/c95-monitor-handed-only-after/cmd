@@ -1,0 +1,2 @@
+# C-95(결정 463): 넘긴 칸 뒤의 SwitchOver 도 가정 A1 의 only after SwitchOver 를 채운다
+monitor w/after_over.goethe w/more.jsonl

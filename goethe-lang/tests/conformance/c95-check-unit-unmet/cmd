@@ -1,0 +1,2 @@
+# C-95(결정 464): 갈래 2 의 값을 낸 입력이 없으면 '통과'나 '탐색으로 확인'이라고 하지 않는다. 판정은 전처럼 실패다
+check w/keep_low.goethe --world w/low.world

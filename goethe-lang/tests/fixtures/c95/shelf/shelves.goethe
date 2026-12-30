@@ -1,0 +1,20 @@
+vocabulary Shelves  owner: human  grammar: 2
+
+-- C-95 의 시험 자료(결정 465): 선반의 빈자리를 주문이 잡고, 취소를 넘겨받은 기능이 푼다
+
+type Room is integer, between 0 and 3 inclusive
+
+entity Shelf
+  free : Room (changes)
+
+entity Order
+  shelf : Shelf
+  state : one of Draft, Taken
+
+event Buy(order)
+event Cancel(order)
+event Held(order, shelf)
+  effect: shelf.free decreases by 1
+event Freed(order, shelf)
+  effect: shelf.free increases by 1
+event SoldOut(order)
