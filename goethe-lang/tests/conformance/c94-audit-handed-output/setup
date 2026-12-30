@@ -1,0 +1,2 @@
+check w/run_outage.goethe
+monitor w/run_outage.goethe w/more.jsonl

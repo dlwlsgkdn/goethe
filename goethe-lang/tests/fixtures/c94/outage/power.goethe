@@ -1,0 +1,15 @@
+vocabulary Power owner: human grammar: 2
+
+-- C-94 의 시험 자료(결정 461): 정전 때 발전기를 돌리는 기능의 어휘
+
+entity Outage
+  state : one of Running, Cooling, Over (changes)
+
+event MainsBack(outage)
+event MainsLost(outage)
+event Cooled(outage)
+event Storm(outage)
+event SwitchBack(outage)
+event SwitchOver(outage)
+event StopEngine(outage)
+event Alarm(outage)

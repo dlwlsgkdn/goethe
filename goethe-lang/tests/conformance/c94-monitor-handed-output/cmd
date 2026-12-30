@@ -1,0 +1,2 @@
+# C-94(결정 461): 넘긴 칸(5행) 뒤의 출력 SwitchOver 는 견주지 않는다. 예전에는 '진술에 없는 출력'이라며 1이었다
+monitor w/run_outage.goethe w/more.jsonl

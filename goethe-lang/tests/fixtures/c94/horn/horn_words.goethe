@@ -1,0 +1,11 @@
+vocabulary HornWords owner: human grammar: 2
+
+-- C-94 의 시험 자료(결정 461): reactions 표에 넘긴 행이 있는 기능의 어휘
+
+entity Horn
+  muted : yes or no (changes)
+
+event Press(horn)
+event Mute(horn)
+event Hoot(horn)
+event Light(horn)

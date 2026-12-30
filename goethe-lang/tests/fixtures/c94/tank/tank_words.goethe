@@ -1,0 +1,14 @@
+vocabulary TankWords owner: human grammar: 2
+
+-- C-94 의 시험 자료(결정 462): 범위의 bound 줄이 탐색을 끊어 행에 닿지 못하는 경우의 어휘
+
+type Litre is integer, between 0 and 9 inclusive
+
+entity Tank
+  state : one of Filling, Full (changes)
+  level : Litre (changes)
+  spare : Litre (changes)
+
+event Pour(tank)
+event Drain(tank)
+event Told(tank, left: Litre)

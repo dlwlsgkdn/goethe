@@ -1,0 +1,36 @@
+감사 보고: PackCrate   진술 해시 8207b8d99d10   unapproved
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to mixed]
+  I1        checked             미달  [없음]
+  I2        checked             충족  [checked up to mixed]
+
+  미달  I1: 요구한 증거 checked 이(가) 없습니다. check 가 이 문장을 한 번도 견주지 않습니다. 이 범위에는 for every 로 볼 것이 없었습니다
+
+이 단위가 기대는 것
+  가정      없음
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  적지 않음 행의 does 에도 내보낸 사건의 효과에도 적지 않은 (changes) 필드는 그대로입니다
+            범위에 적지 않아 0 에서 시작하는 필드: 없음
+  축소      없음
+  범위의 끝  없음
+  전수      상태 Shelf.taken: 도달한 값 0부터 1까지 1 간격 2개
+            상태 Crate.total: 도달한 값 0부터 3까지 3 간격 2개
+  겹침·빈틈  #1·#2: 구문으로(G와 not G)
+  타입 한계  정의 half: 도달한 값에서
+            필드 Shelf.taken, Crate.total: 도달한 값에서
+            정의 inner: 확인하지 않음(탐색이 그 값을 셈한 적이 없음)
+  since     정의 inner: 근거 PackCrate.I1, 확인하지 않음(탐색이 그 값을 셈한 적이 없음)
+            정의 tight: 근거 PackCrate.I2, 확인하지 않음(탐색이 그 값을 셈한 적이 없음)
+            정의 half: 근거 PackCrate.I2, 탐색으로 확인(도달한 값에서)
+            lifecycle #1 의 total: 근거 guard, 확인하지 않음(탐색이 그 값을 셈한 적이 없음)
+            lifecycle #1 의 Shown.left: 근거 guard, 확인하지 않음(탐색이 그 값을 셈한 적이 없음)
+            사건 Taken 의 효과: 근거 lifecycle #1 의 when, 확인하지 않음(탐색이 그 값을 셈한 적이 없음)
+            사건 Taken 의 효과: 근거 lifecycle #2 의 when, 탐색으로 확인(도달한 값에서)
+
+  주의  승인되지 않은 진술입니다.
+
+결과: 실패. 요구 증거 미달 1건. 승인되지 않은 진술입니다.

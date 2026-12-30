@@ -1,0 +1,32 @@
+feature SoundHorn uses HornWords grammar: 2
+unapproved
+
+-- C-94 의 시험 자료(결정 461): reactions 표의 넘긴 행. 소리를 끈 것은 다른 기능 QuietHours 가 맡는다
+assumes
+  none
+
+observes
+  received : Press, Mute
+  emitted  : Hoot
+  state    : Horn.muted
+
+reactions Horn
+  | # | on    | when | does | emits |
+  | 1 | Press | any  | horn.muted becomes no | Hoot() |
+  | 2 | Mute  | handled by QuietHours |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

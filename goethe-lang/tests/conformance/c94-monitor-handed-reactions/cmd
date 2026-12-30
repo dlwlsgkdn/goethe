@@ -1,0 +1,2 @@
+# C-94(결정 461): reactions 표의 넘긴 행 뒤의 출력도 같다. 표가 내보내지 않는 사건 Light 다
+monitor w/sound_horn.goethe w/light.jsonl

@@ -1,0 +1,2 @@
+# C-94(결정 462): 부른 함수의 갈래 2 에 맞는 입력이 이 범위에 없으면 그 since 는 탐색으로 본 것이 아니라 확인하지 않은 것이다
+audit w/pay_desk.goethe --world w/low.world

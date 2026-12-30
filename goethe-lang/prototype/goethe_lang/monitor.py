@@ -13,6 +13,8 @@ C-37 마), 받은 사건과 내보낸 사건의 인자와 값을 args 에 이름
 않고 그 줄의 log-syntax 오류로 멈춘다(undefined_step).
 사건의 횟수는 상한(Model.CAP) 없이 센다(평가 반복 9바퀴의 설계 변경 9-1의 답 (가), 결정 250, C-51). 로그는 정해진 걸음
 하나를 따라가므로 탐색처럼 상태를 유한하게 묶을 까닭이 없다. 예시(결정 247)와 같은 Model.uncapped() 의 길이다.
+handled by 로 넘긴 칸에 닿은 받은 사건 뒤, 다음 받은 사건 앞까지 나온 출력은 이 진술이 정하지 않는다. test 처럼 견주지 않고 그 수를
+적으며, drop 없는 가정이나 타이머를 깨 요구하는 if broken 의 경보만 본다(결정 461).
 위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
 """
@@ -22,7 +24,7 @@ from collections import Counter
 
 from .errors import GoetheError, Twice, WDViolation, once, whole
 from .explore import broken_form
-from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text
+from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text, skipped_line
 from .ir import NV, NumType, held_back, step_of
 from .ledger import hashes, ledger_forget, ledger_path, ledger_record
 from .lint import load
@@ -352,6 +354,8 @@ def run_monitor(args):
     reader = Reader(model, lpath)
     form, prev = None, None     # 로그의 꼴("v2" 나 "v1". 첫 줄이 정하고 섞어 쓰지 않음)과 앞 줄의 (seq, t)
     beyond = 0      # 받은 사건을 넣은 뒤의 상태가 범위의 bound 를 넘은 걸음의 수(결정 189). 끊지 않고 끝까지 대조하고 그 수를 적는다(결정 188)
+    handed = {"steps": 0, "outputs": 0, "alerts": 0}    # 넘긴 칸에 닿은 걸음, 그 뒤의 견주지 않은 출력, 그 걸음에서 견준 if broken 의 경보의 수
+    in_handed = False       # 마지막 받은 사건이 넘긴 칸에 닿았는가(결정 461)
     no = 0
     try:
         need_file("log", args.log)
@@ -421,7 +425,10 @@ def run_monitor(args):
                                         **(dict(alerts, form="alert") if alerts else {}))])
                     if model.beyond(st if r.kind == "handled" else r.st):
                         beyond += 1
-                    if r.kind == "handled":
+                    in_handed = r.kind == "handled"
+                    if in_handed:
+                        handed["steps"] += 1
+                        handed["alerts"] += len(r.em)
                         # handled by 칸은 상태를 그대로 둔다(결정 188의 3). 그래도 받은 사건이므로 가정의 판정은 그 사건을
                         # 센다(평가 반복 10바퀴의 오류 2, C-52). 예전에는 세지 않아 'at most 1 in total' 을 깬 로그도 지켜졌다고
                         # 냈다. drop 이 없는 깨진 가정의 if broken 사건은 기대에 넣는다(오류 3)
@@ -450,6 +457,8 @@ def run_monitor(args):
                         tup = tuple([rec["event"], rec["order"]] + extra(rec))
                     if expected[tup] > 0:
                         expected[tup] -= 1
+                    elif in_handed:
+                        handed["outputs"] += 1
                     else:
                         findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
         flush()
@@ -463,6 +472,9 @@ def run_monitor(args):
                unexercised=[], evidence=None)
     res["beyond_bound"] = beyond      # 결정 188. 결과의 형식 4부터 늘 둔다(넘지 않았으면 0, 1단계의 사)
     res["unopened_values"] = reader.unopened    # 범위가 열지 않은 받은 값의 수(1단계의 사). 늘 둔다
+    if handed["steps"]:     # test 의 skipped 처럼 그런 걸음이 있을 때만 둔다(결정 461)
+        res["skipped"] = [{"kind": "handled", "steps": handed["steps"], "outputs": handed["outputs"],
+                           **({"alerts_compared": handed["alerts"]} if handed["alerts"] else {})}]
     if deadlines:
         res["undecided"] = add(res, diag("deadline-undecided", {"file": lpath, "role": "log"}, n=len(deadlines)))
     if findings:
@@ -544,6 +556,11 @@ def print_monitor(res):
         print(f"  {beyond_line(res['beyond_bound'])}")
     if res.get("unopened_values"):
         print(f"  범위가 열지 않은 값 {res['unopened_values']}개를 진술과 대조함")
+    for x in res.get("skipped", []):        # 결정 461. test 의 줄과 같은 말이다
+        print(skipped_line(x["kind"], f"걸음 {x['steps']}개, 견주지 않은 출력 {x['outputs']}개"))
+        if x.get("alerts_compared"):
+            print(f"               다만 그 걸음이 깬 가정이나 타이머의 if broken 의 경보는 내야 하므로, "
+                  f"그 경보만 견주었습니다({x['alerts_compared']}개)")
     for d in res["findings"]:
         print(f"  {d['label']}  {d['message']}")
     if res["undecided"]:
@@ -561,7 +578,10 @@ def print_monitor(res):
         return
     # 시험하지 못한 문장이나 판정하지 못한 기한이 있으면 지켜졌다는 말을 시험한 것에만 붙인다(C-72, 평가 반복 19바퀴의 오류 5)
     partly = "이 로그가 시험한 " if res["unexercised"] or res["undecided"] else ""
-    print(f"  위반 없음. 동작이 진술과 일치하고, {partly}가정과 기한이 지켜졌습니다.")
+    skipped = sum(x["steps"] for x in res.get("skipped", []))
+    whole = "동작이 진술과 일치하고" if not skipped else \
+        "견준 걸음의 동작이 진술과 일치하고" if skipped < res["received"] else "동작을 견준 걸음은 없고"
+    print(f"  위반 없음. {whole}, {partly}가정과 기한이 지켜졌습니다.")
     for d in res["unexercised"]:
         print(f"  {d['label']}  {d['message']}")
     print_timers(res)

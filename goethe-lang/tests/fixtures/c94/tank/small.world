@@ -1,0 +1,3 @@
+world small
+tank t1: level 0, spare 0
+bound Tank.level: up to 3

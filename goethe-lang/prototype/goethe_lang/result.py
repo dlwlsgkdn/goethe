@@ -107,6 +107,12 @@
     statements 에 든다. form 이 input-only 이면 열거한 입력에서 견주지 않은 것이라 들지 않고 kind 와 reason 이 있다. statement-uncompared 와
     evidence-unmet 의 form 에 input-only(예시의 입력에서만 견준 명제)가 늘었다(결정 455). evidence-unmet 의 form uncompared-unheld(check 는 견주지
     않고 test 는 성립하지 않는 것을 봄)와 uncompared-apart(두 명령이 막힌 곳이 다름. other 와 other_reason 이 뒤의 명령의 것)도 늘었다(결정 456)
+    C-94 가 판을 올리지 않고 더한 것(평가 반복 32바퀴). monitor 의 skipped([{kind, steps, outputs}]. kind 는 handled 하나다. 넘긴 칸에 닿은
+    걸음과 그 뒤의 견주지 않은 출력의 수. 그 걸음에서 견준 if broken 의 경보가 있으면 그 수 alerts_compared 도. 그런 걸음이 있을 때만 있음,
+    결정 461). 기능의 audit 의 reliance 의 since 의 how 의 새 값 not-reached(탐색이 그 행에 닿지 않음)와 not-computed(그 값을 셈한 적이
+    없음), branches 의 by 의 새 값 not-reached(탐색이 그 칸에 닿지 않음. 이때는 조건 행이 하나인 칸에도 있음), limits 의 uncomputed(도달한
+    값에서 보지 못한 정의와 필드의 글. 그런 것이 있을 때만 있고 reached 와 fields 에서 빠짐), calls 의 since 의 how 의 새 값
+    not-computed(범위가 연 입력 가운데 그 갈래에 맞는 것이 없음, 결정 462)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

@@ -1,0 +1,2 @@
+# C-94(결정 462): 1행에 닿은 상자의 줄이 비어 셈한 적이 없는 for every 안의 since 와, 인스턴스가 없거나 쓰는 곳이 없어 셈한 적이 없는 정의의 since
+audit w/pack_crate.goethe --world w/mixed.world

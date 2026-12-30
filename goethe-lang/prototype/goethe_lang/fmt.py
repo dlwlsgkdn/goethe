@@ -106,3 +106,13 @@ def describe(m, pre, r, o, also=(), alert=True):
         rows = f" ({table} " + ", ".join(f"#{i}" for i in r.info) + ")" if r.info else ""
         return f"{o}: {where}조건이 정확히 하나만 성립해야 하는데 {len(r.info)}개가 성립{rows}{alerts}"
     raise ValueError(r.kind)
+
+
+# 진술이 구현의 동작을 정하지 않아 견주지 않는 걸음의 갈래(model.Res 의 kind)와 사람용 출력의 글
+SKIPPED = {"handled": "handled by 칸", "impossible": "impossible 행", "no-row": "행이 없는 칸",
+           "guard-error": "조건이 정확히 하나만 성립하지 않는 칸", "wd": "값이 정해지지 않는 자리"}
+
+
+def skipped_line(kind, counts):
+    """갈래 kind 의 칸에 닿아 견주지 않은 걸음의 줄. test 와 monitor(결정 461)가 같은 말을 쓴다. counts 는 저마다 센 수의 글이다."""
+    return f"  견주지 않음: {SKIPPED[kind]}에 닿은 걸음은 이 진술이 구현의 동작을 정하지 않습니다({counts})"

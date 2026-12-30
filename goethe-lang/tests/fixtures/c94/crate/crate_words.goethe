@@ -1,0 +1,38 @@
+vocabulary CrateWords owner: human grammar: 2
+
+-- C-94 의 시험 자료(결정 462). 정의 inner 는 Label 이 없는 범위에서, tight 는 어디서도 셈하지 않는다(상태마다 셈하는 것은 수를 돌려주는
+-- 정의뿐이다)
+
+type Piece is integer, between 0 and 9 inclusive
+
+entity Shelf
+  sku   : Sku
+  taken : Piece (changes)
+
+entity Line
+  sku      : Sku
+  quantity : Piece
+
+entity Label
+  width : Piece
+
+entity Crate
+  lines : list of Line
+  total : Piece (changes)
+  size  : Piece
+  state : one of Open, Packed (changes)
+
+define inner(label) : Piece
+  is (label.width - 1) since PackCrate.I1
+
+define tight(crate) : yes or no
+  is ((crate.total divided by crate.size rounded down to 1) since PackCrate.I2) at least 1
+
+define half(crate) : Piece
+  is (crate.size - 1) since PackCrate.I2
+
+event Pack(crate)
+event Undo(crate)
+event Taken(crate, line)
+  effect: shelf of line.sku taken increases by line.quantity
+event Shown(crate, line, left: Piece)

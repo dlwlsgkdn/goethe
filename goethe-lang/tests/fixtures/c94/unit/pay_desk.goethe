@@ -1,0 +1,32 @@
+feature PayDesk uses Pool grammar: 2
+unapproved
+
+-- C-94 의 시험 자료(결정 462). 부르는 함수는 c60/keep_low.goethe 다. low.world 가 연 값(0, 9)에는 그 함수의 갈래 2 에 맞는 입력이 없다
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Charged
+  state    : Desk.paid
+
+reactions Desk
+  | # | on  | when | does | emits |
+  | 1 | Pay | any | desk.paid becomes KeepLow(total: total, grade: grade) | Charged(amount: KeepLow(total: total, grade: grade)) |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

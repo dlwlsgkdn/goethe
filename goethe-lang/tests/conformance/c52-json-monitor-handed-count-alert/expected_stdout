@@ -101,5 +101,12 @@
   "unexercised": [],
   "evidence": null,
   "beyond_bound": 0,
-  "unopened_values": 0
+  "unopened_values": 0,
+  "skipped": [
+    {
+      "kind": "handled",
+      "steps": 1,
+      "outputs": 0
+    }
+  ]
 }
