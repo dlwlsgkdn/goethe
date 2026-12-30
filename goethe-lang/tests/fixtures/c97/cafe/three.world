@@ -1,0 +1,6 @@
+world three
+  shelf s: cups 1, door yes
+  shelf w: cups 0, door yes
+  guest g: shelf s, s x 1, state Waiting
+  guest h: shelf s, state Waiting
+  guest k: shelf w, state Waiting

@@ -1,0 +1,2 @@
+# C-97(결정 465, 468): 효과가 읽는 선반이 범위에 없으면 그 출력의 줄에서 멈춘다(종료 코드 2). 받지 않는 사건의 줄은 막지 않는다
+monitor w/pour.goethe w/noshelf.jsonl --world w/one.world

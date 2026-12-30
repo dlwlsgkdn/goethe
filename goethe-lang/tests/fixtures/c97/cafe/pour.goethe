@@ -1,0 +1,38 @@
+feature Pour uses Cafe grammar: 2
+approved: tester, 2026-12-30
+
+assumes
+  A1  Leave: only after Poured, at most 1 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Order, Leave, Complain
+  emitted  : Poured, SoldOut
+  state    : Guest.state, Shelf.cups
+
+lifecycle Guest.state resting: Waiting, Served, Left
+  | # | in            | on       | when                         | next    | does    | emits                               |
+  | 1 | Waiting       | Order    | guest.shelf.cups at least 1  | Served  | nothing | Poured(shelf: shelf of guest.shelf) |
+  | 2 | Waiting       | Order    | guest.shelf.cups less than 1 | Waiting | nothing | SoldOut()                           |
+  | 3 | Served        | Leave    | any                          | Left    | nothing | nothing                             |
+  | 4 | Waiting, Left | Leave    | impossible since A1 |
+  | 5 | Served, Left  | Order    | ignored |
+  | 6 | Waiting, Left | Complain | ignored |
+  | 7 | Served        | Complain | handled by Care |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

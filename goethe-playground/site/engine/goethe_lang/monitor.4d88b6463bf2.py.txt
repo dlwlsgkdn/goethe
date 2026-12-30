@@ -17,9 +17,12 @@ handled by 로 넘긴 칸에 닿은 받은 사건 뒤, 다음 받은 사건 앞�
 적으며, drop 없는 가정이나 타이머를 깨 요구하는 if broken 의 경보만 본다(결정 461). 그 출력은 가정과 타이머의 only after 의 판정에는 센다
 (결정 463). count of 와 기한의 기점에는 세지 않는다. 어휘가 그 사건에 적은 효과(effect:)는 표의 행이 낸 것처럼 수에 반영한다(결정 465, Apart).
 이 기능이 받지 않는 사건(received 에 없음) 뒤의 출력도 다른 기능의 것으로 보아 똑같이 다룬다(결정 467).
+견주지 않는 줄(받지 않는 사건과, 그 두 곳의 견주지 않은 출력)은 어휘의 선언에 맞는 꼴인지만 본다. 엔티티 인자가 표의 대상이 아니거나 여럿이거나
+없어도, 인스턴스가 범위에 없어도 읽는다(결정 468). 그래서 표의 대상이 다른 기능들이 로그 하나를 함께 쓸 수 있다.
 위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
-로그를 끝까지 읽지 못하고 멈추면(종료 코드 2) 그 전까지 본 위반을 까닭과 함께 낸다. 증거도 실행의 기록도 남기지 않는다(결정 466).
+로그를 끝까지 읽지 못하고 멈추면(종료 코드 2) 그 전까지 본 위반을 까닭과 함께 낸다(결정 466). 위반을 하나라도 보았으면 이때도 실행의 기록을
+남기고, 보지 못했으면 남기지 않는다(결정 469). 증거는 어느 쪽이든 남기지 않는다.
 """
 import json
 import os
@@ -129,8 +132,8 @@ def read_v2(rec, no, at):
 
 class Reader:
     """기록 형식 2판의 args 를 진술의 사건에 비춰 읽는다. 꼴이 어긋나면 log-syntax, 범위에 없는 인스턴스는 unknown-order 다.
-    받는 사건은 대상 하나만 엔티티 인자로 가진다(다른 엔티티 인자는 모델이 쓸 자리가 없다. 그런 선언을 check 가 거절할지는 1단계의 사의 PR의 남은 질문). 내보내는 사건의
-    목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다(1단계의 사)."""
+    받는 사건은 대상 하나만 엔티티 인자로 가진다(그런 선언이 아니면 check 가 읽을 때 막는다. 결정 222). 내보내는 사건의
+    목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다(1단계의 사). 이 기능이 견주지 않는 줄은 passed 와 sent 의 apart 가 꼴만 본다(결정 468)."""
 
     def __init__(self, model, lpath):
         self.m, self.v, self.lpath = model, model.vocab, lpath
@@ -205,11 +208,9 @@ class Reader:
         """받은 사건 → (사건, 인스턴스, ((이름, 값), …)). 값은 그 타입의 값이어야 한다. 범위의 values 줄이나 선언된 전체가
         열지 않은 값도 그 타입의 값이면 받아 대조하고 그 수를 센다(로그는 운영에서 일어난 일이라 탐색의 범위 밖이어도
         대조할 수 있다. 결정 188과 같은 까닭, 1단계의 사). 받는 사건은 모두 어휘에 선언되어 check 가 먼저 거른다(결정 190).
-        undeclared 는 이 기능이 받지 않는 사건을 로그가 받은 경우다."""
+        이 기능이 받지 않는 사건은 passed 가 읽는다."""
         evn, args = rec["event"], rec["args"]
-        d = self.v.events.get(evn)
-        if d is None:
-            raise bad_line(no, self.at(no), "undeclared", event=evn)
+        d = self.v.events[evn]
         params = d["params"]
         # 1단계의 사(PR #180 남은 질문 21, 결정 222)부터는 check 가 같은 조건의 받는 사건을 읽을 때 막는다(event-value).
         # 그래서 새 꼴의 입력으로는 여기에 닿지 않는다. 지키는 줄로 둔다
@@ -229,14 +230,42 @@ class Reader:
             vals.append((x["name"], val))
         return evn, o, tuple(vals)
 
-    def sent(self, rec, no):
+    def passed(self, rec, no):
+        """이 기능이 받지 않는 사건의 줄(결정 468). 이 진술이 판정하지 않으므로 어휘의 선언에 맞는 꼴인지만 본다: args 의 이름, 값의 꼴과 타입.
+        엔티티 인자가 무엇을 가리키는지와 그 인스턴스가 범위에 있는지는 보지 않는다."""
+        evn, args = rec["event"], rec["args"]
+        d = self.v.events.get(evn)
+        if d is None:
+            raise bad_line(no, self.at(no), "undeclared", event=evn)
+        self.shape(rec, no)
+        for p in d["params"]:
+            if self.v.names.lookups.get(p) in self.items:
+                self.item_types(no, evn, p, self.v.names.lookups[p], args[p], sent=False)
+        for x in d["values"]:
+            self.in_type(no, evn, x, args[x["name"]])
+
+    def shape(self, rec, no):
+        """선언된 사건의 args 의 이름과 값의 꼴을 보고, 모델이 내보내는 꼴로 편 엔티티 인자마다의 값들과 이름 붙은 값들을 돌려준다."""
+        evn, args = rec["event"], rec["args"]
+        d = self.v.events[evn]
+        self.keys(no, evn, args, d["params"] + [x["name"] for x in d["values"]])
+        names = []
+        for p in d["params"]:
+            e = self.v.names.lookups.get(p)
+            names += self.item(no, evn, p, e, args[p]) if e in self.items else [self.name(no, evn, p, args[p])]
+        return tuple(names), tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
+
+    def sent(self, rec, no, apart=False):
         """내보낸 사건 → 모델이 내보내는 사건의 꼴로 본 후보들. 앞의 것이 먼저이고 글에도 그것을 적는다.
 
         어휘에 선언된 사건은 (사건, 인스턴스, 다른 엔티티의 이름이나 항목의 필드 값…, NV(이름, 값)…)이고, 다른 인자나 값이
         있으면 (사건, 인스턴스)도 후보다. 진술이 대상만 정해 내보내는 사건(if broken 의 경보)은 모델이 (사건, 인스턴스)만
         내보내기 때문이다. 그 후보로 견줄 때는 check_rest 가 다른 인자와 값을 본다. 어휘에 없는 사건은 진술의 7칸 행이나
         if broken 의 경보가 (사건, 인스턴스)로 내보내므로, args 가 대상의 소문자 이름 하나({"machine": "m1"})이면 그 꼴이고,
-        아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다."""
+        아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다.
+
+        apart 는 이 출력이 넘긴 칸이나 받지 않는 사건 뒤의 것인가다. 그때는 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없어도 읽는다(결정 468).
+        내보낸 인스턴스를 로그가 말하지 않으므로 그 자리는 None 이다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -244,20 +273,26 @@ class Reader:
             if set(args) == {key} and isinstance(args[key], str):
                 return [(evn, args[key])]
             return [(evn,) + tuple(f"{k}: {shown(x)}" for k, x in args.items())]
-        params = d["params"]
-        ents = [self.v.names.lookups.get(p) for p in params]
-        if not params or ents[0] != self.v.subject:
+        mine = bool(d["params"]) and self.v.names.lookups.get(d["params"][0]) == self.v.subject
+        if not mine and not apart:
             raise bad_line(no, self.at(no), "out-params", event=evn, subject=self.v.subject)
-        self.keys(no, evn, args, params + [x["name"] for x in d["values"]])
-        names = [self.name(no, evn, params[0], args[params[0]])]
-        for p, e in zip(params[1:], ents[1:]):
-            if e in self.items:
-                names += self.item(no, evn, p, e, args[p])
-            else:
-                names.append(self.name(no, evn, p, args[p]))
-        vals = [NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"]]
-        full = (evn,) + tuple(names) + tuple(vals)
+        names, vals = self.shape(rec, no)
+        if not mine:
+            return [(evn, None) + names + vals]
+        full = (evn,) + names + vals
         return [full] if len(full) == 2 else [full, full[:2]]
+
+    def subject(self, rec):
+        """견주지 않은 출력의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 첫 엔티티 인자가 대상이 아닌 출력을 only after 에 셀 때 쓴다(결정 468)."""
+        d = self.v.events.get(rec["event"]) or {"params": ()}
+        return next((rec["args"][p] for p in d["params"] if self.v.names.lookups.get(p) == self.v.subject), None)
+
+    def item_types(self, no, evn, p, ent, x, sent):
+        """목록의 항목 인자 x 의 필드의 값이 그 타입의 값인가."""
+        for nm, _ in self.v.entities[ent].fields:
+            ty = self.v.field_types.get((ent, nm))
+            if ty is not None:
+                self.in_type(no, evn, {"name": f"{p}.{nm}", "type": ty}, x[nm], sent=sent)
 
     def check_rest(self, rec, no):
         """대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다: 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고, 값은
@@ -283,10 +318,7 @@ class Reader:
             if p not in names:
                 continue
             if e in self.items:
-                for nm, _ in self.v.entities[e].fields:
-                    ty = self.v.field_types.get((e, nm))
-                    if ty is not None:
-                        self.in_type(no, evn, {"name": f"{p}.{nm}", "type": ty}, args[p][nm], sent=True)
+                self.item_types(no, evn, p, e, args[p], sent=True)
                 owner = next(x for x in self.v.entities.values() if x.list_field() and x.spec(x.list_field())[1] == e)
                 out[p] = (ITEM, (owner.name, None), owner.list_field(), tuple(self.item(no, evn, p, e, args[p])))
             elif args[p] not in self.m.world.ents.get(e, {}):
@@ -381,6 +413,10 @@ def run_monitor(args):
         # 발견은 로그의 줄에서 났고, 그것이 가리키는 문장은 statement 에 적는다.
         return {"file": lpath, "role": "log", "line": no, "section": section, "statement": sid}
 
+    def keep_run():
+        """위반을 본 실행: 증거는 없고 실행의 기록만 남긴다. 감사가 이 로그를 다시 대조해 위반을 짚는다. 끝까지 읽지 못했어도 같다(결정 469)."""
+        ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored", None, [], meta={"monitored_logs": _log_run(args)})
+
     def flush():
         missing = +expected
         if missing:
@@ -469,18 +505,24 @@ def run_monitor(args):
                 check_deadlines(t, no)
                 if rec["dir"] == "in":
                     leave()
-                    if now == "v2":
+                    mine = rec["event"] in feat.received
+                    if now == "v2" and mine:
                         evn, o, vals = reader.received(rec, no, world)
+                    elif now == "v2":
+                        reader.passed(rec, no)
                     else:
                         evn, o, vals = rec["event"], rec["order"], ()
-                        if o not in model.order_ids:   # 송신 사건의 없는 주문은 '진술에 없는 출력'이다
+                        if mine and o not in model.order_ids:   # 송신 사건의 없는 주문은 '진술에 없는 출력'이다
                             raise GoetheError("unknown-order", log_at(no), world=world.name, order=o,
                                               where=part("unknown-order", "log-line", no=no))
                     flush()
                     over = False
                     n_in += 1
-                    if evn not in feat.received:
-                        warn(res, [diag("log-unknown-event", log_at(no), no=no, event=evn)])
+                    if not mine:        # 다른 기능의 일이다. 상태와 횟수를 바꾸지 않고, 그 뒤의 출력은 견주지 않는다(결정 467, 468)
+                        warn(res, [diag("log-unknown-event", log_at(no), no=no, event=rec["event"])])
+                        aside["unreceived"]["steps"] += 1
+                        apart = Apart(reader, st, "unreceived")
+                        continue
                     step = step_of(evn, o, vals)    # 글에는 로그가 실은 값을 모두 적는다
                     last_in = (t, step, no)
                     for c in model.constraints_for.get(evn, ()):   # 그 사건에 걸린 가정과 타이머 모두
@@ -497,7 +539,7 @@ def run_monitor(args):
                     # 그 경보가 타이머의 것이면 타이머라고 적는다(결정 441, C-82)
                     alerts = {"alerts": ", ".join(fmt_em(em) for em in r.em),
                               "whose": alert_owner(model, model.broken(st, evn, o))} if r.em else {}
-                    if r.kind == "no-row" and evn in feat.received:   # 받는 사건인데 그 칸의 행이 없음: 상태와 횟수를 바꾸지 않는 걸음이지만 알린다(C-49, 오류 13). 받지 않는 사건은 위의 log-unknown-event 가 알린다
+                    if r.kind == "no-row":   # 받는 사건인데 그 칸의 행이 없음: 상태와 횟수를 바꾸지 않는 걸음이지만 알린다(C-49, 오류 13)
                         more = {} if getattr(feat, "table", "lifecycle") == "reactions" else {"form": "lifecycle", "state": r.info[0]}
                         if alerts:
                             more["form"] = "lifecycle-alert" if more else "alert"
@@ -506,13 +548,11 @@ def run_monitor(args):
                         warn(res, [diag("log-impossible-row", log_at(no), no=no, event=fmt_ev(step),
                                         table=getattr(feat, "table", "lifecycle"), rid=r.row,
                                         **(dict(alerts, form="alert") if alerts else {}))])
-                    away = "unreceived" if evn not in feat.received else "handed" if r.kind == "handled" else None
-                    apart = Apart(reader, r.st, away) if away else None
+                    apart = Apart(reader, r.st, "handed") if r.kind == "handled" else None
                     if apart is None:       # 견주지 않는 걸음은 그 뒤의 출력까지 반영한 수로 본다(leave)
                         beyond += model.beyond(r.st)
                     else:
-                        aside[away]["steps"] += 1
-                    if away == "handed":
+                        aside["handed"]["steps"] += 1
                         alerted += len(r.em)
                         # handled by 칸은 상태를 그대로 둔다(결정 188의 3). 그래도 받은 사건이므로 가정의 판정은 그 사건을
                         # 센다(평가 반복 10바퀴의 오류 2, C-52). 예전에는 세지 않아 'at most 1 in total' 을 깬 로그도 지켜졌다고
@@ -534,12 +574,17 @@ def run_monitor(args):
                 else:
                     n_out += 1
                     if now == "v2":     # 기대에 든 후보가 있으면 그것, 없으면 앞의 것('진술에 없는 출력'의 글)
-                        cands = reader.sent(rec, no)
+                        cands = reader.sent(rec, no, apart is not None)
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
                             reader.check_rest(rec, no)
+                        who = tup[1:2]
+                        if who == (None,):      # 첫 엔티티 인자가 대상이 아닌 출력. 늦은 출력인지는 내보낸 인스턴스를 빼고 견준다
+                            who = (reader.subject(rec),)
+                            tup = next((x for x in +late if x[0] == tup[0] and x[2:] == tup[2:]), tup)
                     else:
                         tup = tuple([rec["event"], rec["order"]] + extra(rec))
+                        who = tup[1:2]
                     counted = expected[tup] <= 0 and late[tup] > 0
                     if counted:
                         late[tup] -= 1
@@ -549,7 +594,8 @@ def run_monitor(args):
                         aside[apart.kind]["outputs"] += 1
                         if now == "v2" and not counted:
                             st = apart.add(rec, no, st)
-                        model.handed_sent[tup[:2]] = model.handed_sent.get(tup[:2], 0) + 1      # only after 의 판정에만(결정 463)
+                        if who != (None,):      # 대상의 인스턴스를 가리키는 출력만 only after 의 판정에 센다(결정 463, 468)
+                            model.handed_sent[tup[:1] + who] = model.handed_sent.get(tup[:1] + who, 0) + 1
                     else:
                         findings.append(diag("unexpected-output", log_at(no), t=t, event=fmt_em(tup)))
         over = True
@@ -563,7 +609,13 @@ def run_monitor(args):
             flush()
         if findings:        # 멈추기 전까지 본 위반. 예전에는 버리고 멈춘 까닭만 냈다(결정 466, C-96)
             res["findings"] = [add(res, f_) for f_ in findings]
-        return failed(res, e)
+        failed(res, e)
+        if findings:        # 예전에는 이 로그를 기록하지 않아, 같은 위반이 든 온전한 로그와 달리 감사가 통과했다(결정 469, C-97)
+            try:
+                keep_run()
+            except GoetheError as err:
+                return failed(res, err)
+        return res
     res.update(feature=feat.name, log=os.path.basename(args.log), received=n_in, sent=n_out,
                findings=[add(res, f_) for f_ in findings], undecided=None, no_evidence=None,
                unexercised=[], evidence=None)
@@ -579,9 +631,8 @@ def run_monitor(args):
     if deadlines:
         res["undecided"] = add(res, diag("deadline-undecided", {"file": lpath, "role": "log"}, n=len(deadlines)))
     if findings:
-        try:        # 증거는 없고 실행의 기록만 남긴다. 감사가 이 로그를 다시 대조해 위반을 짚는다
-            ledger_record(args.feature, feat.name, hashes(feat, vocab, world), "monitored", None, [],
-                          meta={"monitored_logs": _log_run(args)})
+        try:
+            keep_run()
         except GoetheError as e:
             return failed(res, e)
         return finish(res, 1)

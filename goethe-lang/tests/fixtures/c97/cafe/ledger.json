@@ -1,0 +1,21 @@
+{
+  "Pour": {
+    "spec_hash": "82bb9d8a925d",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to one"
+      },
+      "A1": {
+        "monitored": "monitored, good.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "good.jsonl": {
+        "path": "good.jsonl"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{"v": 2, "seq": 0, "t": 1, "dir": "in", "event": "Order", "args": {"guest": "g"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "Poured", "args": {"guest": "g", "shelf": "s"}}
+{"v": 2, "seq": 2, "t": 3, "dir": "in", "event": "Complain", "args": {"guest": "g"}}
+{"v": 2, "seq": 3, "t": 4, "dir": "out", "event": "Filled", "args": {"shelf": "s", "more": 1}}
+{"v": 2, "seq": 4, "t": 5, "dir": "in", "event": "Order", "args": {"guest": "h"}}
+{"v": 2, "seq": 5, "t": 6, "dir": "out", "event": "Poured", "args": {"guest": "h", "shelf": "s"}}
+{"v": 2, "seq": 6, "t": 7, "dir": "in", "event": "Close", "args": {"sure": "yes"}}
+{"v": 2, "seq": 7, "t": 8, "dir": "out", "event": "Closed", "args": {}}
+{"v": 2, "seq": 8, "t": 9, "dir": "in", "event": "Seat", "args": {"shelf": "s", "guest": "g"}}
+{"v": 2, "seq": 9, "t": 10, "dir": "out", "event": "Seated", "args": {"shelf": "s", "guest": "g"}}

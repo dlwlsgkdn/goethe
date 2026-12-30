@@ -1,0 +1,2 @@
+# C-97(결정 470): 증거를 준 것이 그 로그뿐이면 증거는 무효이고, 보통 파일이 아니라는 까닭을 적는다
+audit w/pour.goethe --world w/one.world

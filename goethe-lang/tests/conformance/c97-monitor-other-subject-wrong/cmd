@@ -1,0 +1,2 @@
+# C-97(결정 465, 468): 받지 않는 사건 뒤의 Filled 가 잔을 채웠는데 다음 손님에게 SoldOut 을 냈다. 위반이다(종료 코드 1)
+monitor w/pour.goethe w/empty.jsonl --world w/one.world

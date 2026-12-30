@@ -1,0 +1,3 @@
+check w/pour.goethe --world w/one.world
+monitor w/pour.goethe w/good.jsonl --world w/one.world
+monitor w/pour.goethe w/cut.jsonl --world w/one.world

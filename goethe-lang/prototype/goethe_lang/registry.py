@@ -2063,6 +2063,7 @@ entry("checked-void", "warning", "주의", "checked 증거를 무효로 처리�
 entry("monitored-void", "warning", "주의", "monitored 증거를 무효로 처리했습니다: {reason}.", "rerun-void",
       parts={"no-run": "로그 {log} 을(를) 어디서 읽었는지 장부에 기록이 없습니다",
              "missing": "로그 {path} 을(를) 찾을 수 없습니다",
+             "not-file": "로그 {path} 은(는) 보통 파일이 아니라서(파이프, 장치, 폴더) 다시 읽을 수 없습니다",
              "failed": "로그 {log} 을(를) 다시 대조했더니 통과하지 않습니다",
              "uncompared": "다시 대조했더니 한 번도 견주지 않는 문장입니다 ({statements})",
              "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})"})

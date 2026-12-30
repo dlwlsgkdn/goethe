@@ -197,6 +197,12 @@ def child_groups(pid):
     return sorted(out)
 
 
+def lasting(path):
+    """로그의 경로가 나중에 다시 읽을 수 있는 보통 파일인가. 파이프, 장치, 폴더는 아니다. /dev/stdin 은 파일로 넣었어도 그때의 로그가 아니라 지금 이
+    명령에 들어온 것이라 /dev 와 /proc 의 경로는 모두 아니다(결정 470, C-97)."""
+    return os.path.isfile(path) and not os.path.abspath(path).startswith(("/dev/", "/proc/"))
+
+
 def rerun(args, entry, items, runs=None):
     """장부에 적힌 실행으로 기계 증거를 다시 만든다.
     (다시 만든 증거 {문장: {종류: {글, …}}}, [(종류, 무효의 이유)], [(로그, 위반 진단들)], [(로그, 멈춘 까닭)]) 를 돌려준다. 멈춘 로그가
@@ -264,9 +270,9 @@ def rerun(args, entry, items, runs=None):
         for p in paths:
             name = os.path.basename(p)
             full = os.path.join(base, p)
-            if not os.path.exists(full):
+            if not lasting(full):       # 없어진 로그와, 다시 읽을 수 없는 것(결정 466의 4, 470)
                 if name in names:
-                    trouble.setdefault(name, part("monitored-void", "missing", path=p))
+                    trouble.setdefault(name, part("monitored-void", "not-file" if os.path.exists(full) else "missing", path=p))
                 continue
             exercised = set()
             r = _quietly(run_monitor, argparse.Namespace(cmd="monitor", feature=args.feature, world=args.world,

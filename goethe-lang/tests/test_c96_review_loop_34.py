@@ -9,6 +9,7 @@
   cd goethe-lang
   python3 -m unittest tests.test_c96_review_loop_34
 """
+import json
 import os
 import unittest
 
@@ -57,18 +58,21 @@ class StoppedLogTest(unittest.TestCase):
         return res, [(d["code"], d["params"]["log"]) for d in res["voids"]], cli.render(res)
 
     def test_monitor_tells_what_it_saw_before_it_stopped(self):
-        """까닭이 무엇이든 같다. 종료 코드는 2 그대로이고 증거도 실행의 기록도 남기지 않는다."""
+        """까닭이 무엇이든 같다. 종료 코드는 2 그대로이고 증거를 남기지 않는다. 위반을 보았을 때만 실행의 기록을 남긴다(결정 469)."""
         for title, text, found in (("한계 밖의 수", boxed(BAD + [OVER]), [MISSING]), ("쓰다 만 줄", boxed(BAD, CUT), [MISSING]),
                                    ("모르는 사건", boxed(BAD + ["in:Nope@b1"]), [MISSING]), ("범위에 없는 인스턴스", boxed(SHUT + ["in:Unlock@b9"]), [MISSING]),
                                    ("옛 꼴의 줄", boxed(BAD, '{"v": 1, "seq": 5}\n'), [MISSING]), ("위반이 멈춤 뒤에만", boxed(OPEN, CUT + boxed(BAD)), []),
                                    ("뒤의 줄에 출력이 있을 수 있음", boxed(SHUT, CUT), []), ("앞의 진술에 없는 출력", boxed(OPEN + ["out:Opened@b1"], CUT), [UNEXPECTED])):
             with self.subTest(title):
-                before = read(self.c.path(".goethe-evidence.json"))
+                self.setUp()
+                before = json.loads(read(self.c.path(".goethe-evidence.json")))
                 res = self.monitor("x.jsonl", text, 2)
                 self.assertEqual([d["code"] for d in res.get("findings", [])], found)
                 self.assertEqual(codes(res), found + [res["errors"][0]["code"]])
                 self.assertEqual(f"멈추기 전까지 본 위반 {len(found)}건:" in cli.render(res), bool(found))
-                self.assertEqual(read(self.c.path(".goethe-evidence.json")), before)
+                if found:
+                    before["OpenBox"]["monitored_logs"] = {"x.jsonl": {"path": "x.jsonl"}}
+                self.assertEqual(json.loads(read(self.c.path(".goethe-evidence.json"))), before)
 
     def test_a_deadline_missed_before_the_stop_is_told(self):
         c = self.c.edit("open_box.goethe", "box.state is one of Open", "box.state is one of Shut")

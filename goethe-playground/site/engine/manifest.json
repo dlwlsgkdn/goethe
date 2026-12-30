@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "c6681b660764f8706f812c51a27047de40296208edfa343d80f6cf20646b674f"
+    "sha256": "ac652411e50ac7602c4efa796a99fb6ce645f781f17799407493275a9ff85d70"
   },
   "engine": {
     "bytes": 1923,
@@ -71,10 +71,10 @@
           "sha256": "a38f55315cb26eb91cab955a7360902dfabafe3f165b34fd48e3a4c3ea47f4fa"
         },
         {
-          "bytes": 64846,
-          "file": "goethe_lang/evidence.79138ebac936.py.txt",
+          "bytes": 65378,
+          "file": "goethe_lang/evidence.3a9fd914e199.py.txt",
           "name": "evidence.py",
-          "sha256": "79138ebac9364b3ca4263016a2cf7aae38aeab1a682949c69aff1147cb881380"
+          "sha256": "3a9fd914e1994e488cd08140b1c86ce18a9041e756f0f55f8b60696983f6f4de"
         },
         {
           "bytes": 13384,
@@ -185,10 +185,10 @@
           "sha256": "6016951f2422cca36843102d404baa2eb73aa471030fbea277c8494caa9e2b3a"
         },
         {
-          "bytes": 45952,
-          "file": "goethe_lang/monitor.a44f5d2cef3b.py.txt",
+          "bytes": 49522,
+          "file": "goethe_lang/monitor.4d88b6463bf2.py.txt",
           "name": "monitor.py",
-          "sha256": "a44f5d2cef3b5baa0f7273582aab62c61bf044894928cb56354dc8ab05500a00"
+          "sha256": "4d88b6463bf21463ea647054dbfed20dbe0132141ed200c5178802189749bd57"
         },
         {
           "bytes": 89071,
@@ -209,10 +209,10 @@
           "sha256": "24d69f9129a99bc7acdea791e68ce7e863ed90256e51cd794dc884e43034ccc1"
         },
         {
-          "bytes": 268772,
-          "file": "goethe_lang/registry.c931daa71f9a.py.txt",
+          "bytes": 268911,
+          "file": "goethe_lang/registry.1394fa042192.py.txt",
           "name": "registry.py",
-          "sha256": "c931daa71f9a825d3ac7dc8ce47bb59024a3e9ce99d92a7b8b37ebd5c06c1755"
+          "sha256": "1394fa04219237fb2e2f0c6dfe8d0f96f17f87846b92e4114d03f592475e6217"
         },
         {
           "bytes": 18013,

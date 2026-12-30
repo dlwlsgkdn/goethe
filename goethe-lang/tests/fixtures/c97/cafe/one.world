@@ -1,0 +1,6 @@
+world one
+  shelf s: cups 1, door yes
+  shelf w: cups 0, door yes
+  guest g: shelf s, s x 1
+  guest h: shelf s
+  guest k: shelf w

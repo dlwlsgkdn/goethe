@@ -1,0 +1,4 @@
+world two
+  shelf s: cups 1, door yes
+  shelf w: cups 0, door yes
+  guest h: shelf s, state Waiting
