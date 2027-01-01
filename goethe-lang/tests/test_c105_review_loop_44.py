@@ -334,8 +334,9 @@ class GuideTest(unittest.TestCase):
             self.assertIn(words, read(os.path.join(DOCS, name)), name)
 
     def test_the_mistakes_table_has_no_message_of_the_old_form(self):
-        """뺄셈 결과가 음수라는 글은 grammar: 1 에서만 나온다(46-4)."""
-        self.assertNotIn("뺄셈 결과가 음수", read(os.path.join(DOCS, "language", "14-mistakes.md")))
+        """뺄셈 결과가 음수라는 글은 grammar: 1 에서만 나온다(46-4. AI 안내서 8절의 표는 47바퀴)."""
+        for name in (os.path.join("language", "14-mistakes.md"), "guide-ai.md"):
+            self.assertNotIn("뺄셈 결과가 음수", read(os.path.join(DOCS, name)), name)
 
     def test_the_shelf_is_found_by_its_name(self):
         """이름과 item 을 엇갈리게 적은 범위에서 rice 의 줄은 이름이 rice 인 선반을 늘린다(46-2)."""
