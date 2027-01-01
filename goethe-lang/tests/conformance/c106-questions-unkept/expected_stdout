@@ -1,0 +1,39 @@
+기능 Late: 진술을 한 군데씩 바꾼 변이 15개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 12개  (사람에게 묻지 않습니다)
+  - lifecycle #2 의 emits Full: Full 을(를) 내보내지 않음  ⇒  lifecycle #4, lifecycle #5, lifecycle #6 위반
+  - lifecycle #1 의 does cup.n: cup.n 을(를) 바꾸지 않음  ⇒  lifecycle #2, lifecycle #4, lifecycle #5, lifecycle #6 위반
+  - lifecycle #3 의 does cup.n: cup.n 을(를) 바꾸지 않음  ⇒  lifecycle, lifecycle #1, lifecycle #2, lifecycle #4, lifecycle #5, lifecycle #6 위반
+  - lifecycle #1 의 다음 상태: Open → Shut  ⇒  lifecycle #2, lifecycle #4 위반
+  - lifecycle #2 의 다음 상태: Open → Shut  ⇒  lifecycle #4 위반
+  - lifecycle #3 의 다음 상태: Open → Shut  ⇒  lifecycle #1, lifecycle #2, lifecycle #4 위반
+  - lifecycle #4 의 다음 상태: Shut → Open  ⇒  lifecycle #5, lifecycle #6 위반
+  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  lifecycle #1 위반
+  - lifecycle #3, #4 의 조건: 조건을 뒤집음  ⇒  lifecycle #1, lifecycle #2, lifecycle #3 위반
+  - lifecycle #4 의 조건 '(count of Full(cup)) more than 0': more than → at least (이웃한 갈래도 함께 옮김)  ⇒  lifecycle #1, lifecycle #2, lifecycle #3 위반
+  - lifecycle #1 의 칸 Open, Fill: 무시(ignored)로 바꿈  ⇒  lifecycle #4, lifecycle #5, lifecycle #6 위반
+  - lifecycle #3 의 칸 Open, Ready: 무시(ignored)로 바꿈  ⇒  lifecycle, lifecycle #1, lifecycle #2, lifecycle #5, lifecycle #6 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 3개
+
+  질문 1 / 3     대상: lifecycle #4 의 does cup.n
+    시나리오 : Ready(c1) → Fill(c1) → Fill(c1) → Ready(c1)      [c1: n 5]
+    현재 진술: c1: Open → Shut, n 9 → 3, emits nothing  (lifecycle #4)
+    변이     : c1: Open → Shut, n 9 → 9, emits nothing  (lifecycle #4)      (cup.n 을(를) 바꾸지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 3     대상: lifecycle #1 의 조건 'cup.n less than 5'
+    시나리오 : Fill(c1)      [c1: n 5]
+    현재 진술: c1: 상태 Open 에서 조건이 정확히 하나만 성립해야 하는데 0개가 성립, emits Full(c1)
+    변이     : c1: Open → Open, n 5 → 9, emits Full(c1)  (lifecycle #1, 가정 A1 위반이지만 사건을 버리지 않음)      (less than → at most (이웃한 갈래도 함께 옮김))
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+    현재 진술이 이 걸음에 답하지 않아, 진술을 고친 뒤에 답을 예시로 남길 수 있습니다
+
+  질문 3 / 3     대상: lifecycle #2 의 조건 'cup.n more than 5'
+    시나리오 : Fill(c1)      [c1: n 5]
+    현재 진술: c1: 상태 Open 에서 조건이 정확히 하나만 성립해야 하는데 0개가 성립, emits Full(c1)
+    변이     : c1: Open → Open, emits Full(c1), Full(c1)  (lifecycle #2, 가정 A1 위반이지만 사건을 버리지 않음)      (more than → at least (이웃한 갈래도 함께 옮김))
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+    현재 진술이 이 걸음에 답하지 않아, 진술을 고친 뒤에 답을 예시로 남길 수 있습니다

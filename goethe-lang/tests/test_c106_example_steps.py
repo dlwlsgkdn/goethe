@@ -8,7 +8,8 @@
 RefusedTest 는 그렇게 어긋난 예시가 있는 진술로는 test 가 구현을 돌리지 않는 것(결정 487)을 본다. 자료는 fixtures/c106/refuse 다.
 
 MutantTest 와 UnitMutantTest 는 questions 가 변이만 답하지 못하는 예시로 질문을 거두지 않는 것(결정 486의 4, 평가 반복 50바퀴의 50-1)을, MemoTest 는
-변이들이 나눠 쓰는 사전을 비워도 출력이 같은 것을 본다. 자료는 fixtures/c106/pour 와 fixtures/c106/refill 이다.
+변이들이 나눠 쓰는 사전을 비워도 출력이 같은 것을 본다. 자료는 fixtures/c106/pour 와 fixtures/c106/refill 이다. UnkeptTest 는 지금 진술이 답하지 않는 걸음을
+묻는 질문에 그 사정을 적는 것(결정 486의 5)을 본다. 자료는 fixtures/c106/early 다.
 
 고정 자료는 fixtures/c106/dial 이다. 눈금(got)이 0~9 인 등에서 범위는 0, 3, 9 만 열고, 예시는 7 을 넣는다.
 
@@ -386,6 +387,84 @@ class UnitMutantTest(unittest.TestCase):
             with self.subTest(call):
                 edits = (("n: 7, k: 5", call), ("result equals 9", f"result equals {want}"))
                 self.assertEqual(self.questions("top.goethe", *edits), (0, {("gives 의 값", "smaller of → larger of"): ["E1"]}, []))
+
+
+class UnkeptTest(unittest.TestCase):
+    """지금 진술이 답하지 않는 걸음을 묻는 질문. 가정을 깬 걸음은 탐색이 넣지 않으므로 check 를 통과한 진술에도 답이 없을 수 있다. 그 걸음이 든 예시는 충돌이라
+    진술을 고치기 전에는 답을 예시로 남길 수 없다. 질문이 그렇게 적고, 남길 수 있는 다른 시나리오가 있으면 그것으로 묻는다(C-66 과 같음)."""
+    NOTE = "현재 진술이 이 걸음에 답하지 않아, 진술을 고친 뒤에 답을 예시로 남길 수 있습니다"
+    LESS5, MORE5 = ("lifecycle #1 의 조건 'cup.n less than 5'", "less than → at most"), ("lifecycle #2 의 조건 'cup.n more than 5'", "more than → at least")
+    DOWN = "lifecycle #1 의 does cup.n"
+
+    def ask(self, name, *edits, world=None):
+        """(복사한 폴더, {(대상, 괄호 앞의 변경): 질문}, 답한 변이들). 그 진술은 check 를 통과한다."""
+        c = folder(self, "early", "c106")
+        for old, new in edits:
+            c.edit(name + ".goethe", old, new)
+        world = ("--world", (world or name) + ".world")
+        self.assertEqual(c.run("check", name + ".goethe", *world)["exit"], 0)
+        res = c.run("questions", name + ".goethe", *world)
+        self.assertEqual(res["exit"], 0)
+        return c, {(q["target"], q["change"].split(" (")[0]): q for q in res["open"]}, [(x["target"], x["change"]) for x in res["answered"]]
+
+    def test_no_row_two_rows_and_no_value(self):
+        both = (("less than 5", "at most 5"), ("more than 5", "at least 5"))
+        for what, name, edits, key, trace in (
+                ("0개가 성립", "gap", (), self.LESS5, [["Fill", "c1"]]),
+                ("2개가 성립", "gap", both, ("lifecycle #1 의 조건 'cup.n at most 5'", "at most → less than"), [["Fill", "c1"]]),
+                ("값이 정해지지 않음", "swap", (), (self.DOWN, "decreases by → increases by"), [["Fill", "c1", {"k": 4}]])):
+            with self.subTest(what):
+                _, open_, _ = self.ask(name, *edits)
+                q = open_[key]
+                self.assertIn(what, q["current"])
+                self.assertEqual((q["trace"], q.get("recordable"), q.get("note")), (trace, False, self.NOTE))
+
+    def test_the_line_in_the_text(self):
+        c = folder(self, "early", "c106")
+        code, out, _ = plain(c.dir, "questions", "gap.goethe", "--world", "gap.world")
+        self.assertEqual(code, 0)
+        self.assertEqual(out.count("[둘 다 아님]\n    " + self.NOTE + "\n"), 2, out)
+
+    def test_another_scenario_that_can_be_kept(self):
+        """양을 바꾼 두 변이는 Fill(c1, k: 4) 에서 먼저 갈리는데 거기에는 지금 진술의 값(3 - 4)이 없다. 지금 진술이 답하는 Fill(c2, k: 0) 으로 묻는다."""
+        _, open_, _ = self.ask("swap")
+        for change in ("양 → 양 + 1", "양 → 양 - 1"):
+            q = open_[self.DOWN, change]
+            self.assertEqual((q["trace"], "recordable" in q, "note" in q), ([["Fill", "c2", {"k": 0}]], False, False))
+
+    def test_an_answer_to_the_other_scenario_closes_it(self):
+        """바꿔 물은 시나리오에 변이의 답이 없을 때도(9 + 1) 그것을 적은 예시가 답이다. 먼저 갈린 시나리오로만 보면 같은 질문이 되풀이된다."""
+        key = (self.DOWN, "양 → 양 - 1")
+        _, open_, answered = self.ask("swap")
+        self.assertIn("값이 정해지지 않음", open_[key]["mutant"])
+        _, open_, answered = self.ask("swap", ("examples\n  none", "examples\n  E1  trace: Fill(c2, k: 0)\n      expect: c2.state equals Shut"))
+        self.assertEqual((key in open_, key in answered), (False, True))
+
+    def test_the_note_is_what_check_says(self):
+        """질문의 시나리오를 예시로 적으면, 그 말이 있는 것만 check 의 충돌이다."""
+        for name in ("gap", "swap"):
+            _, open_, _ = self.ask(name)
+            self.assertEqual({q.get("recordable", True) for q in open_.values()}, {True, False})
+            for key, q in open_.items():
+                with self.subTest(name, key=key):
+                    steps = ", ".join(f"{e}({o}, k: {args[0]['k'] if args else 9})" if e == "Fill" else f"{e}({o})" for e, o, *args in q["trace"])
+                    c = folder(self, "early", "c106")
+                    c.edit(name + ".goethe", "examples\n  none", f"examples\n  E1  trace: {steps}\n      expect: c1.n at least 0")
+                    res = c.run("check", name + ".goethe", "--world", name + ".world")
+                    self.assertEqual(res["exit"] == 0, q.get("recordable", True), steps)
+
+    def test_an_earlier_step(self):
+        """답이 없는 걸음이 낸 경보를 뒤의 행이 세면, 그 걸음을 지나서야 갈린다. 그 시나리오의 예시도 충돌이므로 그 걸음 뒤로 가지 않는 시나리오로 묻는다."""
+        seen, unkept = [], questions.unkept
+
+        def spy(m1, m2, hit):
+            seen.append(([x[0] for x in hit[0]], unkept(m1, m2, hit)))
+            return seen[-1][1]
+        with mock.patch.object(questions, "unkept", spy):
+            _, open_, _ = self.ask("late", world="gap")
+        self.assertIn((["Fill", "Ready"], self.NOTE.replace("이 걸음", "1번째 걸음")), seen)
+        q = open_["lifecycle #4 의 does cup.n", "cup.n 을(를) 바꾸지 않음"]
+        self.assertEqual(([x[0] for x in q["trace"]], "recordable" in q), (["Ready", "Fill", "Fill", "Ready"], False))
 
 
 class MemoTest(unittest.TestCase):

@@ -1,0 +1,4 @@
+world swap
+  values Num: 0, 4
+  cup c1: n 3
+  cup c2: n 9

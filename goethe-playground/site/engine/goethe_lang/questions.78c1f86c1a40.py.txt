@@ -33,7 +33,7 @@ from collections import Counter, deque
 from . import boundary
 from .closure import closure
 from .errors import GoetheError
-from .explore import MAX_STATES, conflict, exploration_problems, explore, refutes, run_example, unanswered
+from .explore import MAX_STATES, conflict, example_steps, exploration_problems, explore, refutes, run_example, unanswered
 from .fmt import describe, fmt_trace
 from .function import is_unit
 from .ir import step_of, trace_json, walk
@@ -577,10 +577,10 @@ def judge(m2, max_states):
     return probs, False
 
 
-def compared(base, m2, max_states, cuts, passing=None):
+def compared(base, m2, max_states, cuts, recordable=False):
     """원본과 변이의 동작이 갈리는 (걸음 또는 None, 끝까지 견주었는지). 상한에 걸리면 (None, False) 이다(18-2 의 답, C-66)."""
     try:
-        return distinguish(base, m2, max_states=max_states, cuts=cuts, passing=passing), True
+        return distinguish(base, m2, max_states=max_states, cuts=cuts, recordable=recordable), True
     except GoetheError as e:
         if e.diagnostics[0].code != "truncated":
             raise
@@ -601,6 +601,20 @@ def values_only(m1, m2, r1, r2):
     if heads(r1.em) != heads(r2.em) or not same_seen(m1, m2)(r1.st, r2.st):
         return None
     return part("open-question", "entities-only" if values(r1.em) == values(r2.em) else "values-only")
+
+
+def unkept(m1, m2, hit):
+    """갈리는 시나리오 hit 의 답을 예시로 남길 수 없으면 그 까닭의 글, 아니면 None. 두 선택지가 내보낸 사건에 실은 것만 다르거나(values_only),
+    지금 진술 m1 이 그 시나리오의 어느 걸음에 답하지 않는 것이다(결정 486의 5). 답이 없는 걸음이 든 예시는 check 의 충돌이라 진술을 고치기 전에는
+    남길 수 없다. 탐색은 가정을 깬 걸음을 넣지 않으므로 check 를 통과한 진술에도 거기에는 답이 없을 수 있다."""
+    tr, a, _b, r1, r2, _o = hit
+    note = values_only(m1, m2, r1, r2)
+    if note:
+        return note
+    if unanswered(m1, a, tr[-1], len(tr), r1):
+        return part("open-question", "unanswered")
+    early = example_steps(m1, tr[:-1])[1]       # 두 진술이 모두 답하지 않아 갈리지 않고 지나온 걸음
+    return part("open-question", "unanswered-before", k=min(early)) if early else None
 
 
 # ───────────────────────── 두 진술의 구별 ─────────────────────────
@@ -665,14 +679,14 @@ def same_sent(m1, m2):
 HANDLED_HERE = ("transition", "ignored")
 
 
-def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, passing=None):
+def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, recordable=False):
     """두 모델의 동작이 갈리는 가장 짧은 시나리오를 찾는다. cuts 를 주면 범위의 끝에서 끊은 걸음의 수를
     cuts[0] 에 더한다(1단계의 사, PR #169의 남은 질문 (5)의 11).
 
     동작은 다음 상태, 바뀌는 필드의 값, 내보낸 사건이다. 아무 일도 하지 않는 전이와 ignored 는 같은 동작이다(평가 반복 17바퀴의
     오류 4, C-63. 예전에는 행의 끝의 종류까지 견주어 동작이 같은 시나리오로 물었다). 버린 걸음(broken)과 impossible 행에 닿은
-    걸음처럼 그 밖의 끝은 여전히 가른다. passing(r1, r2) 를 주면 그것이 참인 걸음은 갈려도 지나간다(답을 남길 수 있는 시나리오를
-    찾을 때. C-66)."""
+    걸음처럼 그 밖의 끝은 여전히 가른다. recordable 을 주면 답을 예시로 남길 수 있는 시나리오만 찾는다. 내보낸 사건에 실은 것만
+    갈리는 걸음은 지나가고(C-66), m1 이 답하지 않는 걸음은 그 뒤로도 나아가지 않는다(결정 486의 5. 그 걸음이 든 예시는 모두 충돌이다)."""
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
     cases = {}
@@ -701,12 +715,14 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, pas
             for evn, (args, own1, own2) in ((e, x) for e in m1.f.received for x in inputs(e)):
                 # 가정을 깨는 사건도 넣는다. if broken 의 동작과 가정 자체의 변경이 여기서 갈린다.
                 r1, r2 = safe_step(m1, a, evn, o, own1), safe_step(m2, b, evn, o, own2)
+                if recordable and unanswered(m1, a, step_of(evn, o, args), 0, r1):
+                    continue
                 # 둘 다 다른 기능에 넘긴 걸음(handled by)은 그 걸음이 내는 if broken 의 경보만 견주고, 넘긴 뒤로는 나아가지 않는다.
                 # 예전에는 경보도 견주지 않아 경보만 다른 두 진술을 "동작의 차이: 없음"이라 적었다(C-67)
                 handed = r1.kind == "handled" and r2.kind == "handled"
                 same = ((r1.kind == r2.kind or r1.kind in HANDLED_HERE and r2.kind in HANDLED_HERE)
                         and sent_alike(r1.em, r2.em) and (handed or seen_alike(r1.st, r2.st)))
-                if not same and not (passing is not None and passing(r1, r2)):
+                if not same and not (recordable and values_only(m1, m2, r1, r2)):
                     hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:
                         return hit
@@ -729,6 +745,13 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, pas
 
 
 # ───────────────────────── 명령: questions ─────────────────────────
+
+def refuting(m2, f2, hit):
+    """변이의 모형 m2 를 물리친 예시들의 번호. hit 은 그 변이를 물을 시나리오다(없으면 None). 그 마지막 걸음에 변이의 답이 없으면 그 시나리오를
+    적은 예시가 답이다(explore.refutes)."""
+    silent = hit[0] if hit and unanswered(m2, hit[2], hit[0][-1], len(hit[0]), hit[4]) else None
+    return [ex["id"] for ex in f2.examples if refutes(m2, ex, silent)]
+
 
 def does_fields(other, r_other, r_mine):
     """같은 새 꼴의 행이 걸었으면 다른 쪽 모델의 그 행의 does 가 바꾸는 필드들. 갱신을 지운 변이와 원본의 두 줄에 그 필드를
@@ -837,18 +860,19 @@ def run_questions(args, progress=None):
                 continue
             # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다.
             hit, ended = compared(base, m2, args.max_states, cuts)
-            silent = hit[0] if hit and unanswered(m2, hit[2], hit[0][-1], len(hit[0]), hit[4]) else None    # 변이의 답이 없는 것을 묻는 시나리오
-            killers = [ex["id"] for ex in f2.examples if refutes(m2, ex, silent)]
+            killers, note = refuting(m2, f2, hit), None
+            if hit and not killers:
+                note = unkept(base, m2, hit)
+                if note:        # 답을 예시로 남길 수 있는 다른 시나리오가 있으면 그것으로 묻는다(C-66 의 독립 검토). 그것에 답한 예시도 답이다
+                    other, _ = compared(base, m2, args.max_states, None, recordable=True)
+                    if other:
+                        hit, note = other, None
+                        killers = refuting(m2, f2, hit)
             if not whole:
                 unjudged.append(own)
             if killers:
                 answered.append({"target": target, "change": change, "operator": op, "examples": killers})
             elif hit:
-                note = values_only(base, m2, *hit[3:5])
-                if note:        # 답을 예시로 남길 수 있는 다른 시나리오가 있으면 그것으로 묻는다(C-66 의 독립 검토)
-                    other, _ = compared(base, m2, args.max_states, None, lambda r1, r2: values_only(base, m2, r1, r2))
-                    if other:
-                        hit, note = other, None
                 open_q.append((target, change, op, hit, m2, note))
             elif ended:         # 끝까지 견주어 갈리지 않았으면 변이의 탐색이 상한에 걸렸어도 구별되지 않는 변이다
                 same.append({"target": target, "change": change, "operator": op})
