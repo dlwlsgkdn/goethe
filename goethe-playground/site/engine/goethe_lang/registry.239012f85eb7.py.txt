@@ -1959,6 +1959,9 @@ entry("state-field-removed", "warning", "약화", "{id}: state 에서 {fields} �
 entry("state-field-added", "note", "강화", "{id}: state 에 {fields} 이(가) 추가되었습니다. test 가 꼭 견줍니다", "changed")
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
+# C-105(평가 반복 48바퀴의 48-1, 결정 483): 동작의 비교는 인자를 이름으로 견주므로 이 차례를 동작의 차이로 적지 않는다
+entry("sent-order-changed", "note", "참고", "내보내는 사건 {event} 의 엔티티 인자의 차례가 바뀌었습니다: {before} → {after}. 이 차례는 진술의 "
+      "동작에 들지 않지만, 구현이 돌려주는 차례가 바뀝니다", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 # 2단계의 마(fn_diff)와 바(diff): 함수와 결정표, 기능이 부른 단위의 파일
 entry("called-changed", "note", "변경", "부른 {noun} {name} 의 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")

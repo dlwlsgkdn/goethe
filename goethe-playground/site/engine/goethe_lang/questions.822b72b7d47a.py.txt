@@ -38,7 +38,7 @@ from .fmt import describe, fmt_trace
 from .function import is_unit
 from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
-from .model import NV, Model, safe_step
+from .model import NV, Model, safe_step, sent_places
 from .numeric import Units
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
@@ -631,6 +631,32 @@ def same_seen(m1, m2):
     return same
 
 
+def same_sent(m1, m2):
+    """두 모델의 걸음이 내보낸 사건들이 같은지 보는 함수. 한 걸음이 낸 사건들의 차례에는 뜻이 없다(결정 341). 두 어휘가 사건의 인자를 다르게
+    선언했으면 인자를 자리가 아니라 이름으로 견준다(결정 483, 48-1. 예전에는 선언의 차례만 바꿔도 걸음마다 차이였고, 그 너머의 진짜 차이를
+    보지 않았다)."""
+    both = set(m1.vocab.events) & set(m2.vocab.events)
+
+    def declared(m):
+        return {e: (sent_places(m.vocab, e, True), [x["name"] for x in m.vocab.events[e]["values"]]) for e in both}
+
+    def by_name(m):
+        """내보낸 사건 하나(Model.step_new 가 내는 꼴)에서 선언의 차례를 지운 꼴로 바꾸는 함수."""
+        places = {e: (sent_places(m.vocab, e), sent_places(m.vocab, e, True)) for e in both}
+
+        def named(x):
+            ents = tuple(y for y in x[2:] if not isinstance(y, NV))
+            # 행이 대상 엔티티의 다른 인스턴스를 적었으면 대상의 인자도 자리를 차지한다. if broken 의 사건처럼 대상만 낸 것은 붙일 이름이 없다
+            names = next((ns for ns in places.get(x[0], ()) if len(ns) == len(ents)), None)
+            return (x[:2], ents if names is None else tuple(sorted(zip(names, ents), key=lambda p: p[0])),
+                    tuple(sorted((y for y in x[2:] if isinstance(y, NV)), key=lambda y: y.name)))
+        return named
+    if (m1.vocab.grammar, m2.vocab.grammar) != (2, 2) or m1.vocab.events is m2.vocab.events or declared(m1) == declared(m2):
+        return lambda a, b: a == b or Counter(a) == Counter(b)
+    n1, n2 = by_name(m1), by_name(m2)
+    return lambda a, b: Counter(map(n1, a)) == Counter(map(n2, b))
+
+
 # 표가 처리한 걸음의 끝. ignored 는 갱신과 내보냄이 비고 상태가 그대로인 전이다(제안 문서 8절의 "처리하지 않는 끝")
 HANDLED_HERE = ("transition", "ignored")
 
@@ -646,7 +672,7 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, pas
     start = (m1.initial(), m2.initial())
     parent, q, found = {start: None}, deque([start]), {}
     cases = {}
-    seen_alike = same_seen(m1, m2)
+    seen_alike, sent_alike = same_seen(m1, m2), same_sent(m1, m2)
 
     def inputs(evn):
         """받은 사건 evn 의 값의 조합마다 (조합, m1 의 표가 읽는 값, m2 의 표가 읽는 값). 상태와 무관해 한 번만 셈한다(C-62)."""
@@ -675,7 +701,7 @@ def distinguish(m1, m2, collect_all=False, max_states=MAX_STATES, cuts=None, pas
                 # 예전에는 경보도 견주지 않아 경보만 다른 두 진술을 "동작의 차이: 없음"이라 적었다(C-67)
                 handed = r1.kind == "handled" and r2.kind == "handled"
                 same = ((r1.kind == r2.kind or r1.kind in HANDLED_HERE and r2.kind in HANDLED_HERE)
-                        and (r1.em == r2.em or Counter(r1.em) == Counter(r2.em)) and (handed or seen_alike(r1.st, r2.st)))
+                        and sent_alike(r1.em, r2.em) and (handed or seen_alike(r1.st, r2.st)))
                 if not same and not (passing is not None and passing(r1, r2)):
                     hit = (trace(pair) + [step_of(evn, o, args)], a, b, r1, r2, o)
                     if not collect_all:

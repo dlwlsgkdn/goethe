@@ -60,9 +60,26 @@ def outcome(f, args):
     return got, f"{answer_text(got)}  ({branch_of(f, args)})"
 
 
+def by_input(old, g):
+    """이전 진술의 입력의 차례로 둔 값들을 새 진술의 차례로 옮기는 함수. 두 진술의 입력의 이름이 같을 때만 쓴다. 입력은 이름으로 견준다(결정 483)."""
+    at = [old.params.index(p) for p in g.params]
+    return lambda args: tuple(args[i] for i in at)
+
+
+def row_conds(b):
+    """결정표의 행 b 의 칸마다의 조건. 읽을 때 any 가 아닌 칸의 조건을 왼쪽부터 and 로 이었으므로(decision.read_row) 그 수만큼 푼다."""
+    cond, out = b["cond"], []
+    for _ in range(sum(c != "any" for c in b["cells"]) - 1):
+        _, cond, last = cond
+        out.append(last)
+    return out + [cond]
+
+
 def rules(f):
-    """갈래의 조건과 결과, requires 의 식. 두 진술의 식을 고쳤는지 볼 때 쓴다(줄바꿈, 빈칸, 남는 괄호, 인자의 차례는 보지 않는다)."""
-    return [(same(b["cond"]), b["refused"] or same(b["value"])) for b in f.branches], same(f.requires)
+    """갈래의 조건과 결과, requires 의 식. 두 진술의 식을 고쳤는지 볼 때 쓴다(줄바꿈, 빈칸, 남는 괄호, 인자의 차례는 보지 않는다). 갈래와
+    행의 차례에는 뜻이 없으므로 보지 않고, 결정표의 행은 칸마다의 조건으로 보아 열의 차례도 보지 않는다(결정 483)."""
+    return sorted(repr((sorted(repr(same(c)) for c in row_conds(b)) if "cells" in b else same(b["cond"]), b["refused"] or same(b["value"])))
+                  for b in f.branches), same(f.requires)
 
 
 def guarantees(old, g, at, inputs):
@@ -72,8 +89,9 @@ def guarantees(old, g, at, inputs):
     if a != b:
         out.append(diag("signature-changed", at, before=a, after=b))
     if inputs is not None:
-        lost = [x for x in inputs if accepted(old, x) and not accepted(g, x)]
-        more = [x for x in inputs if accepted(g, x) and not accepted(old, x)]
+        turn = by_input(old, g)
+        lost = [x for x in inputs if accepted(old, x) and not accepted(g, turn(x))]
+        more = [x for x in inputs if accepted(g, turn(x)) and not accepted(old, x)]
         if lost:
             out.append(diag("inputs-removed", dict(at, section="requires"), id="requires", n=len(lost),
                             input=old.shown(lost[0])))
@@ -133,7 +151,7 @@ def run_unit_diff(args):
                 cmp_world.path = world.path
             except GoetheError as e:
                 unread = e.diagnostics[0].message
-        same_inputs = old.params == g.params
+        same_inputs = sorted(old.params) == sorted(g.params)      # 차례만 다르면 견준다(결정 483. 예전에는 입력이 다르다며 견주지 않았다)
         inputs = list(product(*[enumerated(old, p, world) for p in old.params])) if same_inputs else None
     except GoetheError as e:
         return failed(res, e)
@@ -144,12 +162,13 @@ def run_unit_diff(args):
     if inputs is None:
         add(res, diag("behaviour-uncompared", at, form="signature", before=head_text(old), after=head_text(g)))
     else:
-        both = [x for x in inputs if accepted(old, x) and accepted(g, x)]
+        turn = by_input(old, g)
+        both = [x for x in inputs if accepted(old, x) and accepted(g, turn(x))]
         found = {}
         for x in both:
-            (a, before), (b, after) = outcome(old, x), outcome(g, x)
+            (a, before), (b, after) = outcome(old, x), outcome(g, turn(x))
             if a != b:
-                key = (branch_of(old, x), branch_of(g, x))
+                key = (branch_of(old, x), branch_of(g, turn(x)))
                 item = found.setdefault(key, {"input": dict(zip(old.params, x)), "input_text": old.shown(x),
                                               "before": before, "after": after, "inputs": 0})
                 item["inputs"] += 1

@@ -38,7 +38,7 @@ from .function import is_unit
 from .ir import args_of, trace_json, walk
 from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model
+from .model import Model, sent_places
 from .questions import distinguish
 from .registry import diag, part
 from .result import add, failed, finish, new, place, warn
@@ -322,7 +322,12 @@ def row_text(r, st, vocab):
             return repr(written(without_since(x), vocab))
         if isinstance(x, (list, tuple)):
             return tuple(text(y) for y in x)
-        return tuple((k, text(x[k])) for k in sorted(x) if k not in ("text", "line", "entities", "values", "type")) if isinstance(x, dict) else repr(x)
+        if not isinstance(x, dict):
+            return repr(x)
+        out = {k: text(x[k]) for k in sorted(x) if k not in ("text", "line", "entities", "values", "type")}
+        if isinstance(x.get("args"), list):     # 내보내는 사건에 적은 인자. 이름으로 적으므로 차례에는 뜻이 없다(결정 116, 483)
+            out["args"] = tuple(sorted(out["args"], key=repr))
+        return tuple(out.items())
 
     if r["kind"] != "transition":
         return (r["kind"], r["handler"] or "")
@@ -467,6 +472,20 @@ def file_change(role, before, after, skip_approval=False):
     return {"file": rel(after), "role": role, "line": line}, {"before": rel(before), "after": rel(after), "n": n}
 
 
+def sent_orders(vocabs, feats):
+    """두 진술이 모두 내보내는 사건 가운데 어휘의 선언에서 엔티티 인자의 차례가 바뀐 것. 동작의 비교는 인자를 이름으로 견주지만 구현이 돌려주는
+    차례는 바뀐다(결정 483). 대상은 늘 사건의 이름 바로 뒤이고 값은 이름으로 돌려주므로 그 둘의 자리는 보지 않는다."""
+    if [v.grammar for v in vocabs] != [2, 2]:
+        return []
+    out = []
+    for evn in (e for e in dict.fromkeys(feats[1].emitted) if e in feats[0].emitted and all(e in v.events for v in vocabs)):
+        was, now = (sent_places(v, evn) for v in vocabs)
+        if [x for x in was if x in now] != [x for x in now if x in was]:
+            out.append(diag("sent-order-changed", {"file": rel(vocabs[1].path), "role": "vocabulary", "line": vocabs[1].events[evn].get("line")},
+                            event=evn, before=", ".join(was), after=", ".join(now)))
+    return out
+
+
 def called_changes(before, after):
     """두 진술이 함께 부르는 단위(그 단위가 부르는 것까지. {이름: 함수나 결정표}) 가운데 파일의 내용이 바뀐 것. 진술의 값과 since 의
     근거가 그 파일에 기대므로 견준 곳에서 결과가 같아도 적는다. 승인 줄은 그 단위의 승인이라 뺀다(승인 해시와 같은 잣대.
@@ -571,6 +590,7 @@ def run_diff(args):
         c = file_change("vocabulary", vocab.path, vocab_new.path)
         if c:
             changes.append(diag("vocabulary-changed", c[0], **c[1]))
+            changes += sent_orders((vocab, vocab_new), (old, new_))
         c = file_change("world", world.path, world_new.path)
         if c:
             changes.append(diag("world-changed", c[0], **c[1]))
