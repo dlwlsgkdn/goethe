@@ -1,0 +1,2 @@
+# C-106(결정 486): 9번째 걸음에서 값이 타입의 한계를 넘는 예시 E2(C-50의 자료). 까닭과 함께 충돌이고 종료 코드는 1이다. 예전에는 통과에 주의 example-step-skipped 를 붙이고 증거를 남겼다(0)
+check w/count_up_down.goethe --world w/counter.world

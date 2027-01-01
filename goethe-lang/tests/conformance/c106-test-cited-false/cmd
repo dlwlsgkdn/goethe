@@ -1,0 +1,2 @@
+# C-106(결정 487): 예시의 expect 가 그 값에서 거짓인 다른 단위의 명제를 인용한다(결정 407). check 가 실패하므로 test 도 구현을 돌리지 않는다. 종료 코드 1
+test w/cite_one.goethe --world w/depot.world --impl w/lamp_service.py

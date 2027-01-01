@@ -1,0 +1,2 @@
+# C-106(결정 486): 값이 정해지지 않는 걸음의 충돌의 --json. params 의 form 은 unanswered, detail 이 어느 식이 왜 정해지지 않는지와 몇째 걸음인지를 말한다. 코드 example-step-skipped 는 없다
+check w/over.goethe --world w/low.world --json

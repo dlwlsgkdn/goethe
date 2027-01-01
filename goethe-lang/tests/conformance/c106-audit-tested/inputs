@@ -1,0 +1,5 @@
+tests/fixtures/c106/dial/dials.goethe w/dials.goethe
+tests/fixtures/c106/dial/small.world w/small.world
+tests/fixtures/c106/dial/gap.goethe w/gap.goethe
+tests/fixtures/c106/refuse/ledger.json w/.goethe-evidence.json
+tests/fixtures/c106/refuse/lamp_service.py w/lamp_service.py

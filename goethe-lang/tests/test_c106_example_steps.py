@@ -3,7 +3,9 @@
 
 예시의 사건열에는 타입의 값이면 범위의 values 에 없는 값도 적을 수 있다. 그런 값의 걸음은 탐색이 보지 못하므로, 거기에 맞는 행이 없거나 둘 이상이거나
 표가 impossible 이라고 해도 탐색은 말하지 않는다. 예전에는 기능의 check 도 그 걸음을 말없이 지나가, 상태가 우연히 맞으면 "통과 E1" 이라 하고 증거를
-남겼다. 이제 까닭과 몇째 걸음인지를 적은 충돌이고, 종료 코드 1 이며, 증거를 남기지 않는다. 값이 정해지지 않는 걸음은 전처럼 주의다(C-50).
+남겼다. 이제 까닭과 몇째 걸음인지를 적은 충돌이고, 종료 코드 1 이며, 증거를 남기지 않는다. 값이 정해지지 않는 걸음도 같다(C-50 은 주의만 냈다).
+
+RefusedTest 는 그렇게 어긋난 예시가 있는 진술로는 test 가 구현을 돌리지 않는 것(결정 487)을 본다. 자료는 fixtures/c106/refuse 다.
 
 고정 자료는 fixtures/c106/dial 이다. 눈금(got)이 0~9 인 등에서 범위는 0, 3, 9 만 열고, 예시는 7 을 넣는다.
 
@@ -11,30 +13,21 @@
   python3 -m unittest tests.test_c106_example_steps
 """
 import os
+import shutil
 import unittest
 from unittest import mock
 
-from tests.test_c94_review_loop_32 import folder
+from tests.test_c48_review_fixes import plain
+from tests.test_c94_review_loop_32 import FIXTURES, folder
 from goethe_lang.errors import GoetheError, WDViolation
 
 E1 = "trace: Go(a, got: 7)"
 GAP = "표에 1번째 걸음 Go(a, got: 7) 에 맞는 행이 없습니다"
 TWIN = "표에 1번째 걸음 Go(a, got: 7) 에 맞는 행이 둘 이상입니다(#1, #2)"
 NEVER = "표의 #2 이(가) 1번째 걸음 Go(a, got: 7) 은(는) 일어나지 않는다고 합니다(impossible)"
+OVER = "1번째 걸음 Go(a, got: 8) 의 값이 정해지지 않습니다: Ring 의 sum 의 값 10 이(가) Lev 의 한계 0~9 밖입니다"
 OPEN = (("gap", GAP), ("twin", TWIN), ("never", NEVER))
 LOG = '{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Go", "args": {"lamp": "a", "got": 7}}\n'
-SERVICE = """class Service:
-    def __init__(self, world):
-        self.s = {i: "Dim" for i in world["entities"]["Lamp"]}
-
-    def observe(self):
-        return {"Lamp.state": self.s}
-
-    def handle(self, event, i, /, got):
-        if self.s[i] == "Dim" and got <= 3:
-            self.s[i] = "Lit"
-        return []
-"""
 
 
 class StepTest(unittest.TestCase):
@@ -100,18 +93,27 @@ class StepTest(unittest.TestCase):
         self.c.edit("burst.goethe", "emit Siren", "emit Siren, drop")
         self.assertEqual(self.check("burst"), (0, []))      # 버린 사건은 표에 닿지 않는다
 
-    def test_a_value_that_is_not_determined_is_still_a_warning(self):
-        """값이 정해지지 않는 걸음은 C-50 이 정한 대로 주의이고 판정은 그대로다(PR 의 남은 질문)."""
-        res = self.c.run("check", "over.goethe", "--world", self.c.path("low.world"))
-        self.assertEqual((res["exit"], [d["params"]["k"] for d in res["diagnostics"] if d["code"] == "example-step-skipped"]), (0, [1]))
+    def test_a_value_that_is_not_determined(self):
+        """담는 자리의 한계를 넘는 걸음. 어느 식이 왜 정해지지 않는지와 몇째 걸음인지를 남긴다. 예전에는 주의(example-step-skipped, C-50)와 함께 통과했다."""
+        self.assertEqual(self.check("over", "--world", self.c.path("low.world")), (1, [("E1", "unanswered", OVER)]))
+        res = self.c.run("questions", "over.goethe", "--world", self.c.path("low.world"))
+        self.assertEqual((res["exit"], [d["params"]["detail"] for d in res["conflicts"]]), (1, [OVER]))
 
-    def test_an_example_that_is_not_judged_has_no_skipped_warning(self):
-        """주의의 글은 'expect 를 판정했습니다' 이므로 판정하지 않은 예시에는 적지 않는다."""
-        self.c.edit("over.goethe", "| any  ", "| got is not 7 ").edit("over.goethe", "trace: Go(a, got: 8)", "trace: Go(a, got: 8), Go(a, got: 7)")
-        res = self.c.run("check", "over.goethe", "--world", self.c.path("low.world"))
-        self.assertEqual([(d["code"], d["params"].get("detail")) for d in res["diagnostics"] if d["location"].get("section") == "examples"],
-                         [("example-conflict", "표에 2번째 걸음 Go(a, got: 7) 에 맞는 행이 없습니다")])
+    def test_the_same_step_is_told_once(self):
+        """탐색도 같은 행에서 한계를 넘으면 그 행의 오류와 그 예시의 충돌이 한 번씩이다. 예시 쪽의 글은 충돌 하나뿐이다."""
+        res = self.c.run("check", "over.goethe")
+        told = [(d["code"], d["severity"]) for d in res["diagnostics"] if d["severity"] != "note" and "한계 0~9 밖" in d["message"]]
+        self.assertEqual(told, [("negative-reached", "error"), ("example-conflict", "error")])
 
+    def test_the_first_of_mixed_steps_is_told(self):
+        """값이 정해지지 않는 걸음과 맞는 행이 없는 걸음이 함께 있으면 앞의 것을 말한다."""
+        self.c.edit("over.goethe", "| any  ", "| got is not 7 ")
+        for trace, detail in (("Go(a, got: 8), Go(a, got: 7)", OVER), ("Go(a, got: 7), Go(a, got: 8)", GAP)):
+            with self.subTest(trace):
+                c = self.c
+                c.edit("over.goethe", "trace: Go(a, got: 8)", "trace: " + trace)
+                self.assertEqual(self.check("over", "--world", c.path("low.world")), (1, [("E1", "unanswered", detail)]))
+                c.edit("over.goethe", "trace: " + trace, "trace: Go(a, got: 8)")
 
     def test_an_expect_without_a_value_keeps_its_own_form(self):
         """걸음에는 답이 있고 expect 의 값이 정해지지 않는 것은 전부터 있던 다른 꼴이다(C-76). 까닭을 담는 목록은 하나이므로 두 꼴이 함께 돈다."""
@@ -125,7 +127,7 @@ class OtherCommandTest(unittest.TestCase):
 
     def setUp(self):
         self.c = folder(self, "dial", "c106")
-        self.c.write("service.py", SERVICE).write("log.jsonl", LOG)
+        self.c.write("log.jsonl", LOG)
 
     def test_questions_do_not_start(self):
         for name, why in OPEN:
@@ -157,14 +159,23 @@ class OtherCommandTest(unittest.TestCase):
         res = self.c.run("diff", "before.goethe", self.c.path("burst.goethe"))
         self.assertEqual((res["exit"], [(d["params"]["form"], d["params"]["detail"]) for d in res["conflicts"]]), (1, [("unconfirmed", GAP)]))
 
+    def test_diff_sees_a_step_that_lost_its_value(self):
+        """새 표에서 값이 정해지지 않게 된 걸음도 잃은 답이다. 새 진술의 그 예시는 그 절에서 말했으므로 자체 검사에 거듭 적지 않는다."""
+        self.c.edit("over.goethe", "a.state equals Dim", "a.state equals Lit")
+        with open(self.c.path("over.goethe"), encoding="utf-8") as fh:
+            self.c.write("before.goethe", fh.read().replace("(got + 2)", "(got + 1)"))
+        res = self.c.run("diff", "before.goethe", self.c.path("over.goethe"), "--world", self.c.path("low.world"))
+        self.assertEqual((res["exit"], [(d["params"]["form"], d["params"]["detail"]) for d in res["conflicts"]]), (1, [("unconfirmed", OVER)]))
+        self.assertEqual(res["self_check"], [])
+
     def test_audit_does_not_keep_old_evidence(self):
         """예전의 check 가 남긴 증거는 감사가 check 를 다시 돌려 무효로 한다. 예전의 답은 run_example 이 참을 돌려준 것이다."""
         with mock.patch("goethe_lang.check.run_example", return_value=True):
             self.assertEqual(self.c.run("check", "gap.goethe")["exit"], 0)
         self.assertEqual([d["code"] for d in self.c.run("audit", "gap.goethe")["voids"]], ["checked-void"])
 
-    def test_monitor_and_test_as_before(self):
-        """로그의 값은 범위가 열지 않아도 된다. 맞는 행이 하나가 아니면 그 줄에서 멈추고(2), impossible 이면 주의다. test 는 범위가 연 값만 넣는다."""
+    def test_monitor_as_before(self):
+        """로그의 값은 범위가 열지 않아도 된다. 맞는 행이 하나가 아니면 그 줄에서 멈추고(2), impossible 이면 주의다."""
         for name, code, told in (("gap", 2, "log-syntax"), ("twin", 2, "log-syntax"), ("never", 0, "log-impossible-row"), ("whole", 0, None)):
             with self.subTest(name):
                 res = self.c.run("monitor", name + ".goethe", self.c.path("log.jsonl"))
@@ -172,8 +183,98 @@ class OtherCommandTest(unittest.TestCase):
                 self.assertEqual(res["exit"], code)
                 if told:
                     self.assertIn(told, codes)
-        res = self.c.run("test", "gap.goethe", "--impl", self.c.path("service.py"), "--walks", "20", "--length", "5")
-        self.assertEqual((res["exit"], res["exhaustive"]), (0, 6))      # 상태 둘에 값 0, 3, 9
+
+
+class RefusedTest(unittest.TestCase):
+    """예시가 어긋난 진술로는 구현을 돌리지 않는다(결정 487). 사람이 답한 것과 어긋난 진술에 맞는 구현은 증거가 아니다."""
+
+    def setUp(self):
+        self.c = folder(self, "dial", "c106")
+        os.remove(self.c.path("ledger.json"))
+        for name in ("lamp_service.py", "fee.goethe", "fee.py", "wrong.goethe"):
+            shutil.copy(os.path.join(FIXTURES, "c106", "refuse", name), self.c.path(name))
+
+    def run_test(self, name, *more, impl="lamp_service.py", at=()):
+        return self.c.run("test", name + ".goethe", "--impl", self.c.path(impl), *(at or ("--walks", "20", "--length", "5")), *more)
+
+    def refused(self, res, conflicts):
+        self.assertEqual((res["exit"], res["spec_ok"], res["refusal"]["code"]), (1, False, "spec-not-checked"))
+        self.assertEqual([(d["params"]["id"], d["params"].get("form"), d["params"].get("detail")) for d in res.get("conflicts", ())], conflicts)
+        self.assertEqual([d["code"] for d in res["diagnostics"] if d["severity"] == "error"], ["spec-not-checked"] + ["example-conflict"] * len(conflicts))
+        self.assertNotIn("impl_output", res)                            # 구현을 불러오지 않았다
+        self.assertEqual((res["evidence"], res["mismatch"]), (None, None))
+        self.assertFalse(os.path.exists(self.c.path(".goethe-evidence.json")))
+
+    def test_a_feature(self):
+        """답이 없는 걸음(맞는 행이 없음, 둘, impossible, 값이 정해지지 않음)과 거짓인 expect. 예시가 맞는 진술은 전처럼 대조한다."""
+        for name, why in OPEN:
+            with self.subTest(name):
+                self.refused(self.run_test(name), [("E1", "unanswered", why)])
+        self.refused(self.run_test("over", "--world", self.c.path("low.world")), [("E1", "unanswered", OVER)])
+        self.refused(self.run_test("wrong"), [("E1", None, None)])
+        res = self.run_test("whole")
+        self.assertEqual((res["exit"], res["spec_ok"], res["exhaustive"]), (0, True, 6))      # 상태 둘에 값 0, 3, 9
+        self.assertIsNotNone(res["evidence"])
+
+    def test_every_such_example_in_order(self):
+        self.c.edit("gap.goethe", E1 + "\n      expect: a.state equals Dim", E1 + "\n      expect: a.state equals Dim\n  E2  trace: Go(a, got: 0)\n      "
+                    "expect: a.state equals Lit\n  E3  trace: Go(a, got: 0)\n      expect: a.state equals Dim")
+        self.refused(self.run_test("gap"), [("E1", "unanswered", GAP), ("E3", None, None)])
+
+    def test_the_same_words_for_the_three_units(self):
+        """기능, 결정표, 함수가 같은 차례로 말한다: 거절의 글, 그 아래에 check 와 같은 충돌의 줄들."""
+        pool = folder(self, "tools", "c54")
+        os.remove(pool.path("room.goethe"))                           # 같은 함수 Room 의 맞는 진술
+        runs = ((self.c, ("test", "gap.goethe", "--impl", "lamp_service.py"), ("check", "gap.goethe"), "E1  Go(a, got: 7)"),
+                (self.c, ("test", "fee.goethe", "--world", "small.world", "--impl", "fee.py"), ("check", "fee.goethe", "--world", "small.world"), "E2  Fee("),
+                (pool, ("test", "room_answer.goethe", "--world", "pool.world", "--impl", "room_ok.py"),
+                 ("check", "room_answer.goethe", "--world", "pool.world"), "E1  Room("))
+        for c, test, check, first in runs:
+            with self.subTest(test[1]):
+                code, out, err = plain(c.dir, *test)
+                head, *rest = out.strip("\n").split("\n")
+                self.assertEqual((code, head, err), (1, "진술 자체가 check 를 통과하지 못합니다. 먼저 check 를 실행해 고쳐야 합니다.", ""))
+                self.assertTrue(rest[0].startswith("  충돌  " + first), rest)
+                shown = plain(c.dir, *check)[1]
+                self.assertIn("\n".join(rest), shown)
+                self.assertFalse(os.path.exists(c.path(".goethe-evidence.json")))
+
+    def test_other_failures_are_left_to_check(self):
+        """닫힘 검사나 탐색부터 통과하지 못하면 예전처럼 한 줄이다. 예시의 충돌만 적으면 그것만 고치면 되는 것으로 읽힌다."""
+        self.refused(self.run_test("over"), [])                       # small 은 9 를 열어 탐색이 한계를 넘는다
+        self.c.edit("gap.goethe", "got at most 3", "got at most 2")
+        self.refused(self.run_test("gap"), [])                        # 값 3 의 칸이 비었다
+
+    def test_an_example_of_something_not_there(self):
+        """범위에 없는 개체를 가리키는 예시는 check 처럼 그 오류로 멈춘다(2). 그 범위에서는 예시를 돌려 볼 수 없다."""
+        self.c.edit("whole.goethe", E1, "trace: Go(b, got: 7)")
+        told = [[(d["code"], d["message"]) for d in res["errors"]] + [res["exit"]] for res in (self.run_test("whole"), self.c.run("check", "whole.goethe"))]
+        self.assertEqual(told[0], told[1])
+        self.assertEqual(told[0][-1], 2)
+
+    def test_a_cited_statement_that_is_false(self):
+        """expect 가 그 값에서 거짓인 명제를 인용하면(결정 407) check 가 실패하므로 test 도 돌리지 않는다."""
+        c = folder(self, "depot", "c74")
+        shutil.copy(os.path.join(FIXTURES, "c106", "refuse", "cite_one.goethe"), c.path("cite_one.goethe"))
+        res = c.run("test", "cite_one.goethe", "--world", c.path("depot.world"), "--impl", self.c.path("lamp_service.py"))
+        want = [(d["code"], d["message"]) for d in c.run("check", "cite_one.goethe", "--world", c.path("depot.world"))["diagnostics"] if d["severity"] == "error"]
+        self.assertEqual((res["exit"], [(d["code"], d["message"]) for d in res["conflicts"]]), (1, want))
+        self.assertEqual([code for code, _ in want], ["cited-false"])
+
+    def test_audit_of_old_evidence(self):
+        """예전에 남긴 tested 는 무효이고, 구현이 틀렸다고 하지 않는다. 구현이 정말 어긋난 것과 글이 다르다."""
+        with mock.patch("goethe_lang.impl.failing_examples", return_value=[]), mock.patch("goethe_lang.check.run_example", return_value=True):
+            self.assertEqual([self.c.run("check", "gap.goethe")["exit"], self.run_test("gap", at=("--walks", "2000"))["exit"]], [0, 0])
+        voids = self.c.run("audit", "gap.goethe")["voids"]
+        self.assertEqual([d["code"] for d in voids], ["checked-void", "tested-void"])
+        self.assertIn("진술이 check 를 통과하지 못해 구현 lamp_service.py 을(를) 다시 대조하지 않았습니다", voids[1]["message"])
+
+    def test_audit_of_an_implementation_that_differs(self):
+        """예시가 맞는 진술에서 구현이 어긋난 것은 전과 같은 글이다."""
+        self.assertEqual([self.c.run("check", "whole.goethe")["exit"], self.run_test("whole", at=("--walks", "2000"))["exit"]], [0, 0])
+        with mock.patch("goethe_lang.evidence._test_apart", return_value={"exit": 1, "spec_ok": True, "diagnostics": []}):
+            voids = self.c.run("audit", "whole.goethe")["voids"]
+        self.assertEqual([(d["code"], "다시 대조하지 않았습니다" in d["message"]) for d in voids], [("tested-void", False)])
 
 
 if __name__ == "__main__":

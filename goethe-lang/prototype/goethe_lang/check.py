@@ -11,7 +11,7 @@ from .closure import closure
 from .errors import GoetheError
 from .explore import (bound_unreached_notes, conflict, exploration_problems, explore, invariant_notes, limit_notes, never_received_notes, run_example,
                       saturation_notes, scope_edge_notes, uncompared_notes, unreached_cell_notes)
-from .fmt import describe, fmt_ev, fmt_trace
+from .fmt import describe, fmt_trace
 from .ir import trace_json
 from .ledger import hashes, ledger_record
 from .lint import check_example_orders, check_world_stocks, load
@@ -98,18 +98,14 @@ def run_check(args):
                                 "outcome": {"kind": got.kind, "order": o, "text": describe(model, pre, got, o)}})
     res["examples"] = []
     for ex in feat.examples:
-        # 값이 정해지지 않아 상태를 바꾸지 않고 지나간 걸음(평가 반복 9바퀴의 오류 3, C-50)과, 거짓인 명제를 인용한 것(결정 407, C-74)
-        skipped, cited, why = [], [], []
+        cited, why = [], []     # cited 는 거짓인 명제를 인용한 것이다(결정 407, C-74)
         try:            # 탐색이 상한에 걸려 들르지 않은 상태라면 예시의 걸음에서 평가 오류가 날 수 있다
-            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, skipped=skipped, cited=cited, why=why)
+            ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, cited=cited, why=why)
         except GoetheError as e:
             return failed(res, e)
         item = {"id": ex["id"], "line": ex.get("line"), "ok": ok and not cited, "trace": trace_json(ex["trace"]),
                 "expect": ex["expect_text"], "diagnostic": None}
         exat = {"file": fpath, "role": "feature", "section": "examples", "statement": ex["id"], "line": ex.get("line")}
-        for k, step, detail in skipped:     # 주의는 diagnostics 에만 있다(예시의 항목은 예전 꼴 그대로)
-            add(res, diag("example-step-skipped", exat, who=ex["id"], id=ex["id"], k=k, step=fmt_ev(step),
-                          detail=detail))
         if not ok:
             item["diagnostic"] = add(res, conflict(ex, exat, why))
         for d in cited:
@@ -197,8 +193,6 @@ def print_check(res):
         for d in about:
             if d["code"] == "cited-false":      # expect 가 인용한 명제가 거짓이다(결정 407)
                 print(f"  {d['label']}  [{ex['id']}] {d['message']}")
-            elif d["code"] == "example-step-skipped":
-                print(f"        {d['label']}  {d['message']}")
     if res["errors"]:
         return
     if not res["examples"]:

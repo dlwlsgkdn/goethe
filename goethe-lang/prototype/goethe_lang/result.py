@@ -131,7 +131,9 @@
     글. 그런 것이 있을 때만 있음, 결정 481). 기능의 diff 의 guarantees 의 새 진단 코드 sent-order-changed(event, before, after, 결정 483).
     기능의 diff 의 conflicts 의 params 의 form 의 새 값 unconfirmed(이전 예시를 새 진술에서 다시 돌리지 못함)와, 그 까닭인 detail(결정 484)
     C-106 이 판을 올리지 않고 더한 것. 기능의 check, questions, diff 의 자체 검사의 example-conflict 의 params 의 form 의 새 값 unanswered(진술이 답하지 않는
-    걸음이 있어 그 예시를 확인하지 못함)와, 그 까닭인 detail(결정 486)
+    걸음이 있어 그 예시를 확인하지 못함)와, 그 까닭인 detail(결정 486). 값이 정해지지 않는 걸음도 이 충돌이라 주의 example-step-skipped 는 더 나오지 않는다.
+    예시만 어긋나 구현을 돌리지 않은 test 의 conflicts(어긋난 예시의 진단들. 그때만 있음, 결정 487). audit 의 tested-void 의 reason 의 새 글(진술이 check 를
+    통과하지 못해 구현을 다시 대조하지 않음)
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

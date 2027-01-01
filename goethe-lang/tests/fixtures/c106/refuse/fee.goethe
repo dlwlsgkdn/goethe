@@ -1,0 +1,15 @@
+decision Fee(got: Lev, was: Lev) : Lev     uses Dials  grammar: 2
+unapproved
+
+table
+  | # | got         | was         | result |
+  | 1 | less than 3 | any         | 0      |
+  | 2 | at least 3  | less than 3 | 3      |
+  | 3 | at least 3  | at least 3  | got    |
+always
+  none
+examples
+  E1  call: Fee(got: 9, was: 0)
+      expect: result equals 3
+  E2  call: Fee(got: 3, was: 9)
+      expect: result equals 0

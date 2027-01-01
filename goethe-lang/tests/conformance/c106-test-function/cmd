@@ -1,0 +1,2 @@
+# C-106(결정 487): 함수의 예시가 어긋난 때의 test. 전에도 구현을 돌리지 않았고(1), 이제 어긋난 예시를 기능처럼 적는다
+test w/room_answer.goethe --world w/pool.world --impl w/room_ok.py

@@ -572,7 +572,7 @@ def replays(old, before, vocab, feat, world):
         open_, known, why = {} if lost else example_steps(model.uncapped(), y["trace"])[1], (), []
         if open_:       # 이전 진술도 답하지 않은 걸음은 새로 잃은 답이 아니다. 두 진술의 자체 검사가 저마다 적는다(결정 486)
             known = example_steps(before.uncapped(), ex["trace"])[1]
-            lost = next((gap[1] for k, gap in open_.items() if k not in known), None)
+            lost = next((text for k, text in open_.items() if k not in known), None)
         if lost or not run_example(model, y, why=why, known=known):
             out.append((ex, why, lost))
     return out

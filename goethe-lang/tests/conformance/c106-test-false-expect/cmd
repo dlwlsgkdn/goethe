@@ -1,0 +1,2 @@
+# C-106(결정 487): expect 가 거짓인 예시. 사람이 답한 것과 어긋난 진술이므로 구현을 돌리지 않는다. 종료 코드 1
+test w/wrong.goethe --world w/small.world --impl w/lamp_service.py

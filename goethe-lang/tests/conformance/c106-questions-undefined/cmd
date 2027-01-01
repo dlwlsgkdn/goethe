@@ -1,0 +1,2 @@
+# C-106(결정 486): 값이 정해지지 않는 걸음이 있는 예시. questions 도 check 와 같은 충돌로 1이다. 예전에는 0
+questions w/over.goethe --world w/low.world

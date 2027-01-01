@@ -1,0 +1,35 @@
+feature CiteOne                         uses Depot  grammar: 2
+unapproved
+
+-- 결정 487: 예시의 expect 만 그 값(b1 의 n 2)에서 거짓인 명제를 근거로 든다. 표와 불변식은 통과한다
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : Box.state
+
+lifecycle Box.state                     resting: Open, Shut
+  | # | in   | on | when    | next | does    | emits        |
+  | 1 | Open | Go | any     | Shut | nothing | Told(n: 0)   |
+  | 2 | Shut | Go | ignored |
+  requires checked
+
+always
+  I1  for every box in boxs: box.state is one of Open, Shut
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Go(b1)
+      expect: (Lower(n: b1.n) since Lower.I1) at most 4
