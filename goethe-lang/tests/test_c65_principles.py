@@ -217,9 +217,14 @@ class LawTest(unittest.TestCase):
             self.assertEqual(holds, want, said)
         holds, said = self.basket("for every basket in baskets: basket.id equals 7", world=world.replace("b1: ", "b1: id 7, "), vocab=declared)
         self.assertTrue(holds, said)
+        # 목록의 항목에는 이름이 없다
+        c = Copy(self, BASKET, CH10).append("share_basket.goethe", "\nexamples\n  E1  trace: Submit(b1)\n      expect: for every line in b1.lines: line.id equals rice\n")
+        res = c.check("share_basket.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["example-expect"]), messages(res))
 
     def test_15_without_a_values_line_every_value_is_tried(self):
-        """Cold 의 행을 지우면 values Kind 줄이 없는 범위에서 그 빈틈이 나온다. 받는 사건의 값도 같다. 수 타입은 줄이 없으면 읽지 못한다."""
+        """Cold 의 행을 지우면 values Kind 줄이 없는 범위에서 그 빈틈이 나온다. 받는 사건의 값도 같다. 수 타입은 줄이 없으면 읽지 못한다.
+        내보내는 사건이 싣는 수(Moved.left)에는 줄이 없어도 된다(47-1)."""
         c = Copy(self, ("place.goethe", "pantry.goethe", "small.world"), CH15)
         self.assertNotIn("values Kind", read(c.path("small.world")))
         self.assertEqual(c.check("place.goethe")["exit"], 0)
@@ -236,6 +241,11 @@ class LawTest(unittest.TestCase):
         big = SAVE.replace("wallet.checking at least 200 |", "(wallet.checking at least 200) and (kind equals Big) |").replace("Save(w1)", "Save(w1, kind: Big)")
         res = self.bank("w1.savings equals 300", vocab=vocab, feature=big)
         self.assertEqual((res["exit"], [m for m in messages(res) if "0개가 성립합니다" in m] != []), (1, True), messages(res))
+        won = (BANK.replace("event Save(wallet)", "event Save(wallet, left: Won)"), SAVE.replace("Save(w1)", "Save(w1, left: 10)"))
+        for line, want in (("", 2), ("  values Won: 10, 300\n", 0)):
+            res = self.bank("w1.savings equals 300", world=line + "  wallet w1: checking 300, savings 50, book k1\n", vocab=won[0], feature=won[1])
+            self.assertEqual(res["exit"], want, messages(res))
+        self.assertEqual(self.bank("w1.savings equals 300")["exit"], 0)     # Moved(left: …) 만 있다
         last = [l for l in big.splitlines() if l.startswith("  | 2 |")][0]
         small = last.replace("| 2 |", "| 3 |").replace("wallet.checking less than 200", "(wallet.checking at least 200) and (kind equals Small)")
         res = self.bank("w1.savings equals 300", vocab=vocab, feature=big.replace(last, last + "\n" + small))
@@ -306,6 +316,15 @@ class LawTest(unittest.TestCase):
                     c.write("impl.py", impl.replace("DROP", str(done)))
                     code, out, err = shell(c, "test", "mend_lamp.goethe", "--impl", "impl.py", "--world", "hall.world")
                     self.assertEqual(code, int(written != done), out + err)
+
+    def test_18_an_impossible_row_has_nothing_to_follow(self):
+        """Draft 에서 온 Collect 는 A1 을 깬다. 그 칸은 impossible 이라, drop 이 없어도 경보만 나가고 꾸러미는 Draft 그대로여서 신청이 통한다(47-1)."""
+        c = Copy(self, BASKET, CH10).edit("share_basket.goethe", "if broken: drop, emit Alarm\n      requires monitored", "if broken: emit Alarm\n      requires monitored")
+        self.assertIn("| impossible since A1, T1 |", read(c.path("share_basket.goethe")))
+        self.assertEqual(c.check("share_basket.goethe")["exit"], 0)
+        early = [("in", "Collect", {"basket": "b2"}), ("out", "Alarm", {"basket": "b2"})]
+        self.assertEqual(self.log(c, *early, *self.held("b2", "rice")), ["assumption-broken"])
+        self.assertEqual(self.log(c, early[0], *self.held("b2", "rice")), ["assumption-broken", "missing-output"])
 
     def test_19_the_values_an_alarm_carries_are_not_compared(self):
         """if broken 의 경보는 대상만 견준다. 로그와 어댑터의 답에서는 level 이 1이든 3이든 같고, 대상이 다르면 다르다(C-105, 45-2).
@@ -387,6 +406,15 @@ for text in sys.stdin:
         c.edit("share_basket.goethe", f"({less}) at most 0", "over(shelf: shelf) at most 0")
         c.append("pantry.goethe", f"\ndefine over(shelf) : Count\n  is {less}\n")
         self.assertNotEqual(c.check("share_basket.goethe")["exit"], 0)
+        # 사건이 싣는 값도 담는 자리다. 표가 내는 값은 check 가, 로그에 실린 값은 monitor 가 본다
+        res = self.bank("w1.savings equals 300", feature=SAVE.replace("left: wallet.checking", "left: wallet.checking + 1"))
+        self.assertEqual(res["exit"], 1, messages(res))
+        c = Copy(self, os.listdir(ALARM), ALARM)
+        for level, want in ((3, 1), (9, 2)):
+            rows = [("in", "Fix", {}), ("out", "Alarm", {"level": level})]
+            c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": {"lamp": "a", **args}}) + "\n"
+                                       for i, (way, event, args) in enumerate(rows)))
+            self.assertEqual(c.run("monitor", "mend_lamp.goethe", c.path("x.jsonl"), "--world", "hall.world")["exit"], want)
 
     def test_21_an_undeclared_type_holds_a_name(self):
         """Item 은 어디에도 선언하지 않았다. 이름끼리 같은지만 견주고, 크기를 견주면 읽지 못한다."""
@@ -398,6 +426,25 @@ for text in sys.stdin:
         c.edit("share_basket.goethe", "  I4  for every basket", "  I6  for every shelf in shelfs: shelf.item at most shelf.item\n      requires checked\n  I4  for every basket")
         res = c.check("share_basket.goethe")
         self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]), messages(res))
+
+    def test_21_only_a_field_and_a_definition_may_leave_it_undeclared(self):
+        """자리마다 대어 본다(47-1). 선언하지 않은 이름은 필드와 정의의 결과에서만 이름 타입이고, Count 와 integer 는 거기에서도 읽지 못한다."""
+        item, count = "define kept(shelf) : {}\n  is shelf.item\n", "  on_hand   : Count"
+        for what, name, old, new, want in (
+                ("필드", "pantry.goethe", "entity Shelf\n", "entity Shelf\n  maker     : Maker\n", 0), ("정의의 결과", "pantry.goethe", "event Cancel(basket)", item.format("Item") + "\nevent Cancel(basket)", 0),
+                ("받는 사건", "pantry.goethe", "event Cancel(basket)", "event Cancel(basket, item: Item)", 2), ("내보내는 사건", "pantry.goethe", "event Refused(basket)", "event Refused(basket, item: Item)", 2),
+                ("쓰지 않는 사건", "pantry.goethe", "event Cancel(basket)", "event Other(basket, item: Item)\nevent Cancel(basket)", 2),
+                ("필드의 Count", "pantry.goethe", count, "  on_hand   : Count_\n  spare     : integer", 2)):
+            with self.subTest(what):
+                res = Copy(self, BASKET, CH10).edit(name, old, new.replace("Count_", "Count")).check("share_basket.goethe")
+                self.assertEqual(res["exit"], want, messages(res))
+        for what, name, old, new, want in (
+                ("그대로", "left.goethe", "(people: People,", "(people: People,", 0), ("함수의 입력", "left.goethe", "(people: People,", "(people: Folk,", 2), ("함수의 결과", "left.goethe", ") : Count,", ") : Sum,", 2),
+                ("결정표의 입력", "place.goethe", "(kind: Kind,", "(kind: Sort,", 2), ("결정표의 결과", "place.goethe", ") : Spot,", ") : Where,", 2),
+                ("타입을 적지 않은 입력(22)", "left.goethe", "(people: People,", "(people,", 2)):
+            with self.subTest(what):
+                c = Copy(self, ("left.goethe", "allowance.goethe", "place.goethe", "pantry.goethe", "small.world"), CH15).edit(name, old, new)
+                self.assertEqual(c.check(name)["exit"], want)
 
     def test_22_an_untyped_argument_is_the_entity_of_that_name(self):
         head, body = "define fits(basket) : yes or no\n  is for every line in basket.lines", "define fits({}) : yes or no\n  is for every line in {}.lines"
@@ -420,6 +467,13 @@ for text in sys.stdin:
         for event, want in (("Thanks", []), ("Refused", ["unexpected-output"])):
             with self.subTest(event=event):
                 self.assertEqual(self.log(c, *self.held("b2", "rice"), ("out", event, {"basket": "b2"})), want)
+        # 효과가 있으면 그 효과가 바꾼 수는 반영한다: 쌀 둘이 Thanks 로 모두 떼어졌으면 b2 의 신청은 거절이라야 한다(47-1)
+        taken = (more[0], more[1].replace("Thanks(basket)", "Thanks(basket, line)") + "  effect: shelf of line.item set_aside increases by line.quantity\n")
+        c = Copy(self, BASKET, CH10).edit("pantry.goethe", *taken)
+        thanks = ("out", "Thanks", {"basket": "b1", "line": {"item": "rice", "quantity": 1}})
+        for n, want in ((1, []), (2, ["missing-output", "unexpected-output", "unexpected-output"])):
+            with self.subTest(thanks=n):
+                self.assertEqual(sorted(self.log(c, *[thanks] * n, *self.held("b2", "rice"))), want)
 
 
 class OrderTest(unittest.TestCase):
