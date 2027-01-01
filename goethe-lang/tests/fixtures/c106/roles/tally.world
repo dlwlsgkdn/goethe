@@ -1,0 +1,7 @@
+world tally
+  line p: sku a, need 1
+  line q: sku b, need 0
+  shelf s: used 1
+  shelf t: used 0
+  cart c: state Open, fav p, shelf s, a x 1
+  cart d: state Open, fav q, shelf t, b x 2

@@ -1,0 +1,2 @@
+# C-106(결정 489): 타이머의 at most 도 같다
+monitor w/tick.goethe w/day.jsonl --world w/one.world

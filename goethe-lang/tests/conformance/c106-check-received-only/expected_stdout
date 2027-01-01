@@ -1,0 +1,29 @@
+기능 Void  (어휘 Shop, 범위 one: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 3 = 9칸이 모두 채워져 있습니다
+  참고  어휘 Shop 에서 기능 Void 과(와) 범위 one 이(가) 쓰지 않는 선언 1개: event Refund. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 10개, 전이 26개를 모두 확인했습니다
+  오류  [lifecycle] lifecycle #4 은 impossible 이라고 했지만 도달할 수 있습니다
+        시나리오: Pay(o1) → Decline(o1) → Cancel(o1)
+  주의  사건 Pay 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Pay(o1) → Pay(o1) → Pay(o1) → Pay(o1)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Pay(o1)
+       ⇒ o1: Open → Paid, emits nothing  (lifecycle #1)
+  #2  Pay(o1) → Decline(o1)
+       ⇒ o1: Paid → Void, emits Cancel(o1)  (lifecycle #2)
+  #3  Pay(o1) → Cancel(o1)
+       ⇒ o1: Paid → Void, emits nothing  (lifecycle #3)
+  #6  Decline(o1)
+       ⇒ 무시  (lifecycle #6)
+  #7  Pay(o1) → Pay(o1)
+       ⇒ 무시  (lifecycle #7)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

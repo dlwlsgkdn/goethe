@@ -1,0 +1,2 @@
+# C-106(결정 489): 가정의 at most 1 in total 은 받은 Cancel 만 센다. 스스로 내보낸 Cancel 뒤에 손님의 첫 Cancel 이 impossible 인 칸에 닿는다. 예전에는 통과했다
+check w/void.goethe --world w/one.world

@@ -37,7 +37,7 @@ from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipp
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model, item_entities, safe_step
+from .model import Model, placed, safe_step
 from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member
@@ -276,26 +276,11 @@ def short(model, g):
     if not isinstance(d, dict):
         return None
     params, values = d.get("params", []), d.get("values", [])
-    ents = [vocab.names.lookups.get(p) for p in params]
-    if not params or ents[0] != vocab.subject:
+    if not params or vocab.names.lookups.get(params[0]) != vocab.subject or len(g) < 2 + len(values) or not isinstance(g[1], str):
         return None
-    items = item_entities(vocab)
-    widths = [len(vocab.entities[e].fields) if e in items else 1 for e in ents]
-    n = sum(widths)
-    if len(g) != 1 + n + len(values) or not isinstance(g[1], str):
+    vals = g[len(g) - len(values):]
+    if placed(vocab, model.world, g[0], g[2:len(g) - len(values)]) is None:
         return None
-    k = 2
-    for e, w in zip(ents[1:], widths[1:]):
-        got = g[k:k + w]
-        k += w
-        if e in items:
-            for (_, sp), x in zip(vocab.entities[e].fields, got):
-                if (sp[0] == "num") != (isinstance(x, int) and not isinstance(x, bool)) or \
-                        (sp[0] != "num" and not isinstance(x, str)):
-                    return None
-        elif not (isinstance(got[0], str) and got[0] in model.world.ents.get(e, {})):
-            return None
-    vals = g[1 + n:]
     if [v.name if isinstance(v, NV) else None for v in vals] != [x["name"] for x in values]:
         return None
     if not all(in_type(vocab, x["type"], v.value) for x, v in zip(values, vals)):
@@ -823,7 +808,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     # 상태와 필드와 횟수가 같은 것은 처음 닿은(사건열이 가장 짧은) 상태에서 한 번만 넣는다(C-64 의 독립 검토)
     given = set()
     own = {o: ([j for j, (k, i, _) in enumerate(model.dyn) if (k, i) == (model.subject, o)],
-               [j for (_, i), j in model.cidx.items() if i == o]) for o in model.order_ids}
+               [j for (_, i), j in (*model.cidx.items(), *model.ridx.items()) if i == o]) for o in model.order_ids}
 
     def skip(m, evn, r, exhaustive):
         skipped[(r.kind, exhaustive)] += 1

@@ -166,11 +166,12 @@ def read_v2(rec, no, at):
 class Reader:
     """기록 형식 2판의 args 를 진술의 사건에 비춰 읽는다. 꼴이 어긋나면 log-syntax, 범위에 없는 인스턴스는 unknown-order 다.
     받는 사건은 대상 하나만 엔티티 인자로 가진다(그런 선언이 아니면 check 가 읽을 때 막는다. 결정 222). 내보내는 사건의
-    목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다(1단계의 사). 이 기능이 견주지 않는 줄은 passed 와 sent 의 apart 가 꼴만 본다(결정 468)."""
+    목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다(1단계의 사). 한 엔티티가 목록의 항목이면서 범위에 이름 있는 인스턴스로도 있으면, 대상인 인자는
+    늘 인스턴스의 이름이고 나머지는 글이면 인스턴스의 이름, 사전이면 항목이다(결정 488. 예전에는 늘 항목으로 읽어 맞는 로그에서 멈추거나 죽었다). 이 기능이 견주지 않는 줄은 passed 와 sent 의 apart 가 꼴만 본다(결정 468)."""
 
     def __init__(self, model, lpath):
         self.m, self.v, self.lpath = model, model.vocab, lpath
-        self.items = item_entities(self.v)      # 목록의 항목 엔티티. 2판의 args 에는 필드의 사전으로 싣는다
+        self.items = item_entities(self.v) - {self.v.subject}      # 목록의 항목 엔티티. 2판의 args 에는 필드의 사전으로 싣는다. 대상은 늘 이름이다
         self.unopened = 0       # 그 타입의 값이지만 범위가 열지 않은 받은 값의 수(받아 대조한다, 1단계의 사)
 
     def at(self, no):
@@ -224,7 +225,7 @@ class Reader:
         fields = self.v.entities[ent].fields
         names = [nm for nm, _ in fields]
         if not isinstance(x, dict) or set(x) != set(names):
-            raise bad_line(no, self.at(no), "item", event=evn, name=p, keys=", ".join(names), value=raw(x))
+            raise bad_line(no, self.at(no), "item-or-name" if self.m.world.ents.get(ent) else "item", event=evn, name=p, keys=", ".join(names), value=raw(x))
         out = []
         for nm, sp in fields:
             if sp[0] == "num":
@@ -270,22 +271,25 @@ class Reader:
         d = self.v.events.get(evn)
         if d is None:
             raise bad_line(no, self.at(no), "undeclared", event=evn)
-        self.shape(rec, no)
+        self.shape(rec, no, apart=True)
         for p in d["params"]:
-            if self.v.names.lookups.get(p) in self.items:
+            if isinstance(args[p], dict):
                 self.item_types(no, evn, p, self.v.names.lookups[p], args[p], sent=False)
         for x in d["values"]:
             self.in_type(no, evn, x, args[x["name"]])
 
-    def shape(self, rec, no):
-        """선언된 사건의 args 의 이름과 값의 꼴을 보고, {엔티티 인자: 모델이 내보내는 꼴로 편 값들}과 이름 붙은 값들을 돌려준다."""
+    def shape(self, rec, no, apart=False):
+        """선언된 사건의 args 의 이름과 값의 꼴을 보고, {엔티티 인자: 모델이 내보내는 꼴로 편 값들}과 이름 붙은 값들을 돌려준다. 목록의 항목 엔티티의
+        인자가 글이면 인스턴스의 이름이다. 견주는 출력(apart 가 거짓)에서 범위에 그 엔티티의 인스턴스가 하나도 없으면 진술이 이름을 낼 수 없으므로, 항목의
+        꼴이 틀린 것으로 본다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events[evn]
         self.keys(no, evn, args, d["params"] + [x["name"] for x in d["values"]])
         ents = {}
         for p in d["params"]:
             e = self.v.names.lookups.get(p)
-            ents[p] = tuple(self.item(no, evn, p, e, args[p])) if e in self.items else (self.name(no, evn, p, args[p]),)
+            item = e in self.items and not (isinstance(args[p], str) and (apart or self.m.world.ents.get(e)))
+            ents[p] = tuple(self.item(no, evn, p, e, args[p])) if item else (self.name(no, evn, p, args[p]),)
         return ents, tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
 
     def sent(self, rec, no, apart=False):
@@ -310,7 +314,7 @@ class Reader:
         mine = bool(d["params"]) and self.v.names.lookups.get(d["params"][0]) == self.v.subject
         if not mine and not apart:
             raise bad_line(no, self.at(no), "out-params", event=evn, subject=self.v.subject)
-        ents, vals = self.shape(rec, no)
+        ents, vals = self.shape(rec, no, apart)
         o = self.subject(rec)
         if o is None:
             return [(evn, None) + sum(ents.values(), ()) + vals]
@@ -337,7 +341,7 @@ class Reader:
         d = self.v.events[evn]
         for p in d["params"][1:]:
             e = self.v.names.lookups.get(p)
-            if e in self.items:
+            if isinstance(args[p], dict):
                 continue
             if args[p] not in self.m.world.ents.get(e, {}):
                 raise bad_line(no, self.at(no), "instance", event=evn, name=p, value=args[p], entity=e)
@@ -353,7 +357,7 @@ class Reader:
             e = self.v.names.lookups.get(p)
             if p not in names:
                 continue
-            if e in self.items:
+            if isinstance(args[p], dict):
                 self.item_types(no, evn, p, e, args[p], sent=True)
                 owner = next(x for x in self.v.entities.values() if x.list_field() and x.spec(x.list_field())[1] == e)
                 out[p] = (ITEM, (owner.name, None), owner.list_field(), tuple(self.item(no, evn, p, e, args[p])))

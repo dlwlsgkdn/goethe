@@ -1,0 +1,28 @@
+feature Listing                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Check
+  emitted  : Listed
+  state    : Cart.state
+
+lifecycle Cart.state                          resting: Open, Shut
+  | # | in   | on    | when    | next | does    | emits                                        |
+  | 1 | Open | Check | any     | Shut | nothing | for every x in cart.lines: Listed(line: x)   |
+  | 2 | Shut | Check | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

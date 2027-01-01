@@ -569,6 +569,8 @@ entry("assumption-form", "error", "오류",
       forms={"timer": "{id}: 타이머의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after "
                       "<사건>, at most <n> in total; if broken: <동작>'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)로 "
                       "적습니다. opaque 는 가정에만 씁니다",
+             "same-line": "{id}: 가정의 if broken 은 같은 줄에 적지 않습니다: {text!r}. 가정의 다음 줄에 {broken!r} 을(를) 따로 적습니다"
+                          "(같은 줄에 ; 로 이어 적는 것은 타이머입니다)",
              # 결정 361의 8(C-66). 예전에는 말없이 받았다
              "opaque-empty": "{id}: opaque: 뒤에 글이 없습니다. 무엇을 믿고 넘기는지 한 문장으로 적습니다"})
 # table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)
@@ -787,6 +789,9 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
                            "읽지 않습니다",
              # 1단계의 사: 목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다
              "item": "사건 {event} 의 {name} 은(는) 항목의 필드 {keys} 을(를) 열쇠로 가진 사전이어야 합니다(받은 값: {value})",
+             # 범위에 이름 있는 인스턴스로도 있는 엔티티(결정 488)
+             "item-or-name": "사건 {event} 의 {name} 은(는) 인스턴스의 이름(글)이나 항목의 필드 {keys} 을(를) 열쇠로 가진 사전이어야 합니다"
+                             "(받은 값: {value})",
              # 1단계의 사: 대상만 정한 출력으로 견준 줄의 다른 엔티티 인자와 값
              "instance": "내보낸 사건 {event} 의 {name} {value} 은(는) 범위의 {entity} 인스턴스가 아닙니다",
              "value-sent": "내보낸 사건 {event} 의 {name} 값 {value} 은(는) 타입 {type} 의 값({allowed})이 아닙니다",

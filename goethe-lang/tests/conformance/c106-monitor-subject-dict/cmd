@@ -1,0 +1,2 @@
+# C-106(결정 488): 그 대상을 사전으로 적은 로그는 꼴이 틀린 것이다(2). 예전에는 Traceback 으로 죽었다
+monitor w/tally.goethe w/dict.jsonl --world w/tally.world

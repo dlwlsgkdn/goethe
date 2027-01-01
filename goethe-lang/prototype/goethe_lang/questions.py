@@ -38,7 +38,7 @@ from .fmt import describe, fmt_trace
 from .function import is_unit
 from .ir import step_of, trace_json, walk
 from .lint import check_example_orders, check_world_stocks, load
-from .model import NV, Model, safe_step, sent_places
+from .model import NV, Model, placed, safe_step, sent_places
 from .numeric import Units
 from .registry import diag, part
 from .result import add, failed, finish, new, warn
@@ -661,12 +661,10 @@ def same_sent(m1, m2):
 
     def by_name(m):
         """내보낸 사건 하나(Model.step_new 가 내는 꼴)에서 선언의 차례를 지운 꼴로 바꾸는 함수."""
-        places = {e: sent_places(m.vocab, e) for e in both}
-
         def named(x):
             ents = tuple(y for y in x[2:] if not isinstance(y, NV))
-            names = places.get(x[0], ())        # if broken 의 사건처럼 대상만 낸 것은 붙일 것이 없다
-            return (x[:2], tuple(sorted(zip(names, ents), key=lambda p: p[0])) if len(names) == len(ents) else ents,
+            names = placed(m.vocab, m.world, x[0], ents) if x[0] in both else None      # if broken 의 사건처럼 대상만 낸 것은 붙일 것이 없다
+            return (x[:2], tuple(sorted(names, key=lambda p: p[0])) if names is not None else ents,
                     tuple(sorted((y for y in x[2:] if isinstance(y, NV)), key=lambda y: y.name)))
         return named
     if (m1.vocab.grammar, m2.vocab.grammar) != (2, 2) or m1.vocab.events is m2.vocab.events or declared(m1) == declared(m2):

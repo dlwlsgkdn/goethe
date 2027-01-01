@@ -1,0 +1,36 @@
+feature Many                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  Cancel: only after Pay, at most 1 in total
+      if broken: drop, emit Odd
+      requires monitored
+
+observes
+  received : Pay, Decline, Cancel
+  emitted  : Cancel, Odd
+  state    : Order.state
+
+lifecycle Order.state                         resting: Open, Paid, Void
+  | # | in         | on      | when                | next | does    | emits    |
+  | 1 | Open       | Pay     | any                 | Paid | nothing | nothing  |
+  | 2 | Paid       | Decline | any                 | Void | nothing | Cancel() |
+  | 3 | Paid       | Cancel  | any                 | Void | nothing | nothing  |
+  | 4 | Void       | Cancel  | ignored             |
+  | 5 | Open       | Cancel  | impossible since A1 |
+  | 6 | Open       | Decline | ignored             |
+  | 7 | Void       | Decline | any                 | Void | nothing | Cancel() |
+  | 8 | Paid, Void | Pay     | ignored             |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
