@@ -1,0 +1,42 @@
+feature Relay                                 uses Desk  grammar: 2
+unapproved
+
+assumes
+  A1  Ring: only after Call, at most 3 in total
+      if broken: drop, emit Fault
+      requires monitored
+  A2  Dim: only after Start, at most 1 in total
+      if broken: emit Call
+      requires monitored
+  A3  Call: only after Start, at most 2 in total
+      if broken: emit Echo
+      requires monitored
+
+observes
+  received : Start, Ring, Call, Dim
+  emitted  : Ring, Echo, Fault, Call
+  state    : none
+  timer T1 : Ring: only after Start, at most 2 in total; if broken: drop, emit Echo
+
+reactions Lamp
+  | # | on    | when                                                  | does    | emits                                        |
+  | 1 | Start | any                                                   | nothing | Ring(), Call()                               |
+  | 2 | Ring  | (count of Ring(lamp)) at most (count of Call(lamp))   | nothing | Echo()                                       |
+  | 3 | Ring  | (count of Ring(lamp)) more than (count of Call(lamp)) | nothing | Echo(), for every x in lamps: Fault(lamp: x) |
+  | 4 | Call  | (count of Echo(lamp)) less than 1                     | nothing | nothing                                      |
+  | 5 | Call  | (count of Echo(lamp)) at least 1                      | nothing | Fault()                                      |
+  | 6 | Dim   | handled by Shelf |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 3 seconds of Ring(lamp): (count of Echo(lamp)) at least 1
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none

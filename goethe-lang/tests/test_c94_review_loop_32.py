@@ -23,8 +23,9 @@ GO = "in:MainsBack out:SwitchBack "         # Running 에서 Cooling 으로 간�
 
 
 def folder(test, name, src="c94"):
+    """고정 자료의 폴더를 베낀다. 거기서 손으로 명령을 돌리면 남는 장부(git 이 무시함)는 빼고 베낀다. 남아 있으면 감사를 보는 시험이 그것을 읽는다."""
     c = Copy(test)
-    shutil.copytree(os.path.join(FIXTURES, src, name), c.dir, dirs_exist_ok=True)
+    shutil.copytree(os.path.join(FIXTURES, src, name), c.dir, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".goethe-evidence.json"))
     return c
 
 
