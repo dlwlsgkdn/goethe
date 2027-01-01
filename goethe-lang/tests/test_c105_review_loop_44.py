@@ -651,6 +651,13 @@ class GuideTest(unittest.TestCase):
                             ("language/03-world.md", "이름과 `item`이 엇갈리게 적어도 `rice` 줄은 이 선반을 읽습니다"),
                             ("language/14-mistakes.md", "| `… 의 한계 … 밖입니다` |"),
                             ("guide-ai.md", "이름으로 견주므로 적은 차례만 바꾼 것은 차이가 아니다"),
+                            ("guide-ai.md", "이름이 없어졌거나 인자가 모자라면 그 예시는 충돌이다(결정 484)"),
+                            ("guide-ai.md", "그 인자가 선언의 몇째이든 그 인스턴스의 사건이다"),
+                            ("guide-ai.md", "둘째 자리는 그 사건의 인스턴스이고, 선언에서 대상이 몇째 인자이든 같다"),
+                            ("language/05-lifecycle.md", "다른 꾸러미를 적은 사건은 그 꾸러미의 것입니다"),
+                            ("language/appendix-f-laws.md", "다른 인스턴스를 적은 사건은 그 인스턴스의 것입니다"),
+                            ("language/12-evidence.md", "행이 다른 꾸러미를 적어 내보낸 사건이면 둘째 자리는 그 꾸러미입니다"),
+                            ("language/13-changes.md", "이름이 바뀌었거나 인자가 더 필요하면 다시 돌리지 못하므로"),
                             ("language/13-changes.md", "적은 차례만 바꾼 것은 동작의 차이가 아닙니다"),
                             ("language/15-functions.md", "머리가 예·아니오 입력이나 예·아니오를 내는 부름이면 `equals yes`, `equals no`로 적어도 됩니다"),
                             ("language/15-functions.md", "결정표의 머리에는 부름만 두고 칸에서 `yes`와 `no`로 갈라도 됩니다")):

@@ -84,7 +84,7 @@ class LawTest(unittest.TestCase):
         c.write("save.goethe", feature.replace("EXPECT", expect))
         return c.check("save.goethe", "--world", "bank.world")
 
-    def basket(self, expect, trace="Submit(b1)", world=None, vocab=None):
+    def basket(self, expect, trace="Submit(b1)", world=None, vocab=None, row=None):
         """나눔 창고(10장)에서 예시 하나의 expect 가 성립하는지. 바꾼 세계에서 다른 행이 공허한 것은 보지 않는다."""
         c = Copy(self, BASKET, CH10)
         c.append("share_basket.goethe", f"\nexamples\n  E1  trace: {trace}\n      expect: {expect}\n")
@@ -92,6 +92,8 @@ class LawTest(unittest.TestCase):
             c.write("small.world", "world pantry_small\n" + world)
         if vocab:
             c.edit("pantry.goethe", *vocab)
+        if row:
+            c.edit("share_basket.goethe", *row)
         res = c.check("share_basket.goethe", "--world", "small.world")
         self.assertNotEqual(res["exit"], 2, messages(res))
         return "example-conflict" not in codes(res), messages(res)
@@ -109,6 +111,12 @@ class LawTest(unittest.TestCase):
         for expect, want in (("((count of PickupNotice(b1)) equals 1) and ((count of PickupNotice(b2)) equals 0)", True),
                              ("(count of PickupNotice(b2)) equals 1", False)):
             holds, said = self.basket(expect)
+            self.assertEqual(holds, want, said)
+        # 다른 꾸러미를 적은 사건은 그 꾸러미의 것이다(결정 485)
+        row = ("PickupNotice()  ", "for every other in baskets: PickupNotice(basket: other)")
+        for expect, want in (("((count of PickupNotice(b1)) equals 1) and ((count of PickupNotice(b2)) equals 1)", True),
+                             ("(count of PickupNotice(b1)) equals 2", False)):
+            holds, said = self.basket(expect, row=row)
             self.assertEqual(holds, want, said)
 
     def test_4_for_every_adds_up(self):
