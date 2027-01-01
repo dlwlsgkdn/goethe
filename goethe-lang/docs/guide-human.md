@@ -292,7 +292,6 @@ $ python3 goethe.py diff place_order.goethe wide/place_order.goethe
 | --- | --- |
 | `ignored` 칸 | 사건을 조용히 버립니다. 빈칸을 채우는 가장 쉬운 방법입니다. |
 | `impossible since` 칸 | 근거가 가정이라면, 그 가정이 깨지는 날 무슨 일이 일어나는지 `if broken`에서 확인합니다. |
-| `if broken`의 `emit` | 사건의 이름만 적습니다. 경보가 싣는 값은 진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다. |
 | `opaque` 가정 | 기계가 확인하지 못합니다. 수가 늘어나면 경고로 봅니다. |
 | `delegated` 항목 | 구현이 무엇을 골라도 괜찮은 것만 여기에 있어야 합니다. |
 | `outside` 항목 | 가리킨 곳에 실제로 측정이 있는지 확인합니다. 없으면 아무도 보지 않는 요구가 됩니다. |

@@ -191,7 +191,7 @@ class GuideTest(unittest.TestCase):
                             ("language/08-deadlines.md", "조건을 상태로만 적으면 늦은 출력은 보지 못합니다"),
                             ("language/appendix-f-laws.md", "`if broken`은 사건의 이름만 적으므로"),
                             ("language/09-assumptions.md", "진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다(부록 바의 14)"),
-                            ("guide-human.md", "경보가 싣는 값은 진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다")):
+                            ("cheatsheet.md", "그 사건이 싣는 값은 진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다")):
             self.assertIn(words, read(os.path.join(DOCS, name)), name)
 
 
