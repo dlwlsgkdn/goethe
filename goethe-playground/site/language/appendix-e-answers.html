@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>부록 마. 해 볼 것의 답 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/appendix-e-answers.md 의 1–233행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/appendix-e-answers.md 의 1–235행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-e-answers.md:1-233">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-e-answers.md:1-235">
 <h1>부록 마. 해 볼 것의 답</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 해 볼 것 1-1</a></li><li><a href="#s2">2. 해 볼 것 2-1</a></li><li><a href="#s3">3. 해 볼 것 3-1</a></li><li><a href="#s4">4. 해 볼 것 5-1</a></li><li><a href="#s5">5. 해 볼 것 6-1</a></li><li><a href="#s6">6. 해 볼 것 6-2</a></li><li><a href="#s7">7. 해 볼 것 7-1</a></li><li><a href="#s8">8. 해 볼 것 8-1</a></li><li><a href="#s9">9. 해 볼 것 9-1</a></li><li><a href="#s10">10. 해 볼 것 11-1</a></li><li><a href="#s11">11. 해 볼 것 12-1</a></li><li><a href="#s12">12. 해 볼 것 13-1</a></li><li><a href="#s13">13. 해 볼 것 15-1</a></li><li><a href="#s14">14. 해 볼 것 15-2</a></li></ol></nav>
 <p>장마다 끝에 둔 "해 볼 것"의 답입니다. 답의 상자도 다른 상자처럼 검사기에 넣어 돌린 것입니다. 상자마다 어느 장의 파일에 넣었는지 적었습니다.</p>
@@ -114,6 +114,7 @@ outside
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  L1  within 2 days of Refused(basket): basket.state is one of Collected, Cancelled
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[L1] Refused(b1) 뒤에 기한의 조건이 성립하지 않는데, 그것을 성립시킬 타이머가 걸려 있지 않습니다 (b1 의 상태 Draft)</code></p>
+<p>기점을 옮기면 <code lang="en" translate="no">Ready</code>도 기한을 잃습니다. <code lang="en" translate="no">Ready</code>에 들어갈 때 일어나는 사건은 <code lang="en" translate="no">PickupNotice</code>이지 <code lang="en" translate="no">Refused</code>가 아니기 때문입니다. 그래서 <code translate="no">머물 수 있다고 선언하지 않은 상태 Ready 에서 기다리는 기한이 없습니다</code>라는 오류도 함께 납니다(8장 6절).</p>
 <h2 id="s9"><span class="no">9.</span> 해 볼 것 9-1</h2>
 <p><code lang="en" translate="no">drop</code>이 없으면 가정을 깬 사건도 표대로 처리하면서 경보를 함께 냅니다. 알림 없이 <code lang="en" translate="no">Draft</code>에 온 <code lang="en" translate="no">Collect</code>는 표에서 <code lang="en" translate="no">impossible</code>인 칸이지만, <code lang="en" translate="no">check</code>는 가정을 지키는 사건열만 따라가므로 그 칸에 이르지 않고 통과합니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  A1  Collect: only after PickupNotice, at most 1 in total
@@ -176,7 +177,7 @@ always
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">함수 Share 의 갈래 2 의 값: 나누는 수 waiting 이(가) 0 일 수 있는데 since 근거가 없습니다</code></p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-d-limits.html"><span class="dir">앞 쪽</span> 부록 라. 지금 없는 것과 검사기가 보지 않는 것</a><a class="next" rel="next" href="appendix-f-laws.html"><span class="dir">다음 쪽</span> 부록 바. 문장마다 적지 않는 언어의 법칙</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–233행 (파일의 sha256 <code lang="en" translate="no">d310d02231c4</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–235행 (파일의 sha256 <code lang="en" translate="no">270ba7c7b325</code>)</p>
 </footer>
 </article>
 </main>

@@ -1,4 +1,4 @@
-감사 보고: JobRun   진술 해시 34772a393f69   unapproved
+감사 보고: JobRun   진술 해시 a32e702f3e87   unapproved
   위반  로그 a.jsonl 을(를) 다시 대조했더니 위반 1건이 관측됩니다(W1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
         기한 W1 위반: j1 의 Sent(t=0s)에서 5초 뒤인 t=5s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Running)
 

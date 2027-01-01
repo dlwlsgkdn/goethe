@@ -1,0 +1,31 @@
+feature HeatPan                               uses StoveTop  grammar: 2
+unapproved
+
+assumes
+  A1  Preheat: only after Chill, at most 2 in total
+      if broken: drop
+      requires monitored
+  A2  Chill: only after Preheat, at most 2 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Preheat, Chill
+  state    : none
+
+lifecycle Pan.state                           resting: Cold, Hot
+  | # | in        | on             | when | next | does | emits |
+  | 1 | Cold, Hot | Preheat, Chill | impossible since A1, A2 |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

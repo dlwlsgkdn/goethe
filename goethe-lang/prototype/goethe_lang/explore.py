@@ -50,6 +50,27 @@ def within_holds(model, w, st, o):
         return False
 
 
+def waiting(model, st, o):
+    """상태 st 에서 인스턴스 o 에 이미 시작되었고(기점 사건이 한 번 이상 일어남) 아직 채워지지 않은(조건이 거짓인) 기한들의 번호(결정 477, C-102)."""
+    return [w["id"] for w in model.f.within if model.count(st, w["event"], o) >= 1 and not within_holds(model, w, st, o)]
+
+
+def unawaited(model, st, o, trace):
+    """머물 수 없는 상태 st 의 인스턴스 o 를 기다리는 기한이 하나도 없는가(결정 477, C-102). 기한의 조건이 횟수를 읽으면 상한(Model.CAP)에서 멈춘
+    수로는 이미 성립한 것으로 보일 수 있다(네 번째 Rang 과 세 번째 Stopped 가 3 과 3). 그래서 상한에 이른 횟수가 있으면 그 시나리오를 상한 없이 다시
+    걸어, 거기서도 같은 상태이고 기다리는 기한이 없을 때만 그렇다고 한다."""
+    if waiting(model, st, o):
+        return False
+    if not any(c >= model.CAP for c in st[2]):
+        return True
+    real = model.uncapped()
+    try:
+        s = walk_real(real, trace(st))
+        return real.ostate(s, o) == model.ostate(st, o) and not waiting(real, s, o)
+    except GoetheError:
+        return True
+
+
 def timer_steps(model, st, o):
     """st 에서 인스턴스 o 에 걸린 타이머의 (사건, 그 사건 뒤의 상태)들."""
     for t in model.f.timers:
@@ -160,7 +181,15 @@ def explore(model, max_states=MAX_STATES):
                             raise
         for o in model.order_ids:
             cur = model.ostate(st, o)
-            if cur in model.f.resting or ("timer-exit", cur) in rep["errors"]:
+            if cur in model.f.resting:
+                continue
+            # 머물 수 없는 상태마다 기다리는 기한이 하나는 있어야 한다(결정 477, 평가 반복 40바퀴의 40-1). 타이머나 within 이 아예 없는 기능은 닫힘
+            # 검사가 그런 상태를 모두 적는다(no-exit)
+            if model.f.timers and model.f.within and ("no-deadline", cur) not in rep["errors"] and unawaited(model, st, o, trace):
+                why = [part("no-deadline", "held" if model.count(st, w["event"], o) >= 1 else "not-started", id=w["id"], event=w["event"])
+                       for w in model.f.within]
+                rep["errors"][("no-deadline", cur)] = ({"state": cur, "order": o, "why": ", ".join(why)}, trace(st))
+            if ("timer-exit", cur) in rep["errors"]:
                 continue
             ok, sends = False, []       # sends: 걸린 타이머가 이 인스턴스를 보내는, 머무는 상태가 아닌 곳(C-63)
             for t in model.f.timers:
@@ -177,6 +206,7 @@ def explore(model, max_states=MAX_STATES):
             if not ok:
                 more = {"form": "not-resting", "sends": ", ".join(dict.fromkeys(sends))} if sends else {}
                 rep["errors"][("timer-exit", cur)] = (dict({"state": cur, "order": o}, **more), trace(st))
+                rep["at"][("timer-exit", cur)] = (st, o)
         # 기한의 조건. 모델에 시간이 없으므로 초 단위는 보지 못하고, 기점 사건이 일어난 뒤
         # 조건이 성립하지 않는 모든 상태에 그 조건을 성립시키는 타이머가 걸려 있는지만 본다.
         for w in model.f.within:
@@ -306,7 +336,7 @@ def run_example(model, ex, where=None, skipped=None, cited=None, why=None):
         return False
 
 
-CODES = {"timer-exit": "timer-exit", "within": "within", "impossible": "impossible-reached",
+CODES = {"timer-exit": "timer-exit", "no-deadline": "no-deadline", "within": "within", "impossible": "impossible-reached",
          "no-row": "empty-cell-reached", "guard": "guard", "wd": "negative-reached", "cited": "cited-false"}
 
 
@@ -335,7 +365,8 @@ def exploration_problems(model, rep, notes=True):
     for key, (params, tr) in rep["errors"].items():
         more = {}
         if key[0] == "timer-exit":
-            who, where = ", ".join(w["id"] for w in f.within) or table, lifecycle   # 기한 문장이 없으면 표(4바퀴의 오류 5)
+            # 그 상태에서 기다리는 기한만 적는다. 예전에는 상관없는 기한도 모두 적었다(결정 477). 없으면 표(4바퀴의 오류 5)
+            who, where = ", ".join(waiting(model, *rep["at"][key])) or table, lifecycle
         elif key[0] == "within":
             who, where = key[1], at(section="within", statement=key[1], line=stmt_line.get(key[1]))
             # 기한의 조건이 포화된 횟수를 읽어 난 위반이면 불변식처럼 덧붙인다(평가 반복 9바퀴의 오류 2, C-50).
@@ -1143,6 +1174,24 @@ def unreached_cell_notes(model, rep):
         out.append(diag("unreached-cells", {"file": rel(f.path), "role": "feature", "section": table, "row": rid,
                                             "line": lines.get(rid)},
                         who=f"{table} #{rid}", table=table, rid=rid, cells=cells))
+    return out
+
+
+def never_received_notes(model, rep):
+    """받는 사건 가운데 탐색의 어느 상태에서도 오지 못한 것의 주의(평가 반복 40바퀴의 40-2, C-102). 판정과 증거는 바꾸지 않는다. 가정들이 서로를 막거나
+    범위에 그 사건을 일으킬 것이 없으면 아무 일도 일어나지 않은 탐색이 말없이 통과한다. 그 사건의 행이 닿지 않은 것을 공허함(vacuous)이나
+    unreached-cells 가 이미 알리는 사건은 뺀다. 그래서 칸이 모두 impossible 인 사건이 남는다. 끊은 탐색(상태의 수나 범위의 끝)은 그 너머에서 올 사건을
+    모르므로 보지 않는다(결정 478)."""
+    if rep["truncated"] or rep["scope_edges"]:
+        return []
+    f = model.f
+    came = {e for _, e in rep["cells"]} | {e for r in f.rows if r["kind"] != "impossible" for e in r["on"]}
+    at = {"file": rel(f.path), "role": "feature", "section": "observes", "line": getattr(f, "received_line", None)}
+    out = []
+    for e in dict.fromkeys(f.received):
+        by = [c["id"] for c in model.constraints_for.get(e, ())]
+        if e not in came and by:
+            out.append(diag("never-received", at, event=e, by=", ".join(by)))
     return out
 
 

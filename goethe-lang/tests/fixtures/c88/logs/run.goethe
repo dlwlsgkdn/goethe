@@ -10,7 +10,7 @@ observes
   state    : Job.state
   timer T1 : TimedOut: only after Sent, at most 1 in total; if broken: drop
 
-lifecycle Job.state   resting: Waiting, Done
+lifecycle Job.state   resting: Waiting, Running, Done
   | # | in      | on              | when | next    | does    | emits   |
   | 1 | Waiting | Begin           | any  | Running | nothing | Sent()  |
   | 2 | Running | Ended, TimedOut | any  | Done    | nothing | nothing |

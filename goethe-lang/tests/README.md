@@ -1909,6 +1909,30 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 시험 파일은 일곱을 고쳤습니다. `test_c18_adapter.py`, `test_c20_evidence.py`, `test_c79_review_loop_22.py`, `test_c99_review_loop_37.py`는 충족이나 다른 까닭의 무효를 보려고 쌓던 `test`를 기본 크기로 옮겼고, `test_c49_review_fixes.py`는 0의 결과 줄의 새 글과 기본 크기의 줄을 봅니다. `test_c46_review_fixes.py`는 손으로 쓴 장부의 크기를 기본으로 옮겼습니다. `prototype/test_goethe.py`의 `AuditTest`도 감사 앞의 `test`를 기본 크기로 옮겼습니다. 손으로 돌리는 실험 `c20_compare_experiments.py`의 7-audit도 같습니다.
 
+### 상태마다의 기한, 평가 반복 40바퀴의 반영 (C-102)
+
+`cmd`의 주석이 `C-102`로 시작하는 사례입니다. 고정 자료는 `fixtures/c102/`의 `kiln`, `chime`, `parcel`, `stove`입니다. "전"은 `4421cbbe`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c102-check-no-deadline` | 1(0) | 머물 수 없는 상태 둘에 상관없는 기한만 있으면 상태마다 막음(결정 477) |
+| `c102-json-check-no-deadline` | 1(0) | 같은 것의 `--json` 판 |
+| `c102-check-deadline-counts` | 0(0) | 두 횟수를 견주는 기한을 3에서 멈춘 횟수로 막지 않음(결정 477의 3) |
+| `c102-check-never-received` | 0(0) | 서로를 막는 가정 둘 때문에 오지 못한 받는 사건을 주의로 알림(결정 478). 전에는 말이 없었음 |
+| `c102-json-check-never-received` | 0(0) | 같은 것의 `--json` 판 |
+
+`test_c102_review_loop_40.py`가 단위 시험입니다. `DeadlinePerStateTest`가 결정 477의 앞뒤 비교 표를, `TimerExitNameTest`가 타이머가 빠진 상태의 오류에 적는 기한을, `NeverReceivedTest`가 결정 478을 봅니다.
+
+기대가 바뀐 기존 사례는 8개이고 종료 코드는 모두 그대로입니다.
+
+- **오류가 하나 는 것 6개.** `c20-within-vacuous`와 그 `--json` 판, `c20-within-unknown-event`, `c20-json-references`는 L1의 기점이 일어나지 않거나 오타라 `AwaitingPayment`에 기다리는 기한이 없습니다. `c20-f13-diff-resting`과 그 `--json` 판은 `resting`에서 뺀 `Paid`에서 L1이 이미 성립했습니다. 앞의 넷은 보려던 오류가 그대로 있고, 뒤의 둘은 타이머가 빠진 상태의 오류의 이름이 `[L1]`에서 `[lifecycle]`로 바뀌었습니다.
+- **기각한 문장에서 상관없는 기한이 빠진 것 1개.** `c06-booking-questions`의 변이 둘은 L1이 시작되지 않은 `Held`에 갇힙니다.
+- **진술 해시만 바뀐 것 1개.** `c88-audit-violated-log`는 고정 자료의 `resting`에 `Running`을 넣어 해시가 바뀌었습니다(`fixtures/c88/logs/`의 진술 셋과 `ledgers/violated.json`). 넣지 않으면 보려던 로그의 위반 대신 `check`의 실패만 나옵니다.
+
+시험 파일은 하나를 고쳤습니다. `test_c86_uncompared_rest.py`의 `only`는 기한을 하나만 남긴 진술을 만드는데, W1만 남기면 `Running`에 기다리는 기한이 없어 `check`가 증거를 남기지 않습니다. 장부를 보려는 시험이라 `resting`에 `Running`을 넣습니다.
+
+`goethe-playground/press/test_press.py`가 세어 둔 수 여섯도 안내서를 따라 옮겼습니다. `guide-ai.md`의 진단 표에 `never-received`의 행이 하나 늘어 그 뒤의 줄 번호 둘이 하나씩 밀렸고(378, 393), 10절의 `proved`를 다른 항목에 합쳐 굵은 글이 하나 줄었습니다(21). 언어 안내서 8장에 상자 하나와 그 `검사:` 줄 하나가 늘었고(248, 191), 14장의 표에 세 칸짜리 행이 하나 늘었습니다(1281).
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

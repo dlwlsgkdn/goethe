@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>9장. 가정 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/09-assumptions.md 의 1–204행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/09-assumptions.md 의 1–206행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/09-assumptions.md:1-204">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/09-assumptions.md:1-206">
 <h1>9장. 가정</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 가정과 보증</a></li><li><a href="#s2">2. 고정된 꼴의 가정</a></li><li><a href="#s3">3. 가정이 표를 바꾼다</a></li><li><a href="#s4">4. if broken</a></li><li><a href="#s5">5. 한 사건에 걸린 가정 여럿</a></li><li><a href="#s6">6. opaque</a></li><li><a href="#s7">7. 이 장의 진술</a></li><li><a href="#s8">8. 정확한 규칙</a></li><li><a href="#s9">9. 이 장의 요약</a></li><li><a href="#s10">10. 해 볼 것</a></li></ol></nav>
 <p>기능은 혼자 움직이지 않습니다. 바깥의 사람과 시스템이 사건을 보내고, 기능은 그것을 받아 처리합니다. 바깥이 어떻게 움직일지에 대한 기대가 가정입니다. 이 장에서는 가정을 적고, 가정이 깨졌을 때 무엇을 할지 적습니다.</p>
@@ -103,6 +103,7 @@
       requires monitored
 </code></pre></div>
 <p class="verdict">검사: 읽지 못합니다(종료 코드 2). <code translate="no">A3: 사건 Collect 에 걸린 A1 와(과) 깨졌을 때의 동작이 맞지 않습니다.</code></p>
+<p>가정들이 서로를 막을 수도 있습니다. 사건 둘이 저마다 다른 하나가 일어난 뒤에만 온다고 적으면 어느 것도 먼저 올 수 없습니다. 그러면 검사기가 따라갈 사건열이 없어, 칸이 모두 <code lang="en" translate="no">impossible</code>인 표는 아무것도 확인하지 않은 채 통과합니다. 검사기는 한 번도 오지 못한 받는 사건과 그 사건에 걸린 가정을 주의로 알립니다(<code translate="no">받는 사건 … 은(는) 탐색의 어느 상태에서도 오지 못했습니다</code>). 판정은 바꾸지 않으므로(결정 478) 어느 가정이 틀렸는지는 사람이 정합니다.</p>
 <h2 id="s6"><span class="no">6.</span> opaque</h2>
 <p>모든 가정을 고정된 꼴로 적을 수 있지는 않습니다. 나눔 창고의 진술은 선반의 <code lang="en" translate="no">on_hand</code>가 실제로 선반에 놓인 물건의 수와 같다고 믿습니다. 누가 몰래 가져가면 진술의 모든 수가 틀어지지만, 이것은 사건의 차례로 적을 수 있는 약속이 아닙니다. 이런 가정은 <code lang="en" translate="no">opaque:</code> 뒤에 한 문장으로 적습니다. 기계가 확인할 수 없는 가정이라는 뜻입니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>assumes
@@ -148,7 +149,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="08-deadlines.html"><span class="dir">앞 쪽</span> 8장. 기한과 타이머</a><a class="next" rel="next" href="10-boundaries.html"><span class="dir">다음 쪽</span> 10장. 위임과 관할 밖</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–204행 (파일의 sha256 <code lang="en" translate="no">8f855f979038</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">1b414a721908</code>)</p>
 </footer>
 </article>
 </main>

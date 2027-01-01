@@ -1,0 +1,10 @@
+vocabulary Chimes                              owner: human  grammar: 2
+
+entity Chime
+  state : one of Quiet, Ringing, Off
+
+event Ding(chime)
+event Stop(chime)
+event GiveUp(chime)
+event Rang(chime)
+event Stopped(chime)

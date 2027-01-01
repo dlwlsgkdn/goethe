@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "43067b762c84f45c241212e84da24e76fe556946b4508d346025a3b169c15dec"
+    "sha256": "d7e6bd0106fc323119e5e199c3b237abab6463c79d325645fa00f7138b47251d"
   },
   "engine": {
     "bytes": 1923,
@@ -29,10 +29,10 @@
           "sha256": "914cbf68a0ca3b38ab00681434e6789e46a7e34e573f4c8cccd15c73e99b28cf"
         },
         {
-          "bytes": 12125,
-          "file": "goethe_lang/check.604d0662621c.py.txt",
+          "bytes": 12312,
+          "file": "goethe_lang/check.224c3f8cfe8b.py.txt",
           "name": "check.py",
-          "sha256": "604d0662621cbb696b92e986a8d598b137602eab6b667455bf1647c03e4914f3"
+          "sha256": "224c3f8cfe8b61ac55dd0f223558c0d142d96f9a62ea2561dc45647e5e96dd2f"
         },
         {
           "bytes": 12808,
@@ -83,10 +83,10 @@
           "sha256": "525757c47d935b379cd95475aaf68656dc3d68c43a88f536ce9ea10175764a71"
         },
         {
-          "bytes": 66778,
-          "file": "goethe_lang/explore.f17a6e037c13.py.txt",
+          "bytes": 70159,
+          "file": "goethe_lang/explore.ee0d9f413007.py.txt",
           "name": "explore.py",
-          "sha256": "f17a6e037c131b9f1ef83177cccaf9fa2c3f78e48dc32ed88b5d9e259010742d"
+          "sha256": "ee0d9f4130076de20fe1e981581d3a92acefbef53d244bbd6081e72c903bb509"
         },
         {
           "bytes": 31196,
@@ -209,10 +209,10 @@
           "sha256": "24d69f9129a99bc7acdea791e68ce7e863ed90256e51cd794dc884e43034ccc1"
         },
         {
-          "bytes": 272234,
-          "file": "goethe_lang/registry.280049769a47.py.txt",
+          "bytes": 274240,
+          "file": "goethe_lang/registry.879d52add65e.py.txt",
           "name": "registry.py",
-          "sha256": "280049769a47946e807f37648098410122110bf5cd2f5f59b34ed3ddfa9072a2"
+          "sha256": "879d52add65ebc96e3a7e56ca9a20e26cb54754a119f8ceaf2883e2518412685"
         },
         {
           "bytes": 19500,
@@ -280,7 +280,7 @@
   },
   "frames": {
     "file": "frames.json",
-    "sha256": "cda6ec0d05711efc90f9efeea5ee36be36e0a33084a8b59349695ad27c9f0239"
+    "sha256": "7cea68258a849253a67c6227a4aae8143f059c577afaee6b0b6a433428cb9364"
   },
   "plates": {
     "file": "plates.json",

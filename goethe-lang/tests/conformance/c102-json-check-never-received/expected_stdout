@@ -1,0 +1,113 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 2,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "never-received",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "받는 사건 Preheat 은(는) 탐색의 어느 상태에서도 오지 못했습니다. 이 사건이 온 뒤의 일은 하나도 확인하지 않았습니다. 이 사건에 걸린 가정이나 타이머는 A1 입니다",
+      "who": null,
+      "location": {
+        "file": "w/heat_pan.goethe",
+        "role": "feature",
+        "line": 13,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Preheat",
+        "by": "A1"
+      },
+      "repairs": {
+        "allowed": [
+          "적힌 가정이나 타이머가 서로를 막는지 본다. 막으면 어느 것이 틀렸는지 사람에게 묻는다.",
+          "일부러 막은 것이면 docs/guide-ai.md 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "never-received",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "받는 사건 Chill 은(는) 탐색의 어느 상태에서도 오지 못했습니다. 이 사건이 온 뒤의 일은 하나도 확인하지 않았습니다. 이 사건에 걸린 가정이나 타이머는 A2 입니다",
+      "who": null,
+      "location": {
+        "file": "w/heat_pan.goethe",
+        "role": "feature",
+        "line": 13,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Chill",
+        "by": "A2"
+      },
+      "repairs": {
+        "allowed": [
+          "적힌 가정이나 타이머가 서로를 막는지 본다. 막으면 어느 것이 틀렸는지 사람에게 묻는다.",
+          "일부러 막은 것이면 docs/guide-ai.md 9절의 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "fill-unknown-cell",
+            "text": "답을 모르는 칸을 `ignored`나 `impossible`로 채운다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "HeatPan",
+  "vocabulary": "StoveTop",
+  "world": {
+    "name": "small",
+    "orders": 2,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 2,
+    "received": 2,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 1,
+    "edges": 0,
+    "invariants": 0,
+    "within": 0,
+    "problems": [],
+    "frontier": []
+  },
+  "rows": [],
+  "examples": [],
+  "evidence": {
+    "kind": "checked",
+    "detail": "checked up to small",
+    "statements": [
+      "lifecycle"
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+feature SendParcel                            uses Parcels  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Hand, Hold, Release, Send, Overdue
+  emitted  : Handed
+  state    : Parcel.state, Parcel.holds
+  timer T1 : Overdue: only after Handed, at most 1 in total; if broken: drop
+
+lifecycle Parcel.state                        resting: Packed, Sent, Returned
+  | # | in      | on      | when | next     | does                     | emits    |
+  | 1 | Packed  | Hand    | any  | Waiting  | nothing                  | Handed() |
+  | 2 | Waiting | Hold    | any  | Waiting  | parcel.holds becomes 1 | nothing  |
+  | 3 | Waiting | Release | any  | Waiting  | parcel.holds becomes 0 | nothing  |
+  | 4 | Waiting | Send    | any  | Sent     | nothing                  | nothing  |
+  | 5 | Waiting | Overdue | any  | Returned | nothing                  | nothing  |
+  | 6 | Packed  | Hold, Release, Send | ignored |
+  | 7 | Packed, Returned | Overdue | impossible since T1 |
+  | 8 | Waiting, Sent, Returned | Hand | ignored |
+  | 9 | Sent, Returned | Hold, Release, Send | ignored |
+  | 10 | Sent   | Overdue | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 3 days of Handed(parcel): either (parcel.state is one of Sent, Returned) or (parcel.holds equals 1)
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none
