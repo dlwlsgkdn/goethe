@@ -1,0 +1,2 @@
+# C-106(결정 486의 4): 함수. 범위 밖의 입력에 답한 예시에서 larger of 로 바꾼 변이의 값(12)이 정해지지 않는다. 그 변이를 묻는다. 예전에는 답한 변이 1개, 질문 0개
+questions w/top.goethe --world w/wide.world

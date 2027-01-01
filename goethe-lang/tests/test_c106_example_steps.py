@@ -417,7 +417,7 @@ class MemoTest(unittest.TestCase):
         _, at = self.run_with(grown[3], c, "pour.goethe")
         self.assertEqual(at[:4], grown[:4])     # 한도와 같은 것은 넘은 것이 아니다
         self.assertIn(0, at[4:])
-        self.assertGreaterEqual(questions.MEMO_MAX, 100000)     # 작은 진술은 한 번도 비우지 않는다
+        self.assertGreaterEqual(questions.MEMO_MAX, 100000)     # 작은 진술은 거의 비우지 않는다
 
 
 if __name__ == "__main__":
