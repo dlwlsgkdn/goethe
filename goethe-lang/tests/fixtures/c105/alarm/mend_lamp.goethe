@@ -1,0 +1,41 @@
+feature MendLamp                              uses Lamps  grammar: 2
+approved: tester, 2027-01-01
+
+assumes
+  A1  Fix: only after Go, at most 1 in total
+      if broken: emit Alarm
+      requires monitored
+  A2  Call: only after Go, at most 1 in total
+      if broken: emit Buzz
+      requires monitored
+  A3  Knock: only after Go, at most 1 in total
+      if broken: emit Bell
+      requires monitored
+
+observes
+  received : Go, Fix, Call, Knock
+  emitted  : Out, Alarm, Buzz, Bell
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dim, Bright
+  | # | in          | on    | when | next   | does    | emits |
+  | 1 | Dim, Bright | Go    | any  | Bright | nothing | Out() |
+  | 2 | Dim, Bright | Fix   | ignored |
+  | 3 | Dim, Bright | Call  | ignored |
+  | 4 | Dim, Bright | Knock | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 10 seconds of Fix(lamp): (count of Fix(lamp)) at most ((count of Alarm(lamp)) + 1)
+      requires checked, monitored
+  L2  within 10 seconds of Go(lamp): (count of Alarm(lamp)) equals 0
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none

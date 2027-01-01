@@ -1,0 +1,10 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Go", "args": {"lamp": "a"}}
+{"v": 2, "seq": 1, "t": 0, "dir": "out", "event": "Out", "args": {"lamp": "a"}}
+{"v": 2, "seq": 2, "t": 1, "dir": "in", "event": "Fix", "args": {"lamp": "a"}}
+{"v": 2, "seq": 3, "t": 20, "dir": "in", "event": "Fix", "args": {"lamp": "a"}}
+{"v": 2, "seq": 4, "t": 21, "dir": "in", "event": "Other", "args": {"lamp": "a"}}
+{"v": 2, "seq": 5, "t": 22, "dir": "out", "event": "Alarm", "args": {"lamp": "a", "level": 2}}
+{"v": 2, "seq": 6, "t": 23, "dir": "in", "event": "Go", "args": {"lamp": "a"}}
+{"v": 2, "seq": 7, "t": 23, "dir": "out", "event": "Out", "args": {"lamp": "a"}}
+{"v": 2, "seq": 8, "t": 60, "dir": "in", "event": "Go", "args": {"lamp": "b"}}
+{"v": 2, "seq": 9, "t": 60, "dir": "out", "event": "Out", "args": {"lamp": "b"}}

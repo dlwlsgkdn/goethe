@@ -1,0 +1,38 @@
+{
+  "MendLamp": {
+    "spec_hash": "7ca25bc808cf",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to hall"
+      },
+      "L1": {
+        "checked": "checked up to hall",
+        "monitored": "monitored, kept.jsonl"
+      },
+      "L2": {
+        "checked": "checked up to hall",
+        "monitored": "monitored, kept.jsonl"
+      },
+      "A1": {
+        "monitored": "monitored, kept.jsonl"
+      },
+      "A2": {
+        "monitored": "monitored, kept.jsonl"
+      },
+      "A3": {
+        "monitored": "monitored, kept.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "kept.jsonl": {
+        "path": "kept.jsonl"
+      },
+      "late.jsonl": {
+        "path": "late.jsonl"
+      }
+    }
+  }
+}

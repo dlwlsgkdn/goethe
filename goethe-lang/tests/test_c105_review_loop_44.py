@@ -1,9 +1,13 @@
 # -*- coding: utf-8 -*-
-"""C-105 의 시험: 평가 반복 44바퀴의 발견.
+"""C-105 의 시험: 평가 반복 44, 45바퀴의 발견.
 
 44-1(결정 481): monitor 가 기한의 조건을 볼 때, 내보낸 사건의 count of 는 그 기한이 끝나는 시각까지 로그에 정말 나온 것만 센다. 예전에는 받은 사건의
 줄에서 그 걸음의 출력을 모두 세어, 응답을 기다리는 기한이 아무리 늦은 응답에도 지켜졌다.
-고정 자료는 fixtures/c105/lamp 이다. 등을 켜면(Go) 켜졌다고 내보내고(Out), 켠 뒤 5초 안에 그것이 나가야 한다(L1). 부름(Call)은 켠 뒤에 많아야
+45-1: 빠졌다고 알린 경보가 뒤늦게 나오면 값이나 다른 엔티티를 실어도 그 경보다. 예전에는 대상만 싣는 경보에서만 그런 줄 알아, 기한의 횟수에 끝내 넣지
+않고 받지 않는 사건 뒤에서는 견주지 않은 출력으로 셌다(결정 481의 2, 467의 5). 고정 자료는 fixtures/c105/alarm 이다.
+45-2: 경보가 싣는 값은 진술이 정하지 않는다는 말을 사람이 읽는 안내서에도 적는다.
+
+44-1 의 고정 자료는 fixtures/c105/lamp 이다. 등을 켜면(Go) 켜졌다고 내보내고(Out), 켠 뒤 5초 안에 그것이 나가야 한다(L1). 부름(Call)은 켠 뒤에 많아야
 한 번이고, 깨지면 경보(Siren)가 나간다.
 
   cd goethe-lang
@@ -117,11 +121,77 @@ class SentTest(unittest.TestCase):
             self.assertEqual((res["exit"], c.run("audit", FEATURE, "--world", WORLD)["exit"]), (code, code))
 
 
+class ValuedAlarmTest(unittest.TestCase):
+    """45-1. A1, A2, A3 의 경보는 저마다 값(Alarm(lamp, level)), 다른 엔티티(Buzz(lamp, room)), 대상보다 앞에 온 다른 엔티티(Bell(room, lamp))를 싣는다.
+    L1 은 경보가 나와야, L2 는 나오지 않아야 지켜진다. 20초에 가정을 깨고, 경보는 22초에야 나온다."""
+
+    HEAD, TAIL = "0 in Go, 0 out Out, 1 in Fix, 20 in Fix", "23 in Go, 23 out Out, 60 in Go b, 60 out Out b"
+
+    def told(self, text, *fixes):
+        rows = []
+        for i, item in enumerate(text.split(", ")):
+            t, way, event, *more = item.split()
+            lamp = more.pop(0) if more and "=" not in more[0] else "a"
+            args = dict(x.split("=") for x in more)
+            rows.append({"v": 2, "seq": i, "t": int(t), "dir": way, "event": event, "args": {"lamp": lamp, **{k: int(x) if x.isdigit() else x for k, x in args.items()}}})
+        c = folder(self, "alarm", "c105").write("x.jsonl", "".join(json.dumps(r) + "\n" for r in rows))
+        for old, new in fixes:
+            c.write("mend_lamp.goethe", read(c.path("mend_lamp.goethe")).replace(old, new))
+        res = c.run("monitor", "mend_lamp.goethe", c.path("x.jsonl"), "--world", "hall.world")
+        say = {GONE: "missing", EXTRA: "event", BROKEN: "id", LATE: "id"}
+        return res["exit"], [(d["code"], d["params"][say[d["code"]]]) for d in res["diagnostics"] if d["code"] in say], res.get("skipped", [])
+
+    def test_a_late_alarm_counts_from_its_line(self):
+        """값을 실은 경보도 제 줄부터 센다. L1 은 30초에 지키고 L2 는 33초에 어긴다. 글은 전처럼 실은 것을 다 적는다."""
+        for kind, rest, shown_ in (("Fix", "Alarm a level=2", "Alarm(a, level: 2)"), ("Call", "Buzz a room=r2", "Buzz(a, r2)")):
+            for head, tail in ((self.HEAD, "21 in Go b, 21 out Out b, 22 out"), (self.HEAD, "21 in Other, 22 out")):     # 받은 사건 뒤, 받지 않는 사건 뒤
+                with self.subTest(rest=rest, tail=tail):
+                    name = rest.split()[0]
+                    fixes = (("count of Fix(lamp)", f"count of {kind}(lamp)"), ("of Fix(lamp)", f"of {kind}(lamp)"), ("count of Alarm(lamp)", f"count of {name}(lamp)"))
+                    got = self.told(f"{head.replace('in Fix', 'in ' + kind)}, {tail} {rest}, {self.TAIL}", *fixes)
+                    self.assertEqual(got, (1, [(BROKEN, {"Fix": "A1", "Call": "A2"}[kind]), (GONE, f"{name}(a)"), (EXTRA, shown_), (LATE, "L2")], []))
+
+    def test_an_alarm_that_never_came_is_still_not_counted(self):
+        for more in ("", ", 22 out Alarm b level=2"):       # 나오지 않음, 다른 등의 경보
+            got = self.told(f"{self.HEAD}, 21 in Go b, 21 out Out b{more}, {self.TAIL}")
+            self.assertEqual([x for x in got[1] if x[0] == LATE], [(LATE, "L1")])
+
+    def test_one_late_alarm_pays_for_one(self):
+        """빠진 경보가 하나면 뒤늦은 경보도 하나만 그것이다. 둘째는 받지 않는 사건 뒤에서 견주지 않는다."""
+        got = self.told(f"{self.HEAD}, 21 in Other, 22 out Alarm a level=2, 22 out Alarm a level=3, {self.TAIL}")
+        self.assertEqual([x for x in got[1] if x[0] == EXTRA], [(EXTRA, "Alarm(a, level: 2)")])
+        self.assertEqual([(s["kind"], s["outputs"]) for s in got[2]], [("unreceived", 1)])
+
+    def test_the_subject_need_not_come_first(self):
+        """대상이 첫 인자가 아닌 경보는 견주는 자리에서는 2판으로 읽지 못하지만, 받지 않는 사건 뒤에서는 읽고 어느 인스턴스의 것인지 안다."""
+        for lamp, found, aside in (("a", [(EXTRA, "Bell(a, r1, a)")], []), ("b", [], [("unreceived", 1)])):
+            got = self.told(f"{self.HEAD.replace('in Fix', 'in Knock')}, 21 in Other, 22 out Bell {lamp} room=r1, {self.TAIL}")
+            self.assertEqual(([x for x in got[1] if x[0] == EXTRA], [(s["kind"], s["outputs"]) for s in got[2]]), (found, aside))
+
+    def test_the_value_is_read_as_before(self):
+        """제때 나온 경보의 값은 그 타입의 값이어야 한다. 뒤늦게 나온 것은 전처럼 진술에 없는 출력일 뿐이다."""
+        self.assertEqual(self.told(f"{self.HEAD}, 20 out Alarm a level=9, {self.TAIL}")[0], 2)
+        self.assertIn((EXTRA, "Alarm(a, level: 9)"), self.told(f"{self.HEAD}, 21 in Go b, 21 out Out b, 22 out Alarm a level=9, {self.TAIL}")[1])
+
+    def test_the_audit_names_the_right_statement(self):
+        """지킨 로그의 증거가 있어도, 뒤늦은 경보의 로그가 어긴 L2 는 미달이고 지킨 L1 은 충족이다. 예전에는 거꾸로였다."""
+        c = folder(self, "alarm", "c105")
+        for log_, code in (("kept.jsonl", 0), ("late.jsonl", 1)):
+            self.assertEqual(c.run("monitor", "mend_lamp.goethe", c.path(log_), "--world", "hall.world")["exit"], code)
+        self.assertEqual(c.run("check", "mend_lamp.goethe", "--world", "hall.world")["exit"], 0)
+        res = c.run("audit", "mend_lamp.goethe", "--world", "hall.world")
+        self.assertEqual((res["exit"], {r["statement"]: r["ok"] for r in res["rows"] if r["statement"] in ("L1", "L2")}), (1, {"L1": True, "L2": False}))
+
+
 class GuideTest(unittest.TestCase):
     def test_the_guides_say_it(self):
-        for name, words in (("guide-ai.md", "그 기한이 끝나는 시각까지 로그에 정말 나온 출력만 센다(결정 481)"),
-                            ("language/06-conditions.md", "그 기한이 끝나는 시각까지 기록에 정말 나온 출력만 셉니다(결정 481, 8장 4절)"),
-                            ("language/08-deadlines.md", "조건을 상태로만 적으면 늦은 출력은 보지 못합니다")):
+        for name, words in (("guide-ai.md", "그 기한이 끝나는 시각까지 진술이 요구한 대로 나온 출력만 센다(결정 481)"),
+                            ("language/06-conditions.md", "그 기한이 끝나는 시각까지 진술이 요구한 대로 나온 출력만 셉니다(결정 481, 8장 4절)"),
+                            ("language/08-deadlines.md", "그 시각까지 진술이 요구한 대로 나온 것만 셉니다(결정 481)"),
+                            ("language/08-deadlines.md", "조건을 상태로만 적으면 늦은 출력은 보지 못합니다"),
+                            ("language/appendix-f-laws.md", "`if broken`은 사건의 이름만 적으므로"),
+                            ("language/09-assumptions.md", "진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다(부록 바의 14)"),
+                            ("guide-human.md", "경보가 싣는 값은 진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다")):
             self.assertIn(words, read(os.path.join(DOCS, name)), name)
 
 

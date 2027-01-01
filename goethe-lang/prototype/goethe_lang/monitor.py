@@ -293,7 +293,7 @@ class Reader:
 
         어휘에 선언된 사건은 (사건, 인스턴스, 다른 엔티티의 이름이나 항목의 필드 값…, NV(이름, 값)…)이고, 다른 인자나 값이
         있으면 (사건, 인스턴스)도 후보다. 진술이 대상만 정해 내보내는 사건(if broken 의 경보)은 모델이 (사건, 인스턴스)만
-        내보내기 때문이다. 그 후보로 견줄 때는 check_rest 가 다른 인자와 값을 본다. 어휘에 없는 사건은 진술의 7칸 행이나
+        내보내기 때문이다. 기다리는 그 후보와 견줄 때는 check_rest 가 다른 인자와 값을 본다. 어휘에 없는 사건은 진술의 7칸 행이나
         if broken 의 경보가 (사건, 인스턴스)로 내보내므로, args 가 대상의 소문자 이름 하나({"machine": "m1"})이면 그 꼴이고,
         아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다.
 
@@ -630,15 +630,20 @@ def run_monitor(args):
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
                             reader.check_rest(rec, no)
                         who = tup[1:2]
+                        # 뒤늦게 나온 출력인지도 후보마다 본다. 대상만 정한 출력(if broken 의 경보)은 다른 인자나 값이 있어도 그 꼴로 late 에 있다
+                        # (45-1. 예전에는 앞의 후보만 보아, 값을 싣는 경보가 뒤늦게 나오면 그것인 줄 몰랐다). 글은 앞의 후보 그대로다
                         if who == (None,):      # 첫 엔티티 인자가 대상이 아닌 출력. 늦은 출력인지는 내보낸 인스턴스를 빼고 견준다
                             who = (reader.subject(rec),)
-                            tup = next((x for x in +late if x[0] == tup[0] and x[2:] == tup[2:]), tup)
+                            owed = next((x for x in +late if x[0] == tup[0] and x[2:] == tup[2:]), tup[:1] + who)
+                            tup = owed[:2] + tup[2:]
+                        else:
+                            owed = next((c for c in cands if late[c] > 0), tup)
                     else:
-                        tup = tuple([rec["event"], rec["order"]] + extra(rec))
+                        tup = owed = tuple([rec["event"], rec["order"]] + extra(rec))
                         who = tup[1:2]
-                    counted = expected[tup] <= 0 and late[tup] > 0
+                    counted = expected[tup] <= 0 and late[owed] > 0
                     if counted:
-                        late[tup] -= 1
+                        late[owed] -= 1
                     if expected[tup] > 0:
                         expected[tup] -= 1
                         begin(*tup[:2])

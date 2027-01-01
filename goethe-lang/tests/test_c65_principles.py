@@ -4,10 +4,11 @@
   cd goethe-lang
   python3 -m unittest tests.test_c65_principles
 
-LawTest 는 부록 바의 법칙 열셋을 하나씩 검사기로 돌려 글이 사실인지 본다. 법칙의 글을 고치면 여기도 고친다. OrderTest 는
+LawTest 는 부록 바의 법칙 열넷을 하나씩 검사기로 돌려 글이 사실인지 본다. 법칙의 글을 고치면 여기도 고친다. OrderTest 는
 뜻 없는 차례를 맡기던 위임 D1 이 예제에 돌아오지 않는지(결정 341), DocsTest 는 작업 규칙과 문서가 원칙을 가리키는지 본다.
 """
 import glob
+import json
 import os
 import re
 import unittest
@@ -206,6 +207,38 @@ class LawTest(unittest.TestCase):
                 self.assertTrue(holds, said)
 
 
+    def test_14_the_values_an_alarm_carries_are_not_compared(self):
+        """if broken 의 경보는 대상만 견준다. level 이 1이든 3이든 test 와 monitor 의 답이 같고, 대상이 다르면 다르다(C-105, 45-2)."""
+        impl = """class Service:
+    def __init__(self, world):
+        self.state, self.n = {x: "Dim" for x in world["entities"]["Lamp"]}, {}
+
+    def handle(self, event, lamp, **values):
+        seen, self.n[event, lamp] = self.n.get((event, lamp), 0), self.n.get((event, lamp), 0) + 1
+        if event == "Go":
+            self.state[lamp] = "Bright"
+            return [("Out", lamp, {"level": 1})]
+        last = {"Fix": ("Alarm", ALARM), "Call": ("Buzz", lamp, "r1"), "Knock": ("Bell", lamp)}[event]
+        return [last] if seen or not self.n.get(("Go", lamp)) else []
+
+    def observe(self):
+        return {"Lamp.state": dict(self.state)}
+"""
+        answers = []
+        for who, level in (("a", 1), ("a", 3), ("b", 1)):
+            c = Copy(self, os.listdir(os.path.join(FIX, "c105", "alarm")), os.path.join(FIX, "c105", "alarm"))
+            c.edit("lamps.goethe", "event Out(lamp)", "event Out(lamp, level: Level)").edit("mend_lamp.goethe", "Out()", "Out(level: 1)")
+            c.write("impl.py", impl.replace("ALARM", ("lamp" if who == "a" else '"b"') + ', {"level": %d}' % level))
+            rows = [("in", "Go", "a", {}), ("out", "Out", "a", {"level": 1}), ("in", "Fix", "a", {}), ("in", "Fix", "a", {}), ("out", "Alarm", who, {"level": level})]
+            c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": {"lamp": lamp, **more}}) + "\n"
+                                       for i, (way, event, lamp, more) in enumerate(rows)))
+            seen = c.run("monitor", "mend_lamp.goethe", c.path("x.jsonl"), "--world", "hall.world")
+            code, out, err = shell(c, "test", "mend_lamp.goethe", "--impl", "impl.py", "--world", "hall.world")
+            self.assertNotEqual(code, 2, out + err)
+            answers.append((code, [d["code"] for d in seen["diagnostics"] if d["severity"] == "error"]))
+        self.assertEqual(answers, [(0, ["assumption-broken"])] * 2 + [(1, ["assumption-broken", "unexpected-output", "missing-output"])])
+
+
 class OrderTest(unittest.TestCase):
     def test_no_statement_delegates_an_order(self):
         """차례에는 뜻이 없으므로 맡길 것도 없다. 옛 꼴의 시험 자료와 연구 자료는 고치지 않았다."""
@@ -220,11 +253,11 @@ class OrderTest(unittest.TestCase):
 class DocsTest(unittest.TestCase):
     PRINCIPLES = read(os.path.join(DOCS, "principles.md"))
 
-    def test_ten_principles_and_thirteen_laws(self):
+    def test_ten_principles_and_fourteen_laws(self):
         self.assertEqual(re.findall(r"(?m)^\| \*\*(\d+)\. ", self.PRINCIPLES), [str(n) for n in range(1, 11)])
-        self.assertEqual(re.findall(r"(?m)^\| (\d+) \| ", read(LAWS)), [str(n) for n in range(1, 14)])
+        self.assertEqual(re.findall(r"(?m)^\| (\d+) \| ", read(LAWS)), [str(n) for n in range(1, 15)])
         tests = [m for m in dir(LawTest) if re.match(r"test_\d+_", m)]
-        self.assertEqual(sorted({int(m.split("_")[1]) for m in tests}), list(range(1, 14)))
+        self.assertEqual(sorted({int(m.split("_")[1]) for m in tests}), list(range(1, 15)))
 
     def test_the_decisions_the_principles_name_exist(self):
         decisions = read(os.path.join(DOCS, "decisions.md"))
