@@ -39,6 +39,7 @@ from .ir import args_of, trace_json, walk
 from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, sent_places
+from .numeric import resolve_calls
 from .questions import distinguish
 from .registry import diag, part
 from .result import add, failed, finish, new, place, warn
@@ -108,7 +109,7 @@ def stmt_index(feat, subject=None):
     # 예시는 사람이 답한 것이다. 지우면 '약화'(statement-removed), 더하면 '추가', 사건열이나 expect 를 바꾸면 '변경'이다
     for x in feat.examples:
         put(x["id"], "examples", ("trace: " + ", ".join(fmt_ev(e) for e in x["trace"]), set(),
-                                  {"expect": norm(x["expect_text"])}))
+                                  {"expect": norm(x["expect_text"])}), [trace_key(x["trace"])])
     return idx
 
 
@@ -409,7 +410,8 @@ def guarantee_changes(old, new, at, subjects, vocabs):
                 out.append(diag("requires-lowered", where, id=name, kinds=", ".join(sorted(lost))))
             if gained:
                 out.append(diag("requires-raised", where, id=name, kinds=", ".join(sorted(gained))))
-            if io[key][0] != inw[key][0]:
+            at_text = 5 if section == "examples" else 0      # 사건열은 글이 아니라 값으로 견준다(trace_key)
+            if io[key][at_text] != inw[key][at_text]:
                 out += text_change(io[key], inw[key], where, name)
             for clause in sorted(set(io[key][2]) | set(inw[key][2])):
                 before, after = io[key][2].get(clause), inw[key][2].get(clause)
@@ -437,7 +439,7 @@ def text_change(before, after, where, name):
     """같은 번호의 문장의 글이 바뀌었을 때의 진단. within 의 기한은 초로 견준다(결정 88의 4, 6). 초가 같고 나머지
     글도 같으면 단위만 바꾼 것이어서 아무것도 내지 않는다. 늘어난 기한은 약화(deadline-extended)이고, 줄어든
     기한과 기한 밖의 글의 변경은 지금처럼 statement-changed 다."""
-    if len(before) < 6 or len(after) < 6:
+    if (before[4], after[4]) != ("within", "within"):
         return [diag("statement-changed", where, id=name)]
     (s0, rest0, text0), (s1, rest1, text1) = before[5], after[5]
     out = []
@@ -498,8 +500,35 @@ def called_changes(before, after):
     return out
 
 
+def trace_key(tr):
+    """사건열 tr 을 견줄 꼴. 받은 사건의 값은 이름으로 적으므로 적은 차례에는 뜻이 없다(결정 484)."""
+    return tuple((e[0], e[1], tuple(sorted(args_of(e), key=lambda p: p[0]))) for e in tr)
+
+
 def example_key(x):
-    return x["id"], repr(x["trace"]), x["expect_text"]
+    return x["id"], trace_key(x["trace"]), x["expect_text"]
+
+
+def replay(model, ex, why):
+    """이전 진술의 예시 ex 를 새 진술의 모형 model 에서 다시 돌린 expect 의 참거짓. 새 진술로 옮길 수 없으면 돌리지 않고 False 이고 why 에 그
+    까닭을 더한다. 확인하지 못한 것을 통과로 말하지 않는다(결정 484).
+
+    - 새 표가 읽는 받은 사건의 값을 이전 예시가 싣지 않으면 사람이 값을 적어 다시 답해야 한다(독립 검토. 예전에는 새 표의 '알 수 없는 이름'
+      으로 멈추고 판정 줄에서 KeyError 가 났다)
+    - 읽은 식의 부름은 인자를 그 진술의 선언의 차례로 늘어놓은 것이라, 새 선언의 차례로 이름을 따라 다시 놓는다. 새 선언에 없는 이름이 있거나
+      모자란 인자가 있으면 자리로 짐작하지 않는다(평가 반복 49바퀴의 49-1. 예전에는 자리로 넘겨, 선언의 차례만 바꿔도 거짓 충돌이 나오거나
+      진짜 충돌이 가려졌다)"""
+    for item in ex["trace"]:
+        lost = [n for n in model.reads.get(item[0], ()) if n not in dict(args_of(item))]
+        if lost:
+            why.append(part("example-conflict", "untold", event=item[0], names=", ".join(lost)))
+            return False
+    try:
+        expect = resolve_calls(ex["expect"], model.vocab, None)
+    except GoetheError as e:
+        why.append(str(e))
+        return False
+    return run_example(model, dict(ex, expect=expect), why=why)
 
 
 def self_check(vocab, feat, world, max_states, skip=()):
@@ -657,13 +686,28 @@ def run_diff(args):
     # approved: 줄을 unapproved 로 되돌린 것(참고)은 진술을 고칠 때 늘 하는 일이므로 '달라짐'에 세지 않는다
     changed = bool(hits) or any(d["code"] != "approval-reset" for d in res["guarantees"])
     res["self_check"] = None
+    # 이전 예시를 새 진술에서 다시 돌린 충돌. 자체 검사보다 먼저 셈하고 뒤에 적는다
+    conflicts = []
+    if uncompared is None:
+        m_conf, olds = m_new, old.examples
+    else:   # 이전 범위를 견주지 못했으면 이전 예시를 새 진술의 범위에서 돌린다. 그 범위에 없는 개체의 예시는 돌리지 않는다
+        m_conf = Model(vocab_own, new_, world_new)
+        # 표의 대상이 다르면 빈 사건열의 예시도 돌리지 않는다. expect 가 이전 대상의 개체를 읽는다(C-66 의 독립 검토)
+        olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])
+                and (x["trace"] or vocab.subject == vocab_own.subject)]
+    try:
+        for ex in olds:
+            why = []
+            if not replay(m_conf, ex, why):
+                conflicts.append((ex, why))
+    except GoetheError as e:
+        return failed(res, e)
     # 두 진술을 각자의 어휘와 범위로 검사한다. 같은 문제(같은 어휘 파일의 오류 따위)는 한 번만 둔다.
-    # 이전 예시와 같은 새 예시는, 새 쪽의 범위가 견준 범위와 같으면 아래의 충돌이 보이므로 여기서 다시 보지 않는다.
-    # 충돌은 판정 줄과 종료 코드에 들므로, 건너뛴 예시가 새 진술의 check 를 깨면 "동치"가 되지 않는다(PR #45 의 구멍 1).
-    same = {example_key(x) for x in old.examples}
+    # 이전 예시와 같은 새 예시는, 충돌로 적을 것만 여기서 다시 적지 않는다. 충돌은 판정 줄과 종료 코드에 들므로, 건너뛴 예시가 새 진술의
+    # check 를 깨면 "동치"가 되지 않는다(PR #45 의 구멍 1). 충돌이 아니었으면 건너뛰지 않으므로 새 check 가 보는 어긋남은 어느 쪽으로든
+    # 나온다(결정 484)
     # 어휘가 바뀌면 같은 글의 예시도 새 어휘로 다르게 읽힐 수 있으므로 건너뛰지 않는다(독립 검토가 찾은 것)
-    skip = () if uncompared is not None or changes else \
-        {example_key(x) for x in new_.examples if example_key(x) in same}
+    skip = () if uncompared is not None or changes else {example_key(x) for x, _ in conflicts}
     try:
         found = self_check(vocab, old, world, args.max_states)
         found += self_check(vocab_own, new_, world_new, args.max_states, skip)
@@ -703,25 +747,7 @@ def run_diff(args):
             keys.add(k)
             probs.append(add(res, p))
     res["self_check"] = probs
-    res["conflicts"] = []
-    if uncompared is None:
-        m_conf, olds = m_new, old.examples
-    else:   # 이전 범위를 견주지 못했으면 이전 예시를 새 진술의 범위에서 돌린다. 그 범위에 없는 개체의 예시는 돌리지 않는다
-        m_conf = Model(vocab_own, new_, world_new)
-        # 표의 대상이 다르면 빈 사건열의 예시도 돌리지 않는다. expect 가 이전 대상의 개체를 읽는다(C-66 의 독립 검토)
-        olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])
-                and (x["trace"] or vocab.subject == vocab_own.subject)]
-    for ex in olds:
-        # 새 표가 읽는 받은 사건의 값을 이전 예시가 싣지 않으면 그 예시를 새 진술에서 돌릴 수 없다. 사람이 값을 적어 다시
-        # 답해야 하므로 충돌로 알린다(독립 검토. 예전에는 새 표의 '알 수 없는 이름' 으로 멈추고 판정 줄에서 KeyError 가 났다)
-        unreplayable = any(n not in dict(args_of(item)) for item in ex["trace"] for n in m_conf.reads.get(item[0], ()))
-        why = []
-        try:
-            ok = False if unreplayable else run_example(m_conf, ex, why=why)
-        except GoetheError as e:
-            return failed(res, e)
-        if not ok:
-            res["conflicts"].append(add(res, conflict(ex, new_at, why)))
+    res["conflicts"] = [add(res, conflict(ex, new_at, why)) for ex, why in conflicts]
     res["changed"] = changed
     # "약화"(문장 삭제, 요구 증거를 낮춤)도 실패로 끝낸다. 예전에는 자체 검사와 예시가 통과하면 0 이었다(C-20 비교, 발견 13)
     res["weakened"] = sorted({d["params"]["id"] for d in res["guarantees"] if d["label"] == "약화"})
