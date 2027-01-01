@@ -32,7 +32,7 @@ from tests import conformance
 REPO = os.path.dirname(conformance.GOETHE_LANG)
 BAD_INPUTS = os.path.join(REPO, "goethe-playground", "research", "bad-inputs-97", "robust.py")
 FIXTURES = os.path.join(conformance.HERE, "..", "fixtures")
-WORKERS = max(2, min(8, os.cpu_count() or 2))
+WORKERS = conformance.workers(least=2)
 
 sys.path.insert(0, conformance.PROTOTYPE)
 import goethe  # noqa: E402

@@ -234,7 +234,7 @@ class NoBypassRunTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        with ThreadPoolExecutor(max_workers=conformance.workers()) as pool:
             cls.runs = dict(zip(cases(), pool.map(run_both, cases())))
 
     def test_same_exit_code(self):

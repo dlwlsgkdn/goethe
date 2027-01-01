@@ -45,7 +45,7 @@ import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 
-from tests.conformance import GOETHE_LANG, PACKAGE, PROTOTYPE, TIMEOUT
+from tests.conformance import GOETHE_LANG, PACKAGE, PROTOTYPE, TIMEOUT, workers
 
 GUIDE = os.path.join(GOETHE_LANG, "docs", "language")
 EXAMPLES = os.path.join(GUIDE, "examples")
@@ -461,7 +461,7 @@ def problems(names=None, jobs=None):
     out = check_coverage(manifest) + check_markdown(names) + check_proposals(names)
     if everything:
         out += check_lists()
-    jobs = jobs or min(8, os.cpu_count() or 1)
+    jobs = jobs or workers()
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = [pool.submit(check_chapter, name, manifest["chapters"].get(name, []), manifest)
                    for name in names]
