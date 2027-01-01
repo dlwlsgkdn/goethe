@@ -2005,7 +2005,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 진술이 답하지 않는 걸음이 있는 예시 (C-106)
 
-`cmd`의 주석이 `C-106`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c106/dial`이고, 등의 눈금이 0~9인데 범위는 0, 3, 9만 열고 예시는 7(`route`는 3과 7)을 넣습니다. `fixtures/c106/refuse`에는 구현과, 예시가 거짓이거나(`wrong`, 결정표 `fee`) 거짓인 명제를 인용하는(`cite_one`) 진술이 있습니다. `fixtures/c106/pour`와 `fixtures/c106/refill`은 `questions`의 변이만 답하지 못하는 걸음이 든 예시의 자료이고, `fixtures/c106/early`는 가정을 깬 걸음에 지금 진술의 답이 없는 자료입니다. `dial/ledger.json`은 전의 `check`가 `gap.goethe`에 남긴 장부입니다. "전"은 `e086ce96`의 검사기입니다.
+`cmd`의 주석이 `C-106`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c106/dial`이고, 등의 눈금이 0~9인데 범위는 0, 3, 9만 열고 예시는 7(`route`는 3과 7)을 넣습니다. `fixtures/c106/refuse`에는 구현과, 예시가 거짓이거나(`wrong`, 결정표 `fee`) 거짓인 명제를 인용하는(`cite_one`) 진술이 있습니다. `fixtures/c106/pour`와 `fixtures/c106/refill`은 `questions`의 변이만 답하지 못하는 걸음이 든 예시의 자료이고, `fixtures/c106/early`는 가정을 깬 걸음에 지금 진술의 답이 없는 자료입니다. `fixtures/c106/roles`에는 목록의 항목이면서 이름 있는 인스턴스이기도 한 엔티티가, `fixtures/c106/counted`에는 받기도 내보내기도 하는 사건에 `at most`를 건 진술이 있습니다. `dial/ledger.json`은 전의 `check`가 `gap.goethe`에 남긴 장부입니다. "전"은 `e086ce96`의 검사기입니다.
 
 | 사례 | 종료 코드(전) | 지키는 것 |
 | --- | --- | --- |
@@ -2032,8 +2032,16 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c106-test-cited-false` | 1(0) | 예시가 거짓인 명제를 인용해 `check`가 실패하는 것도 같음 |
 | `c106-test-function`, `c106-test-decision` | 1(1) | 함수와 결정표는 전부터 돌리지 않았고, 이제 어긋난 예시를 기능처럼 적음 |
 | `c106-audit-tested` | 1(0) | 전의 `check`와 `test`가 남긴 증거를 감사가 무효로 함. 구현이 틀렸다고 하지 않음 |
+| `c106-monitor-subject-name` | 0(2) | 목록의 항목이기도 한 엔티티가 표의 대상일 때, 내보낸 줄의 인스턴스를 이름으로 읽음(결정 488, 평가 반복 51바퀴의 51-1) |
+| `c106-monitor-subject-dict` | 2(1) | 그 대상을 사전으로 적은 줄은 꼴이 틀림. 전에는 Traceback으로 죽었음 |
+| `c106-monitor-other-name` | 0(2) | 대상이 아닌 인자를 진술대로 이름으로 적은 로그. 상관없는 사건에 그 인스턴스가 있어도 읽음 |
+| `c106-monitor-other-item` | 1(1) | 그 인자를 사전으로 적으면 이름 없는 항목이라 진술과 다름 |
+| `c106-check-received-only` | 1(0) | 스스로 내보낸 `Cancel`은 `at most 1 in total`에 들지 않아, 받은 첫 `Cancel`이 `impossible`인 칸에 닿음(결정 489, 51-2) |
+| `c106-check-received-row` | 0(1) | 그 칸이 `ignored`이면 통과함. 전에는 공허하다고 했음 |
+| `c106-monitor-received-only`, `c106-monitor-received-timer` | 0(1) | 받은 `Cancel`이 하나인 로그는 가정도 타이머도 깨지 않음 |
+| `c106-check-same-line` | 2(2) | 가정의 `if broken`을 같은 줄에 적으면 다음 줄에 적으라고 함 |
 
-`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`가 같은 진술에 무엇이라고 하는지를, `RefusedTest`가 `test`가 구현을 돌리지 않는 것과 그 글과 전에 남긴 증거를 봅니다. `MutantTest`와 `UnitMutantTest`는 변이만 답하지 못하는 예시로 질문을 거두지 않는 것을, `UnkeptTest`는 지금 진술이 답하지 않는 걸음을 묻는 질문에 그 사정을 적는 것을, `MemoTest`는 변이들이 나눠 쓰는 사전을 비워도 `questions`의 출력이 같은 것을 봅니다.
+`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`가 같은 진술에 무엇이라고 하는지를, `RefusedTest`가 `test`가 구현을 돌리지 않는 것과 그 글과 전에 남긴 증거를 봅니다. `MutantTest`와 `UnitMutantTest`는 변이만 답하지 못하는 예시로 질문을 거두지 않는 것을, `UnkeptTest`는 지금 진술이 답하지 않는 걸음을 묻는 질문에 그 사정을 적는 것을, `MemoTest`는 변이들이 나눠 쓰는 사전을 비워도 `questions`의 출력이 같은 것을 봅니다. `test_c106_review_loop_51.py`는 51바퀴의 되돌림 둘을 봅니다. `RolesTest`가 로그, 어댑터, 감사, `diff`에서 이름과 사전을 가리는 것을, `CountedTest`가 `at most`가 받은 것만 세는 것과 그대로인 셈을, `SameLineTest`가 같은 줄에 적은 `if broken`의 글을 봅니다.
 
 기대가 바뀐 기존 사례는 열아홉이고 종료 코드는 모두 그대로입니다. 열둘(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`, `c105-diff-example-lost`)은 전부터 실패하던 진술의 충돌에 까닭이 붙거나 그 까닭의 "새 표에"가 "표에"로 바뀌었습니다. 다섯(`c03-json-spec-not-checked`, `c61-json-questions-spec-broken`, `c76-json-check-undefined-reason`, `c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다. 둘(`c50-limit-saturated`, `c50-json-limit-saturated`)은 9번째 걸음에서 한계를 넘는 예시 E2만 뺀 `fixtures/c50/counter-fit/`으로 옮겨, 보던 것(포화의 알림과 통과)을 그대로 봅니다.
 

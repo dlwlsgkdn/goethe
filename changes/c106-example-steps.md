@@ -1,11 +1,11 @@
 작업: C-106
 제목: 진술이 답하지 않는 걸음이 있는 예시를 `check`가 통과로 말하지 않고 까닭과 함께 충돌로 적음
-약화: 없음
+약화: 이 기능이 받기도 내보내기도 하는 사건에 걸린 `at most <n> in total`이 받은 것만 세므로(결정 489), 전에 위반이던 로그가 `monitor`와 `audit`에서, 공허하다던 행과 떨어지던 구현이 `check`와 `test`에서 통과할 수 있음(통과하던 것이 실패할 수도 있음). 목록의 항목이기도 한 엔티티의 인스턴스가 든 줄에서 멈추던 로그도 통과할 수 있음(결정 488). 저장소의 진술에는 그런 것이 없음
 상태: C-106 완료
 
 ## 모듈: goethe-lang (끝자리)
 
-평가 반복 49바퀴의 기록 5절이 넘긴 것입니다. 프로젝트 세션이 50바퀴 앞에 먼저 고치기로 했습니다. **강화: 기능의 예시에 진술이 답하지 않는 걸음이 있으면 통과하던 `check`가 충돌로 실패합니다(결정 486). 예시가 어긋난 진술에는 기능의 `test`도 구현을 돌리지 않고 `tested` 증거를 남기지 않습니다(결정 487).** 저장소의 진술 가운데 `check`가 새로 실패하는 것은 시험 자료 하나(`tests/fixtures/c50/counter/count_up_down.goethe`)입니다.
+평가 반복 49바퀴의 기록 5절이 넘긴 것입니다. 프로젝트 세션이 50바퀴 앞에 먼저 고치기로 했습니다. **강화: 기능의 예시에 진술이 답하지 않는 걸음이 있으면 통과하던 `check`가 충돌로 실패합니다(결정 486). 예시가 어긋난 진술에는 기능의 `test`도 구현을 돌리지 않고 `tested` 증거를 남기지 않습니다(결정 487). 한 사건을 받기도 내보내기도 하는 기능에서, 스스로 내보낸 것 때문에 가려졌던 `impossible` 칸에 닿으면 통과하던 `check`가 실패합니다(결정 489).** 저장소의 진술 가운데 `check`가 새로 실패하는 것은 시험 자료 하나(`tests/fixtures/c50/counter/count_up_down.goethe`)입니다.
 
 - **맞는 행이 없거나, 둘 이상이거나, `impossible` 행에 닿거나, 값이 정해지지 않는 걸음이 있는 예시는 충돌입니다.** 까닭과 몇째 걸음인지를 적고, 종료 코드는 1이며, 증거를 남기지 않습니다. 까닭의 글은 `diff`가 이전 예시에 쓰는 것과 같습니다.
   - 전에는 그 걸음을 상태를 바꾸지 않은 것으로 치고 지나갔습니다. 예시의 값이 타입에는 들고 범위의 `values`에는 없으면 탐색도 그 걸음을 보지 못하므로, `expect`가 우연히 맞으면 "통과 E1"이라 하고 `checked` 증거를 남겼습니다.
@@ -16,19 +16,24 @@
 - **`questions`는 그런 예시가 있는 진술에서 변이를 만들지 않고 충돌로 끝납니다.**
 - **`questions`가 변이만 답하지 못하는 예시로 질문을 거두지 않습니다(평가 반복 50바퀴의 50-1).** 전에는 그 걸음을 지나간 뒤의 `expect`가 거짓이면 사람이 그 변이를 물리친 것으로 세어, 답한 적이 없는 질문이 "이미 답한 변이"로 없어졌습니다. 이제 사건열의 걸음마다 변이의 답이 있는 예시만 셉니다. 묻는 시나리오가 바로 그 걸음이면 그 시나리오를 적은 예시는 답으로 셉니다. 함수와 결정표도 같습니다(변이의 값이 정해지지 않는 입력). 저장소의 진술 가운데 질문이 바뀐 것은 없습니다.
 - **`questions`가 지금 진술이 답하지 않는 걸음을 물을 때 그 사정을 적습니다(결정 486의 5).** 가정을 깬 걸음에 지금 진술의 답이 없으면 그 시나리오를 적은 예시는 충돌이므로, 진술을 고친 뒤에 답을 남길 수 있다는 한 줄과 `--json`의 `recordable: false`를 붙입니다. 답을 남길 수 있는 다른 시나리오가 있으면 그것으로 묻습니다. 저장소의 진술에는 그런 질문이 없습니다.
+- **가정과 타이머의 `at most <n> in total`은 이 기능이 받은 것만 셉니다(평가 반복 51바퀴의 51-2, 결정 489).** 한 사건을 `received`와 `emitted`에 함께 적으면 전에는 스스로 내보낸 것까지 세어, 닿는 `impossible` 칸을 통과시키고, 닿는 행을 공허하다고 하고, 맞는 로그와 구현에 없는 위반을 적었습니다. `only after`, `count of`, 기한의 기점은 그대로입니다. 그런 기능에서만 탐색의 상태에 받은 것의 횟수를 더하므로, 나머지 진술의 상태 수와 출력과 해시는 같습니다.
+- **목록의 항목이기도 한 엔티티의 인스턴스를 로그와 어댑터에서 읽습니다(51-1, 결정 488).** 표의 대상인 인자는 늘 이름이고 사전이면 꼴이 틀린 줄입니다(2). 나머지는 글이면 인스턴스의 이름, 사전이면 항목입니다. 전에는 늘 항목으로 읽어 맞는 로그가 2로 멈추거나 Traceback으로 죽었습니다. `diff`가 내보낸 인자를 이름으로 견주는 것과 `test`가 경보에 더 실은 인자를 보는 것도 같은 셈을 씁니다. `log-syntax`의 `why`에 새 값 `item-or-name`이 있습니다.
+- **가정의 `if broken`을 같은 줄에 적으면 다음 줄에 적으라고 합니다.** `assumption-form`의 꼴 `same-line`이고 종료 코드는 그대로 2입니다.
 - **`questions`가 메모리를 덜 씁니다.** 변이들이 나눠 쓰는 사전이 항목 20만 개를 넘으면 비웁니다. 판정과 출력은 같습니다.
 - **`diff`의 자체 검사가 그런 예시를 두 진술에 저마다 적습니다.** 전에는 같은 꼴의 두 진술을 "동치"라고 했습니다. 이전 예시의 충돌의 글은 "새 표에 1번째 걸음 …"이 "표에 1번째 걸음 …"으로 바뀌었습니다. 깨진 가정을 표대로 처리하던 걸음의 행이 새 진술에서 없어진 것도 이제 충돌로 적습니다.
 - **`audit`은 전의 `check`와 `test`가 그런 진술에 남긴 증거를 다시 돌려 무효로 합니다.** `tested`의 까닭은 "진술이 check 를 통과하지 못해 구현 … 을(를) 다시 대조하지 않았습니다"입니다. 전에는 진술이 통과하지 못한 때에도 구현을 다시 돌린 것이 통과하지 않았다고 했습니다.
 - `--json`에서는 `example-conflict`의 `params.form`이 `unanswered`이고 까닭이 `params.detail`입니다. 예시만 어긋나 돌리지 않은 `test`의 결과에는 `conflicts`가 있습니다.
-- 함수와 결정표의 `check`는 전부터 같은 꼴을 충돌로 적었고 그대로입니다. `monitor`의 판정도 그대로입니다.
-- `guide-ai.md` 6절과 8절, `guide-human.md` 7절, 언어 안내서 11장 4절과 12장 4절에 이 규칙을 적었습니다.
-- 시험 `tests/test_c106_example_steps.py`와 적합성 사례 `c106-*` 26개를 더했습니다. 기대나 자료가 바뀐 기존 시험은 셋입니다. `test_c50_review_fixes.py`는 주의를 기대하던 둘을 충돌을 기대하도록 고치고, 같은 자료로 포화의 알림을 보던 것은 그 예시만 뺀 `fixtures/c50/counter-fit/`으로 옮겼습니다. `test_c105_review_loop_44.py`는 답이 없는 걸음이 있는 예시를 그대로 둔 새 진술의 `check`가 통과하기를 기대하던 것을 고쳤습니다. `test_c65_principles.py`의 20번은 예시의 충돌만으로도 1이 되므로 표의 오류가 나는 것까지 봅니다. `prototype/demo_output.txt`의 2단계도 그 충돌의 줄 하나가 바뀌었습니다. 기대가 바뀐 기존 사례는 열아홉이고 종료 코드는 모두 그대로입니다. 열둘(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`, `c105-diff-example-lost`)은 전부터 실패하던 진술의 충돌에 까닭이 붙거나 그 까닭의 "새 표에"가 "표에"로 바뀌었습니다. 다섯(`c03-json-spec-not-checked`, `c61-json-questions-spec-broken`, `c76-json-check-undefined-reason`, `c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다. 둘(`c50-limit-saturated`, `c50-json-limit-saturated`)은 9번째 걸음에서 한계를 넘는 예시 E2만 뺀 `fixtures/c50/counter-fit/`으로 옮겨, 보던 것(포화의 알림과 통과)을 그대로 봅니다.
+- 함수와 결정표의 `check`는 전부터 같은 꼴을 충돌로 적었고 그대로입니다. 예시가 어긋난 진술의 `monitor`도 그대로입니다.
+- `guide-ai.md` 6절과 8절, `guide-human.md` 7절, 언어 안내서 11장 4절과 12장 4절에 이 규칙을 적었습니다. 결정 488과 489는 `guide-ai.md` 4절, 5절, 7절, 언어 안내서 9장 2절, 12장 5절, 부록 바의 17, `adapter-protocol.md` 4절에 적었습니다.
+- 시험 `tests/test_c106_example_steps.py`, `tests/test_c106_review_loop_51.py`와 적합성 사례 `c106-*` 35개를 더했습니다. 기대나 자료가 바뀐 기존 시험은 셋입니다. `test_c50_review_fixes.py`는 주의를 기대하던 둘을 충돌을 기대하도록 고치고, 같은 자료로 포화의 알림을 보던 것은 그 예시만 뺀 `fixtures/c50/counter-fit/`으로 옮겼습니다. `test_c105_review_loop_44.py`는 답이 없는 걸음이 있는 예시를 그대로 둔 새 진술의 `check`가 통과하기를 기대하던 것을 고쳤습니다. `test_c65_principles.py`의 20번은 예시의 충돌만으로도 1이 되므로 표의 오류가 나는 것까지 봅니다. `prototype/demo_output.txt`의 2단계도 그 충돌의 줄 하나가 바뀌었습니다. 기대가 바뀐 기존 사례는 열아홉이고 종료 코드는 모두 그대로입니다. 열둘(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`, `c105-diff-example-lost`)은 전부터 실패하던 진술의 충돌에 까닭이 붙거나 그 까닭의 "새 표에"가 "표에"로 바뀌었습니다. 다섯(`c03-json-spec-not-checked`, `c61-json-questions-spec-broken`, `c76-json-check-undefined-reason`, `c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다. 둘(`c50-limit-saturated`, `c50-json-limit-saturated`)은 9번째 걸음에서 한계를 넘는 예시 E2만 뺀 `fixtures/c50/counter-fit/`으로 옮겨, 보던 것(포화의 알림과 통과)을 그대로 봅니다.
 
-이전 평가의 실험: 49바퀴의 기록 5절의 실험(`test_c105_review_loop_44.py`의 `LostExampleTest`)과 9바퀴의 오류 1과 3의 시험(`test_c50_review_fixes.py`)을 다시 돌렸습니다. 이 일의 기록은 `docs/reviews/2027-01-01-review-loop-49.md` 7절과 `docs/reviews/2027-01-02-review-loop-50.md`입니다. 50바퀴의 대상은 `51a0896c`(이 작업의 브랜치)이고, 되돌림 1, 글 0, 설계 변경 0입니다.
+이전 평가의 실험: 49바퀴의 기록 5절의 실험(`test_c105_review_loop_44.py`의 `LostExampleTest`)과 9바퀴의 오류 1과 3의 시험(`test_c50_review_fixes.py`)을 다시 돌렸습니다. 이 일의 기록은 `docs/reviews/2027-01-01-review-loop-49.md` 7절, `docs/reviews/2027-01-02-review-loop-50.md`, `docs/reviews/2027-01-02-review-loop-51.md`입니다. 50바퀴의 대상은 `51a0896c`(이 작업의 브랜치)이고, 되돌림 1, 글 0, 설계 변경 0입니다. 51바퀴의 대상은 `0587fcb7`(같은 브랜치)이고, 되돌림 2, 글 0, 설계 변경 0입니다.
 
 - 49바퀴의 기록 5절이 넘긴 것(기능의 `check`가 답이 없는 걸음을 말하지 않음): 닫힘
 - 49바퀴의 49-1, 49-2: 닫힘(50바퀴가 확인)
-- 50바퀴의 50-1(변이만 답하지 못하는 예시로 질문을 거둠): 닫힘
+- 50바퀴의 50-1(변이만 답하지 못하는 예시로 질문을 거둠): 닫힘(51바퀴가 확인)
+- 51바퀴의 51-1(두 구실을 하는 엔티티의 인스턴스를 로그와 어댑터가 읽지 못함), 51-2(`at most`가 스스로 내보낸 것까지 셈): 닫힘
+- 51바퀴의 기록 5절(목록의 항목을 표의 대상인 인자에 적은 행): 열림. 권고와 함께 물음
 - 9바퀴의 오류 3(예시의 걸음이 한계를 넘으면 말없이 건너뜀): C-50이 주의로 닫은 것을 충돌로 올림. 결정 486이 그 주의를 대체함
 
 ## 모듈: goethe-playground (끝자리)
