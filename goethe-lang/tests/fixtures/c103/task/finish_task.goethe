@@ -1,0 +1,46 @@
+feature FinishTask                             uses Tasks grammar: 2
+unapproved
+
+assumes
+  A1  Unseal: only after Begin, at most 1 in total
+      if broken: drop
+
+observes
+  received : Begin, Finish, Audit, Unseal, Late, LateAgain
+  emitted  : Begun
+  state    : Task.state
+  timer T1 : Late: only after Begin, at most 1 in total; if broken: drop
+  timer T2 : LateAgain: only after Unseal, at most 1 in total; if broken: drop
+
+lifecycle Task.state                           resting: Waiting, Finished
+  | # | in                | on                      | when | next     | does    | emits   |
+  | 1 | Waiting           | Begin                   | any  | Working  | nothing | Begun() |
+  | 2 | Working, Auditing | Finish, Late, LateAgain | any  | Finished | nothing | nothing |
+  | 3 | Working           | Audit                   | any  | Auditing | nothing | nothing |
+  | 4 | Finished          | Unseal                  | any  | Working  | nothing | nothing |
+  | 5 | Waiting           | Finish, Audit           | ignored |
+  | 6 | Waiting           | Unseal                  | impossible since A1 |
+  | 7 | Waiting           | Late                    | impossible since T1 |
+  | 8 | Waiting           | LateAgain               | impossible since T2 |
+  | 9 | Working, Auditing | Begin, Unseal           | ignored |
+  | 10 | Auditing, Finished | Audit                 | ignored |
+  | 11 | Finished         | Begin, Finish, Late, LateAgain | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 1 hours of Begun(task): task.state equals Finished
+      requires checked
+  L2  within 1 hours of Unseal(task): task.state equals Finished
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

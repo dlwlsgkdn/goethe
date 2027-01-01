@@ -1,0 +1,39 @@
+feature RemindEarly                                 uses Fittings grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Reserve, Withdraw, DayBefore
+  emitted  : Assured, Nudged
+  state    : Fitting.state
+  timer T1 : DayBefore: only after Assured, at most 1 in total; if broken: drop
+
+lifecycle Fitting.state                        resting: Booked, Dropped
+  | # | in      | on        | when | next    | does    | emits     |
+  | 1 | Fresh   | Reserve   | any  | Booked  | nothing | Assured() |
+  | 2 | Booked  | Withdraw  | any  | Dropped | nothing | nothing   |
+  | 3 | Booked  | DayBefore | any  | Booked  | nothing | Nudged()  |
+  | 4 | Dropped | DayBefore | ignored |
+  | 5 | Fresh   | DayBefore | impossible since T1 |
+  | 6 | Fresh   | Withdraw  | ignored |
+  | 7 | Booked, Dropped | Reserve | ignored |
+  | 8 | Dropped | Withdraw  | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 1 weeks of Assured(fitting): (count of DayBefore(fitting)) at least 1
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  none

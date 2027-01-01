@@ -1,0 +1,494 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 2,
+    "warnings": 1,
+    "notes": 1
+  },
+  "diagnostics": [
+    {
+      "code": "vocabulary-unused",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "어휘 Tasks 에서 기능 FinishOnce 과(와) 범위 small 이(가) 쓰지 않는 선언 1개: event Closed. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다",
+      "who": null,
+      "location": {
+        "file": "w/tasks.goethe",
+        "role": "vocabulary",
+        "line": 13,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "feature": "FinishOnce",
+        "world": "small",
+        "vocab": "Tasks",
+        "n": 1,
+        "names": "event Closed",
+        "lines": [
+          13
+        ]
+      },
+      "repairs": {
+        "allowed": [
+          "다른 기능이 쓰는 선언이면 그대로 둔다. 판정과 종료 코드는 그대로다.",
+          "쓰려던 선언이면 기능에서 그 이름을 빠뜨리거나 틀리게 적은 곳을 고친다.",
+          "어느 기능도 쓰지 않으면 사람에게 알린다(docs/guide-ai.md 2절)."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "no-deadline",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "머물 수 있다고 선언하지 않은 상태 Working 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음. 한 번 성립한 기한은 기점 사건이 다시 일어나야 다시 기다립니다. 이 상태에 다시 들어오는 사건 Unseal 에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 더 적거나, 머물러도 되면 resting 에 넣습니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "w/finish_once.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Finish",
+          "a"
+        ],
+        [
+          "Unseal",
+          "a"
+        ]
+      ],
+      "params": {
+        "state": "Working",
+        "order": "a",
+        "why": "L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음",
+        "form": "again",
+        "enter": "Unseal"
+      },
+      "repairs": {
+        "allowed": [
+          "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "no-deadline",
+      "severity": "error",
+      "label": "오류",
+      "kind": null,
+      "message": "머물 수 있다고 선언하지 않은 상태 Auditing 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다",
+      "who": "lifecycle",
+      "location": {
+        "file": "w/finish_once.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Finish",
+          "a"
+        ],
+        [
+          "Unseal",
+          "a"
+        ],
+        [
+          "Audit",
+          "a"
+        ]
+      ],
+      "params": {
+        "state": "Auditing",
+        "order": "a",
+        "why": "L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음"
+      },
+      "repairs": {
+        "allowed": [
+          "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+          "판단할 수 없으면 묻는다."
+        ],
+        "forbidden": [
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    },
+    {
+      "code": "saturated",
+      "severity": "warning",
+      "label": "주의",
+      "kind": null,
+      "message": "사건 Begin 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다",
+      "who": "탐색",
+      "location": {
+        "file": "w/finish_once.goethe",
+        "role": "feature",
+        "line": 15,
+        "section": "lifecycle",
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Begin",
+          "a"
+        ]
+      ],
+      "params": {
+        "event": "Begin",
+        "order": "a",
+        "cap": 3
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 9절 보고의 \"검사가 닿지 않는 곳\"에 포화된 사건으로 적는다.",
+          "상한 너머의 횟수가 뜻을 가르는 문장이면 지우거나 약하게 고치지 말고 사람에게 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "conditional"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "FinishOnce",
+  "vocabulary": "Tasks",
+  "world": {
+    "name": "small",
+    "orders": 1,
+    "stocks": 0
+  },
+  "closure": {
+    "states": 4,
+    "received": 6,
+    "problems": []
+  },
+  "exploration": {
+    "truncated": false,
+    "states": 37,
+    "edges": 162,
+    "invariants": 0,
+    "within": 1,
+    "problems": [
+      {
+        "code": "no-deadline",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "머물 수 있다고 선언하지 않은 상태 Working 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음. 한 번 성립한 기한은 기점 사건이 다시 일어나야 다시 기다립니다. 이 상태에 다시 들어오는 사건 Unseal 에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 더 적거나, 머물러도 되면 resting 에 넣습니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "w/finish_once.goethe",
+          "role": "feature",
+          "line": 15,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Begin",
+            "a"
+          ],
+          [
+            "Finish",
+            "a"
+          ],
+          [
+            "Unseal",
+            "a"
+          ]
+        ],
+        "params": {
+          "state": "Working",
+          "order": "a",
+          "why": "L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음",
+          "form": "again",
+          "enter": "Unseal"
+        },
+        "repairs": {
+          "allowed": [
+            "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+            "판단할 수 없으면 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      },
+      {
+        "code": "no-deadline",
+        "severity": "error",
+        "label": "오류",
+        "kind": null,
+        "message": "머물 수 있다고 선언하지 않은 상태 Auditing 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다",
+        "who": "lifecycle",
+        "location": {
+          "file": "w/finish_once.goethe",
+          "role": "feature",
+          "line": 15,
+          "section": "lifecycle",
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Begin",
+            "a"
+          ],
+          [
+            "Finish",
+            "a"
+          ],
+          [
+            "Unseal",
+            "a"
+          ],
+          [
+            "Audit",
+            "a"
+          ]
+        ],
+        "params": {
+          "state": "Auditing",
+          "order": "a",
+          "why": "L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음"
+        },
+        "repairs": {
+          "allowed": [
+            "그 상태를 `resting`에 넣을지, 타이머와 `within` 문장이 필요한지 판단해 고친다.",
+            "판단할 수 없으면 묻는다."
+          ],
+          "forbidden": [
+            {
+              "id": "move-out",
+              "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+            }
+          ]
+        },
+        "ask_human": "conditional"
+      }
+    ],
+    "frontier": []
+  },
+  "rows": [
+    {
+      "row": "1",
+      "line": 17,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "a",
+        "text": "a: Waiting → Working, emits Begun(a)  (lifecycle #1)"
+      }
+    },
+    {
+      "row": "2",
+      "line": 18,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Finish",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "a",
+        "text": "a: Working → Finished, emits nothing  (lifecycle #2)"
+      }
+    },
+    {
+      "row": "3",
+      "line": 19,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Audit",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "a",
+        "text": "a: Working → Auditing, emits nothing  (lifecycle #3)"
+      }
+    },
+    {
+      "row": "4",
+      "line": 20,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Finish",
+          "a"
+        ],
+        [
+          "Unseal",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "transition",
+        "order": "a",
+        "text": "a: Finished → Working, emits nothing  (lifecycle #4)"
+      }
+    },
+    {
+      "row": "5",
+      "line": 21,
+      "trace": [
+        [
+          "Finish",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "a",
+        "text": "무시  (lifecycle #5)"
+      }
+    },
+    {
+      "row": "9",
+      "line": 25,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Begin",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "a",
+        "text": "무시  (lifecycle #9)"
+      }
+    },
+    {
+      "row": "10",
+      "line": 26,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Finish",
+          "a"
+        ],
+        [
+          "Audit",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "a",
+        "text": "무시  (lifecycle #10)"
+      }
+    },
+    {
+      "row": "11",
+      "line": 27,
+      "trace": [
+        [
+          "Begin",
+          "a"
+        ],
+        [
+          "Finish",
+          "a"
+        ],
+        [
+          "Begin",
+          "a"
+        ]
+      ],
+      "outcome": {
+        "kind": "ignored",
+        "order": "a",
+        "text": "무시  (lifecycle #11)"
+      }
+    }
+  ],
+  "examples": [],
+  "evidence": null
+}

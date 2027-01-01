@@ -1,0 +1,37 @@
+기능 FinishOnce  (어휘 Tasks, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 4 × 수신 사건 6 = 24칸이 모두 채워져 있습니다
+  참고  어휘 Tasks 에서 기능 FinishOnce 과(와) 범위 small 이(가) 쓰지 않는 선언 1개: event Closed. 어휘는 여러 기능이 함께 쓰므로 잘못은 아닙니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 37개, 전이 162개를 모두 확인했습니다
+  오류  [lifecycle] 머물 수 있다고 선언하지 않은 상태 Working 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음. 한 번 성립한 기한은 기점 사건이 다시 일어나야 다시 기다립니다. 이 상태에 다시 들어오는 사건 Unseal 에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 더 적거나, 머물러도 되면 resting 에 넣습니다
+        시나리오: Begin(a) → Finish(a) → Unseal(a)
+  오류  [lifecycle] 머물 수 있다고 선언하지 않은 상태 Auditing 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 은(는) 마지막 기점 사건 Begun 뒤에 이미 성립했음. 이 상태에 들어갈 때의 사건에서 시작하고 이 상태를 벗어나야 성립하는 within 문장을 적거나, 머물러도 되면 resting 에 넣습니다
+        시나리오: Begin(a) → Finish(a) → Unseal(a) → Audit(a)
+  주의  사건 Begin 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Begin(a) → Begin(a) → Begin(a) → Begin(a)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Begin(a)
+       ⇒ a: Waiting → Working, emits Begun(a)  (lifecycle #1)
+  #2  Begin(a) → Finish(a)
+       ⇒ a: Working → Finished, emits nothing  (lifecycle #2)
+  #3  Begin(a) → Audit(a)
+       ⇒ a: Working → Auditing, emits nothing  (lifecycle #3)
+  #4  Begin(a) → Finish(a) → Unseal(a)
+       ⇒ a: Finished → Working, emits nothing  (lifecycle #4)
+  #5  Finish(a)
+       ⇒ 무시  (lifecycle #5)
+  #9  Begin(a) → Begin(a)
+       ⇒ 무시  (lifecycle #9)
+  #10 Begin(a) → Finish(a) → Audit(a)
+       ⇒ 무시  (lifecycle #10)
+  #11 Begin(a) → Finish(a) → Begin(a)
+       ⇒ 무시  (lifecycle #11)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.

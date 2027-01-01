@@ -1,0 +1,32 @@
+기능 RemindEarly  (어휘 Fittings, 범위 small: 대상의 인스턴스 1개)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 3 = 9칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 5개, 전이 12개를 모두 확인했습니다
+  오류  [lifecycle] 머물 수 있다고 선언하지 않은 상태 Fresh 에서 기다리는 기한이 없습니다 (인스턴스 a): L1 의 기점 사건 Assured 이(가) 아직 일어나지 않음. 처음에는 아무 사건 없이 이 상태에 있어 시작된 기한이 있을 수 없으므로, resting 에 넣습니다
+        시나리오: (시작 상태)
+  오류  [lifecycle] 상태 Fresh 에서 벗어나게 해 줄 타이머가 걸려 있지 않습니다 (인스턴스 a)
+        시나리오: (시작 상태)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Reserve(a)
+       ⇒ a: Fresh → Booked, emits Assured(a)  (lifecycle #1)
+  #2  Reserve(a) → Withdraw(a)
+       ⇒ a: Booked → Dropped, emits nothing  (lifecycle #2)
+  #3  Reserve(a) → DayBefore(a)
+       ⇒ a: Booked → Booked, emits Nudged(a)  (lifecycle #3)
+  #4  Reserve(a) → Withdraw(a) → DayBefore(a)
+       ⇒ 무시  (lifecycle #4)
+  #6  Withdraw(a)
+       ⇒ 무시  (lifecycle #6)
+  #7  Reserve(a) → Reserve(a)
+       ⇒ 무시  (lifecycle #7)
+  #8  Reserve(a) → Withdraw(a) → Withdraw(a)
+       ⇒ 무시  (lifecycle #8)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  (없음)
+
+결과: 실패. 위 오류를 해결해야 합니다.
