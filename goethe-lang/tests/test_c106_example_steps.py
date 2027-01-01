@@ -98,6 +98,10 @@ class StepTest(unittest.TestCase):
         self.assertEqual(self.check("over", "--world", self.c.path("low.world")), (1, [("E1", "unanswered", OVER)]))
         res = self.c.run("questions", "over.goethe", "--world", self.c.path("low.world"))
         self.assertEqual((res["exit"], [d["params"]["detail"] for d in res["conflicts"]]), (1, [OVER]))
+        self.c.edit("over.goethe", "assumes\n  none", "assumes\n  A1  Go: only after Open, at most 9 in total\n      if broken: emit Siren\n      requires monitored")
+        self.c.edit("over.goethe", "received : Go", "received : Open, Go").edit("over.goethe", "emitted  : Ring", "emitted  : Siren, Ring")
+        self.c.edit("over.goethe", "  | 3 | Lit      | Go   | ignored |", "  | 3 | Lit      | Go   | ignored |\n  | 4 | Dim, Lit | Open | ignored |")
+        self.assertEqual(self.check("over", "--world", self.c.path("low.world")), (1, [("E1", "unanswered", OVER)]))      # 깨진 가정을 표대로 처리하는 걸음
 
     def test_the_same_step_is_told_once(self):
         """탐색도 같은 행에서 한계를 넘으면 그 행의 오류와 그 예시의 충돌이 한 번씩이다. 예시 쪽의 글은 충돌 하나뿐이다."""

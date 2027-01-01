@@ -656,7 +656,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 | 사례 | 무엇을 보는가 | 고치기 전 |
 | --- | --- | --- |
-| `c50-limit-saturated`, `c50-json-limit-saturated` | 오류 1의 a와 오류 3. `counter/`: 통과(종료 코드 0)에 lint의 `does` 칸의 `count-over-cap`(꼴 `cell`), [2/4]의 "담는 자리의 한계 확인이 포화된 횟수 Incremented(c1) 을(를) 읽었습니다…"(`saturated`의 꼴 `limit`)와 실제 횟수로 값이 6이 되는 아홉 걸음, 예시 E2 아래의 `example-step-skipped` | 같은 통과, 세 줄 모두 없음 |
+| `c50-limit-saturated`, `c50-json-limit-saturated` | 오류 1의 a. `counter-fit/`: 통과(종료 코드 0)에 lint의 `does` 칸의 `count-over-cap`(꼴 `cell`), [2/4]의 "담는 자리의 한계 확인이 포화된 횟수 Incremented(c1) 을(를) 읽었습니다…"(`saturated`의 꼴 `limit`)와 실제 횟수로 값이 6이 되는 아홉 걸음. 오류 3의 예시 E2까지 둔 `counter/`는 C-106(결정 486)부터 충돌이라 `c106-check-undefined`가 봄 | 같은 통과, 두 줄 모두 없음 |
 | `c50-vacuous-saturated` | 오류 1의 b. `desk/`: "[reactions #2] 공허함 …. 포화된 횟수 Issued(d1) 을(를) 읽은 판정이라 실제 횟수로는 다를 수 있습니다"와 lint의 필드와 견준 횟수 둘(꼴 `field`), `emits` 칸 하나. 종료 코드 1 | 같은 공허함, 알림과 lint 없음 |
 | `c50-guard-saturated` | 오류 1. `box/`: "조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다. 포화된 횟수 Pushed(b1) …". 실제로도 닿지 않는 2행의 공허함에는 붙지 않음. 종료 코드 1. lint의 줄이 `reactions #1`, `reactions #2` | 알림 없음, lint의 줄이 `lifecycle #1`, `lifecycle #2` |
 | `c50-test-saturated` | 오류 1의 c. `counter-impl/`: 불일치(사건 11개의 반례)에 같은 알림. 종료 코드 1. C-51(결정 250)부터는 무작위 실행이 상한 없이 걸어 통과(종료 코드 0). 실제 횟수로는 값 6이 한계 밖인 걸음을 건너뛴 수의 주의가 붙음(C-51의 독립 검토) | 알림 없음 |
@@ -2005,7 +2005,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 ### 진술이 답하지 않는 걸음이 있는 예시 (C-106)
 
-`cmd`의 주석이 `C-106`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c106/dial`이고, 등의 눈금이 0~9인데 범위는 0, 3, 9만 열고 예시는 7(`route`는 3과 7)을 넣습니다. `ledger.json`은 전의 `check`가 `gap.goethe`에 남긴 장부입니다. "전"은 `e086ce96`의 검사기입니다.
+`cmd`의 주석이 `C-106`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c106/dial`이고, 등의 눈금이 0~9인데 범위는 0, 3, 9만 열고 예시는 7(`route`는 3과 7)을 넣습니다. `fixtures/c106/refuse`에는 구현과, 예시가 거짓이거나(`wrong`, 결정표 `fee`) 거짓인 명제를 인용하는(`cite_one`) 진술이 있습니다. `dial/ledger.json`은 전의 `check`가 `gap.goethe`에 남긴 장부입니다. "전"은 `e086ce96`의 검사기입니다.
 
 | 사례 | 종료 코드(전) | 지키는 것 |
 | --- | --- | --- |
@@ -2020,8 +2020,16 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c106-questions-mutant-no-row` | 0(0) | 변이에서만 답이 없는 걸음으로는 질문을 거두지 않음 |
 | `c106-diff-both-no-row` | 1(0) | 두 진술이 모두 답하지 않으면 자체 검사가 저마다 적음. 전에는 동치라고 했음 |
 | `c106-audit-no-row` | 1(0) | 전의 `check`가 남긴 증거를 감사가 무효로 함 |
+| `c106-check-undefined` | 1(0) | 9번째 걸음에서 값이 한계를 넘으면 충돌임(C-50의 자료 `counter/`). 전에는 통과하고 주의 `example-step-skipped`를 붙였음 |
+| `c106-json-check-undefined` | 1(0) | 값이 정해지지 않는 걸음의 `--json` 판. 어느 식이 왜 정해지지 않는지가 `params.detail`에 있음 |
+| `c106-questions-undefined` | 1(0) | `questions`도 그런 예시가 있으면 변이를 만들지 않음 |
+| `c106-test-no-row`, `c106-json-test-no-row` | 1(0) | 예시의 걸음에 맞는 행이 없는 진술로는 구현을 돌리지 않고 그 충돌을 적음(결정 487). 전에는 통과하고 `tested` 증거를 남겼음 |
+| `c106-test-false-expect` | 1(0) | `expect`가 거짓인 예시도 같음 |
+| `c106-test-cited-false` | 1(0) | 예시가 거짓인 명제를 인용해 `check`가 실패하는 것도 같음 |
+| `c106-test-function`, `c106-test-decision` | 1(1) | 함수와 결정표는 전부터 돌리지 않았고, 이제 어긋난 예시를 기능처럼 적음 |
+| `c106-audit-tested` | 1(0) | 전의 `check`와 `test`가 남긴 증거를 감사가 무효로 함. 구현이 틀렸다고 하지 않음 |
 
-`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`, `test`가 같은 진술에 무엇이라고 하는지를 봅니다.
+`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`가 같은 진술에 무엇이라고 하는지를, `RefusedTest`가 `test`가 구현을 돌리지 않는 것과 그 글과 전에 남긴 증거를 봅니다.
 
 기대가 바뀐 기존 사례는 열다섯이고 종료 코드는 모두 그대로입니다. 열하나(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`)는 전부터 실패하던 진술의 충돌에 까닭이 붙었습니다. `c105-diff-example-lost`는 "새 표에"가 "표에"로 바뀌었습니다. 셋(`c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`, `c76-json-check-undefined-reason`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다.
 
