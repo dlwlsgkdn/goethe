@@ -15,6 +15,7 @@ import unittest
 from unittest import mock
 
 from tests.test_c94_review_loop_32 import folder
+from goethe_lang.errors import GoetheError, WDViolation
 
 E1 = "trace: Go(a, got: 7)"
 GAP = "표에 1번째 걸음 Go(a, got: 7) 에 맞는 행이 없습니다"
@@ -112,6 +113,13 @@ class StepTest(unittest.TestCase):
                          [("example-conflict", "표에 2번째 걸음 Go(a, got: 7) 에 맞는 행이 없습니다")])
 
 
+    def test_an_expect_without_a_value_keeps_its_own_form(self):
+        """걸음에는 답이 있고 expect 의 값이 정해지지 않는 것은 전부터 있던 다른 꼴이다(C-76). 까닭을 담는 목록은 하나이므로 두 꼴이 함께 돈다."""
+        for error in (WDViolation("zero", a=1), GoetheError("unknown-instance", kind="lamp", name="z")):
+            with self.subTest(type(error).__name__), mock.patch("goethe_lang.explore.ev", side_effect=error):
+                self.assertEqual(self.check("whole"), (1, [("E1", "undefined", str(error))]))
+
+
 class OtherCommandTest(unittest.TestCase):
     """예시를 다시 돌리거나, 범위의 values 밖의 값으로 행을 찾는 다른 명령."""
 
@@ -141,6 +149,13 @@ class OtherCommandTest(unittest.TestCase):
         res = self.c.run("diff", "gap.goethe", self.c.path("new/gap.goethe"))
         self.assertEqual((res["exit"], res["changed"], res["conflicts"]), (1, False, []))
         self.assertEqual([(d["code"], d["params"]["detail"]) for d in res["self_check"]], [("example-conflict", GAP)] * 2)
+
+    def test_diff_sees_a_broken_step_that_lost_its_row(self):
+        """drop 없는 가정을 깬 걸음도 표대로 처리하므로, 새 표에 맞는 행이 없어지면 잃은 답이다."""
+        with open(self.c.path("burst.goethe"), encoding="utf-8") as fh:
+            self.c.write("before.goethe", fh.read().replace("got equals 9   ", "got more than 3"))
+        res = self.c.run("diff", "before.goethe", self.c.path("burst.goethe"))
+        self.assertEqual((res["exit"], [(d["params"]["form"], d["params"]["detail"]) for d in res["conflicts"]]), (1, [("unconfirmed", GAP)]))
 
     def test_audit_does_not_keep_old_evidence(self):
         """예전의 check 가 남긴 증거는 감사가 check 를 다시 돌려 무효로 한다. 예전의 답은 run_example 이 참을 돌려준 것이다."""

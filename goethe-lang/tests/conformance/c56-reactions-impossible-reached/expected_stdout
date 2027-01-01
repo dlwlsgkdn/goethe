@@ -20,6 +20,6 @@
        ⇒ b1: muted no → yes, emits nothing  (reactions #3)
 
 [4/4] 예시 (사람이 답한 판별 질문)
-  충돌  E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no)
+  충돌  E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no) (이 예시를 확인하지 못합니다: 표의 #4 이(가) 4번째 걸음 Unmute(b1) 은(는) 일어나지 않는다고 합니다(impossible))
 
 결과: 실패. 위 오류를 해결해야 합니다.

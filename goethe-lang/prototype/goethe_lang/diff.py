@@ -38,7 +38,7 @@ from .function import attach, is_unit, refusing_calls
 from .ir import args_of, step_of, trace_json, walk
 from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model, safe_step, sent_places
+from .model import Model, sent_places
 from .numeric import check_new_form
 from .questions import distinguish
 from .registry import diag, part

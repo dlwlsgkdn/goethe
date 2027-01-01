@@ -149,7 +149,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no)",
+      "message": "E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no) (이 예시를 확인하지 못합니다: 표의 #4 이(가) 4번째 걸음 Unmute(b1) 은(는) 일어나지 않는다고 합니다(impossible))",
       "who": null,
       "location": {
         "file": "w/reached_doorbell.goethe",
@@ -184,13 +184,15 @@
       "params": {
         "id": "E1",
         "trace_text": "Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)",
-        "expect": "(b1.missed equals 0) and (b1.muted equals no)"
+        "expect": "(b1.missed equals 0) and (b1.muted equals no)",
+        "detail": "표의 #4 이(가) 4번째 걸음 Unmute(b1) 은(는) 일어나지 않는다고 합니다(impossible)",
+        "form": "unanswered"
       },
       "repairs": {
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {
@@ -353,7 +355,7 @@
         "severity": "error",
         "label": "충돌",
         "kind": null,
-        "message": "E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no)",
+        "message": "E1  Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)  ⇒  (b1.missed equals 0) and (b1.muted equals no) (이 예시를 확인하지 못합니다: 표의 #4 이(가) 4번째 걸음 Unmute(b1) 은(는) 일어나지 않는다고 합니다(impossible))",
         "who": null,
         "location": {
           "file": "w/reached_doorbell.goethe",
@@ -388,13 +390,15 @@
         "params": {
           "id": "E1",
           "trace_text": "Mute(b1) → Ring(b1) → Ring(b1) → Unmute(b1) → Ring(b1)",
-          "expect": "(b1.missed equals 0) and (b1.muted equals no)"
+          "expect": "(b1.missed equals 0) and (b1.muted equals no)",
+          "detail": "표의 #4 이(가) 4번째 걸음 Unmute(b1) 은(는) 일어나지 않는다고 합니다(impossible)",
+          "form": "unanswered"
         },
         "repairs": {
           "allowed": [
             "멈추고 사람에게 묻는다.",
             "예시를 고치지 않는다.",
-            "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+            "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
           ],
           "forbidden": [
             {

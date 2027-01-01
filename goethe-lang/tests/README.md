@@ -2003,6 +2003,28 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기대가 바뀐 기존 사례는 여섯이고(`c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c76-json-check-undefined-reason`), `--json`의 `충돌`에 붙는 안내 문구 한 줄만 바뀌었습니다. 종료 코드는 그대로입니다.
 
+### 진술이 답하지 않는 걸음이 있는 예시 (C-106)
+
+`cmd`의 주석이 `C-106`으로 시작하는 사례입니다. 고정 자료는 `fixtures/c106/dial`이고, 등의 눈금이 0~9인데 범위는 0, 3, 9만 열고 예시는 7(`route`는 3과 7)을 넣습니다. `ledger.json`은 전의 `check`가 `gap.goethe`에 남긴 장부입니다. "전"은 `e086ce96`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c106-check-no-row` | 1(0) | 예시의 걸음에 맞는 행이 없으면 까닭과 함께 충돌임(결정 486). 전에는 통과하고 증거를 남겼음 |
+| `c106-json-check-no-row` | 1(0) | 같은 것의 `--json` 판. `params.form`이 `unanswered`이고 까닭이 `params.detail`에 있음 |
+| `c106-check-two-rows` | 1(0) | 맞는 행이 둘이면 그 행들의 번호를 적은 충돌임 |
+| `c106-check-impossible` | 1(0) | 표가 일어나지 않는다고 한 걸음이면 충돌임 |
+| `c106-check-broken-no-row` | 1(0) | `drop` 없는 가정을 깬 사건을 표대로 처리하는데 맞는 행이 없으면 충돌임 |
+| `c106-check-one-row` | 0(0) | 맞는 행이 하나이면 범위의 `values`에 없는 값도 그대로 돌림 |
+| `c106-check-broken-impossible` | 0(0) | 깨진 가정이 `impossible since A1`에 닿아 경보만 내는 것은 진술이 정한 답임 |
+| `c106-questions-no-row` | 1(0) | 그런 예시가 있는 진술에서는 변이를 만들지 않음 |
+| `c106-questions-mutant-no-row` | 0(0) | 변이에서만 답이 없는 걸음으로는 질문을 거두지 않음 |
+| `c106-diff-both-no-row` | 1(0) | 두 진술이 모두 답하지 않으면 자체 검사가 저마다 적음. 전에는 동치라고 했음 |
+| `c106-audit-no-row` | 1(0) | 전의 `check`가 남긴 증거를 감사가 무효로 함 |
+
+`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`, `test`가 같은 진술에 무엇이라고 하는지를 봅니다.
+
+기대가 바뀐 기존 사례는 열다섯이고 종료 코드는 모두 그대로입니다. 열하나(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`)는 전부터 실패하던 진술의 충돌에 까닭이 붙었습니다. `c105-diff-example-lost`는 "새 표에"가 "표에"로 바뀌었습니다. 셋(`c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`, `c76-json-check-undefined-reason`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋, C-105부터 스물셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.

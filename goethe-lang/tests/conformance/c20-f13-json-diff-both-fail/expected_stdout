@@ -124,7 +124,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1",
+      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1 (이 예시를 확인하지 못합니다: 표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다)",
       "who": null,
       "location": {
         "file": "place_order_missing_row.goethe",
@@ -151,13 +151,15 @@
       "params": {
         "id": "E2",
         "trace_text": "Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)",
-        "expect": "(count of RefundRequested(o1)) equals 1"
+        "expect": "(count of RefundRequested(o1)) equals 1",
+        "detail": "표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다",
+        "form": "unanswered"
       },
       "repairs": {
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {
@@ -206,7 +208,7 @@
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {
@@ -342,7 +344,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1",
+      "message": "E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1 (이 예시를 확인하지 못합니다: 표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다)",
       "who": null,
       "location": {
         "file": "place_order_missing_row.goethe",
@@ -369,13 +371,15 @@
       "params": {
         "id": "E2",
         "trace_text": "Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)",
-        "expect": "(count of RefundRequested(o1)) equals 1"
+        "expect": "(count of RefundRequested(o1)) equals 1",
+        "detail": "표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다",
+        "form": "unanswered"
       },
       "repairs": {
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {
@@ -426,7 +430,7 @@
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {
