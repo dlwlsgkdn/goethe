@@ -19,7 +19,7 @@
 - `--json`에서는 `example-conflict`의 `params.form`이 `unanswered`이고 까닭이 `params.detail`입니다. 예시만 어긋나 돌리지 않은 `test`의 결과에는 `conflicts`가 있습니다.
 - 함수와 결정표의 `check`는 전부터 같은 꼴을 충돌로 적었고 그대로입니다. `monitor`의 판정도 그대로입니다.
 - `guide-ai.md` 6절과 8절, `guide-human.md` 7절, 언어 안내서 11장 4절과 12장 4절에 이 규칙을 적었습니다.
-@@TESTS@@
+- 시험 `tests/test_c106_example_steps.py`와 적합성 사례 `c106-*` 21개를 더했습니다. 기대나 자료가 바뀐 기존 시험은 셋입니다. `test_c50_review_fixes.py`는 주의를 기대하던 둘을 충돌을 기대하도록 고치고, 같은 자료로 포화의 알림을 보던 것은 그 예시만 뺀 `fixtures/c50/counter-fit/`으로 옮겼습니다. `test_c105_review_loop_44.py`는 답이 없는 걸음이 있는 예시를 그대로 둔 새 진술의 `check`가 통과하기를 기대하던 것을 고쳤습니다. `test_c65_principles.py`의 20번은 예시의 충돌만으로도 1이 되므로 표의 오류가 나는 것까지 봅니다. `prototype/demo_output.txt`의 2단계도 그 충돌의 줄 하나가 바뀌었습니다. 기대가 바뀐 기존 사례는 열아홉이고 종료 코드는 모두 그대로입니다. 열둘(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`, `c105-diff-example-lost`)은 전부터 실패하던 진술의 충돌에 까닭이 붙거나 그 까닭의 "새 표에"가 "표에"로 바뀌었습니다. 다섯(`c03-json-spec-not-checked`, `c61-json-questions-spec-broken`, `c76-json-check-undefined-reason`, `c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다. 둘(`c50-limit-saturated`, `c50-json-limit-saturated`)은 9번째 걸음에서 한계를 넘는 예시 E2만 뺀 `fixtures/c50/counter-fit/`으로 옮겨, 보던 것(포화의 알림과 통과)을 그대로 봅니다.
 
 이전 평가의 실험: 49바퀴의 기록 5절의 실험(`test_c105_review_loop_44.py`의 `LostExampleTest`)과 9바퀴의 오류 1과 3의 시험(`test_c50_review_fixes.py`)을 다시 돌렸습니다. 이 일의 기록은 `docs/reviews/2027-01-01-review-loop-49.md` 7절입니다.
 
