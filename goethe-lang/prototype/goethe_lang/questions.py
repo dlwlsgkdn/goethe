@@ -638,17 +638,16 @@ def same_sent(m1, m2):
     both = set(m1.vocab.events) & set(m2.vocab.events)
 
     def declared(m):
-        return {e: (sent_places(m.vocab, e, True), [x["name"] for x in m.vocab.events[e]["values"]]) for e in both}
+        return {e: (sent_places(m.vocab, e), [x["name"] for x in m.vocab.events[e]["values"]]) for e in both}
 
     def by_name(m):
         """내보낸 사건 하나(Model.step_new 가 내는 꼴)에서 선언의 차례를 지운 꼴로 바꾸는 함수."""
-        places = {e: (sent_places(m.vocab, e), sent_places(m.vocab, e, True)) for e in both}
+        places = {e: sent_places(m.vocab, e) for e in both}
 
         def named(x):
             ents = tuple(y for y in x[2:] if not isinstance(y, NV))
-            # 행이 대상 엔티티의 다른 인스턴스를 적었으면 대상의 인자도 자리를 차지한다. if broken 의 사건처럼 대상만 낸 것은 붙일 이름이 없다
-            names = next((ns for ns in places.get(x[0], ()) if len(ns) == len(ents)), None)
-            return (x[:2], ents if names is None else tuple(sorted(zip(names, ents), key=lambda p: p[0])),
+            names = places.get(x[0], ())        # if broken 의 사건처럼 대상만 낸 것은 붙일 것이 없다
+            return (x[:2], tuple(sorted(zip(names, ents), key=lambda p: p[0])) if len(names) == len(ents) else ents,
                     tuple(sorted((y for y in x[2:] if isinstance(y, NV)), key=lambda y: y.name)))
         return named
     if (m1.vocab.grammar, m2.vocab.grammar) != (2, 2) or m1.vocab.events is m2.vocab.events or declared(m1) == declared(m2):
