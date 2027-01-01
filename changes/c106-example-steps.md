@@ -17,7 +17,7 @@
 - 함수와 결정표는 전부터 같은 꼴을 충돌로 적었고 그대로입니다. `monitor`와 `test --impl`의 판정도 그대로입니다.
 - 값이 정해지지 않는 걸음(한계 밖의 셈, 나눗셈)은 전처럼 주의(`example-step-skipped`)이고 판정은 그대로입니다. 충돌로 판정하지 않은 예시에는 그 주의를 적지 않습니다. 주의의 글이 `expect`를 판정했다고 말하기 때문입니다.
 - `guide-ai.md` 6절과 8절, `guide-human.md` 7절, 언어 안내서 11장 4절에 이 규칙을 적었습니다.
-- 시험 `tests/test_c106_example_steps.py`와 적합성 사례 `c106-*`를 더했습니다. 기대가 바뀐 기존 시험은 `test_c105_review_loop_44.py`의 하나입니다. 답이 없는 걸음이 있는 예시를 그대로 둔 새 진술의 `check`가 통과하기를 기대하던 것을 충돌을 기대하도록 고쳤습니다. 기대가 바뀐 기존 사례는 열다섯이고 종료 코드는 모두 그대로입니다. 열하나(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`)는 전부터 실패하던 진술의 충돌에 까닭이 붙었습니다. `c105-diff-example-lost`는 "새 표에"가 "표에"로 바뀌었습니다. 셋(`c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`, `c76-json-check-undefined-reason`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다.
+- 시험 `tests/test_c106_example_steps.py`와 적합성 사례 `c106-*`를 더했습니다. 기대가 바뀐 기존 시험은 `test_c105_review_loop_44.py`의 하나입니다. 답이 없는 걸음이 있는 예시를 그대로 둔 새 진술의 `check`가 통과하기를 기대하던 것을 충돌을 기대하도록 고쳤습니다. `prototype/demo_output.txt`의 2단계도 그 충돌의 줄 하나가 바뀌었습니다. 기대가 바뀐 기존 사례는 열다섯이고 종료 코드는 모두 그대로입니다. 열하나(`c01-demo-2-check-missing-row`, `c01-guard-overlap`, `c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-diff-both-fail`, `c20-f13-diff-old-fails`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c56-reactions-impossible-reached`, `c56-reactions-unknown-basis`)는 전부터 실패하던 진술의 충돌에 까닭이 붙었습니다. `c105-diff-example-lost`는 "새 표에"가 "표에"로 바뀌었습니다. 셋(`c105-json-diff-example-renamed`, `c105-json-diff-example-unreceived`, `c76-json-check-undefined-reason`)은 `--json`에 실리는 `guide-ai.md` 8절의 대응의 글이 바뀌었습니다.
 
 이전 평가의 실험: 49바퀴의 기록 5절의 실험(`test_c105_review_loop_44.py`의 `LostExampleTest`)과 9바퀴의 오류 3의 시험(`test_c50_review_fixes.py`)을 다시 돌렸습니다. 이 일의 기록은 `docs/reviews/2027-01-01-review-loop-49.md` 7절입니다.
 
@@ -25,7 +25,7 @@
 
 ## 모듈: goethe-playground (끝자리)
 
-- 검사기와 언어 안내서가 바뀌어 `site/`를 다시 찍었습니다. 화면의 코드는 바꾸지 않았습니다.
+- 검사기와 언어 안내서가 바뀌어 `site/`를 다시 찍었습니다. 화면의 코드는 바꾸지 않았습니다. 행 하나를 지운 진술의 출력에서 예시의 충돌에 까닭이 붙어, 그 줄을 인용한 `docs/design.md` 2절과 `test_press.py`의 기대 하나를 고쳤습니다.
 
 ## 문서: goethe-lang/docs/work/claude-code.md
 
