@@ -286,10 +286,12 @@ def within_params(model, w, st, o):
     return dict({"event": w["event"], "order": o, "state": model.ostate(st, o)}, **{"detail": why} if why else {})
 
 
-def conflict(ex, at, why):
-    """예시 ex 의 충돌(example-conflict). why 는 run_example 이 적은, expect 의 값이 정해지지 않은 까닭들이다."""
+def conflict(ex, at, why, lost=None):
+    """예시 ex 의 충돌(example-conflict). why 는 run_example 이 적은, expect 의 값이 정해지지 않은 까닭들이다. lost 는 diff 가 이전 예시를 새
+    진술에서 다시 돌리지 못한 까닭이다(결정 484)."""
+    more = {"detail": lost, "form": "unconfirmed"} if lost else broken_form(why[0] if why else None, ())
     return diag("example-conflict", dict(at, section="examples", statement=ex["id"]), trace=ex["trace"], id=ex["id"],
-                trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"], **broken_form(why[0] if why else None, ()))
+                trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"], **more)
 
 
 def statement_cites(model, st):

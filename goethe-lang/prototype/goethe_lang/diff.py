@@ -34,17 +34,18 @@ from .errors import GoetheError
 from .explore import conflict, exploration_problems, explore, run_example
 from .fmt import describe, fmt_ev, fmt_trace
 from .formatter import WRITE, canon
-from .function import is_unit
-from .ir import args_of, trace_json, walk
+from .function import attach, is_unit, refusing_calls
+from .ir import args_of, step_of, trace_json, walk
 from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model, sent_places
-from .numeric import resolve_calls
+from .model import Model, safe_step, sent_places
+from .numeric import check_new_form
 from .questions import distinguish
 from .registry import diag, part
 from .result import add, failed, finish, new, place, warn
-from .syntax import DEADLINE, in_file, parse_world, read_lines, rel
-from .table import REST
+from .syntax import DEADLINE, check_count_events, check_state_filters, check_where, in_file, parse_expr, parse_world, read_lines, rel
+from .table import REST, event_values, item_args, item_fault, parse_trace_item
+from .unused import broken_reads
 
 
 def norm(s):
@@ -509,26 +510,89 @@ def example_key(x):
     return x["id"], trace_key(x["trace"]), x["expect_text"]
 
 
-def replay(model, ex, why):
-    """이전 진술의 예시 ex 를 새 진술의 모형 model 에서 다시 돌린 expect 의 참거짓. 새 진술로 옮길 수 없으면 돌리지 않고 False 이고 why 에 그
-    까닭을 더한다. 확인하지 못한 것을 통과로 말하지 않는다(결정 484).
+def reread_trace(vocab, feat, world, ex):
+    """이전 예시 ex 의 사건열을 새 진술에 적힌 것으로 읽은 것과 None, 또는 None 과 읽지 못하는 까닭(결정 484). 값은 적은 글에서 새 선언의 타입으로
+    읽는다. 예시를 읽을 때의 오류(example-trace, unknown-order)와 같은 것을 보고, 글만 갈래마다 다르다."""
+    def lost(piece, **kw):
+        return None, part("example-conflict", piece, **kw)
+    trace = []
+    for evn, o, *args in map(parse_trace_item, ex["trace_text"]):
+        if evn not in feat.received:
+            return lost("unreceived", event=evn)
+        if o not in world.orders:
+            return lost("instance", order=o, subject=vocab.subject, world=world.name or rel(world.path))
+        item = step_of(evn, o, *args)
+        given = dict(item_args(vocab, item, None))
+        kind, names = item_fault(vocab, feat, evn, given) or (None, ())
+        if kind:
+            more = {"type": event_values(vocab, evn)[names[0]], "value": given[names[0]]} if kind == "value" else {}
+            return lost(kind, event=evn, names=", ".join(names), **more)
+        trace.append(step_of(evn, o, tuple(given.items())))
+    return trace, None
 
-    - 새 표가 읽는 받은 사건의 값을 이전 예시가 싣지 않으면 사람이 값을 적어 다시 답해야 한다(독립 검토. 예전에는 새 표의 '알 수 없는 이름'
-      으로 멈추고 판정 줄에서 KeyError 가 났다)
-    - 읽은 식의 부름은 인자를 그 진술의 선언의 차례로 늘어놓은 것이라, 새 선언의 차례로 이름을 따라 다시 놓는다. 새 선언에 없는 이름이 있거나
-      모자란 인자가 있으면 자리로 짐작하지 않는다(평가 반복 49바퀴의 49-1. 예전에는 자리로 넘겨, 선언의 차례만 바꿔도 거짓 충돌이 나오거나
-      진짜 충돌이 가려졌다)"""
-    for item in ex["trace"]:
-        lost = [n for n in model.reads.get(item[0], ()) if n not in dict(args_of(item))]
-        if lost:
-            why.append(part("example-conflict", "untold", event=item[0], names=", ".join(lost)))
-            return False
+
+def reread_expect(vocab, feat, world, ex):
+    """이전 예시 ex 의 expect 를 새 진술에 적힌 것으로 읽은 식과 None, 또는 None 과 읽지 못하는 까닭(결정 484). 새 진술의 예시를 읽을 때와 같은 검사를
+    그 예시 하나만 둔 사본에 댄다. 부름의 인자는 이름으로 새 선언의 차례에 놓인다(평가 반복 49바퀴의 49-1). 새 진술이 부르지 않는, 같은 폴더의
+    단위를 부르면 읽어 vocab.functions 에 더한다."""
+    at = {"file": rel(feat.path), "role": "feature", "section": "examples", "statement": ex["id"]}
     try:
-        expect = resolve_calls(ex["expect"], model.vocab, None)
+        x = dict(ex, expect=parse_expr(ex["expect_text"], vocab.enums, at=at, names=vocab.names, grammar=feat.grammar))
+        check_where(x["expect"], at, f"examples {ex['id']}")
+        own, only = copy.copy(vocab), copy.copy(feat)
+        only.rows, only.invariants, only.within, only.examples = [], [], [], [x]
+        # 정의와 효과는 읽는 동안 고쳐 적히므로(check_new_form) 사본을 준다
+        own.defines = {n: dict(d) for n, d in vocab.defines.items()}
+        own.events = {n: dict(d, effect=dict(d["effect"]) if d.get("effect") else None) for n, d in vocab.events.items()}
+        found = attach(feat.path, own, only)
+        for check in (lambda: check_count_events(own, only) + check_state_filters(own, only), lambda: refusing_calls(own, only, world),
+                      lambda: check_new_form(own, only, world), lambda: broken_reads(own, only, world)):
+            found = found or [e for e in check() if e.diagnostics[0].at.get("section") == "examples"]
     except GoetheError as e:
-        why.append(str(e))
-        return False
-    return run_example(model, dict(ex, expect=expect), why=why)
+        found = [e]
+    if found:
+        return None, found[0].diagnostics[0].message.removeprefix(f"{ex['id']}: ")
+    vocab.functions = {**own.functions, **(getattr(vocab, "functions", None) or {})}
+    return x["expect"], None
+
+
+def unanswered(model, trace):
+    """사건열 trace 에서 진술이 답을 정하지 않은 걸음 {걸음 번호: 까닭}. 가정이 막지 않는 걸음 가운데 탐색이 닿으면 오류로 보는 것(맞는 행이 없거나 둘
+    이상, impossible, 값이 정해지지 않음)이다. 예시를 돌릴 때는 상태를 바꾸지 않고 지나가므로, 범위의 values 밖의 값을 적은 예시는 탐색도 이
+    걸음을 알리지 못한다. ignored, handled by, 깨진 가정의 if broken 은 진술이 정한 답이다."""
+    model, out = model.uncapped(), {}
+    st = model.initial()
+    for k, item in enumerate(trace, 1):
+        r = safe_step(model, st, item[0], item[1], args_of(item))
+        kind = {"guard-error": "overlap" if r.info else "no-row", "wd": "undefined"}.get(r.kind, r.kind)
+        if kind in ("no-row", "overlap", "impossible", "undefined") and model.allowed(st, item[0], item[1]):
+            more = {"overlap": lambda: {"rows": ", ".join(f"#{x}" for x in r.info)}, "impossible": lambda: {"row": r.row},
+                    "undefined": lambda: {"detail": r.info}}.get(kind, dict)()
+            out[k] = part("example-conflict", kind, k=k, step=fmt_ev(item), **more)
+        st = r.st
+    return out
+
+
+def replays(old, before, vocab, feat, world):
+    """이전 진술 old 의 예시마다 새 진술(어휘 vocab, 기능 feat)에서 범위 world 로 다시 돌린 충돌 [(예시, expect 의 값이 정해지지 않은 까닭들, 다시
+    돌리지 못한 까닭)](결정 484). before 는 이전 진술의 모형이다.
+
+    이전 예시를 새 진술에 적은 그대로 읽어 돌린다. 읽지 못하거나, 이전 진술이 답한 걸음에 새 진술의 답이 없으면 확인하지 못한 것이고, 확인하지 못한 것을
+    통과로 말하지 않는다. 예전에는 새 진술이 받지 않는 사건을 아무 일도 없는 걸음으로 지나치고 충돌이 없다고 했다."""
+    vocab, ready, out = copy.copy(vocab), [], []
+    for ex in old.examples:
+        trace, lost = reread_trace(vocab, feat, world, ex)
+        expect, lost = reread_expect(vocab, feat, world, ex) if lost is None else (None, lost)
+        ready.append((ex, lost, dict(ex, trace=trace, expect=expect)))
+    model = Model(vocab, feat, world, extra_tracked={n[1] for _, lost, y in ready if not lost for n in walk(y["expect"]) if n[0] == "count"})
+    for ex, lost, y in ready:
+        open_, why = {} if lost else unanswered(model, y["trace"]), []
+        if open_:       # 이전 진술도 답하지 않은 걸음은 새로 잃은 답이 아니다
+            known = unanswered(before, ex["trace"])
+            lost = next((said for k, said in open_.items() if k not in known), None)
+        if lost or not run_example(model, y, why=why):
+            out.append((ex, why, lost))
+    return out
 
 
 def self_check(vocab, feat, world, max_states, skip=()):
@@ -687,19 +751,11 @@ def run_diff(args):
     changed = bool(hits) or any(d["code"] != "approval-reset" for d in res["guarantees"])
     res["self_check"] = None
     # 이전 예시를 새 진술에서 다시 돌린 충돌. 자체 검사보다 먼저 셈하고 뒤에 적는다
-    conflicts = []
-    if uncompared is None:
-        m_conf, olds = m_new, old.examples
-    else:   # 이전 범위를 견주지 못했으면 이전 예시를 새 진술의 범위에서 돌린다. 그 범위에 없는 개체의 예시는 돌리지 않는다
-        m_conf = Model(vocab_own, new_, world_new)
-        # 표의 대상이 다르면 빈 사건열의 예시도 돌리지 않는다. expect 가 이전 대상의 개체를 읽는다(C-66 의 독립 검토)
-        olds = [x for x in old.examples if all(o in world_new.orders for _, o in x["trace"])
-                and (x["trace"] or vocab.subject == vocab_own.subject)]
-    try:
-        for ex in olds:
-            why = []
-            if not replay(m_conf, ex, why):
-                conflicts.append((ex, why))
+    try:    # 이전 범위를 견주지 못했으면 새 진술의 범위에서 돌린다
+        if uncompared is None:
+            conflicts = replays(old, m_old, cmp_new, new_, world_cmp)
+        else:
+            conflicts = replays(old, Model(vocab, old, world), vocab_own, new_, world_new)
     except GoetheError as e:
         return failed(res, e)
     # 두 진술을 각자의 어휘와 범위로 검사한다. 같은 문제(같은 어휘 파일의 오류 따위)는 한 번만 둔다.
@@ -707,7 +763,7 @@ def run_diff(args):
     # check 를 깨면 "동치"가 되지 않는다(PR #45 의 구멍 1). 충돌이 아니었으면 건너뛰지 않으므로 새 check 가 보는 어긋남은 어느 쪽으로든
     # 나온다(결정 484)
     # 어휘가 바뀌면 같은 글의 예시도 새 어휘로 다르게 읽힐 수 있으므로 건너뛰지 않는다(독립 검토가 찾은 것)
-    skip = () if uncompared is not None or changes else {example_key(x) for x, _ in conflicts}
+    skip = () if uncompared is not None or changes else {example_key(x) for x, _, _ in conflicts}
     try:
         found = self_check(vocab, old, world, args.max_states)
         found += self_check(vocab_own, new_, world_new, args.max_states, skip)
@@ -747,7 +803,7 @@ def run_diff(args):
             keys.add(k)
             probs.append(add(res, p))
     res["self_check"] = probs
-    res["conflicts"] = [add(res, conflict(ex, new_at, why)) for ex, why in conflicts]
+    res["conflicts"] = [add(res, conflict(ex, new_at, why, lost)) for ex, why, lost in conflicts]
     res["changed"] = changed
     # "약화"(문장 삭제, 요구 증거를 낮춤)도 실패로 끝낸다. 예전에는 자체 검사와 예시가 통과하면 0 이었다(C-20 비교, 발견 13)
     res["weakened"] = sorted({d["params"]["id"] for d in res["guarantees"] if d["label"] == "약화"})
