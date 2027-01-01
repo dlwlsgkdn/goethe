@@ -105,7 +105,7 @@ outside
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <h2 id="s7"><span class="no">7.</span> 해 볼 것 7-1</h2>
-<p>I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 않기 때문입니다. 그 밖에도 둘이 더 나옵니다. <code lang="en" translate="no">ItemHeld</code>를 내보내는 행이 없어지고, 떼어 둔 것이 없으니 받아 가거나 물릴 때(행 5, 6) 조건 <code lang="en" translate="no">all_lines_held</code>가 거짓이 되어 그 칸에서 성립하는 조건이 없게 됩니다. 7장의 진술에 고쳐 넣었습니다.</p>
+<p>I2가 깨집니다. 준비된 꾸러미의 줄만큼 떼어 둔 수가 늘지 않기 때문입니다. 그 밖에도 오류가 더 나옵니다. <code lang="en" translate="no">ItemHeld</code>를 내보내는 행이 없어지고, 떼어 둔 것이 없으니 받아 가거나 물릴 때(행 5, 6) 조건 <code lang="en" translate="no">all_lines_held</code>가 거짓이 되어 그 칸에서 성립하는 조건이 없게 됩니다. 그래서 쓰이지 않게 된 행(2, 5, 6, 8, 9)도 "공허함"으로 나옵니다. 7장의 진술에 고쳐 넣었습니다.</p>
 <div class="scroll wide"><pre class="code" lang="en" translate="no"><code>  | 1  | Draft     | Submit         | fits(basket: basket) equals yes           | Ready     | nothing | PickupNotice()                                                                                               |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">[I2] 불변식이 깨집니다</code> <code translate="no">observes 의 송신 사건 ItemHeld 을(를) 내보내는 행이 없습니다</code> <code translate="no">[lifecycle] Ready × Collect: 조건이 정확히 하나만 성립해야 하는데 0개가 성립합니다</code></p>
@@ -177,7 +177,7 @@ always
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">함수 Share 의 갈래 2 의 값: 나누는 수 waiting 이(가) 0 일 수 있는데 since 근거가 없습니다</code></p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-d-limits.html"><span class="dir">앞 쪽</span> 부록 라. 지금 없는 것과 검사기가 보지 않는 것</a><a class="next" rel="next" href="appendix-f-laws.html"><span class="dir">다음 쪽</span> 부록 바. 문장마다 적지 않는 언어의 법칙</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–235행 (파일의 sha256 <code lang="en" translate="no">270ba7c7b325</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-e-answers.md</code> 1–235행 (파일의 sha256 <code lang="en" translate="no">8b35592722ee</code>)</p>
 </footer>
 </article>
 </main>
