@@ -439,6 +439,7 @@ for text in sys.stdin:
         for what, name, old, new, want in (
                 ("필드", "pantry.goethe", "entity Shelf\n", "entity Shelf\n  maker     : Maker\n", 0), ("정의의 결과", "pantry.goethe", "event Cancel(basket)", item.format("Item") + "\nevent Cancel(basket)", 0),
                 ("받는 사건", "pantry.goethe", "event Cancel(basket)", "event Cancel(basket, item: Item)", 2), ("내보내는 사건", "pantry.goethe", "event Refused(basket)", "event Refused(basket, item: Item)", 2),
+                ("받는 사건의 yes or no", "pantry.goethe", "event Cancel(basket)", "event Cancel(basket, loud: yes or no)", 0),
                 ("쓰지 않는 사건", "pantry.goethe", "event Cancel(basket)", "event Other(basket, item: Item)\nevent Cancel(basket)", 2),
                 ("필드의 Count", "pantry.goethe", count, "  on_hand   : Count_\n  spare     : integer", 2)):
             with self.subTest(what):
@@ -447,9 +448,11 @@ for text in sys.stdin:
         for what, name, old, new, want in (
                 ("그대로", "left.goethe", "(people: People,", "(people: People,", 0), ("함수의 입력", "left.goethe", "(people: People,", "(people: Folk,", 2), ("함수의 결과", "left.goethe", ") : Count,", ") : Sum,", 2),
                 ("결정표의 입력", "place.goethe", "(kind: Kind,", "(kind: Sort,", 2), ("결정표의 결과", "place.goethe", ") : Spot,", ") : Where,", 2),
-                ("타입을 적지 않은 입력(22)", "left.goethe", "(people: People,", "(people,", 2)):
+                ("결정표의 입력의 yes or no", "place.goethe", None, None, 0), ("타입을 적지 않은 입력(22)", "left.goethe", "(people: People,", "(people,", 2)):
             with self.subTest(what):
-                c = Copy(self, ("left.goethe", "allowance.goethe", "place.goethe", "pantry.goethe", "small.world"), CH15).edit(name, old, new)
+                c = Copy(self, ("left.goethe", "allowance.goethe", "place.goethe", "pantry.goethe", "small.world"), CH15)
+                for a, b in ((old, new),) if old else (("(kind: Kind,", "(kind: yes or no,"), ("| Cold ", "| yes  "), ("  | 3 | Dry  |", "  | 3 | no   |"), ("  | 4 | Dry  |", "  | 4 | no   |"), ("equals Cold", "equals yes")):
+                    c.edit(name, a, b)
                 self.assertEqual(c.check(name)["exit"], want)
 
     def test_22_an_untyped_argument_is_the_entity_of_that_name(self):
