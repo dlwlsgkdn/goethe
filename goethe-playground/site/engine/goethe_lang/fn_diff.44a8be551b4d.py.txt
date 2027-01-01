@@ -192,10 +192,13 @@ def run_unit_diff(args):
         if sorted(old.params) == sorted(g.params):
             given = dict(zip(old.params, x["args"]))
             y = dict(x, args=[given[p] for p in g.params])
-            if typed(g, y["args"]):
+            out = [p for p in g.params if given[p] not in declared(g.ptypes[p], g.vocab)]
+            if not out:
                 if example_holds(g, y, old):
                     continue
                 text = answer_text(g.answer(y["args"]))
+            else:       # 입력은 같은데 값이 새 타입에 없음. 예전에는 입력이 다르다고 했다(결정 484)
+                text += f"({', '.join(f'{p} 의 값 {given[p]} 은(는) 새 타입 {g.ptypes[p]} 의 값이 아님' for p in out)})"
         conflicts.append((x, text))
     # 이전 예시와 같은 새 예시는 충돌로 적을 것만 여기서 다시 적지 않는다(기능의 diff 와 같음). 이전 예시의 expect 는 이전 쪽의 단위로 읽으므로
     # (example_holds), 그 단위의 셈이 바뀌어 새 check 에서만 어긋나는 예시는 여기서 나온다(결정 484. 예전에는 어디에도 나오지 않았다)
