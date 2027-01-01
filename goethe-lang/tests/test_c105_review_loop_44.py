@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""C-105 의 시험: 평가 반복 44, 45바퀴의 발견.
+"""C-105 의 시험: 평가 반복 44~46바퀴의 발견.
 
 44-1(결정 481): monitor 가 기한의 조건을 볼 때, 내보낸 사건의 count of 는 그 기한이 끝나는 시각까지 로그에 정말 나온 것만 센다. 예전에는 받은 사건의
 줄에서 그 걸음의 출력을 모두 세어, 응답을 기다리는 기한이 아무리 늦은 응답에도 지켜졌다.
 45-1: 빠졌다고 알린 경보가 뒤늦게 나오면 값이나 다른 엔티티를 실어도 그 경보다. 예전에는 대상만 싣는 경보에서만 그런 줄 알아, 기한의 횟수에 끝내 넣지
 않고 받지 않는 사건 뒤에서는 견주지 않은 출력으로 셌다(결정 481의 2, 467의 5). 고정 자료는 fixtures/c105/alarm 이다.
 45-2: 경보가 싣는 값은 진술이 정하지 않는다는 말을 사람이 읽는 안내서에도 적는다.
+46-1: 내보내는 사건의 대상은 선언의 몇째 인자이든 인스턴스 자리에 한 번만 둔다. 예전에는 첫 인자일 때만 그래서, event Ring(room, lamp) 를
+Ring(a, r1, a) 로 내고 안내서대로 쓴 구현을 떨어뜨렸다. 고정 자료는 fixtures/c105/ring 이다.
 
 44-1 의 고정 자료는 fixtures/c105/lamp 이다. 등을 켜면(Go) 켜졌다고 내보내고(Out), 켠 뒤 5초 안에 그것이 나가야 한다(L1). 부름(Call)은 켠 뒤에 많아야
 한 번이고, 깨지면 경보(Siren)가 나간다.
@@ -13,8 +15,9 @@
   cd goethe-lang
   python3 -m unittest tests.test_c105_review_loop_44
 """
-import os
 import json
+import os
+import re
 import unittest
 
 from tests.test_c42_review_fixes import read
@@ -164,7 +167,7 @@ class ValuedAlarmTest(unittest.TestCase):
 
     def test_the_subject_need_not_come_first(self):
         """대상이 첫 인자가 아닌 경보는 견주는 자리에서는 2판으로 읽지 못하지만, 받지 않는 사건 뒤에서는 읽고 어느 인스턴스의 것인지 안다."""
-        for lamp, found, aside in (("a", [(EXTRA, "Bell(a, r1, a)")], []), ("b", [], [("unreceived", 1)])):
+        for lamp, found, aside in (("a", [(EXTRA, "Bell(a, r1)")], []), ("b", [], [("unreceived", 1)])):
             got = self.told(f"{self.HEAD.replace('in Fix', 'in Knock')}, 21 in Other, 22 out Bell {lamp} room=r1, {self.TAIL}")
             self.assertEqual(([x for x in got[1] if x[0] == EXTRA], [(s["kind"], s["outputs"]) for s in got[2]]), (found, aside))
 
@@ -181,6 +184,58 @@ class ValuedAlarmTest(unittest.TestCase):
         self.assertEqual(c.run("check", "mend_lamp.goethe", "--world", "hall.world")["exit"], 0)
         res = c.run("audit", "mend_lamp.goethe", "--world", "hall.world")
         self.assertEqual((res["exit"], {r["statement"]: r["ok"] for r in res["rows"] if r["statement"] in ("L1", "L2")}), (1, {"L1": True, "L2": False}))
+
+
+
+class SubjectPlaceTest(unittest.TestCase):
+    """46-1. 어휘의 선언에서 대상이 몇째 인자이든 도구의 답과 글이 같다."""
+
+    FEATURE, WORLD, FEW = "ring_lamp.goethe", "hall.world", ("--walks", "20", "--length", "10")
+    FIRST = (("(room, lamp)", "(lamp, room)"), ("(hall, lamp, room, ", "(lamp, hall, room, "))
+
+    def copy(self, first=False):
+        c = folder(self, "ring", "c105")
+        was = read(c.path("lamps.goethe"))
+        for old, new in self.FIRST if first else ():
+            self.assertIn(old, was)
+            was = was.replace(old, new)
+        return c.write("lamps.goethe", was)
+
+    def said(self, c, *argv):
+        """명령의 결과에서 해시와 사본의 자리를 뺀 것. 어휘의 글이 달라 해시는 다르다."""
+        res = c.run(argv[0], self.FEATURE, *argv[1:], "--world", self.WORLD)
+        return res["exit"], re.sub(r"[0-9a-f]{12,64}", "#", json.dumps(res, ensure_ascii=False, sort_keys=True, default=str)).replace(c.dir, "")
+
+    def test_every_command_says_the_same_in_either_order(self):
+        for argv, code in ((("check",), 0), (("questions",), 0), (("diff", "other.goethe"), 0), (("test", "--impl", "ring_service.py", *self.FEW), 0),
+                           (("test", "--impl", "twice_service.py", *self.FEW), 1)):
+            got = []
+            for first in (False, True):
+                c = self.copy(first)
+                c.write("other.goethe", read(c.path(self.FEATURE)).replace("level: 2", "level: 3"))
+                got.append(self.said(c, *(c.path(x) if x == "other.goethe" else x for x in argv)))
+            with self.subTest(argv[:3]):
+                self.assertEqual(got[0][0], code)
+                self.assertEqual(got[0], got[1])
+
+    def test_the_subject_is_said_once(self):
+        res = self.copy().run("check", self.FEATURE, "--world", self.WORLD)
+        self.assertIn("emits Each(a, r1), Each(a, r2), Ring(a, r1), Tell(a, h, r1, level: 2)", json.dumps(res, ensure_ascii=False))
+
+    def test_a_late_output_is_told_in_the_same_form(self):
+        """견주는 자리에서는 2판으로 읽지 못하는 것이 그대로다. 받지 않는 사건 뒤에서는 읽고, 빠진 출력과 같은 글로 말한다."""
+        def line(i, t, way, event, **args):
+            return json.dumps({"v": 2, "seq": i, "t": t, "dir": way, "event": event, "args": args}) + "\n"
+        c = self.copy()
+        for gap, code in (((), 2), (("Other",), 1)):
+            rows = [(0, "in", "Go", {"lamp": "a"}), *((1, "in", x, {"lamp": "a"}) for x in gap), (2, "out", "Ring", {"room": "r1", "lamp": "a"})]
+            c.write("x.jsonl", "".join(line(i, t, way, event, **args) for i, (t, way, event, args) in enumerate(rows)))
+            res = c.run("monitor", self.FEATURE, c.path("x.jsonl"), "--world", self.WORLD)
+            self.assertEqual(res["exit"], code)
+            if code == 1:
+                told_ = {d["code"]: d["params"] for d in res["diagnostics"] if d["code"] in (GONE, EXTRA)}
+                self.assertEqual((told_[GONE]["missing"], told_[EXTRA]["event"]),
+                                 ("Each(a, r1), Each(a, r2), Ring(a, r1), Tell(a, h, r1, level: 2)", "Ring(a, r1)"))
 
 
 class GuideTest(unittest.TestCase):

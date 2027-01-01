@@ -1,0 +1,2 @@
+# C-105(46-1): 대상이 첫 인자가 아닌 사건도 대상을 한 번만, 둘째 자리에 둔다(guide-ai.md 7절). 예전에는 이 구현을 떨어뜨리고 Ring(a, r1, a) 를 요구했다
+test w/ring_lamp.goethe --impl w/ring_service.py --world w/hall.world --walks 20 --length 10

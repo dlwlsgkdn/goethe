@@ -1,0 +1,6 @@
+world hall
+  hall h:
+  room r1:
+  room r2:
+  lamp a: hall h, room r1
+  lamp b: hall h, room r2

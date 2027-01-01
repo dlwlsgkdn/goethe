@@ -949,8 +949,10 @@ class Model:
                 first = ents[0][1] if ents else me
                 to = first if isinstance(first, tuple) and len(first) == 2 and first[0] == self.subject else me
                 shown = []
-                for k, (_, x) in enumerate(ents):
-                    if k == 0 and x == to:      # 대상은 인스턴스 자리에 이미 있다
+                for _, x in ents:
+                    # 대상은 인스턴스 자리에 이미 있다. 선언에서 몇째 인자이든 같다(46-1. 예전에는 첫 인자일 때만 빼서, event Ring(room, lamp) 를
+                    # Ring(a, r, a) 로 냈다). 엔티티 인자의 이름은 엔티티마다 하나라 대상과 같은 것은 많아야 하나다
+                    if x == to:
                         continue
                     shown += self.shown_arg(x)
                 em.append((e.event, to[1]) + tuple(shown) + tuple(vals))
