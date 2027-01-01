@@ -1,0 +1,4 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Lodge", "args": {"petition": "p"}}
+{"v": 2, "seq": 1, "t": 2, "dir": "out", "event": "Receipt", "args": {"petition": "p"}}
+{"v": 2, "seq": 2, "t": 11, "dir": "in", "event": "Settle", "args": {"petition": "p"}}
+{"v": 2, "seq": 3, "t": 30, "dir": "in", "event": "Settle", "args": {"petition": "p"}}

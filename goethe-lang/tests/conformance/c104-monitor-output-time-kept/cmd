@@ -1,0 +1,2 @@
+# C-104(43-1, 결정 480): 접수증이 2초에 나가면 그 기한은 2초부터 잰다. 11초에 답했으므로 지킨 것이다. 예전에는 받은 사건의 0초부터 재어 위반이라고 했다(종료 코드 1)
+monitor w/answer_petition.goethe w/kept.jsonl --world w/small.world

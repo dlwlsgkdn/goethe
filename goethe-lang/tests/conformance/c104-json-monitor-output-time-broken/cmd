@@ -1,0 +1,2 @@
+# C-104(43-1, 결정 480): 같은 로그의 --json 판. start 와 due 가 출력의 줄에서 셈한 2와 12다
+monitor w/answer_petition.goethe w/broken.jsonl --world w/small.world --json

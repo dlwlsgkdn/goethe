@@ -14,17 +14,17 @@ observes
   timer T2 : LapseAgain: only after Notice, at most 1 in total; if broken: drop
 
 lifecycle Petition.state                      resting: Idle, Shut
-  | # | in          | on                         | when | next  | does    | emits     |
-  | 1 | Idle        | Lodge                      | any  | Open  | nothing | Receipt() |
-  | 2 | Open, Again | Settle, Lapse, LapseAgain  | any  | Shut  | nothing | nothing   |
-  | 3 | Shut        | Appeal                     | any  | Again | nothing | Notice()  |
-  | 4 | Idle        | Settle                     | ignored |
-  | 5 | Idle        | Appeal                     | impossible since A1 |
-  | 6 | Idle        | Lapse                      | impossible since T1 |
-  | 7 | Idle        | LapseAgain                 | impossible since T2 |
-  | 8 | Open, Again, Shut | Lodge                | ignored |
-  | 9 | Open, Again | Appeal                     | ignored |
-  | 10 | Shut       | Settle, Lapse, LapseAgain  | ignored |
+  | #  | in                | on                        | when | next  | does    | emits     |
+  | 1  | Idle              | Lodge                     | any  | Open  | nothing | Receipt() |
+  | 2  | Open, Again       | Settle, Lapse, LapseAgain | any  | Shut  | nothing | nothing   |
+  | 3  | Shut              | Appeal                    | any  | Again | nothing | Notice()  |
+  | 4  | Idle              | Settle                    | ignored |
+  | 5  | Idle              | Appeal                    | impossible since A1 |
+  | 6  | Idle              | Lapse                     | impossible since T1 |
+  | 7  | Idle              | LapseAgain                | impossible since T2 |
+  | 8  | Open, Again, Shut | Lodge                     | ignored |
+  | 9  | Open, Again       | Appeal                    | ignored |
+  | 10 | Shut              | Settle, Lapse, LapseAgain | ignored |
   requires checked
 
 always

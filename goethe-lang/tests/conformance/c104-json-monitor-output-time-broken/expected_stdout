@@ -1,0 +1,115 @@
+{
+  "format": 4,
+  "command": "monitor",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "deadline-missed",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "기한 L1 위반: p 의 Receipt(t=2s)에서 10초 뒤인 t=12s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Again)",
+      "who": null,
+      "location": {
+        "file": "w/broken.jsonl",
+        "role": "log",
+        "line": 6,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "order": "p",
+        "start": 2,
+        "event": "Receipt",
+        "seconds": 10,
+        "deadline": "10초",
+        "due": 12,
+        "state": "Again"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+          "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "feature": "AnswerPetition",
+  "log": "broken.jsonl",
+  "received": 5,
+  "sent": 2,
+  "findings": [
+    {
+      "code": "deadline-missed",
+      "severity": "error",
+      "label": "발견",
+      "kind": null,
+      "message": "기한 L1 위반: p 의 Receipt(t=2s)에서 10초 뒤인 t=12s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Again)",
+      "who": null,
+      "location": {
+        "file": "w/broken.jsonl",
+        "role": "log",
+        "line": 6,
+        "section": "within",
+        "row": null,
+        "statement": "L1"
+      },
+      "trace": null,
+      "params": {
+        "id": "L1",
+        "order": "p",
+        "start": 2,
+        "event": "Receipt",
+        "seconds": 10,
+        "deadline": "10초",
+        "due": 12,
+        "state": "Again"
+      },
+      "repairs": {
+        "allowed": [
+          "로그의 사건과 진술 가운데 어느 쪽이 틀렸는지 사람에게 보고한다.",
+          "발견 줄이 `조건의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 보고에 적는다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          },
+          {
+            "id": "move-out",
+            "text": "판정할 수 있는 요구를 `delegated`나 `outside`로 옮긴다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "undecided": null,
+  "no_evidence": null,
+  "unexercised": [],
+  "evidence": null,
+  "beyond_bound": 0,
+  "unopened_values": 0
+}

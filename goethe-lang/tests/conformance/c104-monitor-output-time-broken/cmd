@@ -1,0 +1,2 @@
+# C-104(43-1, 결정 480): 접수증이 2초에 나가고, 기한이 끝나는 12초에 다시 열려 있으므로 어긴 것이다. 예전에는 10초에 끝난 것으로 보아 통과하고 증거를 남겼다(종료 코드 0)
+monitor w/answer_petition.goethe w/broken.jsonl --world w/small.world

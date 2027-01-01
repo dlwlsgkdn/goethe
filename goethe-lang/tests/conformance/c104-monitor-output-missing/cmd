@@ -1,0 +1,2 @@
+# C-104(43-1, 결정 480): 빠진 출력에서는 기한이 시작하지 않는다. 빠진 것이 이미 위반이다. 예전에는 기한 위반 한 줄이 더 나왔다(종료 코드는 1 그대로)
+monitor w/answer_petition.goethe w/missing.jsonl --world w/small.world
