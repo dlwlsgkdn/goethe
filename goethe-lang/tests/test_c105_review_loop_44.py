@@ -202,9 +202,11 @@ class SubjectPlaceTest(unittest.TestCase):
         return c.write("lamps.goethe", was)
 
     def said(self, c, *argv):
-        """명령의 결과에서 해시와 사본의 자리를 뺀 것. 어휘의 글이 달라 해시는 다르다."""
+        """명령의 결과에서 해시와 사본의 자리를 뺀 것. 어휘의 글이 달라 해시는 다르다. 사본의 자리는 지금 폴더에서 본 상대 경로로도 나오므로
+        폴더의 이름까지 이어진 글을 통째로 가린다(저장소와 임시 폴더가 같은 폴더 아래이면 c.dir 이 그 글에 들어 있지 않다)."""
         res = c.run(argv[0], self.FEATURE, *argv[1:], "--world", self.WORLD)
-        return res["exit"], re.sub(r"[0-9a-f]{12,64}", "#", json.dumps(res, ensure_ascii=False, sort_keys=True, default=str)).replace(c.dir, "")
+        text = re.sub(r"[0-9a-f]{12,64}", "#", json.dumps(res, ensure_ascii=False, sort_keys=True, default=str))
+        return res["exit"], re.sub(r"""[^\s"'(]*""" + re.escape(os.path.basename(c.dir)), "", text)
 
     def test_every_command_says_the_same_in_either_order(self):
         for argv, code in ((("check",), 0), (("questions",), 0), (("diff", "other.goethe"), 0), (("test", "--impl", "ring_service.py", *self.FEW), 0),
