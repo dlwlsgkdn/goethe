@@ -85,7 +85,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E1  Enter(c1, hours: 3)  ⇒  Fee(hours: 3, free: c1.free) equals 2 (expect 의 값이 정해지지 않습니다: Fee 을(를) 부르는 인자가 맞지 않습니다: hours 은(는) Fee 의 매개변수가 아닙니다. 매개변수는 time, free 입니다)",
+      "message": "E1  Enter(c1, hours: 3)  ⇒  Fee(hours: 3, free: c1.free) equals 2 (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: Fee 을(를) 부르는 인자가 맞지 않습니다: hours 은(는) Fee 의 매개변수가 아닙니다. 매개변수는 time, free 입니다. 일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)",
       "who": null,
       "location": {
         "file": "w/new/park.goethe",
@@ -109,13 +109,13 @@
         "trace_text": "Enter(c1, hours: 3)",
         "expect": "Fee(hours: 3, free: c1.free) equals 2",
         "detail": "Fee 을(를) 부르는 인자가 맞지 않습니다: hours 은(는) Fee 의 매개변수가 아닙니다. 매개변수는 time, free 입니다",
-        "form": "undefined"
+        "form": "unconfirmed"
       },
       "repairs": {
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭(나눗셈, 새 선언과 맞지 않는 부름의 인자)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {
@@ -214,7 +214,7 @@
       "severity": "error",
       "label": "충돌",
       "kind": null,
-      "message": "E1  Enter(c1, hours: 3)  ⇒  Fee(hours: 3, free: c1.free) equals 2 (expect 의 값이 정해지지 않습니다: Fee 을(를) 부르는 인자가 맞지 않습니다: hours 은(는) Fee 의 매개변수가 아닙니다. 매개변수는 time, free 입니다)",
+      "message": "E1  Enter(c1, hours: 3)  ⇒  Fee(hours: 3, free: c1.free) equals 2 (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: Fee 을(를) 부르는 인자가 맞지 않습니다: hours 은(는) Fee 의 매개변수가 아닙니다. 매개변수는 time, free 입니다. 일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)",
       "who": null,
       "location": {
         "file": "w/new/park.goethe",
@@ -238,13 +238,13 @@
         "trace_text": "Enter(c1, hours: 3)",
         "expect": "Fee(hours: 3, free: c1.free) equals 2",
         "detail": "Fee 을(를) 부르는 인자가 맞지 않습니다: hours 은(는) Fee 의 매개변수가 아닙니다. 매개변수는 time, free 입니다",
-        "form": "undefined"
+        "form": "unconfirmed"
       },
       "repairs": {
         "allowed": [
           "멈추고 사람에게 묻는다.",
           "예시를 고치지 않는다.",
-          "충돌 줄이 `expect 의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭(나눗셈, 새 선언과 맞지 않는 부름의 인자)을 알린다."
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
         ],
         "forbidden": [
           {

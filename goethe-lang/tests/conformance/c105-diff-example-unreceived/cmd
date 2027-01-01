@@ -1,0 +1,2 @@
+# C-105(PR #270 의 남은 질문의 답, 결정 484의 2): 새 진술이 Leave 를 받지 않는다. 사람이 답한 E1 의 사건열에 그 사건이 있으므로 까닭과 함께 충돌로 알린다. 예전에는 그 걸음을 지나치고 충돌이 없다고 했다
+diff w/pass.goethe w/new/pass.goethe --world w/small.world

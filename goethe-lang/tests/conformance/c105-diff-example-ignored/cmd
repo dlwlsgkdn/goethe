@@ -1,0 +1,2 @@
+# C-105(PR #270 의 남은 질문의 답, 결정 484의 2): Leave 를 받고 아무 일도 하지 않게(ignored) 바꿨다. 받는 사건이므로 E1 을 다시 돌리고, 답이 같아 충돌이 없다(c105-diff-example-unreceived 와 견줌)
+diff w/pass.goethe w/new/pass.goethe --world w/small.world

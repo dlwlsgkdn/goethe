@@ -1,0 +1,5 @@
+world gate
+  values Num: 0, 1, 5
+  gate g1:
+  car c1: free 1, room 0, gate g1
+  car c2: free 1, room 0, gate g1

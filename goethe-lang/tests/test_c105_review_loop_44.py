@@ -10,6 +10,8 @@
 했고, 그 너머의 진짜 차이를 보지 않았다.
 49-1, 49-2(결정 484): diff 가 이전 예시를 새 진술에서 다시 돌릴 때 부름의 인자를 이름으로 넘기고, 입력의 차례만 바뀐 예시를 바뀌었다고 하지 않는다.
 예전에는 자리로 넘겨 거짓 충돌이 나오거나 진짜 충돌이 가려졌다. 고정 자료는 fixtures/c105/car 와 pick 이다.
+결정 484의 2(PR #270 의 남은 질문의 답): 새 진술이 다시 돌리지 못하는 이전 예시는 까닭과 함께 충돌이다. 예전에는 새 진술이 받지 않는 사건 따위를
+지나치고 충돌이 없다고 했다. 고정 자료는 fixtures/c105/gate 이다.
 결정 485: 행이 대상 엔티티의 인스턴스를 적어 내보낸 사건은 그 인자가 선언의 몇째이든 그 인스턴스의 사건이다. 예전에는 첫째일 때만 그랬다.
 47-2: 어휘나 부른 단위의 선언만 바꾸면 diff 는 표의 글이 달라졌다고 하지 않는다. 바뀐 파일은 보증의 변화가 말한다.
 46-1: 내보내는 사건의 대상은 선언의 몇째 인자이든 인스턴스 자리에 한 번만 둔다. 예전에는 첫 인자일 때만 그래서, event Ring(room, lamp) 를
@@ -548,6 +550,129 @@ class OldExampleTest(unittest.TestCase):
                 self.assertEqual(run(order, *body), alone)
 
 
+class LostExampleTest(unittest.TestCase):
+    """결정 484의 2(PR #270 의 남은 질문의 답). 이전 예시를 새 진술에 적은 그대로 읽어 돌린다. 읽지 못하거나 이전 진술이 답한 걸음에 새 진술의 답이 없으면,
+    지나치고 충돌이 없다고 하지 않고 까닭과 함께 충돌로 적는다. 새 쪽의 E1 은 새 진술에 맞게 고쳐 적은 것이라, 이 충돌이 없으면 대개 종료 코드가 0 이다."""
+
+    V, F, W = "gates.goethe", "pass.goethe", "small.world"
+    TRACE, EXPECT = "Enter(c1, hours: 3, tag: Red), Leave(c2)", "c1.state equals In"
+    PASS = "| 1 | Out  | Enter | any  | In   | nothing | Paid(fee: hours) |"
+    SKIP = "  | 4 | Out  | Leave | ignored |\n"
+    LEAVE = "  | 3 | In   | Leave | any  | Gone | nothing | Bell() |\n"
+    GONE = "  | 5 | Gone | Enter | ignored |\n  | 6 | Gone | Leave | ignored |\n"
+    NO_GONE = ((F, GONE, ""), (F, "resting: Out, In, Gone", "resting: Out, In"), (V, "one of Out, In, Gone", "one of Out, In"), (F, "Paid, Bell", "Paid"))
+    UNRECEIVED = ((F, "received : Enter, Leave", "received : Enter"), (F, LEAVE, ""), (F, SKIP, "")) + NO_GONE
+    OPEN = ((W, "values Num: 0, 1, 3", "values Num: 0, 1, 5"),)       # 예시의 값 3 은 타입의 값이지만 범위가 열지 않는다
+    SINCE = "  A1  Leave: only after Enter, at most 9 in total\n      if broken: emit Bell, drop\n      requires monitored"
+
+    def lost(self, new, base=(), trace=TRACE, expect=EXPECT, other="c1.free equals 1"):
+        """(diff 의 종료 코드, 충돌마다의 까닭, 그 예시를 그대로 둔 새 진술의 check 의 종료 코드)."""
+        c = folder(self, "gate", "c105")
+        for name, old, text in (*base, (self.F, self.TRACE, trace), (self.F, self.EXPECT, expect)):
+            c.edit(name, old, text)
+        for side, more in (("new", ((self.F, f"trace: {trace}\n      expect: {expect}", f"trace:\n      expect: {other}"),)), ("kept", ())):
+            os.mkdir(c.path(side))
+            for name in (self.V, self.F, self.W, "fee.goethe"):
+                text = read(c.path(name))
+                for where, old, put in (*new, *more):
+                    if where == name:
+                        self.assertEqual(text.count(old), 1, old)
+                        text = text.replace(old, put)
+                c.write(f"{side}/{name}", text)
+        self.assertEqual(c.run("check", self.F)["exit"], 0)
+        res = c.run("diff", self.F, c.path("new/" + self.F))
+        self.assertEqual(res["errors"], [])
+        for d in res["conflicts"]:     # --json 은 form 으로 돌려 보고 어긋난 것과 확인하지 못한 것을 가른다
+            self.assertEqual(d["params"].get("form"), "unconfirmed" if "detail" in d["params"] else None)
+        self.found = [d["code"] for d in res["self_check"]]
+        self.message = [d["message"] for d in res["conflicts"]]
+        return res["exit"], [d["params"].get("detail") for d in res["conflicts"]], c.run("check", c.path("kept/" + self.F))["exit"]
+
+    def same(self, rows):
+        """(경우, 새 쪽의 고침, 더 넘길 것, 종료 코드, 까닭의 글이나 None, 그대로 둔 예시의 check 의 종료 코드)."""
+        for what, new, more, code, why, kept in rows:
+            with self.subTest(what):
+                got = self.lost(new, **more)
+                self.assertEqual((got[0], len(got[1]), got[2]), (code, int(why is not None), kept))
+                if why:
+                    self.assertIn(why, got[1][0])
+
+    def test_an_event_that_is_no_longer_received(self):
+        """받은 사건에서 빠진 것은 확인하지 못한 것이고, ignored 행은 받고 아무 일도 하지 않는다는 답이라 다시 돌린다."""
+        gone = "새 진술은 사건 Leave 을(를) 받지 않습니다"
+        quiet = ((self.F, self.LEAVE, "  | 3 | In   | Leave | ignored |\n"),) + self.NO_GONE
+        left = {"trace": "Enter(c1, hours: 3, tag: Red), Leave(c1)", "expect": "(count of Bell(c1)) equals 1"}
+        self.same((("received 에서 뺌", self.UNRECEIVED, {}, 1, gone, 2),
+                   ("어휘에서도 없앰", self.UNRECEIVED + ((self.V, "event Leave(car)\n", ""),), {}, 1, gone, 2),
+                   ("ignored 로 바꿈, 답이 같음", quiet, {}, 0, None, 0)))
+        self.assertEqual(self.lost(quiet, **left), (1, [None], 1))      # 돌려 보니 답이 다름. 까닭이 없는 충돌이다
+        self.assertEqual(self.lost(self.UNRECEIVED, **left)[:2], (1, [gone + "(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름)"]))
+        self.assertIn("사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: 새 진술은 사건 Leave", self.message[0])
+        self.assertIn("일부러 바꾼 것이어도 사람에게 다시 물어야 합니다", self.message[0])
+
+    def test_a_trace_that_the_new_statement_cannot_read(self):
+        room = ((self.V, "  room  : Num (changes)\n", ""), (self.W, "car c1: free 1, room 0,", "car c1: free 1,"))
+        few = (self.V, "type Num is integer, between 0 and 9", "type Num is integer, between 0 and 2")
+        self.same((("값의 이름을 바꿈, 표가 읽지 않음", ((self.V, "tag: Tag)", "mark: Tag)"),), {}, 1, "사건 Enter 에는 값 tag 이(가) 없습니다", 2),
+                   ("값을 뺌", ((self.V, ", tag: Tag)", ")"),), {}, 1, "사건 Enter 에는 값 tag 이(가) 없습니다", 2),
+                   ("값의 이름을 바꿈, 표가 읽음", ((self.V, "hours: Num, tag", "time: Num, tag"), (self.F, "fee: hours", "fee: time")), {}, 1, "새 표가 읽는 Enter 의 값 time", 2),
+                   ("수 타입에 없는 값", (few,), {"base": ((self.W, "0, 1, 3", "0, 1"),)}, 1, "hours 은(는) 타입 Num 이고, 3 은(는) 그 타입의 값이 아닙니다", 2),
+                   ("열거 타입에 없는 값", ((self.V, "one of Red, Blue", "one of Green, Blue"),), {}, 1, "tag 은(는) 타입 Tag 이고, Red 은(는) 그 타입의 값이 아닙니다", 2),
+                   ("범위의 values 에만 없는 값", ((self.W, "0, 1, 3", "0, 1"),), {}, 0, None, 0),
+                   ("범위에 없는 인스턴스, 이전 범위에서 확인함", ((self.W, "  car c2: free 1, room 0, gate g1\n", ""),), {}, 0, None, 2),
+                   ("범위에 없는 인스턴스, 이전 범위를 읽지 못함", room + ((self.W, "  car c2: free 1, room 0, gate g1\n", ""),), {}, 1, "표의 대상 Car 의 인스턴스 c2 이(가) 없습니다", 2)))
+
+    def test_a_step_that_the_new_statement_does_not_answer(self):
+        """범위가 열지 않은 값의 걸음은 탐색도 보지 않으므로, 그 예시를 그대로 둔 새 진술의 check 도 통과한다."""
+        one = {"base": self.OPEN, "trace": "Enter(c1, hours: 3, tag: Red)", "expect": "c2.state equals Out"}
+        low = self.PASS.replace("any ", "hours at most 1")
+        small = (self.F, self.PASS, low + "\n  | 7 | Out  | Enter | hours at least 5 | In   | nothing | Paid(fee: hours) |")
+        self.same((("맞는 행이 없음", (small,), one, 1, "새 표에 1번째 걸음 Enter(c1, hours: 3, tag: Red) 에 맞는 행이 없습니다", 0),
+                   ("맞는 행이 둘", ((self.F, self.PASS, small[2].replace("most 1", "most 3").replace("least 5", "least 3")),), one, 1, "맞는 행이 둘 이상입니다(#1, #7)", 0),
+                   ("impossible 이라고 한 것", ((self.F, self.PASS, low.replace("most 1", "least 5") + "\n  | 7 | Out  | Enter | impossible since I1 |"),),
+                    dict(one, base=((self.W, "values Num: 0, 1, 3", "values Num: 5, 6"),)), 1, "새 표의 #7 이(가) 1번째 걸음 Enter(c1, hours: 3, tag: Red) 은(는) 일어나지 않는다고 합니다", 0),
+                   ("넘김", ((self.F, self.SKIP, "  | 4 | Out  | Leave | handled by Night |\n"),), {}, 0, None, 0),
+                   ("깨진 가정의 if broken", ((self.F, self.SKIP, "  | 4 | Out  | Leave | impossible since A1 |\n"), (self.F, "assumes\n  none", "assumes\n" + self.SINCE)), {}, 0, None, 0)))
+        got = self.lost(((self.F, "fee: hours", "fee: hours + 7"),), **dict(one, base=((self.W, "values Num: 0, 1, 3", "values Num: 0, 1"),)))
+        self.assertEqual((got[0], [x[:x.index(":", 40)] for x in got[1]]), (1, ["1번째 걸음 Enter(c1, hours: 3, tag: Red) 의 값이 새 진술에서 정해지지 않습니다"]))
+        # 이전 진술도 답하지 않은 걸음은 새로 잃은 답이 아니다
+        self.assertEqual(self.lost((), **dict(one, base=self.OPEN + (small,))), (0, [], 0))
+
+    def test_an_expect_that_the_new_statement_cannot_read(self):
+        bell = ((self.F, "Bell() |", "nothing |"), (self.F, "Paid, Bell", "Paid"))
+        either = {"expect": "either (c1.state equals In) or (c1.room equals 3)"}
+        self.same((("어휘에서 없앤 사건의 횟수", bell + ((self.V, "event Bell(car)\n", ""),), {"expect": "(count of Bell(c1)) equals 0"}, 1, "어휘 Gates 에도 observes 에도 없는 사건입니다", 2),
+                   ("내보내지 않게 된 사건의 횟수", bell, {"expect": "(count of Bell(c1)) equals 0"}, 0, None, 0),
+                   ("없앤 상태", ((self.F, self.LEAVE, "  | 3 | In   | Leave | ignored |\n"),) + self.NO_GONE, {"expect": "c1.state is not Gone"}, 1, "expect 의 Gone 을(를) 읽지 못했습니다", 2),
+                   ("셈하지 않는 자리의 없앤 필드", ((self.V, "  room  : Num (changes)\n", ""), (self.W, "car c1: free 1, room 0,", "car c1: free 1,"), (self.W, "car c2: free 1, room 0,", "car c2: free 1,")),
+                    either, 1, "Car 에는 필드 room 이(가) 없습니다", 2)))
+
+    def test_a_unit_that_only_the_old_example_calls(self):
+        """새 진술이 부르지 않는 함수도 새 폴더에 있으면 읽어 돌린다. 예전에는 '어휘에 없는 정의' 라며 충돌로 적었다."""
+        fee = {"expect": "Fee(hours: 3, free: c1.free) equals 2"}
+        self.same((("그대로", (), fee, 0, None, 0),
+                   ("없앰", (("fee.goethe", "function Fee(", "function Cost("),), fee, 1, "어휘에 없는 정의: Fee", 2)))
+        self.assertEqual(self.lost((("fee.goethe", "hours - free", "hours"),), **fee), (1, [None], 1))
+
+    def test_a_unit_tells_which_value_has_no_place(self):
+        new = (("E1  call: Pick(a: 1, h: Red)\n      expect: result equals 1", "E1  call: Pick(a: 0, h: Blue)\n      expect: result equals 0"), ("equals Red: a", "equals Green: a"))
+        res = two_versions(self, folder(self, "pick", "c105"), "pick.goethe", "small.world", {"pick.goethe": new, "hues.goethe": (("Red, Blue", "Green, Blue"),)})
+        self.assertEqual([(d["params"]["id"], d["params"]["actual"]) for d in res["conflicts"]], [("E1", "입력이 달라 부르지 못함(h 의 값 Red 은(는) 새 타입 Hue 의 값이 아님)")])
+
+    def test_a_decision_row_that_no_longer_matches(self):
+        """결정표는 전부터 충돌이었다. 범위가 열지 않은 입력이라 새 표의 행에 틈이 있어도 예시가 말해 준다."""
+        rows = "\ntable\n  | # | a | h | result |\n  | 1 | at most 1 | any | 0 |\n  | 2 | {high} | Red | 1 |\n  | 3 | {high} | Blue | 0 |\n\nalways\n  I1  result at most 1\n      requires checked\n\nexamples\n  E1  call: Cut(a: {at}, h: Red)\n      expect: result equals 1\n"
+        head = "decision Cut(a: Num, h: Hue) : Num  uses Hues  grammar: 2\nunapproved\n"
+        c = folder(self, "pick", "c105")
+        os.mkdir(c.path("new"))
+        for side, text in (("", dict(high="at least 2", at=2)), ("new/", dict(high="at least 3", at=3))):
+            c.write(side + "cut.goethe", head + rows.format(**text)).write(side + "hues.goethe", read(c.path("hues.goethe"))).write(side + "small.world", read(c.path("small.world")))
+            self.assertEqual(c.run("check", c.path(side + "cut.goethe"))["exit"], 0)
+        res = c.run("diff", "cut.goethe", c.path("new/cut.goethe"))
+        self.assertEqual((res["exit"], [d["params"]["id"] for d in res["conflicts"]]), (1, ["E1"]))
+        self.assertIn("맞는 행이 0개입니다", res["conflicts"][0]["params"]["actual"])
+
+
 class NamedInstanceTest(unittest.TestCase):
     """결정 485(소유자의 답). 행이 대상 엔티티의 인스턴스를 적은 사건은 그 인자가 선언의 몇째이든 그 인스턴스의 사건이다."""
 
@@ -651,13 +776,14 @@ class GuideTest(unittest.TestCase):
                             ("language/03-world.md", "이름과 `item`이 엇갈리게 적어도 `rice` 줄은 이 선반을 읽습니다"),
                             ("language/14-mistakes.md", "| `… 의 한계 … 밖입니다` |"),
                             ("guide-ai.md", "이름으로 견주므로 적은 차례만 바꾼 것은 차이가 아니다"),
-                            ("guide-ai.md", "이름이 없어졌거나 인자가 모자라면 그 예시는 충돌이다(결정 484)"),
+                            ("guide-ai.md", "일부러 바꾼 것이어도 그 예시는 까닭과 함께 충돌이다. `ignored`로 받는 사건은 다시 돌린다(결정 484)"),
+                            ("guide-human.md", "일부러 바꾼 것이어도 나오고, 그 답이 틀렸다는 뜻이 아니라 더는 확인되지 않는다는 뜻입니다"),
                             ("guide-ai.md", "그 인자가 선언의 몇째이든 그 인스턴스의 사건이다"),
                             ("guide-ai.md", "둘째 자리는 그 사건의 인스턴스이고, 선언에서 대상이 몇째 인자이든 같다"),
                             ("language/05-lifecycle.md", "다른 꾸러미를 적은 사건은 그 꾸러미의 것입니다"),
                             ("language/appendix-f-laws.md", "다른 인스턴스를 적은 사건은 그 인스턴스의 것입니다"),
                             ("language/12-evidence.md", "행이 다른 꾸러미를 적어 내보낸 사건이면 둘째 자리는 그 꾸러미입니다"),
-                            ("language/13-changes.md", "이름이 바뀌었거나 인자가 더 필요하면 다시 돌리지 못하므로"),
+                            ("language/13-changes.md", "그런 예시는 일부러 바꾼 것이어도 까닭과 함께 충돌로 나옵니다(결정 484)"),
                             ("language/13-changes.md", "적은 차례만 바꾼 것은 동작의 차이가 아닙니다"),
                             ("language/15-functions.md", "머리가 예·아니오 입력이나 예·아니오를 내는 부름이면 `equals yes`, `equals no`로 적어도 됩니다"),
                             ("language/15-functions.md", "결정표의 머리에는 부름만 두고 칸에서 `yes`와 `no`로 갈라도 됩니다")):

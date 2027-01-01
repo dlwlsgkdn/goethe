@@ -1991,11 +1991,15 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c105-diff-example-call` | 1(0) | 부르는 함수의 입력의 차례와 셈을 함께 바꿔도 이전 예시의 충돌이 나옴(결정 484). 전에는 인자를 자리로 넘겨 충돌이 없다고 했음 |
 | `c105-diff-example-renamed` | 1(0) | 입력의 이름을 바꿔 이전 예시의 부름을 옮기지 못하면 까닭과 함께 충돌로 적음. 전에는 자리로 짐작했음 |
 | `c105-json-diff-example-renamed` | 1(0) | 같은 것의 `--json` 판. 까닭이 `conflicts`의 `params.detail`에 있음 |
+| `c105-diff-example-unreceived` | 1(0) | 이전 예시의 사건열에 새 진술이 받지 않는 사건이 있으면 까닭과 함께 충돌로 적음(결정 484의 2). 전에는 그 걸음을 지나치고 충돌이 없다고 했음 |
+| `c105-json-diff-example-unreceived` | 1(0) | 같은 것의 `--json` 판. `params.form`이 `unconfirmed`임 |
+| `c105-diff-example-ignored` | 0(0) | 같은 사건을 `ignored`로 바꾸면 받는 사건이므로 다시 돌리고, 답이 같아 충돌이 없음. 전과 같음 |
+| `c105-diff-example-lost` | 1(0) | 없앤 열거 값, 맞는 행이 없는 걸음, 어휘에서 없앤 사건의 횟수가 저마다의 까닭으로 충돌이고, 다시 돌려 성립하는 E4는 나오지 않음. 전에는 충돌이 없다고 했음 |
 | `c105-diff-unit-example-order` | 0(0) | 함수의 입력의 차례만 바꾸면 그대로인 예시를 바뀌었다고 하지 않음. 전에는 E1과 E2의 문장이 바뀌었다고 했음 |
 | `c105-diff-unit-example-callee` | 1(0) | 예시가 부르는 함수의 셈이 바뀌어 새 `check`에서 어긋난 예시가 자체 검사에 나옴. 전에는 어디에도 없었음 |
 | `c105-check-named-instance` | 1(1) | 대상이 둘째 인자여도 행이 적은 등의 사건임(결정 485). 가장 짧은 시나리오가 `Go(a) → Go(b)`임. 전에는 `Go(a)`였음 |
 
-`test_c105_review_loop_44.py`가 단위 시험입니다. `SentTest`가 결정 481의 앞뒤 비교 표와, 표와 가정이 읽는 횟수는 그대로인 것을, `ValuedAlarmTest`가 값이나 다른 엔티티를 싣는 경보가 뒤늦게 나온 로그를, `SubjectPlaceTest`가 대상이 첫 인자가 아닌 사건의 글과 판정이 첫 인자일 때와 같은지를, `RowWordsTest`가 어휘나 부른 함수의 선언만 바꿨을 때의 `diff`를, `ArgumentOrderTest`가 인자, 입력, 행, 열의 차례만 바꿨을 때와 진짜 차이를 함께 바꿨을 때의 `diff`를, `OldExampleTest`가 이전 예시의 부름을 새 진술에 이름으로 넘기는지와 옮기지 못하는 예시를, `NamedInstanceTest`가 행이 다른 인스턴스를 적은 사건의 답이 대상의 자리 셋에서 같은지를, `GuideTest`가 안내서의 글이 있는지, 선반을 이름으로 찾는지, 결정표의 머리마다 칸에 적을 수 있는 예·아니오의 꼴을 봅니다. 경보가 싣는 값을 견주지 않는 것과 그 예외는 `test_c65_principles.py`의 `LawTest.test_19`가 `test`(Python 클래스와 어댑터)와 `monitor`로 돌려 봅니다.
+`test_c105_review_loop_44.py`가 단위 시험입니다. `SentTest`가 결정 481의 앞뒤 비교 표와, 표와 가정이 읽는 횟수는 그대로인 것을, `ValuedAlarmTest`가 값이나 다른 엔티티를 싣는 경보가 뒤늦게 나온 로그를, `SubjectPlaceTest`가 대상이 첫 인자가 아닌 사건의 글과 판정이 첫 인자일 때와 같은지를, `RowWordsTest`가 어휘나 부른 함수의 선언만 바꿨을 때의 `diff`를, `ArgumentOrderTest`가 인자, 입력, 행, 열의 차례만 바꿨을 때와 진짜 차이를 함께 바꿨을 때의 `diff`를, `OldExampleTest`가 이전 예시의 부름을 새 진술에 이름으로 넘기는지와 옮기지 못하는 예시를, `LostExampleTest`가 새 진술이 이전 예시를 다시 돌리지 못하는 까닭의 갈래마다 충돌과 종료 코드를, `NamedInstanceTest`가 행이 다른 인스턴스를 적은 사건의 답이 대상의 자리 셋에서 같은지를, `GuideTest`가 안내서의 글이 있는지, 선반을 이름으로 찾는지, 결정표의 머리마다 칸에 적을 수 있는 예·아니오의 꼴을 봅니다. 경보가 싣는 값을 견주지 않는 것과 그 예외는 `test_c65_principles.py`의 `LawTest.test_19`가 `test`(Python 클래스와 어댑터)와 `monitor`로 돌려 봅니다.
 
 기대가 바뀐 기존 사례는 여섯이고(`c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c76-json-check-undefined-reason`), `--json`의 `충돌`에 붙는 안내 문구 한 줄만 바뀌었습니다. 종료 코드는 그대로입니다.
 

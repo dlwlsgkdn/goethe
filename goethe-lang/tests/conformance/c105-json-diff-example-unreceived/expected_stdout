@@ -1,0 +1,661 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 1,
+  "summary": {
+    "result": "fail",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 7
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Leave(c1)",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Leave",
+          "c1"
+        ]
+      ],
+      "params": {
+        "trace_text": "Leave(c1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Enter(c1, hours: 0) → Leave(c1)",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Enter",
+          "c1",
+          {
+            "hours": 0
+          }
+        ],
+        [
+          "Leave",
+          "c1"
+        ]
+      ],
+      "params": {
+        "trace_text": "Enter(c1, hours: 0) → Leave(c1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle: resting 이(가) 바뀌었습니다: Gone, In, Out → In, Out",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "clause": "resting",
+        "before": "Gone, In, Out",
+        "after": "In, Out"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: emitted 이(가) 바뀌었습니다: Bell, Paid → Paid",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "emitted",
+        "before": "Bell, Paid",
+        "after": "Paid"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: received 이(가) 바뀌었습니다: Enter, Leave → Enter",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "received",
+        "before": "Enter, Leave",
+        "after": "Enter"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "E1: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: w/gates.goethe → w/new/gates.goethe (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "w/new/gates.goethe",
+        "role": "vocabulary",
+        "line": 12,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "w/gates.goethe",
+        "after": "w/new/gates.goethe",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "example-conflict",
+      "severity": "error",
+      "label": "충돌",
+      "kind": null,
+      "message": "E1  Enter(c1, hours: 3, tag: Red) → Leave(c2)  ⇒  c1.state equals In (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: 새 진술은 사건 Leave 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름). 일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": [
+        [
+          "Enter",
+          "c1",
+          {
+            "hours": 3,
+            "tag": "Red"
+          }
+        ],
+        [
+          "Leave",
+          "c2"
+        ]
+      ],
+      "params": {
+        "id": "E1",
+        "trace_text": "Enter(c1, hours: 3, tag: Red) → Leave(c2)",
+        "expect": "c1.state equals In",
+        "detail": "새 진술은 사건 Leave 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름)",
+        "form": "unconfirmed"
+      },
+      "repairs": {
+        "allowed": [
+          "멈추고 사람에게 묻는다.",
+          "예시를 고치지 않는다.",
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "pass.goethe",
+  "new": "pass.goethe",
+  "behaviour": [
+    {
+      "trace": [
+        [
+          "Leave",
+          "c1"
+        ]
+      ],
+      "before": "무시  (lifecycle #4)",
+      "after": "c1: 상태 Out 에서 사건 Leave 에 맞는 행이 없음",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Leave(c1)",
+        "who": null,
+        "location": {
+          "file": "w/new/pass.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Leave",
+            "c1"
+          ]
+        ],
+        "params": {
+          "trace_text": "Leave(c1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    },
+    {
+      "trace": [
+        [
+          "Enter",
+          "c1",
+          {
+            "hours": 0
+          }
+        ],
+        [
+          "Leave",
+          "c1"
+        ]
+      ],
+      "before": "c1: In → Gone, emits Bell(c1)  (lifecycle #3)",
+      "after": "c1: 상태 In 에서 사건 Leave 에 맞는 행이 없음",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Enter(c1, hours: 0) → Leave(c1)",
+        "who": null,
+        "location": {
+          "file": "w/new/pass.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Enter",
+            "c1",
+            {
+              "hours": 0
+            }
+          ],
+          [
+            "Leave",
+            "c1"
+          ]
+        ],
+        "params": {
+          "trace_text": "Enter(c1, hours: 0) → Leave(c1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "rules_only": null,
+  "scope_edges": 0,
+  "guarantees": [
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "lifecycle: resting 이(가) 바뀌었습니다: Gone, In, Out → In, Out",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "lifecycle",
+        "clause": "resting",
+        "before": "Gone, In, Out",
+        "after": "In, Out"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: emitted 이(가) 바뀌었습니다: Bell, Paid → Paid",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "emitted",
+        "before": "Bell, Paid",
+        "after": "Paid"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "clause-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "observes: received 이(가) 바뀌었습니다: Enter, Leave → Enter",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "observes",
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "id": "observes",
+        "clause": "received",
+        "before": "Enter, Leave",
+        "after": "Enter"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "statement-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "E1: 문장이 바뀌었습니다",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": null,
+      "params": {
+        "id": "E1"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: w/gates.goethe → w/new/gates.goethe (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "w/new/gates.goethe",
+        "role": "vocabulary",
+        "line": 12,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "w/gates.goethe",
+        "after": "w/new/gates.goethe",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [
+    {
+      "code": "example-conflict",
+      "severity": "error",
+      "label": "충돌",
+      "kind": null,
+      "message": "E1  Enter(c1, hours: 3, tag: Red) → Leave(c2)  ⇒  c1.state equals In (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: 새 진술은 사건 Leave 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름). 일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)",
+      "who": null,
+      "location": {
+        "file": "w/new/pass.goethe",
+        "role": "feature",
+        "line": null,
+        "section": "examples",
+        "row": null,
+        "statement": "E1"
+      },
+      "trace": [
+        [
+          "Enter",
+          "c1",
+          {
+            "hours": 3,
+            "tag": "Red"
+          }
+        ],
+        [
+          "Leave",
+          "c2"
+        ]
+      ],
+      "params": {
+        "id": "E1",
+        "trace_text": "Enter(c1, hours: 3, tag: Red) → Leave(c2)",
+        "expect": "c1.state equals In",
+        "detail": "새 진술은 사건 Leave 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름)",
+        "form": "unconfirmed"
+      },
+      "repairs": {
+        "allowed": [
+          "멈추고 사람에게 묻는다.",
+          "예시를 고치지 않는다.",
+          "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, 새 선언과 맞지 않는 이름이나 값)을 알린다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-examples",
+            "text": "사람이 답한 예시를 고치거나 지운다."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "changed": true,
+  "weakened": []
+}

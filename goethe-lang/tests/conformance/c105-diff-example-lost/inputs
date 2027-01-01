@@ -1,0 +1,5 @@
+tests/fixtures/c105/gate/gates.goethe w/gates.goethe
+tests/fixtures/c105/gate-four/pass.goethe w/pass.goethe
+tests/fixtures/c105/gate-four/small.world w/small.world
+tests/fixtures/c105/gate-lost/gates.goethe w/new/gates.goethe
+tests/fixtures/c105/gate-lost/pass.goethe w/new/pass.goethe

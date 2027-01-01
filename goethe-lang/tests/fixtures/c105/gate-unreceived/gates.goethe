@@ -1,0 +1,20 @@
+vocabulary Gates                              owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+type Tag is one of Red, Blue
+
+entity Gate
+
+entity Car
+  free  : Num
+  room  : Num (changes)
+  gate  : Gate
+  state : one of Out, In
+
+define near(car, gate) : yes or no
+  is car.gate equals gate
+
+event Enter(car, hours: Num, tag: Tag)
+event Leave(car)
+event Paid(car, fee: Num)
+event Bell(car)
