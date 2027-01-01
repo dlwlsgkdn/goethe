@@ -2,7 +2,7 @@
   "_about": "엔진과 작업실 자료의 이름과 해시, Pyodide 의 판. press/build.py 가 만든다. 손으로 고치지 않는다.",
   "brief": {
     "file": "brief.json",
-    "sha256": "9486eaab3a74d51d564f074c92df3a9cafc7b1afe682d1110184a6bcb44ad817"
+    "sha256": "5c916f2959721302c01a6e8ea9729f7ed2e941bd47c6bc1303e202a99cdd8e82"
   },
   "engine": {
     "bytes": 1923,
@@ -149,10 +149,10 @@
           "sha256": "bdce300e0b348ccc98ce2100bafb5c3ade8867b58049f88f299531103fc63f00"
         },
         {
-          "bytes": 68414,
-          "file": "goethe_lang/impl.59b26d7dff9a.py.txt",
+          "bytes": 67993,
+          "file": "goethe_lang/impl.5124d19bee95.py.txt",
           "name": "impl.py",
-          "sha256": "59b26d7dff9a8e9fceb8b059f9d9afb14c101744cc76c1881afe4b9b2103fee6"
+          "sha256": "5124d19bee9582f8b3154764786e9d6df1d4688629da8234d48352111c402b32"
         },
         {
           "bytes": 11251,
@@ -179,16 +179,16 @@
           "sha256": "db81d98d4358514a960c1fea15124994bac346d3550ad4c25bb3d70033a12ce9"
         },
         {
-          "bytes": 70180,
-          "file": "goethe_lang/model.1b448836e07c.py.txt",
+          "bytes": 71073,
+          "file": "goethe_lang/model.c15584d73332.py.txt",
           "name": "model.py",
-          "sha256": "1b448836e07c6119a388f15899678b4f206a8aee569cec1ab052aab9643366db"
+          "sha256": "c15584d73332c1401811912e957d56132f7ef3d5e9a497c1154dce7bf78b9d14"
         },
         {
-          "bytes": 56490,
-          "file": "goethe_lang/monitor.7bd8d00102a4.py.txt",
+          "bytes": 57090,
+          "file": "goethe_lang/monitor.3539a5fd52c8.py.txt",
           "name": "monitor.py",
-          "sha256": "7bd8d00102a4d2927089c601162507ce791e0af92b2d1fd162dd5b7910655815"
+          "sha256": "3539a5fd52c8bf0fe7832f7778b3bcaf589356ab30b1671828378e17732ccb8d"
         },
         {
           "bytes": 89071,

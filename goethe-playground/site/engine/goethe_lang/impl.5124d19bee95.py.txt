@@ -37,11 +37,10 @@ from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipp
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model, placed, safe_step
+from .model import Model, in_type, placed, safe_step
 from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
-from .numeric import is_member
-from .syntax import declared_whole, need_file, rel
+from .syntax import need_file, rel
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -266,8 +265,8 @@ def short(model, g):
     """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름이나 목록의 항목의
     필드 값…, NV(이름, 값)…)이고 그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이
     args 의 키와 꼴을 갖추어야 (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더
-    실은 것은 맞지 않는다(독립 검토의 두 번째 바퀴). 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고 값은 그 타입의
-    값이어야 한다(Reader.check_rest 와 같음, 1단계의 사). 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없는 사건(2판이
+    실은 것은 맞지 않는다(독립 검토의 두 번째 바퀴). 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고 값과 항목의 필드는 그 타입의
+    값이어야 한다(Reader.check_rest 와 같음, 1단계의 사, 결정 491). 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없는 사건(2판이
     아직 읽지 않는 사건. Reader.sent 의 out-params)은 물러서지 않고 진술의 꼴 그대로 견준다."""
     if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
         return None
@@ -286,15 +285,6 @@ def short(model, g):
     if not all(in_type(vocab, x["type"], v.value) for x, v in zip(values, vals)):
         return None
     return g[:2]
-
-
-def in_type(vocab, ty, x):
-    """값 x 가 타입 ty 의 값인가(수는 정수이고 한계·step·one of 안, 열거·예아니오는 그 이름, 이름 타입은 글)."""
-    t = vocab.types.get(ty)
-    if isinstance(t, NumType):
-        return isinstance(x, int) and not isinstance(x, bool) and is_member(t, x)
-    dom = declared_whole(ty, vocab)
-    return isinstance(x, str) and (dom is None or x in dom)
 
 
 def same(model, want, got, always=False):
