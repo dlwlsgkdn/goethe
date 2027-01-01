@@ -1,0 +1,18 @@
+function Pick(a: Num, h: Hue) : Num  uses Hues  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when h equals Red: a
+  when h equals Blue: 0
+
+always
+  none
+
+examples
+  E1  call: Pick(a: 1, h: Red)
+      expect: result equals 1
+  E2  call: Pick(a: 3, h: Blue)
+      expect: result equals Twin(x: 0, y: 3)

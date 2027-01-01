@@ -1,0 +1,11 @@
+function Twin(x: Num, y: Num) : Num  uses Hues  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  x
+
+always
+  none

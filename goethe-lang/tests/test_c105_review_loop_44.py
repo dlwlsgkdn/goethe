@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C-105 의 시험: 평가 반복 44~48바퀴의 발견.
+"""C-105 의 시험: 평가 반복 44~49바퀴의 발견.
 
 44-1(결정 481): monitor 가 기한의 조건을 볼 때, 내보낸 사건의 count of 는 그 기한이 끝나는 시각까지 로그에 정말 나온 것만 센다. 예전에는 받은 사건의
 줄에서 그 걸음의 출력을 모두 세어, 응답을 기다리는 기한이 아무리 늦은 응답에도 지켜졌다.
@@ -8,6 +8,9 @@
 45-2: 경보가 싣는 값은 진술이 정하지 않는다는 말을 사람이 읽는 안내서에도 적는다.
 48-1(결정 483): diff 는 내보내는 사건의 인자와 함수·결정표의 입력을 자리가 아니라 이름으로 견준다. 예전에는 선언의 차례만 바꿔도 동작의 차이라
 했고, 그 너머의 진짜 차이를 보지 않았다.
+49-1, 49-2(결정 484): diff 가 이전 예시를 새 진술에서 다시 돌릴 때 부름의 인자를 이름으로 넘기고, 입력의 차례만 바뀐 예시를 바뀌었다고 하지 않는다.
+예전에는 자리로 넘겨 거짓 충돌이 나오거나 진짜 충돌이 가려졌다. 고정 자료는 fixtures/c105/car 와 pick 이다.
+결정 485: 행이 대상 엔티티의 인스턴스를 적어 내보낸 사건은 그 인자가 선언의 몇째이든 그 인스턴스의 사건이다. 예전에는 첫째일 때만 그랬다.
 47-2: 어휘나 부른 단위의 선언만 바꾸면 diff 는 표의 글이 달라졌다고 하지 않는다. 바뀐 파일은 보증의 변화가 말한다.
 46-1: 내보내는 사건의 대상은 선언의 몇째 인자이든 인스턴스 자리에 한 번만 둔다. 예전에는 첫 인자일 때만 그래서, event Ring(room, lamp) 를
 Ring(a, r1, a) 로 내고 안내서대로 쓴 구현을 떨어뜨렸다. 고정 자료는 fixtures/c105/ring 이다.
@@ -430,6 +433,204 @@ class ArgumentOrderTest(unittest.TestCase):
             with self.subTest(main, want=want):
                 self.assertNotEqual(old, new)
                 self.assertEqual(self.unit(main, (old, new)), ([], 10 if main == "place.goethe" else 90, want))
+
+
+class OldExampleTest(unittest.TestCase):
+    """49-1, 49-2(결정 484). 이전 예시를 새 진술에서 다시 돌릴 때 부름의 인자를 이름으로 넘긴다."""
+
+    LOTS, FEE, PARK, LOT = "lots.goethe", "fee.goethe", "park.goethe", "lot.world"
+    HEAD = ("Fee(hours: Num, free: Num)", "Fee(free: Num, hours: Num)")
+    TURNED = (("when hours at most free: 0", "when free at most hours: 0"), ("when hours more than free: hours - free", "when free more than hours: free - hours"))
+    ROOM, OTHER = ("room(car, lot)", "room(lot, car)"), ("is car.lot equals lot", "is car.lot is not lot")
+    ASKED = "Fee(hours: 3, free: c1.free) equals 2"
+
+    def car(self, edits, base=()):
+        """(종료 코드, 충돌마다 (번호, 까닭), 자체 검사의 코드, 새 진술의 check 의 종료 코드)."""
+        c = folder(self, "car", "c105")
+        res = two_versions(self, c, self.PARK, self.LOT, edits, base)
+        self.assertEqual(res["behaviour"], [])
+        return (res["exit"], [(d["params"]["id"], d["params"].get("detail")) for d in res["conflicts"]], [d["code"] for d in res["self_check"]],
+                c.run("check", c.path("new/" + self.PARK), "--world", c.path("new/" + self.LOT))["exit"])
+
+    def test_the_call_in_an_old_example_goes_by_name(self):
+        fee = lambda *edits: {self.FEE: edits}      # noqa: E731
+        vocab = ((self.PARK, self.ASKED, "room(car: c1, lot: l1) equals yes"),)
+        nested = ((self.PARK, self.ASKED, "Fee(hours: Fee(hours: 3, free: 0), free: c1.free) equals 2"),)
+        every = ((self.PARK, self.ASKED, "for every car in cars: room(car: car, lot: l1) equals yes"),)
+        for what, edits, base, want in (
+                ("차례만", fee(self.HEAD), (), (0, [], [], 0)),
+                ("셈만", fee(*self.TURNED), (), (1, [("E1", None)], [], 1)),
+                ("차례와 셈", fee(self.HEAD, *self.TURNED), (), (1, [("E1", None)], [], 1)),      # 예전에는 충돌이 없고 0 이었다
+                ("겹친 부름, 차례만", fee(self.HEAD), nested, (0, [], [], 0)),
+                ("겹친 부름, 차례와 셈", fee(self.HEAD, *self.TURNED), nested, (1, [("E1", None)], [], 1)),
+                ("정의, 차례만", {self.LOTS: (self.ROOM,)}, vocab, (0, [], [], 0)),
+                ("정의, 차례와 셈", {self.LOTS: (self.ROOM, self.OTHER)}, vocab, (1, [("E1", None)], ["example-conflict"], 1)),
+                ("for every 안의 정의, 차례만", {self.LOTS: (self.ROOM,)}, every, (0, [], [], 0)),
+                ("for every 안의 정의, 차례와 셈", {self.LOTS: (self.ROOM, self.OTHER)}, every, (1, [("E1", None)], ["example-conflict"], 1))):
+            with self.subTest(what):
+                self.assertEqual(self.car(edits, base), want)
+
+    def test_a_call_that_cannot_be_moved_is_a_conflict(self):
+        """새 선언에 없는 이름이나 모자란 인자가 있으면 자리로 짐작하지 않고 까닭을 적는다."""
+        for what, fee, park, why in (
+                ("이름을 바꿈", (("Fee(hours: Num", "Fee(time: Num"), ("when hours at most", "when time at most"), ("when hours more than free: hours", "when time more than free: time")),
+                 ("Fee(hours:", "Fee(time:"), "hours 은(는) Fee 의 매개변수가 아닙니다"),
+                ("더함", (("free: Num)", "free: Num, over: Num)"),), ("c1.free)", "c1.free, over: 0)"), "매개변수 over 의 인자가 없습니다"),
+                ("뺌", ((", free: Num)", ")"), ("at most free", "at most 1"), ("more than free: hours - free", "more than 1: hours - 1")), (", free: c1.free)", ")"),
+                 "free 은(는) Fee 의 매개변수가 아닙니다")):
+            with self.subTest(what):
+                code, conflicts, found, check = self.car({self.FEE: fee, self.PARK: (park,)})
+                self.assertEqual((code, [i for i, _ in conflicts], found, check), (1, ["E1"], [], 0))
+                self.assertIn(why, conflicts[0][1])
+
+    STEP, GIVEN = "Enter(c1, hours: 3)", "Enter(c1, hours: 3, extra: 1)"
+    TWO = ((LOTS, "Enter(car, hours: Num)", "Enter(car, hours: Num, extra: Num)"), (PARK, STEP, GIVEN), (PARK, "Paid(fee: 0)", "Paid(fee: hours)"),
+           (PARK, ASKED, "c1.state equals In"))
+
+    def test_the_values_of_a_trace_go_by_name(self):
+        for what, edits, want in (
+                ("선언의 차례", {self.LOTS: (("hours: Num, extra: Num", "extra: Num, hours: Num"),)}, (0, [], [], 0)),
+                ("예시에 적은 차례", {self.PARK: ((self.GIVEN, "Enter(c1, extra: 1, hours: 3)"),)}, (0, [], [], 0))):
+            with self.subTest(what):
+                self.assertEqual(self.car(edits, self.TWO), want)
+        res = two_versions(self, folder(self, "car", "c105"), self.PARK, self.LOT, {self.PARK: ((self.GIVEN, "Enter(c1, extra: 1, hours: 3)"),)}, self.TWO)
+        self.assertEqual((res["guarantees"], res["changed"]), ([], False))
+        # 새 표가 읽는 값이 이전 예시에 없으면 전처럼 충돌이고, 이제 그 까닭을 적는다
+        res = two_versions(self, folder(self, "car", "c105"), self.PARK, self.LOT,
+                           {self.LOTS: (("hours: Num, extra", "time: Num, extra"),), self.PARK: ((self.GIVEN, "Enter(c1, time: 3, extra: 1)"), ("fee: hours", "fee: time"))}, self.TWO)
+        self.assertEqual([d["params"].get("detail") for d in res["conflicts"]], ["새 표가 읽는 Enter 의 값 time 을(를) 이 사건열이 싣지 않습니다"])
+
+    def unit(self, *edits, twin=(), base=()):
+        """함수 Pick 의 diff 의 (종료 코드, 충돌, 자체 검사의 예시, 예시의 변화)."""
+        c = folder(self, "pick", "c105")
+        res = two_versions(self, c, "pick.goethe", "small.world", {"pick.goethe": edits, "twin.goethe": twin}, base)
+        return (res["exit"], [d["params"]["id"] for d in res["conflicts"]], [d["params"]["id"] for d in res["self_check"] if d["code"] == "example-conflict"],
+                [(d["code"], d["params"]["id"]) for d in res["guarantees"] if d["location"]["section"] == "examples"])
+
+    def test_the_examples_of_a_unit(self):
+        turned, answer = ("Pick(a: Num, h: Hue)", "Pick(h: Hue, a: Num)"), ("when h equals Red: a", "when h equals Red: 0")
+        for what, edits, want in (
+                ("차례만", (turned,), (0, [], [], [])),
+                ("차례와 예시에 적은 차례", (turned, ("Pick(a: 1, h: Red)", "Pick(h: Red, a: 1)")), (0, [], [], [])),
+                ("차례와 답", (turned, answer), (1, ["E1"], [], [])),      # 예전에는 자체 검사에도 한 번 더 나왔다
+                ("답만", (answer,), (1, ["E1"], [], [])),
+                ("차례와 예시의 값", (turned, ("Pick(a: 1, h: Red)", "Pick(a: 3, h: Red)"), ("result equals 1", "result equals 3")), (0, [], [], [("statement-changed", "E1"), ("clause-changed", "E1")])),
+                ("이름을 바꿈", (("a: Num", "b: Num"), ("Red: a", "Red: b"), ("Pick(a: 1", "Pick(b: 1"), ("Pick(a: 3", "Pick(b: 3")), (1, ["E1", "E2"], [], [("statement-changed", "E1"), ("statement-changed", "E2")])),
+                ("입력을 더함", (("h: Hue)", "h: Hue, b: Num)"), ("h: Red)", "h: Red, b: 0)"), ("h: Blue)", "h: Blue, b: 0)")), (1, ["E1", "E2"], [], [("statement-changed", "E1"), ("statement-changed", "E2")]))):
+            with self.subTest(what):
+                self.assertEqual(self.unit(*edits), want)
+
+    def test_an_example_that_only_the_new_check_breaks_is_told(self):
+        """이전 예시의 expect 는 이전 쪽의 단위로 읽는다. 그 단위의 셈이 바뀌어 새 check 에서만 어긋나는 예시는 자체 검사에 나온다(예전에는 어디에도 없었다)."""
+        turned, body = ("x: Num, y: Num", "y: Num, x: Num"), ("gives\n  x", "gives\n  y")
+        for what, twin, want in (("차례만", (turned,), (0, [], [], [])), ("셈만", (body,), (1, [], ["E2"], [])), ("차례와 셈", (turned, body), (1, [], ["E2"], []))):
+            with self.subTest(what):
+                self.assertEqual(self.unit(twin=twin), want)
+
+    def test_every_other_place_of_a_call(self):
+        """차례만 바꾼 것은 아무것도 내지 않고, 차례와 셈을 함께 바꾼 것은 셈만 바꾼 것과 같은 것을 낸다."""
+        plain = (self.PARK, self.ASKED, "c1.state equals In")
+        more = "      requires checked\n\nwithin"
+        said = lambda words: (self.PARK, more, f"      requires checked\n  I2  {words}\n{more}")      # noqa: E731
+        fee, room = (self.FEE, self.HEAD, self.TURNED), (self.LOTS, self.ROOM, (self.OTHER,))
+        for what, (name, order, body), base, found in (
+                ("불변식", fee, said("for every car in cars: Fee(hours: 3, free: car.free) equals 2"), ["invariant-broken"]),
+                ("정의를 부르는 불변식", room, said("for every car in cars: room(car: car, lot: car.lot) equals yes"), ["invariant-broken"]),
+                ("기한의 조건", fee, (self.PARK, "within\n  none", "within\n  L1  within 2 hours of Paid(car): Fee(hours: 3, free: car.free) equals 2\n      requires checked, monitored"), ["within"]),
+                ("내보내는 값", fee, (self.PARK, "Paid(fee: 0)", "Paid(fee: Fee(hours: hours, free: car.free))"), [])):
+            def run(*edits):
+                res = two_versions(self, folder(self, "car", "c105"), self.PARK, self.LOT, {name: edits}, (plain, base))
+                return [(x["trace"], x["before"], x["after"]) for x in res["behaviour"]], [d["code"] for d in res["self_check"]], res["exit"]
+            with self.subTest(what):
+                self.assertEqual(run(order), ([], [], 0))
+                alone = run(*body)
+                self.assertEqual((alone[1], bool(alone[0])), (found, not found))
+                self.assertEqual(run(order, *body), alone)
+
+
+class NamedInstanceTest(unittest.TestCase):
+    """결정 485(소유자의 답). 행이 대상 엔티티의 인스턴스를 적은 사건은 그 인자가 선언의 몇째이든 그 인스턴스의 사건이다."""
+
+    PLACES = ("event Each(lamp, hall, room)", "event Each(hall, lamp, room)", "event Each(hall, room, lamp)")
+    LAMPS, LAMP, HALL = "lamps.goethe", "ring_lamp.goethe", "hall.world"
+    EACH = (LAMP, "for every r in rooms: Each(room: r)", "for every x in lamps: Each(hall: x.hall, room: x.room, lamp: x)")
+    COUNT = (LAMP, "(count of Ring(lamp)) at most 1", "(count of Each(lamp)) at most 2")
+    ONCE = (LAMP, "(count of Each(lamp)) at most 2", "(count of Each(lamp)) at most 1")
+    ASK = (LAMP, "outside\n  none\n", "outside\n  none\n\nexamples\n  E1  trace: Go(a)\n      expect: (count of Each(b)) equals 1\n")
+
+    def copy(self, place, *edits):
+        c = folder(self, "ring", "c105")
+        for name, old, new in ((self.LAMPS, "event Each(room, lamp)", place), self.EACH, self.COUNT, self.ASK, *edits):
+            c.edit(name, old, new)
+        return c
+
+    def alike(self, argv, *edits, impl=None):
+        """세 자리의 선언에서 명령의 결과가 해시와 사본의 자리를 빼고 같은지 보고, 그 결과를 돌려준다."""
+        got = []
+        for place in self.PLACES:
+            c = self.copy(place, *edits)
+            if impl:
+                c.write("own.py", impl)
+            res = c.run(argv[0], self.LAMP, *argv[1:], "--world", self.HALL)
+            text = re.sub(r"[0-9a-f]{12,64}", "#", json.dumps(res, ensure_ascii=False, sort_keys=True, default=str))
+            got.append(re.sub(r"""[^\s"'(]*""" + re.escape(os.path.basename(c.dir)), "", text))
+        self.assertEqual(got[1:], got[:1] * 2, argv)
+        return res
+
+    def test_it_is_counted_for_the_instance_it_names(self):
+        for argv in (("check",), ("questions",), ("audit",)):      # expand 는 인자를 선언의 차례로 적는 글이라 견주지 않는다
+            self.alike(argv)
+        res = self.alike(("check",))
+        self.assertEqual((res["exit"], [x["ok"] for x in res["examples"]]), (0, [True]))
+        self.assertIn("emits Each(a, h, r1), Each(b, h, r2), Ring(a, r1)", json.dumps(res, ensure_ascii=False))
+        res = self.alike(("check",), self.ONCE)
+        self.assertEqual([d["params"].get("trace_text") or d["trace"] for d in res["errors"] or res["diagnostics"] if d["code"] == "invariant-broken"],
+                         [[["Go", "a"], ["Go", "b"]]])
+
+    def test_the_rest_follows_the_same_instance(self):
+        after = (self.LAMP, "Fix: only after Go,", "Fix: only after Each,")
+        res = self.alike(("check",), after, (self.LAMP, "| 3 | Dim, Bright | Fix | ignored |", "| 3 | Dim | Fix | any | Dim | nothing | nothing |\n  | 4 | Bright | Fix | ignored |"))
+        self.assertEqual(res["exit"], 0)        # 켜지지 않은 등 b 에도 Each(b) 뒤에 Fix 가 온다. 3행이 공허하지 않다
+        res = self.alike(("check",), (self.LAMP, "within\n  none", "within\n  L1  within 2 hours of Each(lamp): lamp.state equals Bright\n      requires checked, monitored"))
+        self.assertEqual([(d["params"]["event"], d["params"]["order"]) for d in res["diagnostics"] if d["code"] == "within"], [("Each", "b")])
+
+    def test_an_instance_given_by_a_reference_field(self):
+        """참조 필드의 값은 그 인스턴스의 이름이다(결정 262). 예전에는 첫째 인자여도 행의 대상의 사건으로 세고 대상을 다른 인자처럼 덧붙였다."""
+        twins = ((self.LAMPS, "  hall  : Hall\n", "  hall  : Hall\n  twin  : Lamp\n"), (self.HALL, "lamp a: hall h", "lamp a: twin b, hall h"), (self.HALL, "lamp b: hall h", "lamp b: twin a, hall h"))
+        for given in ("lamp.twin", "lamp of lamp.twin"):
+            with self.subTest(given):
+                res = self.alike(("check",), *twins, (self.LAMP, self.EACH[2], f"Each(hall: lamp.hall, room: lamp.room, lamp: {given})"))
+                self.assertEqual([x["ok"] for x in res["examples"]], [True])
+                self.assertIn("emits Each(b, h, r1), Ring(a, r1)", json.dumps(res, ensure_ascii=False))
+
+    def test_the_class_puts_it_right_after_the_name(self):
+        own = read(os.path.join(HERE, "fixtures", "c105", "ring", "ring_service.py")).replace(
+            '("Each", lamp_id, room) for room in self.rooms', '("Each", i, x["hall"], x["room"]) for i, x in self.lamps.items()')
+        few = ("test", "--impl", "own.py", "--walks", "20", "--length", "10")
+        self.assertEqual(self.alike(few, impl=own)["exit"], 0)
+        self.assertEqual(self.alike(few, impl=own.replace('("Each", i,', '("Each", lamp_id,'))["exit"], 1)
+
+    def test_diff_over_the_places(self):
+        """대상의 자리를 옮긴 것은 차이도 참고도 아니고, 대상이 아닌 둘의 차례는 대상이 어디에 있든 참고 한 줄이다."""
+        row = ("| 2 | Bright      | Go  | ignored |", "| 2 | Bright      | Go  | any | Bright | nothing | Ring(room: lamp.room) |")
+        for old in self.PLACES:
+            for new, codes in (*((p, ["vocabulary-changed"]) for p in self.PLACES if p != old), ("event Each(room, lamp, hall)", ["vocabulary-changed", "sent-order-changed"])):
+                with self.subTest(old=old, new=new):
+                    res = two_versions(self, self.copy(old), self.LAMP, self.HALL, {self.LAMPS: ((old, new),)})
+                    self.assertEqual((res["behaviour"], [d["code"] for d in res["guarantees"]], res["exit"]), ([], codes, 0))
+                    res = two_versions(self, self.copy(old), self.LAMP, self.HALL, {self.LAMPS: ((old, new),), self.LAMP: (row,)})
+                    self.assertEqual([(x["trace"], x["after"]) for x in res["behaviour"]], [([["Go", "a"], ["Go", "a"]], "a: Bright → Bright, emits Ring(a, r1)  (lifecycle #2)")])
+
+    def test_a_log_after_an_event_the_feature_does_not_receive(self):
+        """받지 않는 사건 뒤의 출력은 대상이 첫째 인자가 아니어도 읽는다(결정 468). 빠졌다고 알린 것이 적은 등의 것과 이어진다."""
+        rows = [("in", "Go", {"lamp": "a"}), ("in", "Other", {"lamp": "a"}), ("out", "Each", {"hall": "h", "room": "r2", "lamp": "b"})]
+        text = "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": args}) + "\n" for i, (way, event, args) in enumerate(rows))
+        for place in self.PLACES:
+            c = self.copy(place)
+            c.write("x.jsonl", text)
+            res = c.run("monitor", self.LAMP, c.path("x.jsonl"), "--world", self.HALL)
+            with self.subTest(place):
+                self.assertEqual((res["exit"], [d["params"]["event"] for d in res["diagnostics"] if d["code"] == EXTRA]), (1, ["Each(b, h, r2)"]))
 
 
 class GuideTest(unittest.TestCase):

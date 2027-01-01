@@ -1,0 +1,17 @@
+vocabulary Lots                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+
+entity Lot
+
+entity Car
+  free  : Num
+  lot   : Lot
+  state : one of Out, In
+
+define room(car, lot) : yes or no
+  is car.lot equals lot
+
+event Enter(car, hours: Num)
+event Paid(car, fee: Num)
+event Alarm(car)

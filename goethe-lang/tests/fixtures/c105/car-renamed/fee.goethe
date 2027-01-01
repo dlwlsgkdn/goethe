@@ -1,0 +1,12 @@
+function Fee(time: Num, free: Num) : Num  uses Lots  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when time at most free: 0
+  when time more than free: time - free since guard
+
+always
+  none
