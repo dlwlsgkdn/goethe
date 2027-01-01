@@ -315,15 +315,15 @@ def item_entities(vocab):
     return out
 
 
-def sent_places(vocab, evn, subject=False):
+def sent_places(vocab, evn):
     """내보낸 사건 evn 의 인스턴스 자리 뒤에 오는 엔티티 인자들의 이름. 선언의 차례이고, 구현이 돌려주는 차례다. 목록의 항목은 필드마다 한 자리라
-    line.item 처럼 적는다(shown_arg). 대상은 인스턴스 자리에 있으므로 subject 가 참일 때만 넣는다."""
+    line.item 처럼 적는다(shown_arg). 대상은 늘 인스턴스 자리에 있으므로(결정 482, 485) 넣지 않는다."""
     items, out = item_entities(vocab), []
     for p in (vocab.events.get(evn) or {}).get("params", ()):
         ent = vocab.names.lookups.get(p)
         if ent in items:
             out += [f"{p}.{f}" for f, _ in vocab.entities[ent].fields]
-        elif subject or ent != vocab.subject:
+        elif ent != vocab.subject:
             out.append(p)
     return out
 
@@ -956,18 +956,16 @@ class Model:
                     vals = [NV(n, yes_no(ev(x, e2, v))) for n, x in e.values]
                 except GoetheError as err:
                     raise self.place(err, where())
-                # 사건의 첫 엔티티 인자가 표의 대상 엔티티의 인스턴스이면 그 인스턴스가 사건의 대상이다. 인스턴스 자리와
-                # 사건의 셈을 그 인스턴스에 둔다(for every x in machines: Vended(machine: x)). 다른 엔티티이면 지금처럼
-                # 내보낸 인스턴스에 둔다(셈은 대상의 인스턴스마다만 있다)
-                first = ents[0][1] if ents else me
-                to = first if isinstance(first, tuple) and len(first) == 2 and first[0] == self.subject else me
-                shown = []
-                for _, x in ents:
-                    # 대상은 인스턴스 자리에 이미 있다. 선언에서 몇째 인자이든 같다(46-1. 예전에는 첫 인자일 때만 빼서, event Ring(room, lamp) 를
-                    # Ring(a, r, a) 로 냈다). 엔티티 인자의 이름은 엔티티마다 하나라 대상과 같은 것은 많아야 하나다
-                    if x == to:
-                        continue
-                    shown += self.shown_arg(x)
+                # 표의 대상 엔티티를 가리키는 인자의 인스턴스가 사건의 대상이다. 선언의 몇째 인자이든 같다(결정 485. 예전에는 첫 인자일 때만
+                # 그랬고, 아니면 행의 대상의 사건으로 세었다). 인스턴스 자리와 사건의 셈을 그 인스턴스에 둔다(for every x in machines:
+                # Vended(machine: x)). 그런 인자가 없는 사건은 행의 대상에 둔다(셈은 대상의 인스턴스마다만 있다). 인자에 참조 필드를
+                # 적었으면 값은 그 인스턴스의 이름이다(결정 262). 엔티티 인자는 엔티티마다 많아야 하나다
+                to, shown = me, []
+                for p, x in ents:
+                    if self.vocab.names.lookups.get(p) == self.subject:
+                        to = x if isinstance(x, tuple) else (self.subject, x)
+                    else:       # 대상은 인스턴스 자리에 한 번만 둔다(결정 482)
+                        shown += self.shown_arg(x)
                 em.append((e.event, to[1]) + tuple(shown) + tuple(vals))
                 for nv in vals:
                     ty = self.value_type(e.event, nv.name)

@@ -1830,7 +1830,9 @@ entry("bound-unreached", "warning", "주의",
 zone("check")
 entry("example-conflict", "error", "충돌", "{id}  {trace_text}  ⇒  {expect}", "conflict",
       # C-76(평가 반복 20바퀴의 오류 4): expect 의 값이 정해지지 않은 것도 충돌이다. 그 까닭을 덧붙인다. 판정은 그대로다
-      forms={"undefined": "{id}  {trace_text}  ⇒  {expect} (expect 의 값이 정해지지 않습니다: {detail})"})
+      forms={"undefined": "{id}  {trace_text}  ⇒  {expect} (expect 의 값이 정해지지 않습니다: {detail})"},
+      # C-105(결정 484): diff 가 이전 예시를 새 진술에서 돌리지 못하는 까닭. 예전에는 까닭 없이 충돌이라고만 했다
+      parts={"untold": "새 표가 읽는 {event} 의 값 {names} 을(를) 이 사건열이 싣지 않습니다"})
 # 예시의 걸음 가운데 값이 정해지지 않아(담는 자리의 한계를 넘음 따위) 상태를 바꾸지 않고 지나간 걸음. 판정은 그대로 두고
 # 주의로 적는다. 예전에는 말없이 건너뛰었다(평가 반복 9바퀴의 오류 3, C-50)
 entry("example-step-skipped", "warning", "주의",

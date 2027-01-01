@@ -298,8 +298,8 @@ class Reader:
         아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다.
 
         apart 는 이 출력을 견주지 않는가다. 그때는 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없어도 읽는다(결정 468).
-        그런 출력은 내보낸 인스턴스를 로그가 말하지 않으므로 그 자리가 None 인 후보를 둔다. 대상을 가리키는 인자가 있으면 그것을 인스턴스
-        자리에 옮긴 꼴(모델이 내보내는 꼴, 46-1)이 먼저이고, 대상만 적은 꼴도 후보다."""
+        대상을 가리키는 인자가 있으면 몇째이든 그것이 인스턴스 자리에 온다(모델이 내보내는 꼴. 결정 482, 485). 없으면 내보낸
+        인스턴스를 로그가 말하지 않으므로 그 자리가 None 인 후보 하나다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -311,13 +311,12 @@ class Reader:
         if not mine and not apart:
             raise bad_line(no, self.at(no), "out-params", event=evn, subject=self.v.subject)
         ents, vals = self.shape(rec, no)
-        unsaid = [] if mine else [(evn, None) + sum(ents.values(), ()) + vals]
         o = self.subject(rec)
         if o is None:
-            return unsaid
+            return [(evn, None) + sum(ents.values(), ()) + vals]
         rest = (x for p, x in ents.items() if self.v.names.lookups.get(p) != self.v.subject)
         full = (evn, o) + sum(rest, ()) + vals
-        return [full] + unsaid + ([full[:2]] if len(full) > 2 else [])
+        return [full] + ([full[:2]] if len(full) > 2 else [])
 
     def subject(self, rec):
         """내보낸 사건의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 대상인 인자가 몇째이든 찾는다(결정 468, 46-1)."""
@@ -633,7 +632,7 @@ def run_monitor(args):
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
                             reader.check_rest(rec, no)
-                        who = tup[1:2]      # 첫 엔티티 인자가 대상이 아니고 대상을 가리키는 인자도 없는 출력은 None
+                        who = tup[1:2]      # 대상을 가리키는 인자가 없는 출력은 None
                         # 뒤늦게 나온 출력인지도 후보마다 본다. 대상만 정한 출력(if broken 의 경보)은 다른 인자나 값이 있어도 그 꼴로 late 에 있다
                         # (45-1. 예전에는 앞의 후보만 보아, 값을 싣는 경보가 뒤늦게 나오면 그것인 줄 몰랐다). 글은 앞의 후보 그대로다.
                         # 로그가 내보낸 인스턴스를 말하지 않는 후보(None)는 그 자리를 빼고 견주고, 글에는 late 에 있는 것을 적는다

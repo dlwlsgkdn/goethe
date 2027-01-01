@@ -78,7 +78,7 @@ unapproved
   참고  approved: 줄이 바뀌었습니다: approved: human, 8 questions → unapproved. 사람의 승인을 다시 받습니다
 판정: 보증이 약해졌습니다 (L1) (사람의 재승인이 필요합니다)
 </code></pre></div>
-<p>출력은 네 부분입니다. 동작의 차이는 이전 진술이 받는 사건으로 사건열을 만들어 두 진술을 돌려, 결과가 갈리는 사건열을 보여 줍니다. 기한의 길이는 <code lang="en" translate="no">check</code>가 보지 않으므로(8장 5절) 동작의 차이는 없습니다. 보증의 변화는 문장과 <code lang="en" translate="no">requires</code>가 어떻게 달라졌는지입니다. 두 진술의 자체 검사는 각자를 <code lang="en" translate="no">check</code>한 결과이고, 예시와의 충돌은 이전 진술의 예시가 새 진술에서 어긋나는지입니다.</p>
+<p>출력은 네 부분입니다. 동작의 차이는 이전 진술이 받는 사건으로 사건열을 만들어 두 진술을 돌려, 결과가 갈리는 사건열을 보여 줍니다. 기한의 길이는 <code lang="en" translate="no">check</code>가 보지 않으므로(8장 5절) 동작의 차이는 없습니다. 보증의 변화는 문장과 <code lang="en" translate="no">requires</code>가 어떻게 달라졌는지입니다. 두 진술의 자체 검사는 각자를 <code lang="en" translate="no">check</code>한 결과이고, 예시와의 충돌은 이전 진술의 예시가 새 진술에서 어긋나는지입니다. 예시가 부르는 함수나 정의의 인자는 이름으로 새 진술에 넘깁니다. 이름이 바뀌었거나 인자가 더 필요하면 다시 돌리지 못하므로, 까닭과 함께 충돌로 나옵니다(결정 484).</p>
 <p>기한을 늘린 것은 보증을 느슨하게 한 것이므로 "약화"로 나오고, <code lang="en" translate="no">diff</code>는 종료 코드 1로 끝납니다(4절). <code lang="en" translate="no">diff</code>는 기한을 초로 견주어, 줄인 기한은 "변경"으로 보입니다. 기한을 적는 꼴은 하나라(8장) 단위만 고칠 일은 없습니다. 다만 이전 진술에 남은 옛 꼴 <code lang="en" translate="no">within &lt;n&gt; seconds</code>는 읽고, 새 진술이 같은 기한을 지금의 꼴로 적었으면 바뀌지 않은 것으로 봅니다(결정 88). 승인 줄을 되돌린 것은 판정에 세지 않는 "참고"입니다(결정 46).</p>
 <p>감사도 다시 돌려 봅니다. 진술이 바뀌었으니 그 전에 쌓은 증거는 무효이고(12장 3절), 승인도 다시 받아야 합니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>$ python3 $GOETHE check share_basket.goethe
@@ -164,7 +164,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="12-evidence.html"><span class="dir">앞 쪽</span> 12장. 증거와 장부</a><a class="next" rel="next" href="14-mistakes.html"><span class="dir">다음 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–222행 (파일의 sha256 <code lang="en" translate="no">6e610231922c</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–222행 (파일의 sha256 <code lang="en" translate="no">1423861541c3</code>)</p>
 </footer>
 </article>
 </main>
