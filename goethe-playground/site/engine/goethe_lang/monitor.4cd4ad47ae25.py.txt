@@ -278,15 +278,15 @@ class Reader:
             self.in_type(no, evn, x, args[x["name"]])
 
     def shape(self, rec, no):
-        """선언된 사건의 args 의 이름과 값의 꼴을 보고, 모델이 내보내는 꼴로 편 엔티티 인자마다의 값들과 이름 붙은 값들을 돌려준다."""
+        """선언된 사건의 args 의 이름과 값의 꼴을 보고, {엔티티 인자: 모델이 내보내는 꼴로 편 값들}과 이름 붙은 값들을 돌려준다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events[evn]
         self.keys(no, evn, args, d["params"] + [x["name"] for x in d["values"]])
-        names = []
+        ents = {}
         for p in d["params"]:
             e = self.v.names.lookups.get(p)
-            names += self.item(no, evn, p, e, args[p]) if e in self.items else [self.name(no, evn, p, args[p])]
-        return tuple(names), tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
+            ents[p] = tuple(self.item(no, evn, p, e, args[p])) if e in self.items else (self.name(no, evn, p, args[p]),)
+        return ents, tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
 
     def sent(self, rec, no, apart=False):
         """내보낸 사건 → 모델이 내보내는 사건의 꼴로 본 후보들. 앞의 것이 먼저이고 글에도 그것을 적는다.
@@ -298,7 +298,8 @@ class Reader:
         아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다.
 
         apart 는 이 출력을 견주지 않는가다. 그때는 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없어도 읽는다(결정 468).
-        내보낸 인스턴스를 로그가 말하지 않으므로 그 자리는 None 이다."""
+        그런 출력은 내보낸 인스턴스를 로그가 말하지 않으므로 그 자리가 None 인 후보를 둔다. 대상을 가리키는 인자가 있으면 그것을 인스턴스
+        자리에 옮긴 꼴(모델이 내보내는 꼴, 46-1)이 먼저이고, 대상만 적은 꼴도 후보다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -309,14 +310,17 @@ class Reader:
         mine = bool(d["params"]) and self.v.names.lookups.get(d["params"][0]) == self.v.subject
         if not mine and not apart:
             raise bad_line(no, self.at(no), "out-params", event=evn, subject=self.v.subject)
-        names, vals = self.shape(rec, no)
-        if not mine:
-            return [(evn, None) + names + vals]
-        full = (evn,) + names + vals
-        return [full] if len(full) == 2 else [full, full[:2]]
+        ents, vals = self.shape(rec, no)
+        unsaid = [] if mine else [(evn, None) + sum(ents.values(), ()) + vals]
+        o = self.subject(rec)
+        if o is None:
+            return unsaid
+        rest = (x for p, x in ents.items() if self.v.names.lookups.get(p) != self.v.subject)
+        full = (evn, o) + sum(rest, ()) + vals
+        return [full] + unsaid + ([full[:2]] if len(full) > 2 else [])
 
     def subject(self, rec):
-        """견주지 않은 출력의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 첫 엔티티 인자가 대상이 아닌 출력을 only after 에 셀 때 쓴다(결정 468)."""
+        """내보낸 사건의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 대상인 인자가 몇째이든 찾는다(결정 468, 46-1)."""
         d = self.v.events.get(rec["event"]) or {"params": ()}
         return next((rec["args"][p] for p in d["params"] if self.v.names.lookups.get(p) == self.v.subject), None)
 
@@ -629,15 +633,16 @@ def run_monitor(args):
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
                             reader.check_rest(rec, no)
-                        who = tup[1:2]
+                        who = tup[1:2]      # 첫 엔티티 인자가 대상이 아니고 대상을 가리키는 인자도 없는 출력은 None
                         # 뒤늦게 나온 출력인지도 후보마다 본다. 대상만 정한 출력(if broken 의 경보)은 다른 인자나 값이 있어도 그 꼴로 late 에 있다
-                        # (45-1. 예전에는 앞의 후보만 보아, 값을 싣는 경보가 뒤늦게 나오면 그것인 줄 몰랐다). 글은 앞의 후보 그대로다
-                        if who == (None,):      # 첫 엔티티 인자가 대상이 아닌 출력. 늦은 출력인지는 내보낸 인스턴스를 빼고 견준다
-                            who = (reader.subject(rec),)
-                            owed = next((x for x in +late if x[0] == tup[0] and x[2:] == tup[2:]), tup[:1] + who)
-                            tup = owed[:2] + tup[2:]
-                        else:
-                            owed = next((c for c in cands if late[c] > 0), tup)
+                        # (45-1. 예전에는 앞의 후보만 보아, 값을 싣는 경보가 뒤늦게 나오면 그것인 줄 몰랐다). 글은 앞의 후보 그대로다.
+                        # 로그가 내보낸 인스턴스를 말하지 않는 후보(None)는 그 자리를 빼고 견주고, 글에는 late 에 있는 것을 적는다
+                        owed = tup
+                        for c in cands:
+                            got = next((x for x in +late if x == c or c[1:2] == (None,) and x[:1] + x[2:] == c[:1] + c[2:]), None)
+                            if got is not None:
+                                owed, tup = got, (got if c[1:2] == (None,) else tup)
+                                break
                     else:
                         tup = owed = tuple([rec["event"], rec["order"]] + extra(rec))
                         who = tup[1:2]
