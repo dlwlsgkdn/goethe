@@ -1967,9 +1967,9 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기대가 바뀐 기존 사례는 3개이고 종료 코드는 모두 1 그대로입니다. `c95-monitor-handed-deadline`과 `c98-monitor-own-deadline`은 출력이 받은 사건보다 1초 늦은 로그라 기한이 시작하고 끝나는 시각이 1초씩 늦어졌습니다. `c96-monitor-unreceived-late`는 빠진 출력에서 시작하던 기한이 없어져 "판정하지 못한 기한"이 2건에서 1건이 되었습니다.
 
-### 기한의 조건이 세는 출력, 평가 반복 44~47바퀴의 반영 (C-105)
+### 기한의 조건이 세는 출력, 평가 반복 44~48바퀴의 반영 (C-105)
 
-`cmd`의 주석이 `C-105`로 시작하는 사례입니다. 고정 자료는 `fixtures/c105/lamp`, `fixtures/c105/alarm`, `fixtures/c105/ring`이고, `fixtures/c105/ring-big`은 `ring`의 어휘에서 선언만 바꾼 것입니다. "전"은 `d6bd05ef`의 검사기이고, 이름이 `late-alarm`으로 끝나거나 그것이 든 셋에서는 44-1만 고친 `fbe1c91e`의, `c105-test-`로 시작하는 둘에서는 `e36236e0`의, `vocabulary-only`로 끝나는 둘에서는 `235a5f35`의 검사기입니다.
+`cmd`의 주석이 `C-105`로 시작하는 사례입니다. 고정 자료는 `fixtures/c105/lamp`, `fixtures/c105/alarm`, `fixtures/c105/ring`이고, `fixtures/c105/ring-big`은 `ring`의 어휘에서 선언만 바꾼 것, `fixtures/c105/ring-turned`와 `fixtures/c105/place-turned`는 `ring`과 언어 안내서 15장의 결정표에서 인자나 입력의 차례와 한 행을 바꾼 것입니다. "전"은 `d6bd05ef`의 검사기이고, 이름이 `late-alarm`으로 끝나거나 그것이 든 셋에서는 44-1만 고친 `fbe1c91e`의, `c105-test-`로 시작하는 둘에서는 `e36236e0`의, `vocabulary-only`로 끝나는 둘에서는 `235a5f35`의, `order`로 끝나는 셋에서는 `96fd7a6d`의 검사기입니다.
 
 | 사례 | 종료 코드(전) | 지키는 것 |
 | --- | --- | --- |
@@ -1985,8 +1985,11 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c105-test-subject-twice` | 1(0) | 대상을 두 번 돌려주는 구현은 불일치임. 전에는 이것만 받았음 |
 | `c105-diff-vocabulary-only` | 0(0) | 기능 파일은 그대로이고 어휘에서 사건의 값의 타입과 대상의 자리만 바뀌면 표의 글이 달라졌다고 하지 않음(결정 389의 1). 전에는 행 #1의 글이 달라졌다고 했음 |
 | `c105-json-diff-vocabulary-only` | 0(0) | 같은 것의 `--json` 판. `rules_only`가 `null`임 |
+| `c105-diff-argument-order` | 0(0) | 내보내는 사건의 엔티티 인자의 차례는 참고 한 줄이고, 함께 고친 2행의 차이가 드러남(결정 483). 전에는 1행이 다르다고만 했음 |
+| `c105-json-diff-argument-order` | 0(0) | 같은 것의 `--json` 판. `sent-order-changed` 진단이 있음 |
+| `c105-diff-input-order` | 0(0) | 결정표의 입력의 차례를 바꿔도 결과를 견주어 3행의 차이가 드러남(결정 483). 전에는 입력이 달라 견주지 못했다고 했음 |
 
-`test_c105_review_loop_44.py`가 단위 시험입니다. `SentTest`가 결정 481의 앞뒤 비교 표와, 표와 가정이 읽는 횟수는 그대로인 것을, `ValuedAlarmTest`가 값이나 다른 엔티티를 싣는 경보가 뒤늦게 나온 로그를, `SubjectPlaceTest`가 대상이 첫 인자가 아닌 사건의 글과 판정이 첫 인자일 때와 같은지를, `RowWordsTest`가 어휘나 부른 함수의 선언만 바꿨을 때의 `diff`를, `GuideTest`가 안내서의 글이 있는지와 선반을 이름으로 찾는지를 봅니다. 경보가 싣는 값을 견주지 않는 것과 그 예외는 `test_c65_principles.py`의 `LawTest.test_19`가 `test`(Python 클래스와 어댑터)와 `monitor`로 돌려 봅니다. 기대가 바뀐 기존 사례는 없습니다.
+`test_c105_review_loop_44.py`가 단위 시험입니다. `SentTest`가 결정 481의 앞뒤 비교 표와, 표와 가정이 읽는 횟수는 그대로인 것을, `ValuedAlarmTest`가 값이나 다른 엔티티를 싣는 경보가 뒤늦게 나온 로그를, `SubjectPlaceTest`가 대상이 첫 인자가 아닌 사건의 글과 판정이 첫 인자일 때와 같은지를, `RowWordsTest`가 어휘나 부른 함수의 선언만 바꿨을 때의 `diff`를, `ArgumentOrderTest`가 인자, 입력, 행, 열의 차례만 바꿨을 때와 진짜 차이를 함께 바꿨을 때의 `diff`를, `GuideTest`가 안내서의 글이 있는지, 선반을 이름으로 찾는지, 결정표의 머리마다 칸에 적을 수 있는 예·아니오의 꼴을 봅니다. 경보가 싣는 값을 견주지 않는 것과 그 예외는 `test_c65_principles.py`의 `LawTest.test_19`가 `test`(Python 클래스와 어댑터)와 `monitor`로 돌려 봅니다. 기대가 바뀐 기존 사례는 없습니다.
 
 ### 언어의 원칙과 법칙의 글 (C-65)
 

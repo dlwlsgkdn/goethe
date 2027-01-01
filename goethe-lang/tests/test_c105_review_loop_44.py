@@ -448,13 +448,31 @@ class GuideTest(unittest.TestCase):
                             ("language/12-evidence.md", "대상은 어휘의 선언에서 몇째 인자이든 이렇게 둘째 자리에 한 번만 둡니다"),
                             ("language/02-vocabulary.md", "그 줄의 품목을 이름으로 가진 선반"),
                             ("language/03-world.md", "이름과 `item`이 엇갈리게 적어도 `rice` 줄은 이 선반을 읽습니다"),
-                            ("language/14-mistakes.md", "| `… 의 한계 … 밖입니다` |")):
+                            ("language/14-mistakes.md", "| `… 의 한계 … 밖입니다` |"),
+                            ("guide-ai.md", "이름으로 견주므로 적은 차례만 바꾼 것은 차이가 아니다"),
+                            ("language/13-changes.md", "적은 차례만 바꾼 것은 동작의 차이가 아닙니다"),
+                            ("language/15-functions.md", "머리가 예·아니오 입력이나 예·아니오를 내는 부름이면 `equals yes`, `equals no`로 적어도 됩니다"),
+                            ("language/15-functions.md", "결정표의 머리에는 부름만 두고 칸에서 `yes`와 `no`로 갈라도 됩니다")):
             self.assertIn(words, read(os.path.join(DOCS, name)), name)
 
     def test_the_mistakes_table_has_no_message_of_the_old_form(self):
         """뺄셈 결과가 음수라는 글은 grammar: 1 에서만 나온다(46-4. AI 안내서 8절의 표는 47바퀴)."""
         for name in (os.path.join("language", "14-mistakes.md"), "guide-ai.md"):
             self.assertNotIn("뺄셈 결과가 음수", read(os.path.join(DOCS, name)), name)
+
+    def test_the_cells_under_a_yes_or_no_head(self):
+        """15장 9절의 결정표의 칸(48-2). 머리가 조건일 때만 yes, no, any 뿐이다."""
+        c = Copy(self, ())
+        c.write("v.goethe", "vocabulary V  grammar: 2\n\ntype N is integer, between 0 and 9 inclusive\n\ntype K is one of A, B\n")
+        c.write("big.goethe", "function Big(n: N) : yes or no  uses V  grammar: 2\nunapproved\n\nrequires\n  none\n\ngives\n  n at least 5\n\nalways\n  none\n")
+        c.write("s.world", "world s\n  values N: 0, 4, 5, 9\n")
+        for head, inputs, want in (("soft", "soft: yes or no", 0), ("Big(n: n)", "n: N", 0), ("n at least 5", "n: N", 2), ("soft equals yes", "soft: yes or no", 2),
+                                   ("Big(n: n) equals yes", "n: N", 2)):
+            for yes, no, code in (("yes", "no", 0), ("equals yes", "equals no", want)):
+                with self.subTest(head=head, cell=yes):
+                    c.write("p.goethe", f"decision P({inputs}, kind: K) : K  uses V  grammar: 2\nunapproved\n\ntable\n  | # | {head} | kind | result |\n"
+                            f"  | 1 | {yes} | any | A |\n  | 2 | {no} | A | A |\n  | 3 | {no} | B | B |\n\nalways\n  none\n")
+                    self.assertEqual(c.run("check", "p.goethe", "--world", "s.world")["exit"], code)
 
     def test_the_shelf_is_found_by_its_name(self):
         """이름과 item 을 엇갈리게 적은 범위에서 rice 의 줄은 이름이 rice 인 선반을 늘린다(46-2)."""
