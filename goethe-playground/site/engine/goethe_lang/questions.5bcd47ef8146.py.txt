@@ -33,7 +33,7 @@ from collections import Counter, deque
 from . import boundary
 from .closure import closure
 from .errors import GoetheError
-from .explore import MAX_STATES, conflict, exploration_problems, explore, run_example
+from .explore import MAX_STATES, conflict, exploration_problems, explore, refutes, run_example, unanswered
 from .fmt import describe, fmt_trace
 from .function import is_unit
 from .ir import step_of, trace_json, walk
@@ -44,6 +44,11 @@ from .registry import diag, part
 from .result import add, failed, finish, new, warn
 from .syntax import rel
 from .table import REST
+
+
+# 변이들이 나눠 쓰는 사전(run_questions 의 memo)의 항목이 이 수를 넘으면 다음 변이를 시작할 때 비운다(평가 반복 50바퀴). 비우지 않으면 변이마다 본
+# 상태가 명령이 끝날 때까지 쌓인다. 사전은 셈을 아끼려는 것뿐이라 비워도 판정과 출력은 같다
+MEMO_MAX = 200000
 
 
 # ───────────────────────── 변이 ─────────────────────────
@@ -760,7 +765,7 @@ def run_questions(args, progress=None):
         check_example_orders(feat, world)
     except GoetheError as e:
         return failed(res, e)
-    memo = {}   # 변이들이 나눠 쓰는 식의 참거짓(Model.truth)
+    memo = {}   # 변이들이 나눠 쓰는 식의 참거짓과 걸음(Model.truth, Model.step)
     base = Model(vocab, feat, world, memo=memo)
     # 변이를 돌기 전에 원본 모형에서 예시를 돌린다(평가 반복 4바퀴의 오류 3). 원본에서 이미 거짓이거나 평가되지 않는
     # 예시는 변이마다 거짓이라 "이미 답한" 근거로 세어져, 질문 0개와 종료 코드 0 을 냈다. check 와 같은 충돌 진단으로 끝낸다
@@ -811,6 +816,8 @@ def run_questions(args, progress=None):
     cuts = [0]      # 변이와 견주다가 범위의 끝에서 끊은 걸음의 수(1단계의 사)
     try:
         for n, (target, change, v2, f2, op, own) in enumerate(ms, 1):
+            if len(memo) > MEMO_MAX:
+                memo.clear()
             m2 = Model(v2, f2, world, extra_tracked=tracked, memo=memo)
             probs, whole = judge(m2, args.max_states)
             probs = kept(probs, f2)
@@ -829,10 +836,9 @@ def run_questions(args, progress=None):
                 done(n, target, change)
                 continue
             # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다.
-            # 변이가 답하지 않는 걸음은 지나가고 expect 의 참거짓만 본다. 예시를 확인하지 못한 것은 사람이 그 변이를 이미 물리친 것이
-            # 아니므로, 그것만으로는 질문을 거두지 않는다(결정 486)
-            killers = [ex["id"] for ex in f2.examples if not run_example(m2, ex, known=range(len(ex["trace"]) + 1))]
             hit, ended = compared(base, m2, args.max_states, cuts)
+            silent = hit[0] if hit and unanswered(m2, hit[2], hit[0][-1], len(hit[0]), hit[4]) else None    # 변이의 답이 없는 것을 묻는 시나리오
+            killers = [ex["id"] for ex in f2.examples if refutes(m2, ex, silent)]
             if not whole:
                 unjudged.append(own)
             if killers:

@@ -83,10 +83,10 @@
           "sha256": "525757c47d935b379cd95475aaf68656dc3d68c43a88f536ce9ea10175764a71"
         },
         {
-          "bytes": 84082,
-          "file": "goethe_lang/explore.bd6fe010cd63.py.txt",
+          "bytes": 85560,
+          "file": "goethe_lang/explore.7a8ffd935568.py.txt",
           "name": "explore.py",
-          "sha256": "bd6fe010cd6327c19cb1b6ae826cd1741dc8dedee9af37a0ae69a4e69f5eb550"
+          "sha256": "7a8ffd935568f948f4b315efc49e3bdf4876635bc129ba2208579b9bebe04a83"
         },
         {
           "bytes": 31196,
@@ -119,10 +119,10 @@
           "sha256": "44a8be551b4d680b4a53156dab7e0b26ae20ccbe9229210ff9574e837f3d8028"
         },
         {
-          "bytes": 6623,
-          "file": "goethe_lang/fn_examples.ab6c8fb6523a.py.txt",
+          "bytes": 6721,
+          "file": "goethe_lang/fn_examples.041ba130a5f0.py.txt",
           "name": "fn_examples.py",
-          "sha256": "ab6c8fb6523a577bbdb87338c6178d8951bc9bb315d35d99cb6b0d5ecb9db051"
+          "sha256": "041ba130a5f04b32120d8130320e5325bd59106d415d99407733de950a9119b1"
         },
         {
           "bytes": 9697,
@@ -131,10 +131,10 @@
           "sha256": "771fc1dd47f1164aff423fe7609c1006e5150a8dfd8830cb025f8f17accb190d"
         },
         {
-          "bytes": 25122,
-          "file": "goethe_lang/fn_questions.0df6b91c6a7b.py.txt",
+          "bytes": 26300,
+          "file": "goethe_lang/fn_questions.5c20615f899a.py.txt",
           "name": "fn_questions.py",
-          "sha256": "0df6b91c6a7b5d7f9d8090054b8596986406dc6c6cc8986821cfb816c597ed64"
+          "sha256": "5c20615f899a6949fde205bda108397249b53ce917fd6547db8aba03f3d1f556"
         },
         {
           "bytes": 22239,
@@ -197,10 +197,10 @@
           "sha256": "2479b760f7846c0444069f54816a188302583a93109c6dfd7d81c6e0a3701b40"
         },
         {
-          "bytes": 57748,
-          "file": "goethe_lang/questions.a1d190d8fa87.py.txt",
+          "bytes": 58060,
+          "file": "goethe_lang/questions.5bcd47ef8146.py.txt",
           "name": "questions.py",
-          "sha256": "a1d190d8fa87347a35c6482d94bce1d266685ab88ba60624f11fc9d336e250fa"
+          "sha256": "5bcd47ef81467ef7c29087439d5b813871ead44aa63c5ab3699e637113bb3b2b"
         },
         {
           "bytes": 22174,

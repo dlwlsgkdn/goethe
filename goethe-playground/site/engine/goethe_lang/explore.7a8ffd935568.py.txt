@@ -519,7 +519,7 @@ def run_example(model, ex, where=None, cited=None, why=None, known=()):
     맞는 행이 없거나 둘 이상이거나, impossible 이거나, 값이 정해지지 않는(담는 자리의 한계를 넘음, 0 으로 나눔 따위) 걸음이 있으면 expect 를
     보지 않고 False 다. 확인하지 못한 예시를 통과로 말하지 않는다(결정 486, C-106. 예전에는 앞의 셋을 말없이 지나가, 범위의 values 밖의 값을 적은
     예시가 통과하고 증거가 남았다. 값이 정해지지 않는 걸음은 C-50 부터 주의만 내고 통과시켰다). known 은 그렇게 보지 않고 상태를 바꾸지 않은 채
-    지나갈 걸음의 번호들이다. diff 는 이전 진술도 답하지 않은 걸음을, 변이에서 돌리는 questions 는 모든 걸음을 넘긴다.
+    지나갈 걸음의 번호들이다. diff 는 이전 진술도 답하지 않은 걸음을 넘긴다. 변이에서 돌리는 questions 는 refutes 로 본다.
 
     cited 에 목록을 주면 expect 가 근거로 든 다른 단위의 명제 가운데 거짓인 것의 진단(cited-false)을 더한다(결정 407, C-74). 답은
     expect 의 참거짓 그대로다. 그 진술의 예시를 그 진술의 모형에서 보는 check, questions, diff 의 자체 검사가 넘긴다."""
@@ -549,6 +549,26 @@ def run_example(model, ex, where=None, cited=None, why=None, known=()):
         if why is not None:
             why.append(broken_form(str(w), ()))
         return False
+
+
+def refutes(model, ex, asked=None):
+    """사람이 답한 예시 ex 가 변이의 모형 model 을 물리치는가. 걸음마다 변이에 답이 있는데 expect 가 참이 아닌 것이다. 그러면 questions 가 그 변이를 묻지
+    않는다.
+
+    변이가 답하지 않는 걸음이 든 예시는 물리친 것이 아니다. 그 걸음을 지나간 뒤의 상태는 변이의 답이 아니어서, 그 상태로 expect 가 거짓이어도 사람이 그
+    변이를 물리쳤다고 할 수 없다(결정 486의 4. 예전에는 거짓이면 물리친 것으로 세어, 답한 적이 없는 질문을 거뒀다. 평가 반복 50바퀴의 50-1).
+
+    asked 는 그 변이를 물을 시나리오의 마지막 걸음에 변이의 답이 없을 때의 그 시나리오다(가정을 깬 걸음에서만 그렇다. 나머지는 탐색이 변이를 기각한다).
+    예시가 그 시나리오로 시작하면 바로 그 물음에 답한 것이므로 지나가고 expect 를 본다. 그러지 않으면 답을 적어도 같은 질문이 되풀이된다."""
+    why = []
+    if run_example(model, ex, why=why):
+        return False
+    if not why or why[0].get("form") != "unanswered":
+        return True
+    trace = ex["trace"]
+    return (asked is not None and len(trace) >= len(asked)
+            and all(x[:2] == y[:2] and set(args_of(y)) <= set(args_of(x)) for x, y in zip(trace, asked))
+            and not run_example(model, ex, known=range(1, len(trace) + 1)))
 
 
 def failing_examples(model):
