@@ -32,11 +32,11 @@ from . import adapter
 from .closure import closure
 from .errors import GoetheError, WDViolation
 from .ledger import RUN_MAX, hashes, impl_hash, ledger_path, ledger_record, short_run
-from .explore import exploration_problems, explore, untested_notes
+from .explore import exploration_problems, explore, failing_examples, untested_notes
 from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipped_line
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
-from .lint import check_world_stocks, load
+from .lint import check_example_orders, check_world_stocks, load
 from .model import Model, item_entities, safe_step
 from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
@@ -523,15 +523,16 @@ def run_test(args):
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
         check_world_stocks(world, vocab, feat)
+        check_example_orders(feat, world)
         model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
         rep = explore(model, args.max_states)
+        sound = not closure(feat, vocab, world=world) and not exploration_problems(model, rep, notes=False)
+        lost = failing_examples(model) if sound else []     # 사람이 답한 것과 어긋난 진술로 구현의 증거를 남기지 않는다(결정 487)
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, impl=os.path.basename(args.impl), mismatch=None, evidence=None)
-    if closure(feat, vocab, world=world) or exploration_problems(model, rep, notes=False):
-        res["spec_ok"] = False
-        res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
-        return finish(res, 1)
+    if not sound or lost:
+        return refused(res, {"file": rel(feat.path), "role": "feature"}, lost)
     res["spec_ok"] = True
     try:
         need_file("impl", args.impl)
@@ -555,6 +556,24 @@ def run_test(args):
     finally:
         res["impl_output"]["run"] = "".join(run.out)
         run.close()
+
+
+def refused(res, at, lost):
+    """check 를 통과하지 못하는 진술이라 구현을 돌리지 않은 test 의 결과. lost 는 예시만 어긋난 때의 그 진단들이다. 그 밖의 문제는 check 가 말한다."""
+    res["spec_ok"] = False
+    res["refusal"] = add(res, diag("spec-not-checked", at))
+    if lost:
+        res["conflicts"] = [add(res, d) for d in lost]
+    return finish(res, 1)
+
+
+def print_refused(res):
+    print(res["refusal"]["message"])
+    for d in res.get("conflicts", ()):
+        who = f"[{d['who']}] " if d["code"] == "cited-false" else ""
+        print(f"  {d['label']}  {who}{d['message']}")
+        if "actual" in d["params"]:     # 함수와 결정표의 예시. check 의 print_examples 와 같은 줄이다
+            print(f"        지금 진술: {d['params']['actual']}")
 
 
 class Runner:
@@ -1076,8 +1095,7 @@ def print_test(res):
     if "spec_ok" not in res:
         return
     if not res["spec_ok"]:
-        print(res["refusal"]["message"])
-        return
+        return print_refused(res)
     if "impl_output" not in res:
         return
     print(res["impl_output"]["load"], end="")

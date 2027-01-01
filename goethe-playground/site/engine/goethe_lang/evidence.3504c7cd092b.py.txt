@@ -259,7 +259,7 @@ def rerun(args, entry, items, runs=None):
                     runs["tested"] = r
             else:       # 통과했지만 견준 것이 없었으면 그렇게 적는다(결정 448, C-84)
                 empty = isinstance(r, dict) and r.get("exit") == 0 and r.get("no_evidence")
-                voids.append(("tested", part("tested-void", "no-cases" if empty else "failed", path=run["path"])))
+                voids.append(("tested", part("tested-void", "no-cases" if empty else _unrun(r), path=run["path"])))
     # 로그의 기록은 장부 폴더에서 본 경로로 묶인다. 증거의 글은 'monitored, <로그 파일 이름>' 이다.
     # 위반을 본 monitor 도 실행을 기록하므로(monitor.py), 증거를 준 로그가 없어도 기록된 로그는 모두 다시 대조한다.
     logs = entry.get("monitored_logs") if isinstance(entry.get("monitored_logs"), dict) else {}
@@ -308,6 +308,11 @@ def rerun(args, entry, items, runs=None):
     return made, voids, violated, stopped
 
 
+def _unrun(r):
+    """다시 돌린 test 의 결과 r 이 통과하지 않은 까닭의 조각(tested-void). 진술이 check 를 통과하지 못해 구현을 돌리지 않은 것은 대조한 것이 아니다."""
+    return "refused" if isinstance(r, dict) and r.get("spec_ok") is False else "failed"
+
+
 def _unmade(kind, sids, idle):
     """장부에 있지만 다시 만들지 못한 문장 sids 의 무효의 이유들. 다시 돌린 명령이 한 번도 견주지 않았거나 성립하지 않는 것을 본 문장(idle: {문장: 그
     진단})은 따로 적는다(결정 450, 452, 454)."""
@@ -338,7 +343,7 @@ def rerun_unit(args, entry, items, checked, idle=()):
             voids += differ("tested", tested, uncompared(r["diagnostics"]))
             tested = {sid: d for sid, d in tested.items() if claims("tested").get(sid) == d}
         else:
-            voids.append(("tested", part("tested-void", "failed", path=run["path"])))
+            voids.append(("tested", part("tested-void", _unrun(r), path=run["path"])))
     return tested, voids
 
 

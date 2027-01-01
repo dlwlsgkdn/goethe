@@ -368,7 +368,7 @@
 <li><strong>변이</strong>: 거절 사건은 필요 없습니다. 진술을 고쳐야 합니다.</li>
 <li><strong>둘 다 아님</strong>: 둘 다 내 의도가 아닙니다. 이 답이 가장 중요합니다. 진술이나 어휘에 빠진 것이 있다는 신호이므로 승인을 멈춥니다.</li>
 </ul>
-<p>답은 <code lang="en" translate="no">examples</code> 절에 사건열과 기대 결과로 기록합니다. 이후 진술이 바뀔 때마다 이 예시가 다시 검사됩니다. 예시의 사건에 맞는 행이 없거나 둘이거나 표가 그 걸음은 일어나지 않는다고(<code lang="en" translate="no">impossible</code>) 하면 진술이 답하지 않은 것이므로, <code lang="en" translate="no">check</code>가 까닭과 몇째 걸음인지를 적어 "충돌"로 알립니다(결정 486). 두 선택지가 내보낸 사건의 값만 다르면 <code lang="en" translate="no">expect</code>가 그 값을 읽지 않으므로 답을 예시로 남길 수 없습니다. 그 값을 내는 식을 함수로 옮기면 그 함수의 예시로 남길 수 있습니다. 질문에도 그렇게 적혀 나옵니다.</p>
+<p>답은 <code lang="en" translate="no">examples</code> 절에 사건열과 기대 결과로 기록합니다. 이후 진술이 바뀔 때마다 이 예시가 다시 검사됩니다. 예시의 사건에 맞는 행이 없거나 둘이거나, 표가 그 걸음은 일어나지 않는다고(<code lang="en" translate="no">impossible</code>) 하거나, 값이 타입의 한계를 넘으면 진술이 답하지 않은 것이므로, <code lang="en" translate="no">check</code>가 까닭과 몇째 걸음인지를 적어 "충돌"로 알립니다(결정 486). 예시가 충돌인 진술로는 구현도 대조하지 않습니다(결정 487). 두 선택지가 내보낸 사건의 값만 다르면 <code lang="en" translate="no">expect</code>가 그 값을 읽지 않으므로 답을 예시로 남길 수 없습니다. 그 값을 내는 식을 함수로 옮기면 그 함수의 예시로 남길 수 있습니다. 질문에도 그렇게 적혀 나옵니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>examples
   E1  trace: Submit(o1)
       expect: o1.state equals AwaitingPayment
@@ -378,7 +378,7 @@
 <p>변이를 하나도 기각하지 못한 불변식과 기한은 "이 범위에서 비활성"이라는 주의로 나옵니다. <code lang="en" translate="no">place_order.goethe</code>에서는 I6부터 I10까지가 그렇습니다. 그 문장의 네 구문을 바꾼 변이는 그 문장 스스로가 기각해도 세지 않으므로, 자기 변이만 기각한 문장도 비활성으로 나옵니다. 그 문장이 아무것도 지키지 않는지, 이 범위의 변이가 그 문장이 지키는 곳을 건드리지 않았을 뿐인지 생각해 봅니다. 기한(<code lang="en" translate="no">within</code>)은 타이머 검사의 위반과 기점 사건이 일어나지 않는 공허함도 기각으로 세므로, 늘 참인 기한도 비활성으로 나오지 않을 수 있습니다. <code lang="en" translate="no">check</code>의 <code translate="no">한 번도 견주지 않아</code>와는 다른 말입니다. 그것은 바꾸지 않은 진술을 탐색하는 동안 그 불변식이나 기한의 조건에 이르지 못했다는 뜻입니다(볼 것이 없거나 <code lang="en" translate="no">whenever</code>의 조건이 늘 거짓). 견준 문장도 비활성일 수 있습니다. 견주지 않은 문장에는 <code lang="en" translate="no">checked</code>가 남지 않아 감사에서 미달이므로, 범위를 넓힐지 문장이 맞는지를 정합니다.</p>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="ch06.html"><span class="dir">앞 쪽</span> 6장 증거 읽기</a><a class="next" rel="next" href="ch08.html"><span class="dir">다음 쪽</span> 8장 변경 검토하기: 의미 diff</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 153–187행 (파일의 sha256 <code lang="en" translate="no">68ccfeca30ab</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/guide-human.md</code> 153–187행 (파일의 sha256 <code lang="en" translate="no">3c3393a76d98</code>)</p>
 <p>도판 7-1의 진술 · <code lang="en" translate="no">goethe-lang/prototype/place_order.goethe</code> (파일의 sha256 <code lang="en" translate="no">0a44b9086248</code>)</p>
 <p>도판 7-1의 문항 · <code lang="en" translate="no">goethe-playground/manuscript/qa.json</code> (파일의 sha256 <code lang="en" translate="no">de119183715a</code>)</p>
 </footer>
