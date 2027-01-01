@@ -11,7 +11,7 @@ from heapq import heappop, heappush
 from itertools import product, zip_longest
 
 from .errors import GoetheError, WDViolation
-from .fmt import fmt_trace
+from .fmt import fmt_ev, fmt_trace
 from .ir import args_of, held_back, step_of, walk
 from .core import impossible_pair
 from .fn_cited import claimed
@@ -287,9 +287,9 @@ def within_params(model, w, st, o):
 
 
 def conflict(ex, at, why, lost=None):
-    """예시 ex 의 충돌(example-conflict). why 는 run_example 이 적은, expect 의 값이 정해지지 않은 까닭들이다. lost 는 diff 가 이전 예시를 새
+    """예시 ex 의 충돌(example-conflict). why 는 run_example 이 적은 까닭들(진단에 덧붙이는 꼴)이다. lost 는 diff 가 이전 예시를 새
     진술에서 다시 돌리지 못한 까닭이다(결정 484)."""
-    more = {"detail": lost, "form": "unconfirmed"} if lost else broken_form(why[0] if why else None, ())
+    more = {"detail": lost, "form": "unconfirmed"} if lost else why[0] if why else {}
     return diag("example-conflict", dict(at, section="examples", statement=ex["id"]), trace=ex["trace"], id=ex["id"],
                 trace_text=fmt_trace(ex["trace"]), expect=ex["expect_text"], **more)
 
@@ -475,8 +475,38 @@ def beyond_bounds(model, st, rep, tr):
     return bool(over)
 
 
-def run_example(model, ex, where=None, skipped=None, cited=None, why=None):
-    """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. why 에 목록을 주면 그 까닭을 더한다. where 는 그 예시가 적힌 기능의
+def unanswered(model, st, item, k, r):
+    """예시의 k번째 걸음 item(상태 st 에서의 결과 r)에 진술이 답을 정하지 않았으면 (갈래, 까닭의 글, 걸음의 info), 정했으면 None(결정 484, 486). 탐색이 닿으면
+    오류로 보는 것(맞는 행이 없거나 둘 이상, impossible, 값이 정해지지 않음)이다. 예시의 걸음은 범위의 values 밖의 값도 실으므로 탐색이 보지 못한
+    자리에 닿는다.
+
+    ignored, handled by, 깨진 가정의 if broken 은 진술이 정한 답이다. drop 없는 가정을 깬 걸음은 표대로 처리하므로, 조건이 하나만 성립하지
+    않거나 값이 정해지지 않으면 monitor 처럼(monitor.undefined_step) 답이 없다. 그 걸음이 impossible 행이나 행이 하나도 없는 칸에 닿으면 상태를 그대로
+    두고 경보만 내는 것이 답이다(결정 281, C-63)."""
+    kind = {"guard-error": "overlap" if r.info else "no-row", "wd": "undefined"}.get(r.kind, r.kind)
+    if kind not in ("no-row", "overlap", "impossible", "undefined") or r.kind in ("no-row", "impossible") and not model.allowed(st, item[0], item[1]):
+        return None
+    more = {"overlap": lambda: {"rows": ", ".join(f"#{x}" for x in r.info)}, "impossible": lambda: {"row": r.row},
+            "undefined": lambda: {"detail": r.info}}.get(kind, dict)()
+    return kind, part("example-conflict", kind, k=k, step=fmt_ev(item), **more), r.info
+
+
+def example_steps(model, trace):
+    """예시의 사건열 trace 를 상한 없는 모형 model 에서 걸은 것: (마지막 상태, {걸음 번호: unanswered 의 답}). 답이 없는 걸음은 상태를 바꾸지 않고
+    지나간다."""
+    st, out = model.initial(), {}
+    for k, item in enumerate(trace, 1):
+        r = safe_step(model, st, item[0], item[1], args_of(item))
+        gap = unanswered(model, st, item, k, r)
+        if gap:
+            out[k] = gap
+        st = r.st
+    return st, out
+
+
+def run_example(model, ex, where=None, skipped=None, cited=None, why=None, known=()):
+    """예시 ex 의 걸음을 돌리고 expect 의 참거짓을 돌려준다. 평가 오류는 False(충돌)다. why 에 목록을 주면 그 까닭(충돌의 진단에 덧붙이는 꼴)을
+    더한다. where 는 그 예시가 적힌 기능의
     자리다. 예시를 그 진술의 모형에서 돌리는 check 와 diff 의 자체 검사가 넘긴다. 그때 모음이 아닌 것을 도는
     식(not-collection)은 식을 잘못 쓴 것이라 사람이 답한 예시와의 충돌이 아니므로, 그 예시의 자리를 붙여 오류 한 줄로
     낸다(평가 반복 3바퀴의 멈춤 가. 예전에는 TypeError 로 멈췄다). 어휘의 정의 안에서 났으면 정의의 자리 그대로다
@@ -487,6 +517,10 @@ def run_example(model, ex, where=None, skipped=None, cited=None, why=None):
     예시의 걸음은 사건의 횟수를 상한(Model.CAP) 없이 센다(결정 247). 상한은 탐색을 유한하게 두려는 것이고 예시의
     trace 는 이미 유한하다. expect 와 걸음의 행의 조건, 가정은 실제 횟수를 읽는다. 탐색(always, within)은 그대로 멈춘다.
 
+    맞는 행이 없거나 둘 이상이거나 impossible 인 걸음이 있으면 expect 를 보지 않고 False 다. 확인하지 못한 예시를 통과로 말하지 않는다(결정 486,
+    C-106. 예전에는 그 걸음을 말없이 지나가, 범위의 values 밖의 값을 적은 예시가 통과하고 증거가 남았다). known 은 그렇게 보지 않고 예전처럼
+    지나갈 걸음의 번호들이다. diff 는 이전 진술도 답하지 않은 걸음을, 변이에서 돌리는 questions 는 모든 걸음을 넘긴다.
+
     값이 정해지지 않는 걸음(담는 자리의 한계를 넘음 따위. safe_step 의 wd)은 예전처럼 상태를 바꾸지 않고 지나간다. skipped 에
     목록을 주면 그런 걸음마다 (걸음 번호, 걸음, 까닭)을 더한다. check 가 그 예시의 주의로 적는다(평가 반복 9바퀴의 오류 3,
     C-50. 예전에는 말없이 건너뛰었다. 판정은 그대로다).
@@ -494,12 +528,14 @@ def run_example(model, ex, where=None, skipped=None, cited=None, why=None):
     cited 에 목록을 주면 expect 가 근거로 든 다른 단위의 명제 가운데 거짓인 것의 진단(cited-false)을 더한다(결정 407, C-74). 답은
     expect 의 참거짓 그대로다. 그 진술의 예시를 그 진술의 모형에서 보는 check, questions, diff 의 자체 검사가 넘긴다."""
     model = model.uncapped()
-    st = model.initial()
-    for k, item in enumerate(ex["trace"], 1):
-        r = safe_step(model, st, item[0], item[1], args_of(item))
-        if r.kind == "wd" and skipped is not None:
-            skipped.append((k, item, r.info))
-        st = r.st
+    st, gaps = example_steps(model, ex["trace"])
+    open_ = next((text for k, (kind, text, _) in gaps.items() if kind != "undefined" and k not in known), None)
+    if open_:
+        if why is not None:
+            why.append({"detail": open_, "form": "unanswered"})
+        return False
+    if skipped is not None:
+        skipped += [(k, ex["trace"][k - 1], detail) for k, (kind, _, detail) in gaps.items() if kind == "undefined"]
     if cited is not None and cites_call(ex["expect"]):
         told, at = set(), dict(where or {}, section="examples", statement=ex["id"], line=ex.get("line"))
         for ref, g, given, out in model.cites(ex["expect"], None, None, st):

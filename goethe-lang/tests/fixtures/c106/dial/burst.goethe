@@ -1,0 +1,36 @@
+feature Burst                                 uses Dials  grammar: 2
+unapproved
+
+assumes
+  A1  Go: only after Open, at most 9 in total
+      if broken: emit Siren
+      requires monitored
+
+observes
+  received : Open, Go
+  emitted  : Siren
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dim, Lit
+  | # | in       | on   | when            | next | does    | emits   |
+  | 1 | Dim, Lit | Go   | got at most 3   | Lit  | nothing | nothing |
+  | 2 | Dim, Lit | Go   | got equals 9    | Dim  | nothing | nothing |
+  | 4 | Dim      | Open | any             | Lit  | nothing | nothing |
+  | 5 | Lit      | Open | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  E1  trace: Go(a, got: 7)
+      expect: (count of Siren(a)) equals 1
+
+delegated
+  none
+
+outside
+  none

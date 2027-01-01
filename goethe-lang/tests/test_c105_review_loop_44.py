@@ -623,20 +623,18 @@ class LostExampleTest(unittest.TestCase):
                    ("범위에 없는 인스턴스, 이전 범위를 읽지 못함", room + ((self.W, "  car c2: free 1, room 0, gate g1\n", ""),), {}, 1, "표의 대상 Car 의 인스턴스 c2 이(가) 없습니다", 2)))
 
     def test_a_step_that_the_new_statement_does_not_answer(self):
-        """범위가 열지 않은 값의 걸음은 탐색도 보지 않으므로, 그 예시를 그대로 둔 새 진술의 check 도 통과한다."""
+        """범위가 열지 않은 값의 걸음은 탐색도 보지 않는다. 그 예시를 그대로 둔 새 진술의 check 도 충돌이다(결정 486, C-106. 예전에는 통과했다)."""
         one = {"base": self.OPEN, "trace": "Enter(c1, hours: 3, tag: Red)", "expect": "c2.state equals Out"}
         low = self.PASS.replace("any ", "hours at most 1")
         small = (self.F, self.PASS, low + "\n  | 7 | Out  | Enter | hours at least 5 | In   | nothing | Paid(fee: hours) |")
-        self.same((("맞는 행이 없음", (small,), one, 1, "새 표에 1번째 걸음 Enter(c1, hours: 3, tag: Red) 에 맞는 행이 없습니다", 0),
-                   ("맞는 행이 둘", ((self.F, self.PASS, small[2].replace("most 1", "most 3").replace("least 5", "least 3")),), one, 1, "맞는 행이 둘 이상입니다(#1, #7)", 0),
+        self.same((("맞는 행이 없음", (small,), one, 1, "표에 1번째 걸음 Enter(c1, hours: 3, tag: Red) 에 맞는 행이 없습니다", 1),
+                   ("맞는 행이 둘", ((self.F, self.PASS, small[2].replace("most 1", "most 3").replace("least 5", "least 3")),), one, 1, "맞는 행이 둘 이상입니다(#1, #7)", 1),
                    ("impossible 이라고 한 것", ((self.F, self.PASS, low.replace("most 1", "least 5") + "\n  | 7 | Out  | Enter | impossible since I1 |"),),
-                    dict(one, base=((self.W, "values Num: 0, 1, 3", "values Num: 5, 6"),)), 1, "새 표의 #7 이(가) 1번째 걸음 Enter(c1, hours: 3, tag: Red) 은(는) 일어나지 않는다고 합니다", 0),
+                    dict(one, base=((self.W, "values Num: 0, 1, 3", "values Num: 5, 6"),)), 1, "표의 #7 이(가) 1번째 걸음 Enter(c1, hours: 3, tag: Red) 은(는) 일어나지 않는다고 합니다", 1),
                    ("넘김", ((self.F, self.SKIP, "  | 4 | Out  | Leave | handled by Night |\n"),), {}, 0, None, 0),
                    ("깨진 가정의 if broken", ((self.F, self.SKIP, "  | 4 | Out  | Leave | impossible since A1 |\n"), (self.F, "assumes\n  none", "assumes\n" + self.SINCE)), {}, 0, None, 0)))
         got = self.lost(((self.F, "fee: hours", "fee: hours + 7"),), **dict(one, base=((self.W, "values Num: 0, 1, 3", "values Num: 0, 1"),)))
-        self.assertEqual((got[0], [x[:x.index(":", 40)] for x in got[1]]), (1, ["1번째 걸음 Enter(c1, hours: 3, tag: Red) 의 값이 새 진술에서 정해지지 않습니다"]))
-        # 이전 진술도 답하지 않은 걸음은 새로 잃은 답이 아니다
-        self.assertEqual(self.lost((), **dict(one, base=self.OPEN + (small,))), (0, [], 0))
+        self.assertEqual((got[0], [x[:x.index(":", 40)] for x in got[1]]), (1, ["1번째 걸음 Enter(c1, hours: 3, tag: Red) 의 값이 정해지지 않습니다"]))
 
     def test_an_expect_that_the_new_statement_cannot_read(self):
         bell = ((self.F, "Bell() |", "nothing |"), (self.F, "Paid, Bell", "Paid"))

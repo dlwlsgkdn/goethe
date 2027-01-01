@@ -1,0 +1,2 @@
+# C-106(결정 486): 그 값에 맞는 행이 하나다. 범위의 values 에 없는 값을 예시에 적는 것은 그대로 받는다
+check w/whole.goethe --world w/small.world

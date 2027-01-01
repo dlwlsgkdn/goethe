@@ -1,0 +1,44 @@
+기능 Route: 진술을 한 군데씩 바꾼 변이 7개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 1개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 조건 'got at most 3': at most → less than (이웃한 갈래도 함께 옮김)  ⇒  lifecycle 위반
+
+이미 답한 변이 0개  (examples 가 배제합니다)
+
+사람이 답해야 하는 질문 6개
+
+  질문 1 / 6     대상: lifecycle #1 의 다음 상태
+    시나리오 : Go(a, got: 0)
+    현재 진술: a: Dim → Lit, emits nothing  (lifecycle #1)
+    변이     : a: Dim → Dim, emits nothing  (lifecycle #1)      (Lit → Dim)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 6     대상: lifecycle #2 의 다음 상태
+    시나리오 : Go(a, got: 9)
+    현재 진술: a: Dim → Dim, emits nothing  (lifecycle #2)
+    변이     : a: Dim → Lit, emits nothing  (lifecycle #2)      (Dim → Lit)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 6     대상: lifecycle #4 의 다음 상태
+    시나리오 : Open(a)
+    현재 진술: a: Dim → Lit, emits nothing  (lifecycle #4)
+    변이     : a: Dim → Dim, emits nothing  (lifecycle #4)      (Lit → Dim)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 6     대상: lifecycle #1, #2 의 조건
+    시나리오 : Go(a, got: 0)
+    현재 진술: a: Dim → Lit, emits nothing  (lifecycle #1)
+    변이     : a: Dim → Dim, emits nothing  (lifecycle #2)      (조건을 뒤집음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 5 / 6     대상: lifecycle #1 의 칸 Dim, Go
+    시나리오 : Go(a, got: 0)
+    현재 진술: a: Dim → Lit, emits nothing  (lifecycle #1)
+    변이     : 무시  (lifecycle #1)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 6 / 6     대상: lifecycle #4 의 칸 Dim, Open
+    시나리오 : Open(a)
+    현재 진술: a: Dim → Lit, emits nothing  (lifecycle #4)
+    변이     : 무시  (lifecycle #4)      (무시(ignored)로 바꿈)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

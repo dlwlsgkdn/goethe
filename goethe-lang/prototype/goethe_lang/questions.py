@@ -828,8 +828,10 @@ def run_questions(args, progress=None):
                 auto.append(x)
                 done(n, target, change)
                 continue
-            # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다
-            killers = [ex["id"] for ex in f2.examples if not run_example(m2, ex)]
+            # 예시는 변이의 것으로 돌린다. 바꾼 것이 expect 이면 그 예시가 바뀐 채로 돈다(C-05). 그 밖의 변이는 예시가 같다.
+            # 변이가 답하지 않는 걸음은 지나가고 expect 의 참거짓만 본다. 예시를 확인하지 못한 것은 사람이 그 변이를 이미 물리친 것이
+            # 아니므로, 그것만으로는 질문을 거두지 않는다(결정 486)
+            killers = [ex["id"] for ex in f2.examples if not run_example(m2, ex, known=range(len(ex["trace"]) + 1))]
             hit, ended = compared(base, m2, args.max_states, cuts)
             if not whole:
                 unjudged.append(own)

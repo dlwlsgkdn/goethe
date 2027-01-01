@@ -1,0 +1,2 @@
+# C-106(결정 486): 예전의 check 가 그런 진술에 남긴 증거를 감사가 다시 돌려 무효로 한다. 예전에는 모두 충족이었다(종료 코드 0)
+audit w/gap.goethe --world w/small.world
