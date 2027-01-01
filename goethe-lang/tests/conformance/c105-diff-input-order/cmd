@@ -1,0 +1,2 @@
+# C-105(평가 반복 48바퀴의 48-1, 결정 483): 결정표의 입력의 차례를 바꾸고 3행의 결과를 고쳤다. 예전에는 입력이 달라 견주지 못했다고 했다
+diff w/place.goethe w/new/place.goethe --world w/small.world

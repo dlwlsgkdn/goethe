@@ -1,0 +1,13 @@
+decision Place(days: Days, kind: Kind) : Spot, refuses Expired       uses Pantry  grammar: 2
+unapproved
+
+table
+  | # | kind | days                      | result          |
+  | 1 | any  | 0                         | refused Expired |
+  | 2 | Cold | at least 1                | Fridge          |
+  | 3 | Dry  | between 1 and 7 inclusive | Back            |
+  | 4 | Dry  | more than 7               | Back            |
+
+always
+  I1  result equals Fridge exactly when kind equals Cold
+      requires checked

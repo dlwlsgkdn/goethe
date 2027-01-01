@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
-"""C-105 의 시험: 평가 반복 44~47바퀴의 발견.
+"""C-105 의 시험: 평가 반복 44~48바퀴의 발견.
 
 44-1(결정 481): monitor 가 기한의 조건을 볼 때, 내보낸 사건의 count of 는 그 기한이 끝나는 시각까지 로그에 정말 나온 것만 센다. 예전에는 받은 사건의
 줄에서 그 걸음의 출력을 모두 세어, 응답을 기다리는 기한이 아무리 늦은 응답에도 지켜졌다.
 45-1: 빠졌다고 알린 경보가 뒤늦게 나오면 값이나 다른 엔티티를 실어도 그 경보다. 예전에는 대상만 싣는 경보에서만 그런 줄 알아, 기한의 횟수에 끝내 넣지
 않고 받지 않는 사건 뒤에서는 견주지 않은 출력으로 셌다(결정 481의 2, 467의 5). 고정 자료는 fixtures/c105/alarm 이다.
 45-2: 경보가 싣는 값은 진술이 정하지 않는다는 말을 사람이 읽는 안내서에도 적는다.
+48-1(결정 483): diff 는 내보내는 사건의 인자와 함수·결정표의 입력을 자리가 아니라 이름으로 견준다. 예전에는 선언의 차례만 바꿔도 동작의 차이라
+했고, 그 너머의 진짜 차이를 보지 않았다.
 47-2: 어휘나 부른 단위의 선언만 바꾸면 diff 는 표의 글이 달라졌다고 하지 않는다. 바뀐 파일은 보증의 변화가 말한다.
 46-1: 내보내는 사건의 대상은 선언의 몇째 인자이든 인스턴스 자리에 한 번만 둔다. 예전에는 첫 인자일 때만 그래서, event Ring(room, lamp) 를
 Ring(a, r1, a) 로 내고 안내서대로 쓴 구현을 떨어뜨렸다. 고정 자료는 fixtures/c105/ring 이다.
@@ -254,6 +256,21 @@ class SubjectPlaceTest(unittest.TestCase):
                                  ("Each(a, r1), Each(a, r2), Ring(a, r1), Tell(a, h, r1, level: 2)", "Ring(a, r1)"))
 
 
+def two_versions(test, c, main, world, edits, base=()):
+    """사본 c 를 base 로 고친 것과, 거기서 {파일: 고침들} 로 더 바꾼 것의 diff 의 결과."""
+    for name, old, new in base:
+        c.edit(name, old, new)
+    os.mkdir(c.path("new"))
+    for name in os.listdir(c.dir):
+        if name.endswith((".goethe", ".world")):
+            text = read(c.path(name))
+            for old, new in edits.get(name, ()):
+                test.assertEqual(text.count(old), 1, old)
+                text = text.replace(old, new)
+            c.write("new/" + name, text)
+    return c.run("diff", main, c.path("new/" + main), "--world", world)
+
+
 class RowWordsTest(unittest.TestCase):
     """47-2. 기능 파일이 그대로면 어휘나 부른 단위의 선언을 바꿔도 표의 글이 달라졌다고 하지 않는다. 바뀐 파일은 보증의 변화가 말한다."""
 
@@ -264,17 +281,7 @@ class RowWordsTest(unittest.TestCase):
 
     def diff(self, c, main, world, edits, base=()):
         """{파일: 고침들} 로 바꾼 사본과의 diff. 표의 글의 참고, 동작의 차이, 그 밖에 바뀌었다고 한 것의 코드, 종료 코드."""
-        for name, old, new in base:
-            c.edit(name, old, new)
-        os.mkdir(c.path("new"))
-        for name in os.listdir(c.dir):
-            if name.endswith((".goethe", ".world")):
-                text = read(c.path(name))
-                for old, new in edits.get(name, ()):
-                    self.assertEqual(text.count(old), 1, old)
-                    text = text.replace(old, new)
-                c.write("new/" + name, text)
-        res = c.run("diff", main, c.path("new/" + main), "--world", world)
+        res = two_versions(self, c, main, world, edits, base)
         rows = [d["params"]["rows"] for d in res["diagnostics"] if d["code"] == "rules-changed"]
         self.assertEqual(bool(rows), bool(res["rules_only"]))
         return rows, len(res["behaviour"]), [d["code"] for d in res["guarantees"]], res["exit"]
@@ -312,6 +319,117 @@ class RowWordsTest(unittest.TestCase):
                 got = self.diff(folder(self, "ring", "c105"), "ring_lamp.goethe", "hall.world", {"ring_lamp.goethe": ((old, new),)},
                                 (("lamps.goethe", *self.NEAR), ("ring_lamp.goethe", *self.ROW)))
                 self.assertEqual(got, (want, 0, [], 0))
+
+
+class ArgumentOrderTest(unittest.TestCase):
+    """48-1(결정 483). 인자와 입력의 차례만 바꾼 것은 동작의 차이가 아니고, 함께 바꾼 진짜 차이를 가리지 않는다."""
+
+    LAMPS, LAMP, HALL = "lamps.goethe", "ring_lamp.goethe", "hall.world"
+    TWO = "event Ring(lamp, level: Level, loud: yes or no)"
+    VALUES = ((LAMPS, "event Go(lamp)", "event Go(lamp, got: Level)"), (LAMPS, "event Ring(room, lamp)", TWO), (LAMP, "Ring(room: lamp.room)", "Ring(level: got, loud: yes)"),
+              (HALL, "world hall\n", "world hall\n  values Level: 1, 2\n"))
+    TELL, TOLD = "event Tell(hall, lamp, room, level: Level)", "event Tell(room, hall, lamp, level: Level)"
+    IDLE = "| 2 | Bright      | Go  | ignored |"
+
+    def lamp(self, edits, base=()):
+        """(동작의 차이마다 (시나리오, 이전, 이후), 보증의 변화의 코드, 종료 코드)."""
+        res = two_versions(self, folder(self, "ring", "c105"), self.LAMP, self.HALL, edits, base)
+        return [(x["trace"], x["before"], x["after"]) for x in res["behaviour"]], [d["code"] for d in res["guarantees"]], res["exit"]
+
+    def again(self, sends):
+        return (self.IDLE, f"| 2 | Bright      | Go  | any | Bright | nothing | {sends} |")
+
+    def test_the_order_of_the_values(self):
+        turned = ((self.TWO, "event Ring(lamp, loud: yes or no, level: Level)"),)
+        self.assertEqual(self.lamp({self.LAMPS: turned}, self.VALUES), ([], ["vocabulary-changed"], 0))
+        self.assertEqual(self.lamp({self.LAMP: (("level: got, loud: yes", "loud: yes, level: got"),)}, self.VALUES), ([], [], 0))
+        row = self.again("Tell(hall: lamp.hall, room: lamp.room, level: 1)")
+        alone, both = (self.lamp({self.LAMP: (row,), **more}, self.VALUES) for more in ({}, {self.LAMPS: turned}))
+        self.assertEqual((len(alone[0]), len(alone[0][0][0])), (1, 2))      # 둘째 Go 에서 갈린다
+        self.assertEqual((both[0], both[2]), (alone[0], 0))
+
+    def test_the_order_of_the_entities(self):
+        got = self.lamp({self.LAMPS: ((self.TELL, self.TOLD),)})
+        self.assertEqual(got, ([], ["vocabulary-changed", "sent-order-changed"], 0))
+        row = self.again("Ring(room: lamp.room)")
+        alone, both = (self.lamp({self.LAMP: (row, ("at most 1\n      requires checked", "at most 3\n      requires checked")), **more})
+                       for more in ({}, {self.LAMPS: ((self.TELL, self.TOLD),)}))
+        self.assertEqual(len(alone[0][0][0]), 2)
+        self.assertEqual(both[0], alone[0])
+
+    def test_the_note_on_what_the_class_returns(self):
+        for old, new, want in ((self.TELL, self.TOLD, ("Tell", "hall, room", "room, hall")), (self.TELL, "event Tell(level: Level, hall, room, lamp)", None),
+                               ("event Alarm(room, lamp)", "event Alarm(lamp, room)", None)):
+            with self.subTest(new):
+                res = two_versions(self, folder(self, "ring", "c105"), self.LAMP, self.HALL, {self.LAMPS: ((old, new),)})
+                notes = [(d["params"]["event"], d["params"]["before"], d["params"]["after"], d["label"]) for d in res["diagnostics"] if d["code"] == "sent-order-changed"]
+                self.assertEqual(notes, [want + ("참고",)] if want else [])
+
+    def test_the_fields_of_a_line(self):
+        """목록의 항목은 필드마다 한 자리라, 그 엔티티의 필드의 차례가 구현이 돌려주는 차례다."""
+        ch15 = os.path.join(DOCS, "language", "examples", "ch15")
+        c = Copy(self, [n for n in os.listdir(ch15) if n.endswith((".goethe", ".world"))], ch15)
+        res = two_versions(self, c, "share_basket.goethe", "small.world",
+                           {"pantry.goethe": (("  item     : Item\n  quantity : Count", "  quantity : Count\n  item     : Item"),)})
+        self.assertEqual((res["behaviour"], res["exit"]), ([], 0))
+        self.assertEqual([(d["params"]["event"], d["params"]["after"]) for d in res["guarantees"] if d["code"] == "sent-order-changed"],
+                         [(e, "line.quantity, line.item") for e in ("ItemHeld", "ItemFreed", "ItemGiven")])
+
+    def test_other_changes_of_the_arguments_are_still_told(self):
+        two = self.TWO
+        swapped = ((self.LAMPS, "event Ring(room, lamp)", "event Ring(lamp, low: Level, high: Level)"), (self.LAMP, "Ring(room: lamp.room)", "Ring(low: 1, high: 2)"))
+        far = ("type Level is", "type Far is integer, between 0 and 9 inclusive\n\ntype Level is")
+        for what, edits, base, want in (
+                ("엔티티를 더함", {self.LAMPS: (("event Ring(room, lamp)", "event Ring(room, hall, lamp)"),), self.LAMP: (("Ring(room: lamp.room)", "Ring(room: lamp.room, hall: lamp.hall)"),)}, (), 1),
+                ("엔티티를 뺌", {self.LAMPS: ((self.TELL, "event Tell(lamp, room, level: Level)"),), self.LAMP: (("Tell(hall: lamp.hall, room", "Tell(room"),)}, (), 1),
+                ("값을 더함", {self.LAMPS: ((two, two[:-1] + ", more: Level)"),), self.LAMP: (("loud: yes)", "loud: yes, more: 1)"),)}, self.VALUES, 1),
+                ("값을 뺌", {self.LAMPS: ((two, "event Ring(lamp, level: Level)"),), self.LAMP: ((", loud: yes)", ")"),)}, self.VALUES, 1),
+                ("값의 이름을 바꿈", {self.LAMPS: ((two, two.replace("level:", "bright:")),), self.LAMP: (("Ring(level: got", "Ring(bright: got"),)}, self.VALUES, 1),
+                ("값 둘의 이름을 맞바꿈", {self.LAMPS: (("low: Level, high: Level", "high: Level, low: Level"),), self.LAMP: (("low: 1, high: 2", "low: 2, high: 1"),)}, swapped, 1),
+                ("다른 값을 내는 타입", {self.LAMPS: ((two, two.replace("level: Level", "level: yes or no")),), self.LAMP: (("level: got", "level: no"),)}, self.VALUES, 1),
+                # 타입만 바뀌고 내는 값이 같으면 예전처럼 동작의 차이는 없고 어휘가 바뀌었다고만 한다
+                ("같은 값을 내는 타입", {self.LAMPS: ((two, two.replace("level: Level", "level: Far")), far)}, self.VALUES, 0)):
+            with self.subTest(what):
+                hits, codes, code = self.lamp(edits, base)
+                self.assertEqual((len(hits), [len(x[0]) for x in hits], codes, code), (want, [1] * want, ["vocabulary-changed"], 0))
+
+    def test_the_reactions_table(self):
+        base = (("stamp.goethe", "Rode(pass)", "Rode(pass, left: Marks, full: yes or no)"), ("stamp_card.goethe", "| Rode() |", "| Rode(left: pass.marks, full: no) |"))
+        turned = {"stamp.goethe": (("left: Marks, full: yes or no", "full: yes or no, left: Marks"),)}
+        res = two_versions(self, folder(self, "stamp", "c64"), "stamp_card.goethe", "stamp.world", turned, base)
+        self.assertEqual((res["behaviour"], res["exit"]), ([], 0))
+        res = two_versions(self, folder(self, "stamp", "c64"), "stamp_card.goethe", "stamp.world", {**turned, "stamp_card.goethe": (("| Free() |", "| nothing |"),)}, base)
+        self.assertEqual([len(x["trace"]) for x in res["behaviour"]], [5])
+
+    def unit(self, main, *edits):
+        """ch15 의 함수나 결정표를 고친 것과의 diff. (결과의 차이마다 (입력의 글, 그런 입력의 수), 견준 입력의 수, 식이 달라졌다는 참고가 있는가)."""
+        ch15 = os.path.join(DOCS, "language", "examples", "ch15")
+        c = Copy(self, [n for n in os.listdir(ch15) if n.endswith((".goethe", ".world"))], ch15)
+        res = two_versions(self, c, main, "small.world", {main: edits})
+        return res["behaviour"] and [(x["input_text"], x["inputs"]) for x in res["behaviour"]], res["compared"], bool(res.get("rules_only"))
+
+    def test_the_order_of_the_inputs(self):
+        kinds, days = "Place(kind: Kind, days: Days)", "Place(days: Days, kind: Kind)"
+        near = ("| between 1 and 7 inclusive | Front           |", "| between 1 and 7 inclusive | Back            |")
+        self.assertEqual(self.unit("place.goethe", (kinds, days)), ([], 10, False))
+        self.assertEqual(self.unit("left.goethe", ("Left(people: People, asked: Count)", "Left(asked: Count, people: People)")), ([], 90, False))
+        alone = self.unit("place.goethe", near)
+        self.assertEqual(alone, ([("(kind Dry, days 1)", 2)], 10, False))
+        self.assertEqual(self.unit("place.goethe", near, (kinds, days)), alone)
+        self.assertEqual(self.unit("place.goethe", (kinds, "Place(kind: Kind, days: Days, more: Days)")), (None, None, False))
+
+    def test_the_order_of_rows_branches_and_columns(self):
+        """행과 갈래와 열의 차례에는 뜻이 없으므로 식이 달라졌다고 하지 않는다. 칸의 글을 고치면 지금처럼 말한다."""
+        ch15 = os.path.join(DOCS, "language", "examples", "ch15")
+        place, left = (read(os.path.join(ch15, n)) for n in ("place.goethe", "left.goethe"))
+        columns = re.sub(r"(?m)^(  \| [#\d] )(\|[^|]*)(\|[^|]*)(\|.*)$", r"\1\3\2\4", place)
+        rows = re.sub(r"(?m)(^  \| 1 .*\n)(^  \| 2 .*\n)", r"\2\1", place)
+        branches = re.sub(r"(?m)(^  when asked at most .*\n)(^  when asked more .*\n)", r"\2\1", left)
+        for main, old, new, want in (("place.goethe", place, columns, False), ("place.goethe", place, rows, False), ("left.goethe", left, branches, False),
+                                     ("place.goethe", place, columns.replace("more than 7", "at least 8"), True)):
+            with self.subTest(main, want=want):
+                self.assertNotEqual(old, new)
+                self.assertEqual(self.unit(main, (old, new)), ([], 10 if main == "place.goethe" else 90, want))
 
 
 class GuideTest(unittest.TestCase):
