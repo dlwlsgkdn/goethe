@@ -315,6 +315,19 @@ def item_entities(vocab):
     return out
 
 
+def sent_places(vocab, evn, subject=False):
+    """내보낸 사건 evn 의 인스턴스 자리 뒤에 오는 엔티티 인자들의 이름. 선언의 차례이고, 구현이 돌려주는 차례다. 목록의 항목은 필드마다 한 자리라
+    line.item 처럼 적는다(shown_arg). 대상은 인스턴스 자리에 있으므로 subject 가 참일 때만 넣는다."""
+    items, out = item_entities(vocab), []
+    for p in (vocab.events.get(evn) or {}).get("params", ()):
+        ent = vocab.names.lookups.get(p)
+        if ent in items:
+            out += [f"{p}.{f}" for f, _ in vocab.entities[ent].fields]
+        elif subject or ent != vocab.subject:
+            out.append(p)
+    return out
+
+
 class View:
     def __init__(self, model, st):
         self.m, self.st = model, st
