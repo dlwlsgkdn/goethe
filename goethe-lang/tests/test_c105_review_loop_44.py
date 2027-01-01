@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-"""C-105 의 시험: 평가 반복 44~46바퀴의 발견.
+"""C-105 의 시험: 평가 반복 44~47바퀴의 발견.
 
 44-1(결정 481): monitor 가 기한의 조건을 볼 때, 내보낸 사건의 count of 는 그 기한이 끝나는 시각까지 로그에 정말 나온 것만 센다. 예전에는 받은 사건의
 줄에서 그 걸음의 출력을 모두 세어, 응답을 기다리는 기한이 아무리 늦은 응답에도 지켜졌다.
 45-1: 빠졌다고 알린 경보가 뒤늦게 나오면 값이나 다른 엔티티를 실어도 그 경보다. 예전에는 대상만 싣는 경보에서만 그런 줄 알아, 기한의 횟수에 끝내 넣지
 않고 받지 않는 사건 뒤에서는 견주지 않은 출력으로 셌다(결정 481의 2, 467의 5). 고정 자료는 fixtures/c105/alarm 이다.
 45-2: 경보가 싣는 값은 진술이 정하지 않는다는 말을 사람이 읽는 안내서에도 적는다.
+47-2: 어휘나 부른 단위의 선언만 바꾸면 diff 는 표의 글이 달라졌다고 하지 않는다. 바뀐 파일은 보증의 변화가 말한다.
 46-1: 내보내는 사건의 대상은 선언의 몇째 인자이든 인스턴스 자리에 한 번만 둔다. 예전에는 첫 인자일 때만 그래서, event Ring(room, lamp) 를
 Ring(a, r1, a) 로 내고 안내서대로 쓴 구현을 떨어뜨렸다. 고정 자료는 fixtures/c105/ring 이다.
 
@@ -238,6 +239,66 @@ class SubjectPlaceTest(unittest.TestCase):
                 told_ = {d["code"]: d["params"] for d in res["diagnostics"] if d["code"] in (GONE, EXTRA)}
                 self.assertEqual((told_[GONE]["missing"], told_[EXTRA]["event"]),
                                  ("Each(a, r1), Each(a, r2), Ring(a, r1), Tell(a, h, r1, level: 2)", "Ring(a, r1)"))
+
+
+class RowWordsTest(unittest.TestCase):
+    """47-2. 기능 파일이 그대로면 어휘나 부른 단위의 선언을 바꿔도 표의 글이 달라졌다고 하지 않는다. 바뀐 파일은 보증의 변화가 말한다."""
+
+    BIG = ("type Level is", "type Big is integer, between 1 and 9 inclusive\n\ntype Level is")
+    NEAR = ("event Go(lamp)", "define near(lamp, room) : yes or no\n  is lamp.room equals room\n\nevent Go(lamp)")
+    ROW = ("| any  | Bright |", "| near(lamp: lamp, room: lamp.room) equals yes | Bright |")
+    REST = ("  | 1 | Dim ", "  | 9 | Dim | Go | impossible since I1 |\n  | 1 | Dim ")
+
+    def diff(self, c, main, world, edits, base=()):
+        """{파일: 고침들} 로 바꾼 사본과의 diff. 표의 글의 참고, 동작의 차이, 그 밖에 바뀌었다고 한 것의 코드, 종료 코드."""
+        for name, old, new in base:
+            c.edit(name, old, new)
+        os.mkdir(c.path("new"))
+        for name in os.listdir(c.dir):
+            if name.endswith((".goethe", ".world")):
+                text = read(c.path(name))
+                for old, new in edits.get(name, ()):
+                    self.assertEqual(text.count(old), 1, old)
+                    text = text.replace(old, new)
+                c.write("new/" + name, text)
+        res = c.run("diff", main, c.path("new/" + main), "--world", world)
+        rows = [d["params"]["rows"] for d in res["diagnostics"] if d["code"] == "rules-changed"]
+        self.assertEqual(bool(rows), bool(res["rules_only"]))
+        return rows, len(res["behaviour"]), [d["code"] for d in res["guarantees"]], res["exit"]
+
+    def test_the_lifecycle_table(self):
+        big = (self.BIG, ("room, level: Level)", "room, level: Big)"))
+        turned, near = (("event Ring(room, lamp)", "event Ring(lamp, room)"),), (("near(lamp, room)", "near(room, lamp)"),)
+        row, pair = (("lamps.goethe", *self.NEAR), ("ring_lamp.goethe", *self.ROW)), ("ring_lamp.goethe", *self.REST)
+        for what, edits, base in (("값의 타입", big, ()), ("대상의 자리", turned, ()), ("둘 다", big + turned, ()), ("정의의 인자의 차례", near, row),
+                                  ("impossible 과 짝인 조건", near, row + (pair,))):
+            with self.subTest(what):
+                got = self.diff(folder(self, "ring", "c105"), "ring_lamp.goethe", "hall.world", {"lamps.goethe": edits}, base)
+                self.assertEqual(got, ([], 0, ["vocabulary-changed"], 0))
+
+    def test_the_reactions_table(self):
+        base = (("stamp.goethe", "type Marks", "type Big is integer, between 0 and 4 inclusive\n\ntype Marks"), ("stamp.goethe", "Rode(pass)", "Rode(pass, left: Marks)"),
+                ("stamp_card.goethe", "| Rode() |", "| Rode(left: pass.marks) |"))
+        for new in ("Rode(pass, left: Big)", "Rode(left: Marks, pass)"):
+            with self.subTest(new):
+                got = self.diff(folder(self, "stamp", "c64"), "stamp_card.goethe", "stamp.world", {"stamp.goethe": (("Rode(pass, left: Marks)", new),)}, base)
+                self.assertEqual(got, ([], 0, ["vocabulary-changed"], 0))
+
+    def test_the_called_function(self):
+        ch15 = os.path.join(DOCS, "language", "examples", "ch15")
+        c = Copy(self, [n for n in os.listdir(ch15) if n.endswith((".goethe", ".world"))], ch15)
+        turned = {"left.goethe": (("Left(people: People, asked: Count)", "Left(asked: Count, people: People)"),)}
+        self.assertEqual(self.diff(c, "share_basket.goethe", "small.world", turned), ([], 0, ["called-changed"], 0))
+
+    def test_what_the_row_says_is_still_told(self):
+        """행이 적은 식은 그대로 견준다. 부름의 인자를 적은 차례는 예전부터 보지 않는다(결정 389의 1)."""
+        near = "near(lamp: lamp, room: lamp.room) equals yes"
+        for old, new, want in (("level: 2", "level: 1 + 1", ["행 #1"]), (f"| {near} |", f"| ({near}) and (lamp.state equals Dim) |", ["행 #1"]),
+                               (near, "near(room: lamp.room, lamp: lamp) equals yes", [])):
+            with self.subTest(new):
+                got = self.diff(folder(self, "ring", "c105"), "ring_lamp.goethe", "hall.world", {"ring_lamp.goethe": ((old, new),)},
+                                (("lamps.goethe", *self.NEAR), ("ring_lamp.goethe", *self.ROW)))
+                self.assertEqual(got, (want, 0, [], 0))
 
 
 class GuideTest(unittest.TestCase):

@@ -112,13 +112,30 @@ def stmt_index(feat, subject=None):
     return idx
 
 
+def written(e, vocab):
+    """행에 적힌 식 e 를 견줄 꼴: 표준형(formatter.canon)에서 부름의 인자를 이름의 차례로 둔 것. 표준형은 인자를 선언한 차례로 두므로, 그대로
+    견주면 행의 글이 같아도 어휘나 부른 단위에서 인자의 차례를 바꾼 것이 행의 변경으로 보인다(평가 반복 47바퀴의 47-2, C-105)."""
+    def by_name(x):
+        if isinstance(x, list):
+            return [by_name(y) for y in x]
+        if not isinstance(x, tuple):
+            return x
+        x = tuple(by_name(y) for y in x)
+        if x[:1] == ("call",) and len(x) >= 4:
+            names = sorted(x[3])
+            given = dict(zip(x[3], x[2]))
+            return x[:2] + ([given[n] for n in names], names) + x[4:]
+        return x
+    return by_name(canon(e, vocab))
+
+
 def ending(rs, vocab):
     """한 칸의 행들의 끝: (견주는 열쇠, 보이는 글, 대표 행). transition 행만 있으면 ('transition',) 이고,
     transition 이 아닌 행은 하나일 때만 본다(여럿이거나 섞이면 None. 자체 검사가 겹침으로 보인다).
     impossible 의 근거는 적은 차례에 뜻이 없다.
     조건 행들과 짝인 impossible 행 하나(결정 263)는 섞인 칸 가운데 이것만 본다(2단계의 마, PR #202 의 넘길 것 6). 그
     impossible 의 뜻은 짝인 조건들이 모두 성립하지 않는 곳에 도달하지 않는다는 것이므로 열쇠에 근거와 조건들이 함께 든다.
-    조건은 표준형(formatter.canon)으로 견준다. 괄호를 지우거나 표준형으로 바꿔 쓴 것(fmt)은 변경이 아니다.
+    조건은 표준형(written)으로 견준다. 괄호를 지우거나 표준형으로 바꿔 쓴 것(fmt)은 변경이 아니다.
     예전에는 이 칸을 통째로 건너뛰어, 주장을 넓히거나 좁힌 두 진술이 동치였다."""
     if all(r["kind"] == "transition" for r in rs):
         return ("transition",), "transition → " + ", ".join(sorted({r["next"] for r in rs})), rs[0]
@@ -127,7 +144,7 @@ def ending(rs, vocab):
         if len(rest) != 1 or rest[0]["kind"] != "impossible" or any(r["guard"] is None for r in moves):
             return None
         r, conds = rest[0], sorted(norm(r["guard_text"]) for r in moves)
-        same = sorted(WRITE(canon(r["guard"], vocab)) for r in moves)
+        same = sorted(WRITE(written(r["guard"], vocab)) for r in moves)
         return (("impossible-pair", tuple(sorted(r["since"])), tuple(same)),
                 f"조건 {', '.join(repr(c) for c in conds)} 밖에서 impossible since {', '.join(r['since'])}", r)
     r = rs[0]
@@ -253,7 +270,7 @@ def since_changes(old, new, at, vocabs):
         out = {}
         for r in feat.rows:
             if r["kind"] == "transition":
-                cond = None if r["guard"] is None else WRITE(canon(without_since(r["guard"]), vocab))
+                cond = None if r["guard"] is None else WRITE(written(without_since(r["guard"]), vocab))
                 for st in r["in"]:
                     for ev in r["on"]:
                         out.setdefault((st, ev), {}).setdefault(cond, []).append(r)
@@ -297,13 +314,15 @@ def since_changes(old, new, at, vocabs):
 
 def row_text(r, st, vocab):
     """상태 st 의 칸에서 행이 하는 일의 글: 조건, 다음 상태, does 와 emits. 식은 표준형이고 since 의 근거는 뺀다(근거의 변경은
-    since_changes 가 적는다). 아무 일도 하지 않는 무조건 전이는 ignored 와 같은 글이다(동작이 늘 같다. C-63)."""
+    since_changes 가 적는다). 아무 일도 하지 않는 무조건 전이는 ignored 와 같은 글이다(동작이 늘 같다. C-63).
+    행에 적힌 것만 본다. 내보내는 사건의 엔티티 인자와 값(entities, values)과 값의 타입(type)은 어휘의 선언에서 붙은 것이라 뺀다(47-2.
+    예전에는 어휘에서 그 타입이나 인자의 차례만 바꿔도 표의 글이 달라졌다고 했다). 어휘의 변경은 vocabulary-changed 가 말한다."""
     def text(x):
         if isinstance(x, tuple) and x and isinstance(x[0], str):
-            return repr(canon(without_since(x), vocab))
+            return repr(written(without_since(x), vocab))
         if isinstance(x, (list, tuple)):
             return tuple(text(y) for y in x)
-        return tuple((k, text(x[k])) for k in sorted(x) if k not in ("text", "line")) if isinstance(x, dict) else repr(x)
+        return tuple((k, text(x[k])) for k in sorted(x) if k not in ("text", "line", "entities", "values", "type")) if isinstance(x, dict) else repr(x)
 
     if r["kind"] != "transition":
         return (r["kind"], r["handler"] or "")
