@@ -2023,7 +2023,13 @@ entry("deadline-missed", "error", "발견",
       "않습니다 (그때의 상태 {state})", "observed",
       # C-76(평가 반복 20바퀴의 오류 2): 조건의 값이 정해지지 않으면 check 처럼 성립하지 않은 것이다. 예전에는 WDViolation 으로 멈췄다
       forms={"undefined": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 "
-                          "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}"})
+                          "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}",
+             # C-105(평가 반복 44바퀴의 44-1, 결정 481): 조건이 읽은 횟수의 출력 가운데 그때까지 로그에 나오지 않은 것
+             "unsent": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 성립하지 "
+                       "않습니다 (그때의 상태 {state}). 그때까지 나오지 않아 횟수에 넣지 않은 출력: {unsent}",
+             "undefined-unsent": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 "
+                                 "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}. 그때까지 나오지 않아 횟수에 넣지 "
+                                 "않은 출력: {unsent}"})
 entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 못한 기한 {n}건", "unexercised")
 # C-72(평가 반복 19바퀴의 오류 5): 기점 사건은 있었는데 기한이 끝나기 전에 로그가 끝난 때의 글(form undecided)
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",
