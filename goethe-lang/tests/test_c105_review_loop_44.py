@@ -21,7 +21,7 @@ import os
 import re
 import unittest
 
-from tests.test_c42_review_fixes import Copy, read
+from tests.test_c42_review_fixes import Copy, errors, read
 from tests.test_c94_review_loop_32 import folder
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -172,6 +172,19 @@ class ValuedAlarmTest(unittest.TestCase):
             got = self.told(f"{self.HEAD.replace('in Fix', 'in Knock')}, 21 in Other, 22 out Bell {lamp} room=r1, {self.TAIL}")
             self.assertEqual(([x for x in got[1] if x[0] == EXTRA], [(s["kind"], s["outputs"]) for s in got[2]]), (found, aside))
 
+    def test_a_value_may_come_before_the_subject(self):
+        """47-3. 견주는 경계는 첫 인자가 아니라 첫 엔티티 인자다. 값만 앞에 온 경보는 로그로 견주고, 구현도 선언한 것을 모두 돌려준다."""
+        impl = read(os.path.join(HERE, "fixtures", "c105", "ring", "ring_service.py")).replace('("Alarm", lamp_id)', '("Alarm", lamp_id, MORE{"level": 3})')
+        for args, more, seen, code in (("lamp, room, level: Level", 'lamp["room"], ', 1, 0), ("level: Level, lamp, room", 'lamp["room"], ', 1, 0),
+                                       ("room, lamp, level: Level", 'lamp["room"], ', 2, 1)):
+            with self.subTest(args):
+                c = folder(self, "ring", "c105").edit("lamps.goethe", "event Alarm(room, lamp)", f"event Alarm({args})").write("impl.py", impl.replace("MORE", more))
+                rows = [("in", "Fix", {"lamp": "a"}), ("out", "Alarm", {"lamp": "a", "room": "r1", "level": 3})]
+                c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": given}) + "\n" for i, (way, event, given) in enumerate(rows)))
+                self.assertEqual(c.run("monitor", "ring_lamp.goethe", c.path("x.jsonl"), "--world", "hall.world")["exit"], seen)
+                res = c.run("test", "ring_lamp.goethe", "--impl", "impl.py", "--walks", "20", "--length", "10", "--world", "hall.world")
+                self.assertEqual(res["exit"], code, errors(res)[:1])
+
     def test_the_value_is_read_as_before(self):
         """제때 나온 경보의 값은 그 타입의 값이어야 한다. 뒤늦게 나온 것은 전처럼 진술에 없는 출력일 뿐이다."""
         self.assertEqual(self.told(f"{self.HEAD}, 20 out Alarm a level=9, {self.TAIL}")[0], 2)
@@ -310,8 +323,10 @@ class GuideTest(unittest.TestCase):
                             ("language/appendix-f-laws.md", "`if broken`은 사건의 이름만 적으므로"),
                             ("language/appendix-f-laws.md", "Python 클래스가 돌려주는 꼴은 12장 4절에 있습니다"),
                             ("language/09-assumptions.md", "운영 로그에는 그 타입의 어느 값이 실려도 됩니다(부록 바의 19)"),
+                            ("language/12-evidence.md", "값만 앞에 온 것은 견줍니다"),
+                            ("cheatsheet.md", "그 인자가 엔티티 인자 가운데 첫째여야 합니다(결정 482)"),
                             ("cheatsheet.md", "그 사건이 싣는 값은 진술이 정하지 않고, 운영 로그와 어댑터의 답에서는 그 타입의 어느 값이어도 됩니다"),
-                            ("language/12-evidence.md", "표의 어느 행도 사건의 값을 읽거나 싣지 않는 기능과, 대상이 선언의 첫 인자가 아닌 경보에서는"),
+                            ("language/12-evidence.md", "표의 어느 행도 사건의 값을 읽거나 싣지 않는 기능과, 대상이 선언의 첫 엔티티 인자가 아닌 경보에서는"),
                             ("language/12-evidence.md", "대상은 어휘의 선언에서 몇째 인자이든 이렇게 둘째 자리에 한 번만 둡니다"),
                             ("language/02-vocabulary.md", "그 줄의 품목을 이름으로 가진 선반"),
                             ("language/03-world.md", "이름과 `item`이 엇갈리게 적어도 `rice` 줄은 이 선반을 읽습니다"),
