@@ -1,0 +1,4 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Go", "args": {"lamp": "a"}}
+{"v": 2, "seq": 1, "t": 5, "dir": "out", "event": "Out", "args": {"lamp": "a"}}
+{"v": 2, "seq": 2, "t": 6, "dir": "in", "event": "Call", "args": {"lamp": "a"}}
+{"v": 2, "seq": 3, "t": 9, "dir": "in", "event": "Hush", "args": {"lamp": "a"}}

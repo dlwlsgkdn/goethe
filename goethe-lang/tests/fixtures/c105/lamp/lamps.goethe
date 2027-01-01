@@ -1,0 +1,10 @@
+vocabulary Lamps                              owner: human  grammar: 2
+
+entity Lamp
+  state : one of Dim, Bright
+
+event Go(lamp)
+event Call(lamp)
+event Hush(lamp)
+event Out(lamp)
+event Siren(lamp)
