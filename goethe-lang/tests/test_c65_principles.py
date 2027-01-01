@@ -277,13 +277,19 @@ class LawTest(unittest.TestCase):
         return [("in", "Collect", who), ("out", "ItemFreed", line), ("out", "ItemGiven", line)]
 
     def test_17_an_assumption_counts_for_each_subject(self):
-        """Collect 는 꾸러미마다 그 꾸러미의 알림 뒤에만, 한 번까지다. 다른 꾸러미의 알림은 치지 않는다."""
+        """Collect 는 꾸러미마다 그 꾸러미의 알림 뒤에만, 한 번까지다. 다른 꾸러미의 알림은 치지 않는다. 타이머도 같다."""
         c = Copy(self, BASKET, CH10)
         self.assertIn("Collect: only after PickupNotice, at most 1 in total", read(c.path("share_basket.goethe")))
         both = self.held("b2", "rice") + self.held("b3", "beans")
         self.assertEqual(self.log(c, *both, *self.given("b2", "rice"), *self.given("b3", "beans")), [])
         alarm = [("in", "Collect", {"basket": "b3"}), ("out", "Alarm", {"basket": "b3"})]
         self.assertEqual(self.log(c, *self.held("b2", "rice"), *alarm), ["assumption-broken"])
+        # 타이머 T1 도 같다
+        late = {b: [("in", "PickupExpired", {"basket": b}), ("out", "ItemFreed", {"basket": b, "line": {"item": item, "quantity": 1}})]
+                for b, item in (("b2", "rice"), ("b3", "beans"))}
+        self.assertEqual(self.log(c, *both, *late["b2"], *late["b3"]), [])
+        early = [("in", "PickupExpired", {"basket": "b3"}), ("out", "Alarm", {"basket": "b3"})]
+        self.assertEqual(self.log(c, *self.held("b2", "rice"), *early), ["assumption-broken"])
 
     def test_18_without_drop_the_row_runs_too(self):
         """둘째 Fix 는 A1 을 깬다. drop 이 없으면 행 2 도 따라 Dim 이 되고, 있으면 Bright 그대로다."""
