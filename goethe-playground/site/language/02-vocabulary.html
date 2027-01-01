@@ -44,7 +44,7 @@
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
 <p><code lang="en" translate="no">integer</code>(정수)로 선언한 타입이 수 타입입니다. 소수는 아직 받지 않아서 <code lang="en" translate="no">decimal</code>로 선언하면 읽지 못합니다. 쉼표 뒤의 <code lang="en" translate="no">between 0 and 9 inclusive</code>는 이 타입의 아래 한계와 위 한계입니다. 한계는 둘 다 적어야 하고, <code lang="en" translate="no">at least 0</code>처럼 한쪽만 적거나 빼면 읽지 못합니다. 10이나 100 단위로만 움직이는 수이면 한계 뒤에 <code lang="en" translate="no">step</code>을 적습니다. <code lang="en" translate="no">between 0 and 90 inclusive, step 10</code>의 값은 0, 10, 20부터 90까지이고, 두 한계는 <code lang="en" translate="no">step</code>의 배수여야 합니다. 값이 정해진 타입은 <code lang="en" translate="no">type Lamp is one of On, Off</code>나 <code lang="en" translate="no">type Open is yes or no</code>로 선언할 수도 있습니다. <code translate="no">type &lt;이름&gt; is</code> 뒤가 그 밖의 글(<code lang="en" translate="no">text</code> 따위)이면 읽지 못합니다. 수 필드의 값이 이 한계 안에 머무는지는 검사기가 탐색하면서 보고, 벗어나면 검사가 실패합니다. <code lang="en" translate="no">Count</code>라는 이름도 선언해야 쓸 수 있습니다. 선언하지 않은 <code lang="en" translate="no">Count</code>는 읽지 못합니다.</p>
-<p><code lang="en" translate="no">type</code>으로 선언하지 않은 타입 이름(아래의 <code lang="en" translate="no">Item</code>)은 이름 타입입니다. 그런 필드의 값은 이름 하나이고, 검사기는 그 이름이 같은지 다른지만 견줍니다.</p>
+<p>엔티티의 필드와 정의의 결과에서는, <code lang="en" translate="no">type</code>으로 선언하지 않은 타입 이름(아래의 <code lang="en" translate="no">Item</code>)이 이름 타입입니다. 그런 필드의 값은 이름 하나이고, 검사기는 그 이름이 같은지 다른지만 견줍니다. 사건이 싣는 값과 함수의 입력(15장)에는 선언한 타입이나 <code lang="en" translate="no">yes or no</code>만 적습니다.</p>
 <h2 id="s3"><span class="no">3.</span> 엔티티와 필드</h2>
 <p>엔티티는 <code translate="no">entity &lt;이름&gt;</code> 머리 아래에 필드를 한 줄에 하나씩 <code translate="no">&lt;필드&gt; : &lt;타입&gt;</code> 꼴로 적습니다. 나눔 창고의 엔티티는 셋입니다.</p>
 <div class="scroll"><pre class="code" translate="no"><code>-- 선반. 품목마다 하나다.
@@ -207,7 +207,7 @@ event ItemHeld(basket, line)
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="01-getting-started.html"><span class="dir">앞 쪽</span> 1장. 시작하기</a><a class="next" rel="next" href="03-world.html"><span class="dir">다음 쪽</span> 3장. 범위</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–277행 (파일의 sha256 <code lang="en" translate="no">e7a127950bff</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–277행 (파일의 sha256 <code lang="en" translate="no">0d5d11c408b8</code>)</p>
 </footer>
 </article>
 </main>
