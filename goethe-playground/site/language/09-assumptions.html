@@ -41,7 +41,7 @@
       requires monitored
 </code></pre></div>
 <p class="verdict">검사: 통과합니다(종료 코드 0).</p>
-<p><code translate="no">&lt;사건&gt;, &lt;사건&gt;: only after &lt;사건&gt;, at most &lt;n&gt; in total</code>은 검사기가 읽는 고정된 꼴입니다(설계 문서 5절). 생애 주기 대상의 인스턴스마다, 앞의 사건들은 뒤의 사건이 일어난 뒤에만 오고, 모두 합쳐 n번까지 온다는 뜻입니다. 8장의 타이머와 꼴이 같습니다. 탐색은 이 약속이 깨졌는지 볼 때 앞의 사건들을 n까지 셉니다(결정 334). 그래서 n번을 다 쓴 뒤에 무엇이 일어나는지도 봅니다. 식의 <code lang="en" translate="no">count of</code>가 읽는 횟수는 이 사건도 3에서 멈춥니다(6장 10절). n은 100까지 적고, 넘으면 <code lang="en" translate="no">check</code>가 실패합니다(종료 코드 1). n이 크거나, 앞의 사건이나 인스턴스가 여럿이면 탐색할 상태가 많아져 상태의 상한(<code lang="en" translate="no">--max-states</code>)에 걸릴 수 있습니다.</p>
+<p><code translate="no">&lt;사건&gt;, &lt;사건&gt;: only after &lt;사건&gt;, at most &lt;n&gt; in total</code>은 검사기가 읽는 고정된 꼴입니다(설계 문서 5절). 생애 주기 대상의 인스턴스마다, 앞의 사건들은 뒤의 사건이 일어난 뒤에만 오고, 모두 합쳐 n번까지 온다는 뜻입니다. 이 n번은 이 기능이 받은 것만 셉니다. 이 기능이 같은 사건을 내보내기도 하면, 스스로 내보낸 것은 들지 않습니다(결정 489). 8장의 타이머와 꼴이 같습니다. 탐색은 이 약속이 깨졌는지 볼 때 앞의 사건들을 n까지 셉니다(결정 334). 그래서 n번을 다 쓴 뒤에 무엇이 일어나는지도 봅니다. 식의 <code lang="en" translate="no">count of</code>가 읽는 횟수는 이 사건도 3에서 멈춥니다(6장 10절). n은 100까지 적고, 넘으면 <code lang="en" translate="no">check</code>가 실패합니다(종료 코드 1). n이 크거나, 앞의 사건이나 인스턴스가 여럿이면 탐색할 상태가 많아져 상태의 상한(<code lang="en" translate="no">--max-states</code>)에 걸릴 수 있습니다.</p>
 <p><code lang="en" translate="no">only after PickupNotice</code>는 그 꾸러미에 <code lang="en" translate="no">PickupNotice</code>가 한 번이라도 있은 뒤라는 뜻입니다. <code lang="en" translate="no">Collect</code>마다 짝이 되는 <code lang="en" translate="no">PickupNotice</code>를 요구하지 않습니다. 콜론 앞에는 이 기능이 받는 사건(<code lang="en" translate="no">observes</code>의 <code lang="en" translate="no">received</code>)을 적고, <code lang="en" translate="no">only after</code> 뒤에는 이 기능이 받거나 내보내는 사건(<code lang="en" translate="no">received</code>나 <code lang="en" translate="no">emitted</code>)을 적습니다. 그 밖의 이름과 콜론 앞의 빈 항목(<code lang="en" translate="no">Collect, :</code>)은 읽지 못합니다(종료 코드 2, 결정 264). 콜론 앞에 같은 이름을 겹쳐 적으면(<code lang="en" translate="no">Collect, Collect</code>) 읽기는 하지만, 그 사건이 한 번 올 때마다 적은 수만큼 <code lang="en" translate="no">at most</code>의 셈에 들어간다는 <code translate="no">주의</code>를 냅니다(결정 276). 판정은 바뀌지 않습니다.</p>
 <p>꼴은 <code lang="en" translate="no">only after</code>와 <code lang="en" translate="no">at most</code>를 늘 함께 적습니다(결정 265). 순서만 말하고 싶으면 <code lang="en" translate="no">at most</code> 뒤에 이 기능에서 참인 횟수의 위쪽 끝을 적고, 횟수만 말하고 싶으면 <code lang="en" translate="no">only after</code> 뒤에 이 기능에서 그 사건보다 늘 먼저 오는 사건을 적습니다. 위의 A1은 둘 다 참입니다. 알림 뒤에만 오고, 한 꾸러미를 두 번 내주지 않습니다. 꼴을 채우려고 참인지 모르는 수나 사건을 지어 적지 않습니다. 둘 다 가정이어서, 운영 중의 기록이 그 수를 넘거나 그 사건보다 먼저 오면 <code lang="en" translate="no">monitor</code>가 가정이 깨졌다고 판정합니다(12장). 참인 값을 모르면 사람에게 묻습니다. 두 부분을 따로 적는 꼴은 아직 없습니다.</p>
 <p><code lang="en" translate="no">requires monitored</code>는 이 가정이 운영 중의 사건 기록으로 감시되기를 요구한다는 뜻입니다(12장). 고정된 꼴의 가정이 요구할 수 있는 증거는 이것 하나입니다.</p>
@@ -149,7 +149,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="08-deadlines.html"><span class="dir">앞 쪽</span> 8장. 기한과 타이머</a><a class="next" rel="next" href="10-boundaries.html"><span class="dir">다음 쪽</span> 10장. 위임과 관할 밖</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">6b7b77bab2d1</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">821cdc6976d3</code>)</p>
 </footer>
 </article>
 </main>

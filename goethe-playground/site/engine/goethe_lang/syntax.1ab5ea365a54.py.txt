@@ -1641,8 +1641,11 @@ def check_broken_event(cid, item, at):
 def parse_constraint(cid, text, broken, at=None, timer=False, grammar=1):
     m = re.match(r"^([\w, ]+?):\s*only after (\w+), at most (\d+) in total$", text)
     if not m:
-        # 글이 받는 꼴을 알린다(평가 반복 11바퀴의 오류 4, C-55). 타이머는 opaque 를 받지 않으므로 그 꼴의 글이다
-        raise GoetheError("assumption-form", at, id=cid, text=text, **({"form": "timer"} if timer else {}))
+        # 글이 받는 꼴을 알린다(평가 반복 11바퀴의 오류 4, C-55). 타이머는 opaque 를 받지 않으므로 그 꼴의 글이다. if broken 만 타이머처럼 같은 줄에
+        # 적은 것이면 다음 줄에 적으라고 한다(C-106, 평가 반복 51바퀴)
+        same = None if timer else re.match(r"^[\w, ]+?:\s*only after \w+, at most \d+ in total\s*[;,]?\s*(if broken\s*:.*)$", text)
+        raise GoetheError("assumption-form", at, id=cid, text=text,
+                          **({"form": "timer"} if timer else {"form": "same-line", "broken": same.group(1)} if same else {}))
     emits, drop = [], False
     if broken:
         # 깨졌을 때의 동작은 drop 과 emit <사건> 뿐이다(design.md 5절). drop 이 없으면 사건을 버리지 않고

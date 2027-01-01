@@ -317,15 +317,43 @@ def item_entities(vocab):
 
 def sent_places(vocab, evn):
     """내보낸 사건 evn 의 인스턴스 자리 뒤에 오는 엔티티 인자들의 이름. 선언의 차례이고, 구현이 돌려주는 차례다. 목록의 항목은 필드마다 한 자리라
-    line.item 처럼 적는다(shown_arg). 대상은 늘 인스턴스 자리에 있으므로(결정 482, 485) 넣지 않는다."""
+    line.item 처럼 적는다(shown_arg). 대상은 늘 인스턴스 자리에 있으므로(결정 482, 485) 넣지 않는다. 그 엔티티가 목록의 항목이기도 해도 같다."""
     items, out = item_entities(vocab), []
     for p in (vocab.events.get(evn) or {}).get("params", ()):
         ent = vocab.names.lookups.get(p)
+        if ent == vocab.subject:
+            continue
         if ent in items:
             out += [f"{p}.{f}" for f, _ in vocab.entities[ent].fields]
-        elif ent != vocab.subject:
+        else:
             out.append(p)
     return out
+
+
+def placed(vocab, world, evn, got):
+    """내보낸 사건 evn 의 인스턴스 자리 뒤의 엔티티 값들 got 에 자리의 이름(sent_places)을 붙인 [(이름, 값), …]. 맞게 나눌 수 없으면 None 이다.
+    목록의 항목이기도 한 엔티티의 인자는 인스턴스의 이름 하나이거나 항목의 필드마다 하나다(shown_arg. 결정 488)."""
+    items = item_entities(vocab)
+    params = [(p, vocab.names.lookups.get(p)) for p in (vocab.events.get(evn) or {}).get("params", ())]
+    params = [(p, e) for p, e in params if e != vocab.subject]
+    for forms in product(*[(True, False) if e in items else (False,) for _, e in params]):
+        out, k = [], 0
+        for (p, e), item in zip(params, forms):
+            fields = [(f"{p}.{f}", sp[0]) for f, sp in vocab.entities[e].fields] if item else [(p, None)]
+            part_ = got[k:k + len(fields)]
+            k += len(fields)
+            if len(part_) < len(fields):
+                break
+            if item and not all(isinstance(x, int) and not isinstance(x, bool) if kind == "num" else isinstance(x, str)
+                                for (_, kind), x in zip(fields, part_)):
+                break
+            if not item and not (isinstance(part_[0], str) and part_[0] in world.ents.get(e, {})):
+                break
+            out += [(nm, x) for (nm, _), x in zip(fields, part_)]
+        else:
+            if k == len(got):
+                return out
+    return None
 
 
 class View:
@@ -417,9 +445,18 @@ class Model:
         # 수는 그 문장의 판정(constraint_ok)만 쓴다. 식이 읽는 횟수는 모두 CAP 에서 멈춘다(count). 한쪽만 n 까지 읽으면 늘 같은
         # 두 횟수를 견준 참인 문장이 깨진다(C-63 의 독립 검토)
         self.raised = raised_caps(self.constraints)
-        self.caps = [max(self.CAP, self.raised.get(e, 0)) for e, _ in self.cidx]    # 칸(cidx)마다의 상한
-        # n 까지 세어 문장의 판정에만 쓰고 식은 읽지 않는 사건. CAP 을 넘어도 멈춘 수를 읽는 확인이 없으니 포화로 알리지 않는다
-        self.unread = set(self.raised) - {n[1] for e in exprs for n in walk(e) if n[0] == "count"}
+        # at most 는 이 기능이 받은 사건만 센다(결정 463의 2, 489). 이 기능이 내보내기도 하는 사건은 횟수에 내보낸 것도 들어 있으므로, 받은 것만 세는 칸을 그 뒤에 더
+        # 둔다. 예전에는 그 횟수를 그대로 읽어, 스스로 내보낸 것 때문에 가정이 깨졌다고 했다(평가 반복 51바퀴의 51-2). 그런 사건이 없으면 상태는 전과 같다.
+        # 그 사건의 n 까지의 셈은 이 칸이 맡고, 식과 only after 가 읽는 횟수는 여느 사건처럼 CAP 에서 멈춘다
+        sent = {e.event for t in self.core.transitions for e in t.emits} | {a for c in self.constraints for a in c["broken_emits"]}
+        both = sorted({e for c in self.constraints for e in c["events"]} & sent)
+        self.ridx = {(e, o): i for i, (e, o) in enumerate(((e, o) for e in both for o in self.order_ids), len(self.cidx))}
+        self.step_key += (tuple(both),)     # 변이마다 내보내는 사건이 달라 칸의 뜻이 다를 수 있다
+        self.caps = [max(self.CAP, 0 if (e, o) in self.ridx else self.raised.get(e, 0)) for e, o in self.cidx]    # 칸(cidx)마다의 상한
+        self.caps += [max(self.CAP, self.raised.get(e, 0)) for e, _ in self.ridx]
+        # n 까지 세거나(raised) 받은 것만 따로 세어(both) 문장의 판정에만 쓰고 식은 읽지 않는 사건. CAP 을 넘어도 멈춘 수를 읽는 확인이 없으니 포화로 알리지
+        # 않는다. only after 는 한 번 있었는지만 본다
+        self.unread = (set(self.raised) | set(both)) - {n[1] for e in exprs for n in walk(e) if n[0] == "count"}
         # 사건마다 그 사건을 제약하는 가정과 타이머 모두(적힌 순서). 예전에는 마지막 하나만 남겨
         # 앞의 것이 말없이 빠졌다(PR #45 의 '검사기에서 찾은 것' 4번). 모두 함께 적용한다.
         self.constraints_for = {}
@@ -488,7 +525,7 @@ class Model:
     def initial(self):
         return (tuple(self.vocab.states[0] for _ in self.order_ids),
                 tuple(self.world.ents[k][i]["fields"].get(f, 0) for k, i, f in self.dyn),
-                tuple(0 for _ in self.cidx))
+                tuple(0 for _ in self.caps))
 
     def ostate(self, st, o):
         return st[0][self.oidx[o]]
@@ -680,7 +717,7 @@ class Model:
         picks = []
         for k, idx, size in ((0, range(len(self.order_ids)) if state else (), len(self.order_ids)),
                              (1, [j for j, d in enumerate(self.dyn) if d[2] in fields], len(self.dyn)),
-                             (2, [i for (e, _), i in self.cidx.items() if e in events], len(self.cidx))):
+                             (2, [i for (e, _), i in self.cidx.items() if e in events], len(self.caps))):
             if len(idx):        # 다 읽으면 그 칸을 그대로 쓴다. 자리가 하나면 itemgetter 는 튜플 없이 그 값을 준다
                 picks.append((k, None if len(idx) == size else itemgetter(*idx)))
         if not picks:
@@ -739,8 +776,9 @@ class Model:
     def constraint_ok(self, st, c, o):
         key = (c["id"], o)
         idx = self._cidx.get(key)
-        if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다)
-            idx = self._cidx[key] = (self.count_index(c["after"], o), [self.count_index(e, o) for e in c["events"]])
+        if idx is None:   # 가정이 세는 사건들의 칸. 처음 한 번만 찾는다(추적하지 않는 사건이면 count 가 오류를 낸다). at most 는 받은 것만 센 칸이 있으면 그것을 본다
+            idx = self._cidx[key] = (self.count_index(c["after"], o),
+                                     [self.ridx[e, o] if (e, o) in self.ridx else self.count_index(e, o) for e in c["events"]])
         counts = st[2]
         if self.handed or self.handed_sent:     # 모니터가 상태 밖에서 센 handled by 칸의 받은 사건과 견주지 않은 출력을 더한다(오류 2, C-52. 결정 463, 467)
             h = self.handed
@@ -787,6 +825,12 @@ class Model:
                     self.last_saturated.append(e)
                 cs[i] = min(self.caps[i], cs[i] + 1)
 
+        def took():     # 이 기능이 받은 사건. 내보내기도 하는 사건이면 받은 것만 세는 칸에도 센다
+            bump(evn)
+            i = self.ridx.get((evn, o))
+            if i is not None:
+                cs[i] = min(self.caps[i], cs[i] + 1)
+
         bad = self.broken(st, evn, o) if constraints else []
         if bad:
             # 깨진 문장마다의 동작을 모은다. 내보낼 사건은 문장들이 그 사건을 내보내는 횟수 가운데 가장 큰 만큼이다
@@ -825,7 +869,7 @@ class Model:
         if special and rest is None:
             x = special[0]
             if x.kind == "ignored":     # 갱신 묶음과 내보냄 목록이 비고 상태가 그대로인 전이
-                bump(evn)
+                took()
                 return Res((st[0], st[1], tuple(cs)), [], x.id, "ignored", None)
             return Res(st, [], x.id, x.kind, x.handler)
         me = self.ref(o)
@@ -842,7 +886,7 @@ class Model:
             return Res(st, [], None, "guard-error", [t.id for t in hit])
         t = hit[0]
         v, env = View(self, st), dict(mine(t), **{self.subj_var: me})
-        bump(evn)
+        took()
         os_[self.oidx[o]] = t.next
         if t.form == 2:
             self.citing, self.citing_row = [], t
