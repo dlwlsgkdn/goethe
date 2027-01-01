@@ -1,0 +1,2 @@
+# C-104(43-1, 결정 480): 예전의 monitor 가 어긴 로그로 남긴 증거를 감사가 다시 대조해 무효로 한다. 예전에는 모두 충족이었다(종료 코드 0)
+audit w/answer_petition.goethe --world w/small.world

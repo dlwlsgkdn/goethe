@@ -1,0 +1,43 @@
+feature AnswerPetition                        uses Petitions  grammar: 2
+approved: tester, 2027-01-01
+
+assumes
+  A1  Appeal: only after Receipt, at most 1 in total
+      if broken: emit Notice
+      requires monitored
+
+observes
+  received : Lodge, Settle, Appeal, Lapse, LapseAgain
+  emitted  : Receipt, Notice
+  state    : Petition.state
+  timer T1 : Lapse: only after Receipt, at most 1 in total; if broken: drop
+  timer T2 : LapseAgain: only after Notice, at most 1 in total; if broken: drop
+
+lifecycle Petition.state                      resting: Idle, Shut
+  | #  | in                | on                        | when | next  | does    | emits     |
+  | 1  | Idle              | Lodge                     | any  | Open  | nothing | Receipt() |
+  | 2  | Open, Again       | Settle, Lapse, LapseAgain | any  | Shut  | nothing | nothing   |
+  | 3  | Shut              | Appeal                    | any  | Again | nothing | Notice()  |
+  | 4  | Idle              | Settle                    | ignored |
+  | 5  | Idle              | Appeal                    | impossible since A1 |
+  | 6  | Idle              | Lapse                     | impossible since T1 |
+  | 7  | Idle              | LapseAgain                | impossible since T2 |
+  | 8  | Open, Again, Shut | Lodge                     | ignored |
+  | 9  | Open, Again       | Appeal                    | ignored |
+  | 10 | Shut              | Settle, Lapse, LapseAgain | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 10 seconds of Receipt(petition): petition.state is one of Idle, Shut
+      requires checked, monitored
+  L2  within 10 seconds of Notice(petition): petition.state is one of Idle, Shut
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none

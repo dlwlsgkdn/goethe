@@ -270,8 +270,8 @@ def shard_names():
     return [name for name, _ in unit_shards.SHARDS]
 
 
-# 조각마다 대략의 초(3.9 로컬, 2026-11-23). 긴 것부터 띄운다.
-SHARD_COST = {"c21-bad-inputs": 190, "no-bypass": 105, "rest": 130, "c21-cases": 58}
+# 조각마다 대략의 초(3.9 로컬, 2026-11-23). 긴 것부터 띄운다. evidence 는 2027-01-01 에 잰 rest 와의 비(350초쯤과 780초쯤)로 맞췄다.
+SHARD_COST = {"c21-bad-inputs": 190, "no-bypass": 105, "rest": 130, "c21-cases": 58, "evidence": 58}
 
 
 def plan(args):
@@ -412,19 +412,22 @@ def git_local_env_vars():
 
 
 GIT_LOCAL = None
+JOBS_ENV = "GOETHE_CHECK_JOBS"   # 명령을 여럿 띄우는 검사가 위 한도로 읽는다(goethe-lang/tests/conformance 의 workers)
 
 
-def shim_env(py, tmp):
+def shim_env(py, tmp, jobs):
     """그 판이 python3 과 python 으로 불리게 한다(run_demo.sh 와 build.py 의 하위 프로세스).
 
     git 훅 안에서는 git 이 GIT_DIR 따위를 넘긴다. 그대로 두면 시험이 임시 폴더에서 부르는 git 이
     이 저장소를 고친다. 그래서 저장소를 가리키는 GIT_* 변수를 뺀다.
+    -j 의 수(jobs)도 넘긴다. 검사 하나가 안에서 함께 띄우는 명령의 위 한도다.
     """
     env = dict(os.environ)
     for name in GIT_LOCAL or ():
         env.pop(name, None)
     env["PYTHONUTF8"] = "1"
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env[JOBS_ENV] = str(max(1, jobs))
     if py is None:
         return env
     bindir = os.path.join(tmp, "bin")
@@ -483,7 +486,7 @@ class Runner(object):
         ids = os.path.join(self.work, "unit-ids")
         try:
             tmp = tempfile.mkdtemp(prefix="t%02d-" % i, dir=self.work)
-            env = shim_env(t.py, tmp)
+            env = shim_env(t.py, tmp, self.args.jobs)
             with open(t.log, "w", encoding="utf-8") as log:
                 log.write("# %s\n" % t.label)
                 if t.check.in_repo:
@@ -634,7 +637,7 @@ def main(argv=None):
     p.add_argument("--base", default="origin/main", help="PR 규칙을 볼 기준(기본 origin/main)")
     p.add_argument("--branch", help="PR 규칙을 볼 브랜치 이름(기본: 지금 브랜치)")
     p.add_argument("--pr-body", metavar="파일", help="PR 본문('조각 없음:' 줄을 찾는다)")
-    p.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 2, help="동시에 돌릴 검사 수")
+    p.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 2, help="동시에 돌릴 검사 수. 검사 하나가 안에서 함께 띄우는 명령의 수도 이것을 넘지 않는다")
     p.add_argument("--timeout", type=int, default=20, help="검사 하나의 시간 제한(분, 기본 20)")
     p.add_argument("--strict", action="store_true",
                    help="건너뜀, 커밋하지 않은 변경, 기준을 포함하지 않는 HEAD 도 실패로 센다")

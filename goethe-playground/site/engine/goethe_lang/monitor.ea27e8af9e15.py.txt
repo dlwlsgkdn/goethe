@@ -427,6 +427,14 @@ def run_monitor(args):
                                  missing=fmt_ems(list(missing.elements()))))
         expected.clear()
 
+    def begin(e, who):
+        """지금 줄의 사건 e 에서 인스턴스 who 의 기한을 시작한다. 받은 사건은 그 줄에서, 내보낸 사건은 기대와 맞은 출력의 줄에서 부른다. 시각은 그
+        줄의 t 다(결정 480, C-104. 예전에는 내보낸 사건의 기한도 받은 줄의 t 로 시작해, 출력이 늦게 나간 로그의 판정이 뒤집혔다)."""
+        for w in feat.within:
+            if e == w["event"]:
+                need_time(t, no, lpath)
+                deadlines.append({"w": w, "o": who, "start": t, "due": t + w["seconds"]})
+
     def check_deadlines(now, no, final=False):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
@@ -570,12 +578,10 @@ def run_monitor(args):
                     expected.update(r.em)
                     # 기한의 기점은 내보낸 사건이거나, count of 가 세는 받은 사건(표가 처리했거나 ignored 가 받은 걸음)이다.
                     # 예전에는 받은 사건에서 시작하는 기한을 재지 않아 늦은 로그도 '위반 없음'이었다(평가 반복 18바퀴의 오류 1, C-66)
-                    starts = [(evn, o)] if r.kind in ("transition", "ignored") else []
-                    for e, who in starts + [em[:2] for em in r.em]:
-                        for w in feat.within:
-                            if e == w["event"]:
-                                need_time(t, no, lpath)
-                                deadlines.append({"w": w, "o": who, "start": t, "due": t + w["seconds"]})
+                    # 내보낸 사건에서 시작하는 것은 그 출력의 줄에서 시작한다(결정 480). 빠진 출력, 뒤늦은 출력, 진술에 없는 출력은 그것이 이미 위반이라
+                    # 시작하지 않는다
+                    if r.kind in ("transition", "ignored"):
+                        begin(evn, o)
                 else:
                     n_out += 1
                     kind = "opaque" if rec["event"] in alarms else rest if rec["event"] in own else "unemitted"       # 견주지 않는 까닭
@@ -602,6 +608,7 @@ def run_monitor(args):
                         late[tup] -= 1
                     if expected[tup] > 0:
                         expected[tup] -= 1
+                        begin(*tup[:2])
                     elif kind is not None and not (counted and kind == "unreceived"):    # 받지 않는 사건 뒤에 늦게 나온 제 출력은 전처럼 알린다(결정 467의 5)
                         aside[kind]["outputs"] += 1
                         told.update(alarms.get(rec["event"], ()))

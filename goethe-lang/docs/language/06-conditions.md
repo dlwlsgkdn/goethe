@@ -74,7 +74,7 @@ always
 
 ## 4. 셈
 
-수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 `remainder of <식> by <식>`, 두 수 가운데 큰 쪽과 작은 쪽은 `larger of <식> and <식>`, `smaller of <식> and <식>`으로 적습니다. 나눗셈의 방향은 `down`, `up`, `half up`, `half even`, `toward zero` 가운데 하나이고, 단위는 몫을 맞출 1 이상의 정수입니다(`rounded down to 1`이면 내림한 정수 몫). `+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 묶습니다(`(shelf.on_hand times 2) at most 9`, 아래 상자의 `(shelf.set_aside + shelf.given) at most shelf.on_hand`). 나누는 수가 타입으로 보아 0이 될 수 있으면, 그렇지 않다는 근거가 없을 때 검사가 실패합니다. `down`은 작은 쪽입니다(-7을 2로 나누면 -4). `remainder of`는 늘 0 이상입니다(-7을 3으로 나눈 나머지는 2). 기호 `*`와 `/`는 없습니다.
+수끼리는 `+`와 `-`로 더하고 뺍니다. 곱셈은 `<식> times <식>`, 나눗셈은 `<식> divided by <식> rounded <방향> to <단위>`, 나머지는 `remainder of <식> by <식>`, 두 수 가운데 큰 쪽과 작은 쪽은 `larger of <식> and <식>`, `smaller of <식> and <식>`으로 적습니다. 나눗셈의 방향은 `down`, `up`, `half up`, `half even`, `toward zero` 가운데 하나이고, 단위는 몫을 맞출 1 이상의 정수입니다(`rounded down to 1`이면 내림한 정수 몫). `+`와 `-`끼리는 괄호 없이 이어 쓰지만, 그 밖의 연산을 다른 연산과 섞거나 셈을 비교와 함께 쓰면 괄호로 묶습니다(`(shelf.on_hand times 2) at most 9`, 아래 상자의 `(shelf.set_aside + shelf.given) at most shelf.on_hand`). 나누는 수가 타입으로 보아 0이 될 수 있으면, 그렇지 않다는 근거가 없을 때 검사가 실패합니다. `down`은 작은 쪽입니다(-7을 2로 나누면 -4). `half up`은 반이면 0에서 먼 쪽입니다(-5를 2로 나누면 -3). `remainder of`는 늘 0 이상입니다(-7을 3으로 나눈 나머지는 2). 기호 `*`와 `/`는 없습니다.
 
 ```
 always

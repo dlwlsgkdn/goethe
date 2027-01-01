@@ -1159,19 +1159,21 @@ class SixthReviewTest(ReviewHelpers, Workdir):
 
     def test_old_monitor_that_read_the_line_counts_even_when_the_deadline_falls_on_it(self):
         """옛 꼴이 로그의 줄이 아닌 곳에서 멈추고, 기한이 새 꼴이 멈춘 줄의 때와 같아도(로그의 끝의 기한 검사는 기한과 같은
-        때도 봄) 옛 꼴이 그 줄을 읽었으면 옮긴 탓으로 넘긴다."""
+        때도 봄) 옛 꼴이 그 줄을 읽었으면 옮긴 탓으로 넘긴다.
+        W1 의 기한은 로그에 PayRequested 의 줄이 있어야 시작한다(결정 480)."""
         take = fix("take.goethe").replace(
             "within\n  none\n",
             "within\n  W1  within 5 seconds of PayRequested(order): for every other in orders: all_fit(other)\n"
             "      requires monitored\n")
         self.files(take__goethe=take, small__world=self.WORLD_C,
                    log_d__jsonl='{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}\n'
+                                '{"t": 0, "dir": "out", "event": "PayRequested", "order": "o1"}\n'
                                 '{"t": 5, "dir": "out", "event": "Charged", "order": 5}\n'
                                 '{"t": 6, "dir": "in", "event": "Cancel", "order": "o1"}\n')
         code, rep = run_json(self.src, "--out", self.out)
         self.assertEqual(self.statuses(rep)["log_d.jsonl"], "handed-over")
         self.assertFalse(os.path.exists(os.path.join(self.out, "log_d.jsonl")))
-        self.assertIn("2번째 줄까지를 읽고", self.log_entry(rep, "log_d.jsonl")["note"])
+        self.assertIn("3번째 줄까지를 읽고", self.log_entry(rep, "log_d.jsonl")["note"])
 
     def test_monitor_that_stops_with_an_exception_in_one_world_does_not_lose_the_folder(self):
         """옛 꼴의 감시가 한 범위에서 예외로 멈춰도 묶음은 옮기고, 그 범위는 견주지 못했다고 적는다. 예전에는 기한 검사의 음수 뺄셈이 그런
@@ -1187,11 +1189,19 @@ class SixthReviewTest(ReviewHelpers, Workdir):
                    big__world="world big\n  stock A: on_hand 3\n  stock B: on_hand 1\n"
                               "  order o1: total 0, A x 2, B x 1\n",
                    log_w__jsonl='{"t": 0, "dir": "in", "event": "Submit", "order": "o1"}\n'
+                                '{"t": 0, "dir": "out", "event": "PayRequested", "order": "o1"}\n'
                                 '{"t": 1, "dir": "in", "event": "Cancel", "order": "o1"}\n'
                                 '{"t": 6, "dir": "in", "event": "Cancel", "order": "o1"}\n')
-        code, rep = run_json(self.src, "--out", self.out + "-whole")
+        real, missed = tool.monitor.run_monitor, set()
+
+        def told(args):
+            res = real(args)
+            missed.update(os.path.basename(args.world) for d in res.get("findings") or [] if d["code"] == "deadline-missed")
+            return res
+        with mock.patch.object(tool.monitor, "run_monitor", told):
+            code, rep = run_json(self.src, "--out", self.out + "-whole")
         self.assertIn("범위 2개(big.world, small.world)마다 견줌", self.log_entry(rep, "log_w.jsonl")["note"])
-        real = tool.monitor.run_monitor
+        self.assertEqual(missed, {"big.world"})     # 음수 뺄셈인 기한을 실제로 보았다(로그에 기점의 출력이 있어야 시작함. 결정 480)
 
         def broken(args):
             if os.path.basename(args.world) == "big.world":

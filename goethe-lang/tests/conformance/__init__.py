@@ -26,6 +26,14 @@ PROTOTYPE = os.path.join(GOETHE_LANG, "prototype")
 LEDGER = ".goethe-evidence.json"
 PACKAGE = "goethe_lang"   # goethe.py 가 부르는 검사기의 본체
 TIMEOUT = 300   # 명령 하나의 시간 제한(초)
+JOBS_ENV = "GOETHE_CHECK_JOBS"   # scripts/check.py 가 -j 의 수를 넘기는 환경 변수
+
+
+def workers(least=1):
+    """함께 띄울 명령의 수. 코어 수와 8 가운데 작은 것이고, JOBS_ENV 가 있으면 그 수를 넘지 않는다."""
+    n = max(least, min(8, os.cpu_count() or 1))
+    limit = os.environ.get(JOBS_ENV)
+    return min(n, max(1, int(limit))) if limit else n
 
 
 def command_lines(path):
@@ -166,7 +174,7 @@ def main(argv=None):
             return 2
         cases = [known[n] for n in args.names]
 
-    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+    with ThreadPoolExecutor(max_workers=workers()) as pool:
         results = list(pool.map(lambda c: run_case(c, args.base), cases))
 
     failed = blessed = 0

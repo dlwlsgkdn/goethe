@@ -72,7 +72,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | `is one of` | 소속 | 6장 |
 | `count of` | 사건의 횟수 | 6장 |
 | `sum of`, `for`, `in`, `where` | 합 | 6장 |
-| `times`, `divided by … rounded … to` | 곱셈과 나눗셈. 방향은 `down`, `up`, `half up`, `half even`, `toward zero`입니다 | 6장 |
+| `times`, `divided by … rounded … to` | 곱셈과 나눗셈. 방향은 `down`, `up`, `half up`(반이면 0에서 먼 쪽), `half even`(반이면 짝수 쪽), `toward zero`입니다 | 6장 |
 | `remainder of … by` | 나머지 | 6장 |
 | `larger of … and`, `smaller of … and` | 두 수 가운데 큰 쪽과 작은 쪽 | 6장 |
 | `as` | 셈의 결과에 단위를 붙이기(`(<식>) as g`). 값은 그대로입니다 | 6장 |

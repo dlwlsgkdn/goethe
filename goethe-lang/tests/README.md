@@ -1951,6 +1951,22 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 `goethe-playground/press/test_press.py`가 세어 둔 수는 하나를 옮겼습니다. 언어 안내서 부록 라의 표에 세 칸짜리 행이 넷 늘어 표의 칸이 1281에서 1293이 되었습니다.
 
+### 내보낸 사건의 기한, 평가 반복 42, 43바퀴의 반영 (C-104)
+
+`cmd`의 주석이 `C-104`로 시작하는 사례입니다. 고정 자료는 `fixtures/c104/petition`입니다. "전"은 `aaccaa00`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c104-monitor-output-time-kept` | 0(1) | 출력이 2초에 나가면 기한을 2초부터 잼(결정 480). 받은 0초부터 재면 지킨 로그가 위반으로 나옴 |
+| `c104-monitor-output-time-broken` | 1(0) | 기한이 끝나는 12초에 다시 열려 있는 로그는 어긴 것임. 전에는 통과하고 증거를 남겼음 |
+| `c104-json-monitor-output-time-broken` | 1(0) | 같은 것의 `--json` 판 |
+| `c104-monitor-output-missing` | 1(1) | 빠진 출력에서는 기한이 시작하지 않음. 전에는 기한 위반 한 줄이 더 나왔음 |
+| `c104-audit-output-time` | 1(0) | 전의 `monitor`가 어긴 로그로 남긴 증거를 감사가 무효로 함 |
+
+`test_c104_review_loops_42_43.py`가 단위 시험입니다. `OutputTimeTest`가 결정 480의 앞뒤 비교 표를, `GuideTest`가 `half up`의 글(43-2)과 부록 마의 7-1의 답(42-1)이 도구와 같은지를 봅니다.
+
+기대가 바뀐 기존 사례는 3개이고 종료 코드는 모두 1 그대로입니다. `c95-monitor-handed-deadline`과 `c98-monitor-own-deadline`은 출력이 받은 사건보다 1초 늦은 로그라 기한이 시작하고 끝나는 시각이 1초씩 늦어졌습니다. `c96-monitor-unreceived-late`는 빠진 출력에서 시작하던 기한이 없어져 "판정하지 못한 기한"이 2건에서 1건이 되었습니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
 새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
@@ -1981,17 +1997,18 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 ## 단위 시험을 조각으로 나눠 돌림
 
-`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 넷으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.
+`python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 다섯으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.
 
 조각의 규칙과 빠짐·겹침의 검사는 PR #28이 CI의 행렬로 나누려고 만든 것(`.github/scripts/unit_shards.py`와 `ci.yml`의 `goethe-lang-unit`, `goethe-lang-unit-coverage`)을, Actions의 자동 검사를 끄면서 로컬 실행으로 옮긴 것입니다.
 
-- **조각의 규칙.** `scripts/unit_shards.py`의 `SHARDS`가 시험 id의 접두사로 앞의 세 조각을 고릅니다. 마지막 조각 `rest`는 거기에 들지 않은 시험을 모두 맡습니다. 그래서 새 시험 파일은 규칙에 적지 않아도 `rest`에서 돕니다.
+- **조각의 규칙.** `scripts/unit_shards.py`의 `SHARDS`가 시험 id의 접두사로 앞의 네 조각을 고릅니다. 마지막 조각 `rest`는 거기에 들지 않은 시험을 모두 맡습니다. 그래서 새 시험 파일은 규칙에 적지 않아도 `rest`에서 돕니다.
 
   | 조각 | 시험 |
   | --- | --- |
   | `c21-bad-inputs` | `test_c21_contract.RenderIsTheCliTest.test_bad_inputs_97` |
   | `c21-cases` | `test_c21_contract.RenderIsTheCliTest.test_conformance_cases` |
   | `no-bypass` | `test_diagnostics.NoBypassRunTest`(시험 셋, `setUpClass`가 적합성 사례를 모두 두 꼴로 돌림) |
+  | `evidence` | `test_c20_evidence`와 `test_c18_adapter` |
   | `rest` | 나머지 모두 |
 
 - **나눈 기준.** 아래는 2026-11-23에 PR #28을 위해 잰 시간입니다(초). PR #27이 병합된 `main`(64d3451, 단위 시험 135개)에서 쟀고, 지금의 시험 수와 시간은 이와 다를 수 있습니다. "로컬"은 2코어에 묶은(`taskset`) 실행이고, "CI"는 PR #28의 GitHub Actions 두 실행(120은 a588b50, 121은 bee73f8. 둘의 시험은 같음)에서 조각마다 시험 단계가 걸린 시간을 "120 / 121"로 적었습니다. 시험 하나의 시간은 앞 시험이 끝난 때부터라 `setUpClass`가 그 클래스의 첫 시험에 붙습니다.
@@ -2007,6 +2024,8 @@ $ python3 goethe.py check place_order_missing_row.goethe
   - 오래 걸리는 세 시험은 모두 적합성 사례나 97종 입력을 프로세스로 돌립니다. 그래서 사례가 늘면 함께 늡니다. 잰 때의 CI에서는 `NoBypassRunTest`가 로컬보다 두 배쯤 느렸습니다.
   - 같은 시험도 실행마다 크게 흔들립니다(PR #27 전의 `main`에서 CI의 3.14의 `test_bad_inputs_97`이 한 실행에서 130초, 다른 실행에서 215초). 그래서 여유는 가장 느린 값으로 봅니다.
   - 가장 긴 시험 하나(`test_bad_inputs_97`)가 바닥입니다. 시험 안을 나누지 않는 한, 조각을 더 늘리거나 더 많이 동시에 돌려도 단위 시험의 벽시계 시간이 이보다 짧아지지 않습니다. 그래서 전체 검사는 이 조각을 먼저 띄웁니다.
+- **`evidence`를 뗀 기준(2027-01-01, C-104).** 시험이 늘어 `rest`가 시간 제한에 가까워졌습니다. 클라우드(코어 4)에서 다른 시험과 함께 돌려 잰 시간은 `rest` 전체가 1,127초이고, 그 가운데 `test_c20_evidence`가 271초(`LedgerTest` 90, `ReviewTest` 77, `AuditTest` 62, `ApprovalTest` 41), `test_c18_adapter`가 83초쯤(`Client` 72, `NodeExample` 11)입니다. 둘을 떼면 `evidence`가 350초쯤, `rest`가 780초쯤이 됩니다. 이것은 위의 시간에서 셈한 것이고, 나눈 뒤에 다시 재지는 않았습니다.
+- **검사 하나가 안에서 띄우는 수.** 적합성 묶음, 언어 안내서의 검사, `test_c21_contract`, `NoBypassRunTest`는 안에서 명령을 여럿 함께 띄웁니다. 그 수는 코어 수와 8 가운데 작은 것이고, `scripts/check.py`가 `-j`의 수를 환경 변수 `GOETHE_CHECK_JOBS`로 넘기면 그것을 넘지 않습니다(C-104). `-j`는 함께 도는 검사의 수이기도 해서, 그런 검사가 둘 겹치면 명령은 `-j`의 두 배까지 뜹니다.
 - **빠짐과 겹침의 검사.** 조각마다 돌린 시험의 id와 그 판에서 `discover`가 찾은 시험 전체의 id를 파일로 남기고, 판마다 "단위 시험이 빠짐없이 한 번씩" 검사가 그것을 합쳐 조각들이 돌린 시험이 그 판의 발견과 같은지(같은 id가 두 번 발견되면 두 번까지), 어느 시험도 더 돌지 않았는지, 조각이 모두 돌았는지 봅니다(`unit_shards.py check`). `setUpClass`나 `setUpModule`이 실패하거나 건너뛰어 unittest가 시작하지 않은 시험도 돈 것으로 셉니다. 그 성패는 그 조각의 검사가 알립니다. 규칙의 접두사가 어느 시험에도 맞지 않거나 한 시험이 두 조각에 맞으면 `plan`과 `run`이 실패합니다.
 - **다시 나눌 때.** 조각마다 클래스별, 시험별 시간이 그 검사의 로그 끝에 찍힙니다. 로그 폴더는 실패가 있을 때 남고, 통과해도 남기려면 `--keep`을 줍니다. 단위 시험이 전체 검사를 너무 오래 붙잡기 시작하면 그 시간으로 `SHARDS`를 고칩니다. `scripts/check.py`는 조각의 이름을 `SHARDS`에서 읽으므로 다른 곳은 고칠 것이 없습니다. 먼저 띄울 차례를 정하는 `scripts/check.py`의 `SHARD_COST`는 맞춰 두면 좋습니다(없는 이름은 60초로 칩니다).
 - 조각의 시험 목록은 `goethe-lang/`에서 이렇게 봅니다.

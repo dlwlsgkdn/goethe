@@ -1,0 +1,5 @@
+로그 missing.jsonl: 수신 사건 3개, 송신 사건 0개를 기능 AnswerPetition 와(과) 대조
+
+  발견  t=0s Lodge(p): 진술이 요구한 출력이 없습니다: Receipt(p)
+
+결과: 위반이 관측되었습니다.

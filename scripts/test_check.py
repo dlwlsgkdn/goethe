@@ -3,6 +3,7 @@
 
   python3 -m unittest discover -s scripts -t .
 """
+import argparse
 import contextlib
 import io
 import os
@@ -377,7 +378,7 @@ class EnvTest(unittest.TestCase):
             os.environ["GIT_INDEX_FILE"] = "/somewhere/index"
             check.GIT_LOCAL = check.git_local_env_vars()
             with tempfile.TemporaryDirectory() as d:
-                env = check.shim_env(check.Interp(sys.executable, "3.x"), d)
+                env = check.shim_env(check.Interp(sys.executable, "3.x"), d, 2)
                 self.assertNotIn("GIT_DIR", env)
                 self.assertNotIn("GIT_INDEX_FILE", env)
                 self.assertTrue(env["PATH"].startswith(os.path.join(d, "bin")))
@@ -385,6 +386,26 @@ class EnvTest(unittest.TestCase):
         finally:
             os.environ.clear()
             os.environ.update(old)
+
+    def test_jobs_limit_what_a_check_starts_inside(self):
+        """-j 의 수가 검사에 넘어가고, 명령을 여럿 띄우는 시험은 모두 그 수를 위 한도로 읽는다. 손으로 돌리면 전과 같다."""
+        ask = ("import os; os.cpu_count = lambda: 8\n"
+               "from tests import conformance, test_c21_contract\n"
+               "print('seen', conformance.workers(), test_c21_contract.WORKERS)")
+        for jobs, seen in ((1, "seen 1 1"), (2, "seen 2 2"), (64, "seen 8 8")):
+            with self.subTest(jobs=jobs), tempfile.TemporaryDirectory() as d:
+                c = check.Check("x", "x", "repo", [sys.executable, "-c", ask], cwd="goethe-lang", in_repo=True)
+                t = check.Task(c, None, "x")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    check.Runner(argparse.Namespace(jobs=jobs, timeout=1), [t], None, d).run()
+                with open(t.log, encoding="utf-8") as f:
+                    self.assertEqual((t.status, f.read().splitlines()[-1]), ("통과", seen))
+        env = {k: v for k, v in os.environ.items() if k != check.JOBS_ENV}
+        out = subprocess.check_output([sys.executable, "-c", ask], text=True, env=env, cwd=os.path.join(ROOT, "goethe-lang"))
+        self.assertEqual(out.strip(), "seen 8 8")
+        for name in ("conformance/__init__.py", "test_diagnostics.py", "test_c21_contract.py", "language_guide.py"):
+            with open(os.path.join(ROOT, "goethe-lang", "tests", name), encoding="utf-8") as f:
+                self.assertEqual(f.read().count("os.cpu_count()"), int(name.startswith("conformance")), name)
 
 
 class VersionMatchTest(unittest.TestCase):

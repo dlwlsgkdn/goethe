@@ -1,0 +1,29 @@
+{
+  "AnswerPetition": {
+    "spec_hash": "242f847a6018",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small"
+      },
+      "L1": {
+        "checked": "checked up to small",
+        "monitored": "monitored, broken.jsonl"
+      },
+      "L2": {
+        "checked": "checked up to small",
+        "monitored": "monitored, broken.jsonl"
+      },
+      "A1": {
+        "monitored": "monitored, broken.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "broken.jsonl": {
+        "path": "broken.jsonl"
+      }
+    }
+  }
+}
