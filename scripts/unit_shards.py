@@ -34,8 +34,8 @@ import unittest
 
 # (조각 이름, 시험 id 접두사들). 접두사는 모듈(tests.test_x)이나 클래스(tests.test_x.SomeTest)까지 쓴다.
 # 나눈 기준(2026-11-23 에 잼. goethe-lang/tests/README.md 의 "단위 시험을 조각으로 나눠 돌림"): 오래 걸리는
-# 시험 셋이 조각 하나씩을 맡고, 나머지가 한 조각이다. 셋은 모두 적합성 사례나 97종 입력을 프로세스로
-# 돌리므로 사례가 늘면 함께 는다. CI 에서는 2코어 로컬보다 1.1~2배 느리다(NoBypassRunTest 가 가장 크다).
+# 시험 셋이 조각 하나씩을 맡는다. 셋은 모두 적합성 사례나 97종 입력을 프로세스로 돌리므로 사례가 늘면
+# 함께 는다. CI 에서는 2코어 로컬보다 1.1~2배 느리다(NoBypassRunTest 가 가장 크다).
 SHARDS = [
     # 97종 대조. 시험 하나로는 가장 길다. 시험 안을 나누지 않는 한 이보다 짧은 조각은 없다.
     ("c21-bad-inputs", ["tests.test_c21_contract.RenderIsTheCliTest.test_bad_inputs_97"]),
@@ -43,6 +43,8 @@ SHARDS = [
     ("c21-cases", ["tests.test_c21_contract.RenderIsTheCliTest.test_conformance_cases"]),
     # 적합성 사례를 모두 사람용과 JSON 두 꼴로 다시 돈다(setUpClass).
     ("no-bypass", ["tests.test_diagnostics.NoBypassRunTest"]),
+    # 나머지에서 긴 두 모듈. rest 가 제한 시간에 가까워 떼었다(2027-01-01, C-104. 잰 시간은 README 의 같은 절).
+    ("evidence", ["tests.test_c20_evidence", "tests.test_c18_adapter"]),
     ("rest", []),
 ]
 REST = SHARDS[-1][0]

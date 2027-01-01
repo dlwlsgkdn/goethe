@@ -1,0 +1,12 @@
+vocabulary Petitions                          owner: human  grammar: 2
+
+entity Petition
+  state : one of Idle, Open, Shut, Again
+
+event Lodge(petition)
+event Settle(petition)
+event Appeal(petition)
+event Lapse(petition)
+event LapseAgain(petition)
+event Receipt(petition)
+event Notice(petition)

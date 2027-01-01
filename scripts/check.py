@@ -270,8 +270,8 @@ def shard_names():
     return [name for name, _ in unit_shards.SHARDS]
 
 
-# 조각마다 대략의 초(3.9 로컬, 2026-11-23). 긴 것부터 띄운다.
-SHARD_COST = {"c21-bad-inputs": 190, "no-bypass": 105, "rest": 130, "c21-cases": 58}
+# 조각마다 대략의 초(3.9 로컬, 2026-11-23). 긴 것부터 띄운다. evidence 는 2027-01-01 에 잰 rest 와의 비(350초쯤과 780초쯤)로 맞췄다.
+SHARD_COST = {"c21-bad-inputs": 190, "no-bypass": 105, "rest": 130, "c21-cases": 58, "evidence": 58}
 
 
 def plan(args):
