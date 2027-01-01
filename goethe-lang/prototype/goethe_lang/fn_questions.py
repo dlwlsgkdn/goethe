@@ -239,47 +239,64 @@ def none_at_all(g, cond):
     return boundary.empty(cond, g.env(), g.vocab, lambda x: g.ptypes.get(x[1]) if x[0] == "var" else None, g.requires)
 
 
+def settled(g, args, m):
+    """변이 m 의 단위 g 가 입력 args 에 낸 결과 (갈래, 답, 갈래의 자리)와 None. 답이 정해지지 않으면(맞는 갈래가 하나가 아니거나 값이 정해지지 않음)
+    None 과 그것이 걸린 것의 이름이다. 받지 않는 입력은 OUTSIDE 다. requires 를 바꾼 변이만 그것을 다시 본다."""
+    env = dict(zip(g.params, args))
+    if m.get("requires"):
+        try:
+            if not g.holds(g.requires, env):
+                return OUTSIDE, None
+        except WDViolation:
+            return None, "requires"
+    at = matched(g, env)
+    if len(at) != 1:
+        return None, "table" if g.KIND == "decision" else "gives"
+    b = g.branches[at[0]]
+    if b["refused"]:
+        return ("refused", b["refused"], at[0]), None
+    try:
+        out = g.ev(b["value"], env)
+        out = {True: "yes", False: "no"}[out] if isinstance(out, bool) else out
+        g.stored(out, own=True)
+    except WDViolation:
+        return None, g.branch_name(b)
+    return ("value", out, at[0]), None
+
+
+def refuting(g, m, answers):
+    """변이 m 의 단위 g 를 물리친 예시들의 번호. 그 입력의 답이 변이에 있는데 사람이 답한 것과 다른 것이다. 거절과 받지 않음(requires)도 답이다. 변이의 답이
+    정해지지 않는 입력의 예시는 사람이 그 변이를 물리친 것이 아니다(결정 486의 4. 기능의 explore.refutes 와 같다). 범위가 연 입력이면 그런 변이는
+    이미 기각되었으므로, 범위 밖의 값을 적은 예시에서만 그렇다. answers 는 이미 본 입력들의 결과다."""
+    out = []
+    for x in g.examples:
+        args = tuple(x["args"])
+        got = answers.get(args) or settled(g, args, m)[0]
+        if got is not None and (got == OUTSIDE or not example_holds(g, x, got=got[:2])):
+            out.append(x["id"])
+    return out
+
+
 def judge(g, inputs, base=None, m=None):
     """변이 g 를 기각한 것들의 이름(차례대로, 겹치지 않게)과, 입력마다의 결과 (갈래, 답, 갈래의 자리). 변이 m 이 답을 바꿀 수 있는
     입력을 알면(at) 나머지는 원본의 결과 base 를 그대로 쓴다. 원본은 check 를 통과했으므로 거기서 기각되는 것은 없다."""
     m = m or {}
     look_at = inputs if m.get("at") is None else m["at"]
     by, got = [], {} if m.get("at") is None else dict(base)
-    whole = "table" if g.KIND == "decision" else "gives"
 
     def reject(name):
         if name not in by:
             by.append(name)
     for args in look_at:
         got.pop(args, None)
-        env = dict(zip(g.params, args))
-        if m.get("requires"):
+        answer, who = settled(g, args, m)
+        if answer is None:
+            reject(who)
+            continue
+        got[args] = answer
+        for s in g.always if answer[0] == "value" else ():
             try:
-                if not g.holds(g.requires, env):
-                    got[args] = OUTSIDE
-                    continue
-            except WDViolation:
-                reject("requires")
-                continue
-        at = matched(g, env)
-        if len(at) != 1:
-            reject(whole)
-            continue
-        b = g.branches[at[0]]
-        if b["refused"]:
-            got[args] = ("refused", b["refused"], at[0])
-            continue
-        try:
-            out = g.ev(b["value"], env)
-            out = {True: "yes", False: "no"}[out] if isinstance(out, bool) else out
-            g.stored(out, own=True)
-        except WDViolation:
-            reject(g.branch_name(b))
-            continue
-        got[args] = ("value", out, at[0])
-        for s in g.always:
-            try:
-                ok = s["id"] in by or g.holds(s["expr"], dict(env, result=out))
+                ok = s["id"] in by or g.holds(s["expr"], dict(zip(g.params, args), result=answer[1]))
             except WDViolation:
                 ok = False
             if not ok:
@@ -371,7 +388,7 @@ def run_unit_questions(args, progress=None):
             named = [w for w in by if w in kills]       # 기능처럼 번호 붙은 명제를 먼저 보인다
             res["excluded"].append(dict(x, by=named or by))
         else:
-            killers = [e["id"] for e in g.examples if not example_holds(g, e)]
+            killers = refuting(g, m, answers)
             apart = [a for a in seen if answers[a][:2] != was[a][:2]]
             # 답을 예시로 남길 수 있는 입력(현재 진술이 받는 입력)이 있으면 그것으로 묻는다(기능의 values_only 와 같은 까닭)
             diff = next((a for a in apart if was[a] != OUTSIDE), apart[0] if apart else None)

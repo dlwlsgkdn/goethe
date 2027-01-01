@@ -1,0 +1,33 @@
+feature Pour                                  uses Cups  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Fill
+  emitted  : Full
+  state    : Cup.state, Cup.n
+
+lifecycle Cup.state                           resting: Open, Shut
+  | # | in   | on   | when                    | next | does                             | emits   |
+  | 1 | Open | Fill | (cup.n + k) at most 9   | Shut | cup.n increases by k since guard | Full()  |
+  | 2 | Open | Fill | (cup.n + k) more than 9 | Open | nothing                          | nothing |
+  | 3 | Shut | Fill | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  E1  trace: Fill(c1, k: 2)
+      expect: c1.state equals Shut
+
+delegated
+  none
+
+outside
+  none

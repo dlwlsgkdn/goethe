@@ -7,6 +7,9 @@
 
 RefusedTest 는 그렇게 어긋난 예시가 있는 진술로는 test 가 구현을 돌리지 않는 것(결정 487)을 본다. 자료는 fixtures/c106/refuse 다.
 
+MutantTest 와 UnitMutantTest 는 questions 가 변이만 답하지 못하는 예시로 질문을 거두지 않는 것(결정 486의 4, 평가 반복 50바퀴의 50-1)을, MemoTest 는
+변이들이 나눠 쓰는 사전을 비워도 출력이 같은 것을 본다. 자료는 fixtures/c106/pour 와 fixtures/c106/refill 이다.
+
 고정 자료는 fixtures/c106/dial 이다. 눈금(got)이 0~9 인 등에서 범위는 0, 3, 9 만 열고, 예시는 7 을 넣는다.
 
   cd goethe-lang
@@ -17,8 +20,10 @@ import shutil
 import unittest
 from unittest import mock
 
+from tests.test_c42_review_fixes import Copy
 from tests.test_c48_review_fixes import plain
 from tests.test_c94_review_loop_32 import FIXTURES, folder
+from goethe_lang import questions
 from goethe_lang.errors import GoetheError, WDViolation
 
 E1 = "trace: Go(a, got: 7)"
@@ -279,6 +284,140 @@ class RefusedTest(unittest.TestCase):
         with mock.patch("goethe_lang.evidence._test_apart", return_value={"exit": 1, "spec_ok": True, "diagnostics": []}):
             voids = self.c.run("audit", "whole.goethe")["voids"]
         self.assertEqual([(d["code"], "다시 대조하지 않았습니다" in d["message"]) for d in voids], [("tested-void", False)])
+
+
+def asked(res):
+    """questions 의 결과: (종료 코드, {답한 변이: 예시들}, [묻는 변이]). 변이는 (바꾼 자리, 바꾼 것)이다."""
+    def key(x):
+        return x["target"], x["change"]
+    return res["exit"], {key(x): x["examples"] for x in res["answered"]}, [key(x) for x in res["open"]]
+
+
+DOES, NEXT = "lifecycle #1 의 does cup.n", ("lifecycle #1 의 다음 상태", "Lit → Dim")
+MORE, LESS, BACK = (DOES, "양 → 양 + 1"), (DOES, "양 → 양 - 1"), (DOES, "increases by → decreases by")
+LINE = ("lifecycle #1 의 조건 '(cup.n + k) at most 9', lifecycle #2 의 조건 '(cup.n + k) more than 9'", "at most → less than (이웃한 갈래도 함께 옮김)")
+
+
+class MutantTest(unittest.TestCase):
+    """원본은 예시의 걸음마다 답하고 변이만 답하지 못한다. 그 걸음을 지나간 뒤의 expect 가 참으로 남아도 거짓이 되어도 사람이 그 변이를 물리친 것이 아니다."""
+
+    def pour(self, trace="Fill(c1, k: 2)", expect="c1.state equals Shut"):
+        c = folder(self, "pour", "c106")
+        c.edit("pour.goethe", "Fill(c1, k: 2)\n      expect: c1.state equals Shut", f"{trace}\n      expect: {expect}")
+        self.assertEqual(c.run("check", "pour.goethe")["exit"], 0)
+        return asked(c.run("questions", "pour.goethe"))
+
+    def test_false_after_an_undefined_step(self):
+        """평가의 재현. 양을 하나 늘린 변이는 7 + 3 이 한계를 넘어 그 걸음의 값이 없고, 지나간 뒤의 상태가 Open 이라 expect 가 거짓이다. 예전에는 그 변이를
+        '이미 답한 변이' 로 세고 질문을 3개만 냈다."""
+        code, answered, open_ = self.pour()
+        self.assertEqual((code, answered, len(open_)), (0, {LINE: ["E1"]}, 4))
+        self.assertIn(MORE, open_)
+
+    def test_true_after_an_undefined_step(self):
+        _, answered, open_ = self.pour(expect="c1.n at least 7")
+        self.assertEqual((answered, MORE in open_), ({BACK: ["E1"]}, True))
+
+    def test_an_answered_step_still_refutes(self):
+        """모든 걸음에 변이의 답이 있으면 전과 같다. 상태가 정해졌는데 expect 의 값만 정해지지 않는 것(6 - 7)도 사람이 답한 것과 다르다."""
+        _, answered, _ = self.pour("Fill(c1, k: 0)", "(c1.n - 7) equals 0")
+        self.assertEqual((answered[MORE], answered[LESS]), (["E1"], ["E1"]))
+
+    def test_the_other_steps_without_an_answer(self):
+        """1행의 다음 상태를 Dim 으로 바꾼 변이에서만 7 의 걸음에 맞는 행이 없거나, 둘이거나, impossible 이다. 셋 다 지나간 뒤의 expect 는 거짓이다."""
+        none, i1 = "always\n  none", "always\n  I1  for every lamp in lamps: lamp.state is one of Dim, Lit\n      requires checked"
+        for name, edits in (("no-row", ()), ("overlap", (("got at most 3 ", "got at most 7 "), ("got equals 9 ", "got at least 7 "))),
+                            ("impossible", ((none, i1), ("  | 3 | Lit      | Go   | ignored |", "  | 3 | Lit      | Go   | ignored |\n  | 6 | Dim      | Go   | impossible since I1 |")))):
+            with self.subTest(name):
+                c = folder(self, "dial", "c106")
+                for old, new in edits + (("(count of Open(a)) equals 0", "a.state equals Lit"),):
+                    c.edit("route.goethe", old, new)
+                self.assertEqual(c.run("check", "route.goethe")["exit"], 0)
+                _, answered, open_ = asked(c.run("questions", "route.goethe"))
+                self.assertEqual((NEXT in answered, NEXT in open_), (False, True))
+
+    def test_the_question_itself_can_be_answered(self):
+        """가정을 깬 걸음은 탐색이 넣지 않으므로, 변이의 답이 없는 걸음이 그대로 질문이 된다. 그 시나리오를 예시로 답하면 그 질문은 없어진다. 없어지지 않으면 사람이
+        답해도 같은 것을 되풀이해 묻는다. 그 시나리오가 아닌 예시는 그 변이를 물리친 것이 아니다."""
+        c = folder(self, "refill", "c106")
+        res = c.run("questions", "refill.goethe")
+        self.assertEqual(asked(res)[1][MORE], ["E1"])
+        example = "  E1  trace: Fill(c1, k: 3)\n      expect: c1.n equals 9"
+        c.edit("refill.goethe", example, "  none")
+        (q,) = [x for x in c.run("questions", "refill.goethe")["open"] if (x["target"], x["change"]) == MORE]
+        self.assertEqual((q["trace"], q["mutant"]),
+                         ([["Fill", "c1", {"k": 3}]], "값이 정해지지 않음: Cup(c1).n 의 값 10 이(가) Num 의 한계 0~9 밖입니다"))
+        for trace, closed in (("Fill(c1, k: 3), Ready(c1), Ready(c1)", False), ("Fill(c1, k: 3), Fill(c1, k: 9)", True), ("Ready(c1), Fill(c1, k: 8)", False)):
+            with self.subTest(trace):
+                d = folder(self, "refill", "c106")
+                d.edit("refill.goethe", example, f"  E1  trace: {trace}\n      expect: {'c1.n equals 1' if 'Ready(c1), Ready' in trace else 'c1.n equals 9'}")
+                self.assertEqual(d.run("check", "refill.goethe")["exit"], 0)
+                self.assertEqual(MORE in asked(d.run("questions", "refill.goethe"))[1], closed)
+
+    def test_a_value_that_the_table_does_not_read(self):
+        """질문의 시나리오는 표가 읽는 값만 적고, 예시는 어휘가 선언한 값을 모두 적는다. 읽지 않는 값이 더 있어도 같은 시나리오다."""
+        c = folder(self, "refill", "c106")
+        c.edit("tank.goethe", "event Fill(cup, k: Num)", "event Fill(cup, k: Num, lot: Num)")
+        c.edit("refill.goethe", "Fill(c1, k: 3)", "Fill(c1, k: 3, lot: 5)")
+        self.assertEqual(asked(c.run("questions", "refill.goethe"))[1][MORE], ["E1"])
+
+
+class UnitMutantTest(unittest.TestCase):
+    """함수와 결정표. 범위가 열지 않은 입력에 답한 예시에서만 그럴 수 있다(연 입력이면 그 변이는 기각된다)."""
+
+    def questions(self, name, *edits):
+        c = folder(self, "pour", "c106")
+        for old, new in edits:
+            c.edit(name, old, new)
+        self.assertEqual(c.run("check", name, "--world", "wide.world")["exit"], 0)
+        return asked(c.run("questions", name, "--world", "wide.world"))
+
+    def test_a_value_beyond_the_bound(self):
+        """larger of 로 바꾼 변이의 값 12 는 Num 의 한계를 넘어 정해지지 않는다. 예전에는 물리친 것으로 세어 묻지 않았다."""
+        for name, n in (("top.goethe", 1), ("pick.goethe", 4)):
+            with self.subTest(name):
+                code, answered, open_ = self.questions(name)
+                self.assertEqual((code, answered, len(open_)), (0, {}, n))
+                self.assertIn("smaller of → larger of", [change for _, change in open_])
+
+    def test_an_answer_that_differs(self):
+        """변이가 다른 값을 내는 입력(범위 안이든 밖이든)의 예시는 전과 같이 물리친다."""
+        for call, want in (("n: 3, k: 4", 7), ("n: 7, k: 1", 8)):
+            with self.subTest(call):
+                edits = (("n: 7, k: 5", call), ("result equals 9", f"result equals {want}"))
+                self.assertEqual(self.questions("top.goethe", *edits), (0, {("gives 의 값", "smaller of → larger of"): ["E1"]}, []))
+
+
+class MemoTest(unittest.TestCase):
+    """변이들이 나눠 쓰는 사전(questions.MEMO_MAX)은 셈을 아끼려는 것뿐이다. 변이마다 비워도, 한 번도 비우지 않아도 출력이 같다."""
+
+    def run_with(self, limit, c, name, *more):
+        """(결과, 변이의 모형을 만들 때마다의 사전의 크기)."""
+        sizes, real = [], questions.Model
+
+        def model(*args, **kw):
+            sizes.append(len(kw["memo"]))
+            return real(*args, **kw)
+        with mock.patch.object(questions, "MEMO_MAX", limit), mock.patch.object(questions, "Model", model):
+            return c.run("questions", name, *more), sizes[1:]
+
+    def test_the_same_output(self):
+        shop = Copy(self, ("commerce.goethe", "place_order.goethe", "small.world"))
+        for c, name in ((folder(self, "pour", "c106"), "pour.goethe"), (folder(self, "refill", "c106"), "refill.goethe"),
+                        (folder(self, "dial", "c106"), "route.goethe"), (shop, "place_order.goethe")):
+            with self.subTest(name):
+                kept, grown = self.run_with(float("inf"), c, name, "--world", "small.world")
+                emptied, none = self.run_with(0, c, name, "--world", "small.world")
+                self.assertEqual((kept["exit"], kept), (0, emptied))
+                self.assertEqual((set(none), grown == sorted(grown), grown[-1] > 0), ({0}, True, True))
+
+    def test_emptied_only_over_the_limit(self):
+        c = folder(self, "pour", "c106")
+        _, grown = self.run_with(float("inf"), c, "pour.goethe")
+        _, at = self.run_with(grown[3], c, "pour.goethe")
+        self.assertEqual(at[:4], grown[:4])     # 한도와 같은 것은 넘은 것이 아니다
+        self.assertIn(0, at[4:])
+        self.assertGreaterEqual(questions.MEMO_MAX, 100000)     # 작은 진술은 한 번도 비우지 않는다
 
 
 if __name__ == "__main__":
