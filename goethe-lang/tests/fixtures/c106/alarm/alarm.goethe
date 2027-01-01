@@ -1,0 +1,30 @@
+feature Alarm                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  Fix: only after Go, at most 1 in total
+      if broken: drop, emit Oh
+      requires monitored
+
+observes
+  received : Go, Fix
+  emitted  : Oh, Did
+  state    : none
+
+reactions Cart
+  | # | on  | when | does    | emits     |
+  | 1 | Go  | any  | nothing | Did(k: 1) |
+  | 2 | Fix | any  | nothing | nothing   |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

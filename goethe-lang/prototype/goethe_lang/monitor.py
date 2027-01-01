@@ -167,11 +167,12 @@ class Reader:
     """기록 형식 2판의 args 를 진술의 사건에 비춰 읽는다. 꼴이 어긋나면 log-syntax, 범위에 없는 인스턴스는 unknown-order 다.
     받는 사건은 대상 하나만 엔티티 인자로 가진다(그런 선언이 아니면 check 가 읽을 때 막는다. 결정 222). 내보내는 사건의
     목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다(1단계의 사). 한 엔티티가 목록의 항목이면서 범위에 이름 있는 인스턴스로도 있으면, 대상인 인자는
-    늘 인스턴스의 이름이고 나머지는 글이면 인스턴스의 이름, 사전이면 항목이다(결정 488. 예전에는 늘 항목으로 읽어 맞는 로그에서 멈추거나 죽었다). 이 기능이 견주지 않는 줄은 passed 와 sent 의 apart 가 꼴만 본다(결정 468)."""
+    늘 인스턴스의 이름이고 나머지는 글이면 인스턴스의 이름, 사전이면 항목이다(결정 488. 예전에는 늘 항목으로 읽어 맞는 로그에서 멈추거나 죽었다). 이 기능이 견주지 않는 줄은 passed 와 sent 의 apart 가
+    꼴만 보고(결정 468), 거기서는 대상인 인자도 사전이면 항목이다(결정 490. 다른 기능이 그 항목을 내보낸 줄일 수 있다)."""
 
     def __init__(self, model, lpath):
         self.m, self.v, self.lpath = model, model.vocab, lpath
-        self.items = item_entities(self.v) - {self.v.subject}      # 목록의 항목 엔티티. 2판의 args 에는 필드의 사전으로 싣는다. 대상은 늘 이름이다
+        self.items = item_entities(self.v)      # 목록의 항목 엔티티. 2판의 args 에는 필드의 사전으로 싣는다
         self.unopened = 0       # 그 타입의 값이지만 범위가 열지 않은 받은 값의 수(받아 대조한다, 1단계의 사)
 
     def at(self, no):
@@ -280,15 +281,15 @@ class Reader:
 
     def shape(self, rec, no, apart=False):
         """선언된 사건의 args 의 이름과 값의 꼴을 보고, {엔티티 인자: 모델이 내보내는 꼴로 편 값들}과 이름 붙은 값들을 돌려준다. 목록의 항목 엔티티의
-        인자가 글이면 인스턴스의 이름이다. 견주는 출력(apart 가 거짓)에서 범위에 그 엔티티의 인스턴스가 하나도 없으면 진술이 이름을 낼 수 없으므로, 항목의
-        꼴이 틀린 것으로 본다."""
+        인자가 글이면 인스턴스의 이름이다. 견주는 줄(apart 가 거짓)에서 대상인 인자는 늘 이름이고(결정 488), 범위에 그 엔티티의 인스턴스가 하나도 없으면 진술이
+        이름을 낼 수 없으므로, 대상이 아닌 그 인자의 글은 항목의 꼴이 틀린 것으로 본다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events[evn]
         self.keys(no, evn, args, d["params"] + [x["name"] for x in d["values"]])
         ents = {}
         for p in d["params"]:
             e = self.v.names.lookups.get(p)
-            item = e in self.items and not (isinstance(args[p], str) and (apart or self.m.world.ents.get(e)))
+            item = e in self.items and (apart or e != self.v.subject) and not (isinstance(args[p], str) and (apart or self.m.world.ents.get(e)))
             ents[p] = tuple(self.item(no, evn, p, e, args[p])) if item else (self.name(no, evn, p, args[p]),)
         return ents, tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
 
@@ -318,14 +319,15 @@ class Reader:
         o = self.subject(rec)
         if o is None:
             return [(evn, None) + sum(ents.values(), ()) + vals]
-        rest = (x for p, x in ents.items() if self.v.names.lookups.get(p) != self.v.subject)
+        rest = (x for p, x in ents.items() if self.v.names.lookups.get(p) != self.v.subject or isinstance(args[p], dict))
         full = (evn, o) + sum(rest, ()) + vals
         return [full] + ([full[:2]] if len(full) > 2 else [])
 
     def subject(self, rec):
-        """내보낸 사건의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 대상인 인자가 몇째이든 찾는다(결정 468, 46-1)."""
+        """내보낸 사건의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 대상인 인자가 몇째이든 찾는다(결정 468, 46-1). 사전으로 적은 항목은 이름이 없어
+        어느 인스턴스도 가리키지 않는다(결정 490)."""
         d = self.v.events.get(rec["event"]) or {"params": ()}
-        return next((rec["args"][p] for p in d["params"] if self.v.names.lookups.get(p) == self.v.subject), None)
+        return next((rec["args"][p] for p in d["params"] if self.v.names.lookups.get(p) == self.v.subject and not isinstance(rec["args"][p], dict)), None)
 
     def item_types(self, no, evn, p, ent, x, sent):
         """목록의 항목 인자 x 의 필드의 값이 그 타입의 값인가."""
@@ -335,13 +337,14 @@ class Reader:
                 self.in_type(no, evn, {"name": f"{p}.{nm}", "type": ty}, x[nm], sent=sent)
 
     def check_rest(self, rec, no):
-        """대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다: 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고, 값은
-        그 타입의 값이어야 한다(받은 값처럼 log-syntax. 1단계의 사). 항목 인자는 sent 가 꼴을 보았다."""
+        """대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다: 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고, 값과 항목의 필드는
+        그 타입의 값이어야 한다(받은 값처럼 log-syntax. 1단계의 사, 결정 491. 예전에는 항목의 필드의 꼴만 보았다). 그 항목이 범위의 목록에 있는지는 보지 않는다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events[evn]
         for p in d["params"][1:]:
             e = self.v.names.lookups.get(p)
             if isinstance(args[p], dict):
+                self.item_types(no, evn, p, e, args[p], sent=True)
                 continue
             if args[p] not in self.m.world.ents.get(e, {}):
                 raise bad_line(no, self.at(no), "instance", event=evn, name=p, value=args[p], entity=e)
@@ -390,7 +393,7 @@ class Apart:
             i, target, amount = self.m.effect(u, env, View(self.m, self.before))
         except (WDViolation, GoetheError) as err:
             d = None if isinstance(err, WDViolation) else err.diagnostics[0]
-            detail = str(err) if d is None else d.params["reason"] if d.code == "log-syntax" else d.message     # 줄 번호는 한 번만 적는다
+            detail = str(err) if d is None else d.params["reason"] if d.code in ("log-syntax", "effect-target") else d.message     # 줄 번호와 효과의 글은 한 번만 적는다
             raise self.stop(kind, rec["event"], u.text, no, detail) from None
         self.values[i] += amount
         ty = self.m.vocab.types.get(self.m.vocab.field_types.get((u.entity, u.field)))

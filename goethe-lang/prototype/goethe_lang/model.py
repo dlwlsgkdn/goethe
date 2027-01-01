@@ -15,9 +15,10 @@ from operator import itemgetter
 
 from .core import EACH, expand, impossible_pair
 from .errors import GoetheError, WDViolation
-from .ir import ITEM, NV, walk
+from .ir import ITEM, NV, NumType, walk
 from .numeric import ROUND, based, is_member, members_text, show
 from .reading import Reader, absent_error, sort_of
+from .registry import part
 from .syntax import declared_whole, rel
 
 
@@ -330,26 +331,35 @@ def sent_places(vocab, evn):
     return out
 
 
+def in_type(vocab, ty, x):
+    """값 x 가 타입 ty 의 값인가(수는 정수이고 한계·step·one of 안, 열거·예아니오는 그 이름, 이름 타입은 글)."""
+    t = vocab.types.get(ty)
+    if isinstance(t, NumType):
+        return isinstance(x, int) and not isinstance(x, bool) and is_member(t, x)
+    dom = declared_whole(ty, vocab)
+    return isinstance(x, str) and (dom is None or x in dom)
+
+
 def placed(vocab, world, evn, got):
     """내보낸 사건 evn 의 인스턴스 자리 뒤의 엔티티 값들 got 에 자리의 이름(sent_places)을 붙인 [(이름, 값), …]. 맞게 나눌 수 없으면 None 이다.
-    목록의 항목이기도 한 엔티티의 인자는 인스턴스의 이름 하나이거나 항목의 필드마다 하나다(shown_arg. 결정 488)."""
+    목록의 항목이기도 한 엔티티의 인자는 인스턴스의 이름 하나이거나 항목의 필드마다 하나다(shown_arg. 결정 488). 필드의 값은 그 타입의 값이어야 한다(결정 491)."""
     items = item_entities(vocab)
     params = [(p, vocab.names.lookups.get(p)) for p in (vocab.events.get(evn) or {}).get("params", ())]
     params = [(p, e) for p, e in params if e != vocab.subject]
     for forms in product(*[(True, False) if e in items else (False,) for _, e in params]):
         out, k = [], 0
         for (p, e), item in zip(params, forms):
-            fields = [(f"{p}.{f}", sp[0]) for f, sp in vocab.entities[e].fields] if item else [(p, None)]
+            fields = [(f"{p}.{f}", vocab.field_types.get((e, f)), sp[0]) for f, sp in vocab.entities[e].fields] if item else [(p, None, None)]
             part_ = got[k:k + len(fields)]
             k += len(fields)
             if len(part_) < len(fields):
                 break
-            if item and not all(isinstance(x, int) and not isinstance(x, bool) if kind == "num" else isinstance(x, str)
-                                for (_, kind), x in zip(fields, part_)):
+            if item and not all((isinstance(x, int) and not isinstance(x, bool) if kind == "num" else isinstance(x, str)) and (ty is None or in_type(vocab, ty, x))
+                                for (_, ty, kind), x in zip(fields, part_)):
                 break
             if not item and not (isinstance(part_[0], str) and part_[0] in world.ents.get(e, {})):
                 break
-            out += [(nm, x) for (nm, _), x in zip(fields, part_)]
+            out += [(nm, x) for (nm, *_), x in zip(fields, part_)]
         else:
             if k == len(got):
                 return out
@@ -1038,6 +1048,8 @@ class Model:
             self.in_target = False
             if not isinstance(target, tuple):   # 다른 엔티티를 가리키는 필드의 값은 이름이다
                 target = self.lookup(u.entity, target)
+            if target[0] == ITEM:       # 읽을 때 막은 것과 같은 까닭. monitor 가 견주지 않는 줄의 대상인 인자를 항목으로 읽은 때에만 닿는다(결정 490)
+                raise GoetheError("effect-target", text=u.text, reason=part("effect-target", "item"))
             amount = ev(u.amount, env, v)
         except GoetheError as err:      # 어휘의 그 효과 줄에 자리를 둔다(발견 13)
             raise self.place(err, dict(self.define_at({}), line=getattr(u.text, "no", None)))

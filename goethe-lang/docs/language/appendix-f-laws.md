@@ -41,7 +41,7 @@ Goethe는 적힌 것만 읽는 언어입니다(머리말 5절). 그래도 어느
 | --- | --- | --- |
 | 17 | 가정과 타이머의 `only after`와 `at most <n> in total`은 대상의 인스턴스마다 따로 셉니다. `at most`는 이 기능이 받은 것만 셉니다. | `Collect: only after PickupNotice, at most 1 in total`은 꾸러미마다 그 꾸러미의 알림 뒤에만, 많아야 한 번이라는 뜻입니다. 다른 꾸러미의 알림은 치지 않습니다 |
 | 18 | `if broken`에 `drop`을 적지 않으면, 가정을 깬 사건도 표대로 처리합니다. | `if broken: emit Alarm`이면 경보도 내고 그 사건의 행도 따릅니다. 버리려면 `drop, emit Alarm`이라고 적습니다. 그 사건의 행이 `impossible`이면 따를 것이 없어서, 경보만 내고 상태는 그대로입니다 |
-| 19 | `if broken`은 사건의 이름만 적으므로, 그 사건이 싣는 값(대상이 아닌 엔티티도)은 진술이 정하지 않습니다. 운영 로그와 어댑터의 답에 실린 값은 그 타입의 어느 값이든 진술을 지킨 것입니다. Python 클래스가 돌려주는 꼴은 12장 4절에 있습니다. | 어휘가 `event Alarm(basket, level: Level)`일 때 `if broken: emit Alarm`은 그 꾸러미의 `Alarm`이 나가야 한다는 것까지만 말합니다. `level`이 1이든 3이든 `monitor`의 답은 같습니다 |
+| 19 | `if broken`은 사건의 이름만 적으므로, 그 사건이 싣는 값(대상이 아닌 엔티티도)은 진술이 정하지 않습니다. 운영 로그와 어댑터의 답에 실린 값은 그 타입의 어느 값이든 진술을 지킨 것입니다. 목록의 항목을 실으면 그 필드의 값도 그렇고, 타입 밖의 값은 진술을 지킨 것이 아닙니다. Python 클래스가 돌려주는 꼴은 12장 4절에 있습니다. | 어휘가 `event Alarm(basket, level: Level)`일 때 `if broken: emit Alarm`은 그 꾸러미의 `Alarm`이 나가야 한다는 것까지만 말합니다. `level`이 1이든 3이든 `monitor`의 답은 같습니다 |
 
 ## 5. 어휘와 `observes`를 읽을 때
 

@@ -1,0 +1,31 @@
+feature View                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  Look: only after Told, at most 5 in total
+      if broken: emit Left
+      requires monitored
+
+observes
+  received : Look, Say, Ask
+  emitted  : Seen, Told, Left
+  state    : none
+
+reactions Line
+  | # | on   | when            | does    | emits                 |
+  | 1 | Look | any             | nothing | Seen(need: line.need) |
+  | 2 | Say  | any             | nothing | Told()                |
+  | 3 | Ask  | handled by Desk |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

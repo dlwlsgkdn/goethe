@@ -1,0 +1,4 @@
+world one
+  line p0: sku a, need 1
+  shelf s: used 1
+  cart c1: a x 1
