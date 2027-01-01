@@ -20,7 +20,7 @@ import os
 import re
 import unittest
 
-from tests.test_c42_review_fixes import read
+from tests.test_c42_review_fixes import Copy, read
 from tests.test_c94_review_loop_32 import folder
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -245,9 +245,29 @@ class GuideTest(unittest.TestCase):
                             ("language/08-deadlines.md", "그 시각까지 진술이 요구한 대로 나온 것만 셉니다(결정 481)"),
                             ("language/08-deadlines.md", "조건을 상태로만 적으면 늦은 출력은 보지 못합니다"),
                             ("language/appendix-f-laws.md", "`if broken`은 사건의 이름만 적으므로"),
-                            ("language/09-assumptions.md", "진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다(부록 바의 14)"),
-                            ("cheatsheet.md", "그 사건이 싣는 값은 진술이 정하지 않고 `test`와 `monitor`도 견주지 않습니다")):
+                            ("language/appendix-f-laws.md", "Python 클래스가 돌려주는 꼴은 12장 4절에 있습니다"),
+                            ("language/09-assumptions.md", "운영 로그에는 그 타입의 어느 값이 실려도 됩니다(부록 바의 19)"),
+                            ("cheatsheet.md", "그 사건이 싣는 값은 진술이 정하지 않고, 운영 로그와 어댑터의 답에서는 그 타입의 어느 값이어도 됩니다"),
+                            ("language/12-evidence.md", "표의 어느 행도 사건의 값을 읽거나 싣지 않는 기능과, 대상이 선언의 첫 인자가 아닌 경보에서는"),
+                            ("language/12-evidence.md", "대상은 어휘의 선언에서 몇째 인자이든 이렇게 둘째 자리에 한 번만 둡니다"),
+                            ("language/02-vocabulary.md", "그 줄의 품목을 이름으로 가진 선반"),
+                            ("language/03-world.md", "이름과 `item`이 엇갈리게 적어도 `rice` 줄은 이 선반을 읽습니다"),
+                            ("language/14-mistakes.md", "| `… 의 한계 … 밖입니다` |")):
             self.assertIn(words, read(os.path.join(DOCS, name)), name)
+
+    def test_the_mistakes_table_has_no_message_of_the_old_form(self):
+        """뺄셈 결과가 음수라는 글은 grammar: 1 에서만 나온다(46-4)."""
+        self.assertNotIn("뺄셈 결과가 음수", read(os.path.join(DOCS, "language", "14-mistakes.md")))
+
+    def test_the_shelf_is_found_by_its_name(self):
+        """이름과 item 을 엇갈리게 적은 범위에서 rice 의 줄은 이름이 rice 인 선반을 늘린다(46-2)."""
+        c = Copy(self, ("share_basket.goethe", "pantry.goethe"), os.path.join(DOCS, "language", "examples", "ch10"))
+        c.write("small.world", "world crossed\n  shelf rice: item beans, on_hand 2\n  shelf beans: item rice, on_hand 2\n  basket b1: rice x 1\n")
+        for who, n, want in (("rice", 1, False), ("rice", 0, True), ("beans", 1, True)):
+            with self.subTest(item=who, n=n):
+                c.write("x.goethe", read(c.path("share_basket.goethe")) + "\nexamples\n  E1  trace: Submit(b1)\n"
+                        f"      expect: for every shelf in shelfs: whenever shelf.item equals {who}: shelf.set_aside equals {n}\n")
+                self.assertEqual("example-conflict" not in [d["code"] for d in c.check("x.goethe")["diagnostics"]], want)
 
 
 if __name__ == "__main__":

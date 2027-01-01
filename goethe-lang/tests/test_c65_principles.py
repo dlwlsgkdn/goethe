@@ -4,13 +4,14 @@
   cd goethe-lang
   python3 -m unittest tests.test_c65_principles
 
-LawTest 는 부록 바의 법칙 열넷을 하나씩 검사기로 돌려 글이 사실인지 본다. 법칙의 글을 고치면 여기도 고친다. OrderTest 는
+LawTest 는 부록 바의 법칙 스물셋을 하나씩 검사기로 돌려 글이 사실인지 본다. 법칙의 글을 고치면 여기도 고친다. OrderTest 는
 뜻 없는 차례를 맡기던 위임 D1 이 예제에 돌아오지 않는지(결정 341), DocsTest 는 작업 규칙과 문서가 원칙을 가리키는지 본다.
 """
 import glob
 import json
 import os
 import re
+import sys
 import unittest
 
 from tests.test_c42_review_fixes import Copy, codes, read
@@ -22,6 +23,7 @@ REPO = os.path.dirname(os.path.dirname(DOCS))
 LAWS = os.path.join(DOCS, "language", "appendix-f-laws.md")
 CH10 = os.path.join(DOCS, "language", "examples", "ch10")
 CH15 = os.path.join(DOCS, "language", "examples", "ch15")
+ALARM = os.path.join(FIX, "c105", "alarm")
 BASKET = ("share_basket.goethe", "pantry.goethe", "small.world")
 VEND = ("vend.goethe", "wallet.goethe", "small.world")
 
@@ -206,9 +208,75 @@ class LawTest(unittest.TestCase):
                 holds, said = self.basket("for every shelf in shelfs: shelf.set_aside equals 1", world=world)
                 self.assertTrue(holds, said)
 
+    def test_14_id_is_the_name_of_the_instance(self):
+        """선언하지 않은 id 는 이름이다. 선언했으면 다른 필드와 똑같이 읽는다."""
+        world = "  shelf rice: on_hand 2\n  basket b1: rice x 1\n"
+        declared = ("entity Basket\n", "entity Basket\n  id    : Count\n")
+        for who, want in (("b1", True), ("rice", False)):
+            holds, said = self.basket(f"for every basket in baskets: basket.id equals {who}", world=world)
+            self.assertEqual(holds, want, said)
+        holds, said = self.basket("for every basket in baskets: basket.id equals 7", world=world.replace("b1: ", "b1: id 7, "), vocab=declared)
+        self.assertTrue(holds, said)
 
-    def test_14_the_values_an_alarm_carries_are_not_compared(self):
-        """if broken 의 경보는 대상만 견준다. level 이 1이든 3이든 test 와 monitor 의 답이 같고, 대상이 다르면 다르다(C-105, 45-2)."""
+    def test_15_without_a_values_line_every_value_is_tried(self):
+        """Cold 의 행을 지우면 values Kind 줄이 없는 범위에서 그 빈틈이 나온다. 받는 사건의 값도 같다. 수 타입은 줄이 없으면 읽지 못한다."""
+        c = Copy(self, ("place.goethe", "pantry.goethe", "small.world"), CH15)
+        self.assertNotIn("values Kind", read(c.path("small.world")))
+        self.assertEqual(c.check("place.goethe")["exit"], 0)
+        days = "  values Days: 0, 1, 7, 8, 365\n"
+        c.edit("small.world", days, "")
+        self.assertEqual(c.check("place.goethe")["exit"], 2)
+        c.edit("small.world", "  values Count: all\n", "  values Count: all\n" + days)
+        row = "  | 2 | Cold | at least 1                | Fridge          |\n"
+        c.edit("place.goethe", row, "").edit("place.goethe", "  | 3 | Dry  |", "  | 2 | Dry  |").edit("place.goethe", "  | 4 | Dry  |", "  | 3 | Dry  |")
+        res = c.check("place.goethe")
+        self.assertEqual(res["exit"], 1, messages(res))
+        self.assertTrue([m for m in messages(res) if "Cold" in m], messages(res))
+        vocab = BANK.replace("\nentity", "\ntype Kind is one of Big, Small\n\nentity", 1).replace("event Save(wallet)", "event Save(wallet, kind: Kind)")
+        big = SAVE.replace("wallet.checking at least 200 |", "(wallet.checking at least 200) and (kind equals Big) |").replace("Save(w1)", "Save(w1, kind: Big)")
+        res = self.bank("w1.savings equals 300", vocab=vocab, feature=big)
+        self.assertEqual((res["exit"], [m for m in messages(res) if "0개가 성립합니다" in m] != []), (1, True), messages(res))
+        last = [l for l in big.splitlines() if l.startswith("  | 2 |")][0]
+        small = last.replace("| 2 |", "| 3 |").replace("wallet.checking less than 200", "(wallet.checking at least 200) and (kind equals Small)")
+        res = self.bank("w1.savings equals 300", vocab=vocab, feature=big.replace(last, last + "\n" + small))
+        self.assertEqual(res["exit"], 0, messages(res))
+
+    def test_16_a_list_that_is_not_written_is_empty(self):
+        for written in ("", " -"):
+            world = f"  shelf rice: on_hand 2\n  basket b1:{written}\n  basket b2: rice x 1\n"
+            for name, want in (("b1", False), ("b2", True)):
+                with self.subTest(written=written, basket=name):
+                    holds, said = self.basket(f"for some line in {name}.lines: line.quantity at least 0", world=world)
+                    self.assertEqual(holds, want, said)
+
+    def log(self, c, *rows):
+        """(방향, 사건, 인자) 의 줄로 로그 x.jsonl 을 쓰고 share_basket.goethe 와 대조한 결과의 오류 코드들."""
+        c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": args}) + "\n"
+                                   for i, (way, event, args) in enumerate(rows)))
+        res = c.run("monitor", "share_basket.goethe", c.path("x.jsonl"), "--world", "small.world")
+        return [d["code"] for d in res["diagnostics"] if d["severity"] == "error"]
+
+    def held(self, basket, item):
+        """꾸러미 하나의 신청과 그것이 요구하는 출력."""
+        who = {"basket": basket}
+        return [("in", "Submit", who), ("out", "ItemHeld", {**who, "line": {"item": item, "quantity": 1}}), ("out", "PickupNotice", who)]
+
+    def given(self, basket, item):
+        who = {"basket": basket}
+        line = {**who, "line": {"item": item, "quantity": 1}}
+        return [("in", "Collect", who), ("out", "ItemFreed", line), ("out", "ItemGiven", line)]
+
+    def test_17_an_assumption_counts_for_each_subject(self):
+        """Collect 는 꾸러미마다 그 꾸러미의 알림 뒤에만, 한 번까지다. 다른 꾸러미의 알림은 치지 않는다."""
+        c = Copy(self, BASKET, CH10)
+        self.assertIn("Collect: only after PickupNotice, at most 1 in total", read(c.path("share_basket.goethe")))
+        both = self.held("b2", "rice") + self.held("b3", "beans")
+        self.assertEqual(self.log(c, *both, *self.given("b2", "rice"), *self.given("b3", "beans")), [])
+        alarm = [("in", "Collect", {"basket": "b3"}), ("out", "Alarm", {"basket": "b3"})]
+        self.assertEqual(self.log(c, *self.held("b2", "rice"), *alarm), ["assumption-broken"])
+
+    def test_18_without_drop_the_row_runs_too(self):
+        """둘째 Fix 는 A1 을 깬다. drop 이 없으면 행 2 도 따라 Dim 이 되고, 있으면 Bright 그대로다."""
         impl = """class Service:
     def __init__(self, world):
         self.state, self.n = {x: "Dim" for x in world["entities"]["Lamp"]}, {}
@@ -217,26 +285,141 @@ class LawTest(unittest.TestCase):
         seen, self.n[event, lamp] = self.n.get((event, lamp), 0), self.n.get((event, lamp), 0) + 1
         if event == "Go":
             self.state[lamp] = "Bright"
-            return [("Out", lamp, {"level": 1})]
-        last = {"Fix": ("Alarm", ALARM), "Call": ("Buzz", lamp, "r1"), "Knock": ("Bell", lamp)}[event]
+            return [("Out", lamp)]
+        broken = seen or not self.n.get(("Go", lamp))
+        if event == "Fix" and not (broken and DROP):
+            self.state[lamp] = "Dim"
+        elif event == "Fix":
+            self.n[event, lamp] = seen
+        return [{"Fix": ("Alarm", lamp), "Call": ("Buzz", lamp), "Knock": ("Bell", lamp)}[event]] if broken else []
+
+    def observe(self):
+        return {"Lamp.state": dict(self.state)}
+"""
+        for written in (False, True):
+            for done in (False, True):
+                with self.subTest(written=written, done=done):
+                    c = Copy(self, os.listdir(ALARM), ALARM)
+                    c.edit("mend_lamp.goethe", "  | 2 | Dim, Bright | Fix   | ignored |", "  | 2 | Dim, Bright | Fix   | any  | Dim    | nothing | nothing |")
+                    if written:
+                        c.edit("mend_lamp.goethe", "emit Alarm", "drop, emit Alarm")
+                    c.write("impl.py", impl.replace("DROP", str(done)))
+                    code, out, err = shell(c, "test", "mend_lamp.goethe", "--impl", "impl.py", "--world", "hall.world")
+                    self.assertEqual(code, int(written != done), out + err)
+
+    def test_19_the_values_an_alarm_carries_are_not_compared(self):
+        """if broken 의 경보는 대상만 견준다. 로그와 어댑터의 답에서는 level 이 1이든 3이든 같고, 대상이 다르면 다르다(C-105, 45-2).
+
+        Python 클래스는 표가 값을 읽거나 싣는 기능에서만 값을 실은 경보를 낼 수 있다. 그 밖의 기능에서는 대상만 낸다
+        (12장 4절, 46-3). 그 기능도 로그와 어댑터의 답은 값을 싣는다."""
+        impl = """class Service:
+    def __init__(self, world):
+        self.state, self.n = {x: "Dim" for x in world["entities"]["Lamp"]}, {}
+
+    def handle(self, event, lamp, **values):
+        seen, self.n[event, lamp] = self.n.get((event, lamp), 0), self.n.get((event, lamp), 0) + 1
+        if event == "Go":
+            self.state[lamp] = "Bright"
+            return [OUT]
+        last = {"Fix": ("Alarm", ALARM), "Call": BUZZ, "Knock": ("Bell", lamp)}[event]
         return [last] if seen or not self.n.get(("Go", lamp)) else []
 
     def observe(self):
         return {"Lamp.state": dict(self.state)}
 """
-        answers = []
-        for who, level in (("a", 1), ("a", 3), ("b", 1)):
-            c = Copy(self, os.listdir(os.path.join(FIX, "c105", "alarm")), os.path.join(FIX, "c105", "alarm"))
-            c.edit("lamps.goethe", "event Out(lamp)", "event Out(lamp, level: Level)").edit("mend_lamp.goethe", "Out()", "Out(level: 1)")
-            c.write("impl.py", impl.replace("ALARM", ("lamp" if who == "a" else '"b"') + ', {"level": %d}' % level))
-            rows = [("in", "Go", "a", {}), ("out", "Out", "a", {"level": 1}), ("in", "Fix", "a", {}), ("in", "Fix", "a", {}), ("out", "Alarm", who, {"level": level})]
-            c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": {"lamp": lamp, **more}}) + "\n"
-                                       for i, (way, event, lamp, more) in enumerate(rows)))
-            seen = c.run("monitor", "mend_lamp.goethe", c.path("x.jsonl"), "--world", "hall.world")
-            code, out, err = shell(c, "test", "mend_lamp.goethe", "--impl", "impl.py", "--world", "hall.world")
-            self.assertNotEqual(code, 2, out + err)
-            answers.append((code, [d["code"] for d in seen["diagnostics"] if d["severity"] == "error"]))
-        self.assertEqual(answers, [(0, ["assumption-broken"])] * 2 + [(1, ["assumption-broken", "unexpected-output", "missing-output"])])
+        broken, other = ["assumption-broken"], ["assumption-broken", "unexpected-output", "missing-output"]
+        for valued, who, level, want in ((True, "a", None, (0, broken)), (True, "a", 1, (0, broken)), (True, "a", 3, (0, broken)), (True, "b", 1, (1, other)),
+                                         (False, "a", None, (0, broken)), (False, "a", 1, (1, broken)), (False, "a", 3, (1, broken)), (False, "b", None, (1, other))):
+            with self.subTest(valued=valued, who=who, level=level):
+                c, more = Copy(self, os.listdir(ALARM), ALARM), {"level": 1} if valued else {}
+                if valued:
+                    c.edit("lamps.goethe", "event Out(lamp)", "event Out(lamp, level: Level)").edit("mend_lamp.goethe", "Out()", "Out(level: 1)")
+                carried = "" if level is None else ', {"level": %d}' % level
+                c.write("impl.py", impl.replace("ALARM", ("lamp" if who == "a" else '"b"') + carried).replace("BUZZ", '("Buzz", lamp, "r1")' if valued else '("Buzz", lamp)').replace(
+                    "OUT", '("Out", lamp, {"level": 1})' if valued else '("Out", lamp)'))
+                rows = [("in", "Go", "a", {}), ("out", "Out", "a", more), ("in", "Fix", "a", {}), ("in", "Fix", "a", {}), ("out", "Alarm", who, {"level": level or 2})]
+                c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": way, "event": event, "args": {"lamp": lamp, **args}}) + "\n"
+                                           for i, (way, event, lamp, args) in enumerate(rows)))
+                seen = c.run("monitor", "mend_lamp.goethe", c.path("x.jsonl"), "--world", "hall.world")
+                code, out, err = shell(c, "test", "mend_lamp.goethe", "--impl", "impl.py", "--world", "hall.world")
+                self.assertNotEqual(code, 2, out + err)
+                self.assertEqual((code, [d["code"] for d in seen["diagnostics"] if d["severity"] == "error"]), want, out + err)
+
+    def test_19_an_adapter_carries_any_value(self):
+        """표가 값을 쓰지 않는 기능의 어댑터도 경보에 선언한 값을 싣고, 그 값이 무엇이든 답이 같다."""
+        program = """#!%s
+import json, sys
+for text in sys.stdin:
+    ask = json.loads(text)
+    answer = {"v": 2, "op": ask["op"]}
+    if ask["op"] == "reset":
+        state, n = {x: "Dim" for x in ask["world"]["Lamp"]}, {}
+    elif ask["op"] == "handle":
+        got, out = ask["record"], []
+        event, lamp = got["event"], got["args"]["lamp"]
+        n[event, lamp] = n.get((event, lamp), 0) + 1
+        if event == "Go":
+            state[lamp] = "Bright"
+            out = [("Out", {})]
+        elif n[event, lamp] > 1 or not n.get(("Go", lamp)):
+            out = [{"Fix": ("Alarm", {"level": %d}), "Call": ("Buzz", {"room": "r1"}), "Knock": ("Bell", {})}[event]]
+        answer["records"] = [{"v": 2, "seq": got["seq"] + k, "t": got["t"], "dir": "out", "event": e, "args": {"lamp": lamp, **more}}
+                             for k, (e, more) in enumerate(out, 1)]
+    else:
+        answer["state"] = {"Lamp.state": state}
+    print(json.dumps(answer), flush=True)
+"""
+        for level in (1, 3):
+            with self.subTest(level=level):
+                c = Copy(self, os.listdir(ALARM), ALARM).edit("lamps.goethe", "event Bell(room, lamp)", "event Bell(lamp)")
+                c.write("lamp_adapter", program % (sys.executable, level))
+                os.chmod(c.path("lamp_adapter"), 0o755)
+                code, out, err = shell(c, "test", "mend_lamp.goethe", "--impl", "lamp_adapter", "--world", "hall.world", "--walks", "20")
+                self.assertEqual(code, 0, out + err)
+
+    def test_20_a_limit_is_for_the_place_that_holds_a_value(self):
+        """음수가 되는 뺄셈을 비교에만 쓰면 근거가 없어도 되고, Count 를 내는 정의의 결과이면 막힌다."""
+        less = "shelf.set_aside - shelf.on_hand"
+        c = Copy(self, BASKET, CH10)
+        c.edit("share_basket.goethe", "  I4  for every basket", f"  I6  for every shelf in shelfs: ({less}) at most 0\n      requires checked\n  I4  for every basket")
+        res = c.check("share_basket.goethe")
+        self.assertEqual(res["exit"], 0, messages(res))
+        c.edit("share_basket.goethe", f"({less}) at most 0", "over(shelf: shelf) at most 0")
+        c.append("pantry.goethe", f"\ndefine over(shelf) : Count\n  is {less}\n")
+        self.assertNotEqual(c.check("share_basket.goethe")["exit"], 0)
+
+    def test_21_an_undeclared_type_holds_a_name(self):
+        """Item 은 어디에도 선언하지 않았다. 이름끼리 같은지만 견주고, 크기를 견주면 읽지 못한다."""
+        c = Copy(self, BASKET, CH10)
+        self.assertNotIn("type Item", read(c.path("pantry.goethe")))
+        world = "  shelf s1: item rice, on_hand 2\n  shelf rice: on_hand 2\n  basket b1: rice x 1\n"
+        holds, said = self.basket("for every shelf in shelfs: shelf.item equals rice", world=world)
+        self.assertTrue(holds, said)
+        c.edit("share_basket.goethe", "  I4  for every basket", "  I6  for every shelf in shelfs: shelf.item at most shelf.item\n      requires checked\n  I4  for every basket")
+        res = c.check("share_basket.goethe")
+        self.assertEqual((res["exit"], codes(res)), (2, ["expr-kind"]), messages(res))
+
+    def test_22_an_untyped_argument_is_the_entity_of_that_name(self):
+        head, body = "define fits(basket) : yes or no\n  is for every line in basket.lines", "define fits({}) : yes or no\n  is for every line in {}.lines"
+        for arg, name, want in (("basket", "basket", 0), ("basket: Basket", "basket", 0), ("b", "b", 2)):
+            with self.subTest(argument=arg):
+                c = Copy(self, BASKET, CH10).edit("pantry.goethe", head, body.format(arg, name))
+                self.assertEqual(c.check("share_basket.goethe")["exit"], want)
+        for arg, want in (("basket", 0), ("b", 2)):
+            with self.subTest(event=arg):
+                c = Copy(self, BASKET, CH10).edit("pantry.goethe", "event Cancel(basket)", f"event Cancel({arg})")
+                self.assertEqual(c.check("share_basket.goethe")["exit"], want)
+
+    def test_23_an_event_that_is_not_observed_is_not_its_own(self):
+        """어휘에만 있는 Thanks 는 세면 0이고, 로그에 나와도 위반이 아니다. emitted 에 있는 Refused 는 위반이다."""
+        more = ("event Alarm(basket)\n", "event Alarm(basket)\nevent Thanks(basket)\n")
+        for n, want in ((0, True), (1, False)):
+            holds, said = self.basket(f"(count of Thanks(b1)) equals {n}", vocab=more)
+            self.assertEqual(holds, want, said)
+        c = Copy(self, BASKET, CH10).edit("pantry.goethe", *more)
+        for event, want in (("Thanks", []), ("Refused", ["unexpected-output"])):
+            with self.subTest(event=event):
+                self.assertEqual(self.log(c, *self.held("b2", "rice"), ("out", event, {"basket": "b2"})), want)
 
 
 class OrderTest(unittest.TestCase):
@@ -253,11 +436,11 @@ class OrderTest(unittest.TestCase):
 class DocsTest(unittest.TestCase):
     PRINCIPLES = read(os.path.join(DOCS, "principles.md"))
 
-    def test_ten_principles_and_fourteen_laws(self):
+    def test_ten_principles_and_twenty_three_laws(self):
         self.assertEqual(re.findall(r"(?m)^\| \*\*(\d+)\. ", self.PRINCIPLES), [str(n) for n in range(1, 11)])
-        self.assertEqual(re.findall(r"(?m)^\| (\d+) \| ", read(LAWS)), [str(n) for n in range(1, 15)])
+        self.assertEqual(re.findall(r"(?m)^\| (\d+) \| ", read(LAWS)), [str(n) for n in range(1, 24)])
         tests = [m for m in dir(LawTest) if re.match(r"test_\d+_", m)]
-        self.assertEqual(sorted({int(m.split("_")[1]) for m in tests}), list(range(1, 15)))
+        self.assertEqual(sorted({int(m.split("_")[1]) for m in tests}), list(range(1, 24)))
 
     def test_the_decisions_the_principles_name_exist(self):
         decisions = read(os.path.join(DOCS, "decisions.md"))

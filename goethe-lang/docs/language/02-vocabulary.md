@@ -103,7 +103,7 @@ define fits(basket) : yes or no
 - `a at most b`는 a가 b보다 크지 않다는 비교입니다. Goethe는 `<=` 같은 기호 대신 낱말을 씁니다(설계 문서 6절의 규칙 3).
 - `+`는 덧셈입니다.
 - `for every line in basket.lines: <조건>`은 꾸러미의 모든 줄에 대해 조건이 참이라는 뜻입니다.
-- `shelf of line.item`은 품목이 `line.item`인 선반을 찾습니다.
+- `shelf of line.item`은 `line.item`의 값을 이름으로 가진 선반을 찾습니다. 줄의 품목이 `rice`이면 `shelf rice`입니다(6장 2절).
 - `line_fits(shelf: …, line: line)`은 앞의 정의를 부르는 것입니다. 인자마다 정의의 인자 이름을 붙입니다. 결과 타입이 `yes or no`인 정의의 부름은 `equals yes`나 `equals no`를 붙여야 조건이 됩니다(6장 12절).
 
 결과 타입은 본문과 맞아야 합니다. `yes or no`이면 본문은 조건이어야 하고, 수 타입이면 본문은 수여야 합니다. 열거이면 본문이 낼 수 있는 값이 모두 결과 타입의 값이어야 합니다. 본문이 값 하나이면 그 값을, 필드나 다른 정의의 부름이면 그 타입의 값을 모두 봅니다. 어느 기능도 부르지 않는 정의도 봅니다.
@@ -163,7 +163,7 @@ event ItemHeld(basket, line)
 
 검사: 통과합니다(종료 코드 0).
 
-`ItemHeld`는 꾸러미의 줄마다 하나씩 내보내는 사건입니다(5장의 `for every line in basket.lines: …`). 그래서 인자가 둘이고, 둘째 인자 `line`이 그 줄입니다. 효과는 `<대상> <수 필드> increases by <식>`(또는 `decreases by`) 꼴입니다. 대상은 `shelf of line.item`, 곧 그 줄의 품목이 놓인 선반이고, 바뀌는 필드는 `set_aside`, 늘어나는 양은 그 줄의 수입니다.
+`ItemHeld`는 꾸러미의 줄마다 하나씩 내보내는 사건입니다(5장의 `for every line in basket.lines: …`). 그래서 인자가 둘이고, 둘째 인자 `line`이 그 줄입니다. 효과는 `<대상> <수 필드> increases by <식>`(또는 `decreases by`) 꼴입니다. 대상은 `shelf of line.item`, 곧 그 줄의 품목을 이름으로 가진 선반이고, 바뀌는 필드는 `set_aside`, 늘어나는 양은 그 줄의 수입니다.
 
 효과가 바꾸는 필드는 사건이 일어날 때마다 달라지는 값입니다. 그래서 범위 파일에서 그 필드를 적지 않으면 0에서 시작합니다. 표의 `does` 칸(5장)이 바꾸는 수 필드도 같습니다. 0이 그 필드의 타입의 값이 아니면 꼭 적어야 합니다(3장 4절).
 
