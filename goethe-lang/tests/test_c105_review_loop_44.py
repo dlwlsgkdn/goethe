@@ -634,7 +634,7 @@ class LostExampleTest(unittest.TestCase):
                    ("넘김", ((self.F, self.SKIP, "  | 4 | Out  | Leave | handled by Night |\n"),), {}, 0, None, 0),
                    ("깨진 가정의 if broken", ((self.F, self.SKIP, "  | 4 | Out  | Leave | impossible since A1 |\n"), (self.F, "assumes\n  none", "assumes\n" + self.SINCE)), {}, 0, None, 0)))
         got = self.lost(((self.F, "fee: hours", "fee: hours + 7"),), **dict(one, base=((self.W, "values Num: 0, 1, 3", "values Num: 0, 1"),)))
-        self.assertEqual((got[0], [x[:x.index(":", 40)] for x in got[1]]), (1, ["1번째 걸음 Enter(c1, hours: 3, tag: Red) 의 값이 정해지지 않습니다"]))
+        self.assertEqual((got[0], [x[:x.index(":", 40)] for x in got[1]], got[2]), (1, ["1번째 걸음 Enter(c1, hours: 3, tag: Red) 의 값이 정해지지 않습니다"], 1))
 
     def test_an_expect_that_the_new_statement_cannot_read(self):
         bell = ((self.F, "Bell() |", "nothing |"), (self.F, "Paid, Bell", "Paid"))
