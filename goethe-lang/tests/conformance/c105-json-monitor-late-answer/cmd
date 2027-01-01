@@ -1,0 +1,2 @@
+# C-105(44-1, 결정 481): 같은 로그의 --json 판. 그때까지 나오지 않은 출력이 params 의 unsent 에 있다
+monitor w/light_lamp.goethe w/late.jsonl --world w/small.world --json

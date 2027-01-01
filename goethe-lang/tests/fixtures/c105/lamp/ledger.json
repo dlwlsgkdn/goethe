@@ -1,0 +1,25 @@
+{
+  "LightLamp": {
+    "spec_hash": "42eccd5e5eee",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small"
+      },
+      "L1": {
+        "checked": "checked up to small",
+        "monitored": "monitored, late.jsonl"
+      },
+      "A1": {
+        "monitored": "monitored, late.jsonl"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "monitored_logs": {
+      "late.jsonl": {
+        "path": "late.jsonl"
+      }
+    }
+  }
+}
