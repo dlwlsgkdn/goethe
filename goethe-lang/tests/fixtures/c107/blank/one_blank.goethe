@@ -1,0 +1,30 @@
+feature Lamp                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  opaque: the clerk never sleeps
+      if broken: emit Odd
+      requires assumed
+
+observes
+  received : Go
+  emitted  : Told, Odd
+  state    : none
+
+reactions Line
+  | # | on | when                  | does    | emits  |
+  | 1 | Go | line.need equals 0    | nothing | Told() |
+  | 2 | Go | line.need more than 0 | nothing | Odd()  |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

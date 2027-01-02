@@ -1,0 +1,4 @@
+vocabulary Lv                                 grammar: 2
+
+type N is integer, between 0 and 9 inclusive
+type Size is one of Small, Large

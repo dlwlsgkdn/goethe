@@ -1,0 +1,2 @@
+# C-107(평가 반복 54바퀴의 54-1, 결정 496): 'if' 와 'broken' 사이가 빈칸 둘인 opaque 가정. 예전에는 적은 동작이 말없이 설명이 되었다(종료 코드 0)
+check w/two_blanks.goethe --world w/one.world

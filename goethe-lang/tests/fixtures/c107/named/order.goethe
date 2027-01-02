@@ -1,0 +1,29 @@
+feature Order                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Did
+  state    : Cart.seen
+
+reactions Cart
+  | # | on | when                  | does                | emits                                                         |
+  | 1 | Go | cart.seen at most 1   | cart.seen becomes 2 | for every x in cart.lines: Did(line: x, shelf: cart.at, k: 1) |
+  | 2 | Go | cart.seen more than 1 | nothing             | nothing                                                       |
+  requires checked, tested
+
+always
+  I1  for every cart in carts: cart.seen at most 2
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

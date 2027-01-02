@@ -1,0 +1,2 @@
+# C-107(평가 반복 54바퀴의 54-2): 같은 것의 --json. before 와 after 도 갈린다
+diff w/order.goethe w/new/order.goethe --world w/one.world --json

@@ -1,0 +1,2 @@
+# C-107(결정 496): 같은 것의 --json. params 의 broken 은 그대로 옮겨 적을 글이다
+check w/two_blanks.goethe --world w/one.world --json

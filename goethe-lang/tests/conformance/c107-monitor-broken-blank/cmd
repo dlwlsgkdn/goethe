@@ -1,0 +1,2 @@
+# C-107(평가 반복 54바퀴의 54-1, 결정 496): 맞는 로그를 `진술에 없는 출력 Odd` 라고 하던 진술(종료 코드 1). 이제 진술을 읽을 때 멈춘다
+monitor w/two_blanks.goethe w/day.jsonl --world w/one.world

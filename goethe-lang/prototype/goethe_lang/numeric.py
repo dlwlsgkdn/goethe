@@ -1057,13 +1057,13 @@ class Units:
                 self.cond(e[4], env2)
             return self.n(e[1], env2)
         if k == "count":       # count of 사건(인자): 인자는 사건이 가리키는 개체다(부록)
-            ev = self.v.events.get(e[1])     # 횟수는 사건마다 대상의 인스턴스로 센다(model.count_index)
-            want = self.v.subject if ev and ev.get("params") else None
-            if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, want):
+            # 횟수는 사건마다 대상의 인스턴스로 센다(model.count_index). 인자를 적지 않고 선언한 사건과 어휘에 선언하지 않은 사건도
+            # 같다(C-107, 결정 497. 예전에는 그 둘에서 다른 엔티티를 적으면 읽을 때 지나갔고, 견주면 untracked-count 였다)
+            if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, self.v.subject):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
             if self.is_item(e[2], env):
                 # 목록의 항목(C-106, 결정 495). 예전에는 범위에 항목이 있으면 탐색이 '횟수를 추적하지 않는 사건' 이라는 틀린 까닭으로 멈추고,
-                # 없으면 말없이 통과했다. 사건에 인자가 없어도(want 가 없음) 횟수는 대상의 인스턴스로 센다
+                # 없으면 말없이 통과했다
                 raise GoetheError("expr-kind", self.at, reason=part(
                     "expr-kind", "count-item", text=show(e[2]), event=e[1], subject=self.v.subject,
                     var=e[2][1] if e[2][0] == "var" else "x", all=self.v.subject.lower() + "s"))

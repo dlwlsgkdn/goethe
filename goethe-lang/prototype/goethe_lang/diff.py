@@ -32,7 +32,7 @@ import os
 from .closure import closure
 from .errors import GoetheError
 from .explore import conflict, example_steps, exploration_problems, explore, run_example
-from .fmt import describe, fmt_ev, fmt_trace
+from .fmt import describe_pair, fmt_ev, fmt_trace
 from .formatter import WRITE, canon
 from .function import attach, is_unit, refusing_calls
 from .ir import args_of, step_of, trace_json, walk
@@ -711,8 +711,8 @@ def run_diff(args):
     res["behaviour"] = []
     for tr, a, b, r1, r2, o in sorted(hits, key=lambda h: len(h[0])):
         d = add(res, diag("behaviour-changed", new_at, trace=tr, trace_text=fmt_trace(tr)))
-        res["behaviour"].append({"trace": trace_json(tr), "before": describe(m_old, a, r1, o),
-                                 "after": describe(m_new, b, r2, o), "diagnostic": d})
+        before, after = describe_pair((m_old, a, r1, o), (m_new, b, r2, o))
+        res["behaviour"].append({"trace": trace_json(tr), "before": before, "after": after, "diagnostic": d})
     # 표의 글은 바뀌었는데 견준 범위에서 동작의 차이가 드러나지 않았다. 함수와 결정표처럼 참고로 알린다(결정 383). 판정은 그대로다
     rows = rewritten_rows(old, new_, (vocab, vocab_own)) if uncompared is None and not hits else ()
     rows = ", ".join(part("rules-changed", k, rows=", ".join("#" + i for i in ids)) for k, ids in zip(("now", "gone"), rows) if ids)

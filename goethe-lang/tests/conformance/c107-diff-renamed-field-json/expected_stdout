@@ -1,0 +1,179 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 2
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Go(c1)",
+      "who": null,
+      "location": {
+        "file": "w/new/order.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Go",
+          "c1"
+        ]
+      ],
+      "params": {
+        "trace_text": "Go(c1)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: w/shop.goethe → w/new/shop.goethe (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "w/new/shop.goethe",
+        "role": "vocabulary",
+        "line": 7,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "w/shop.goethe",
+        "after": "w/new/shop.goethe",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "order.goethe",
+  "new": "order.goethe",
+  "behaviour": [
+    {
+      "trace": [
+        [
+          "Go",
+          "c1"
+        ]
+      ],
+      "before": "c1: seen 0 → 2, emits Did(c1, line: {size: Large, need: 2}, shelf: 7, k: 1)  (reactions #1)",
+      "after": "c1: seen 0 → 2, emits Did(c1, line: {kind: Large, need: 2}, shelf: 7, k: 1)  (reactions #1)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Go(c1)",
+        "who": null,
+        "location": {
+          "file": "w/new/order.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Go",
+            "c1"
+          ]
+        ],
+        "params": {
+          "trace_text": "Go(c1)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "rules_only": null,
+  "scope_edges": 0,
+  "guarantees": [
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: w/shop.goethe → w/new/shop.goethe (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "w/new/shop.goethe",
+        "role": "vocabulary",
+        "line": 7,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "w/shop.goethe",
+        "after": "w/new/shop.goethe",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

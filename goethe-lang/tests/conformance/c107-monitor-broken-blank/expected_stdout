@@ -1,0 +1,1 @@
+오류: w/two_blanks.goethe:6: A1: 'if  broken: emit Odd' 의 if 와 broken 사이가 빈칸 하나가 아닙니다. 'if broken: emit Odd' 처럼 빈칸 하나로 적습니다

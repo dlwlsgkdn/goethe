@@ -21,7 +21,7 @@ from .errors import GoetheError
 from .fn_examples import answer_text
 from .fn_questions import required
 from .function import examine, load, problems, recorded, recorded_line, unopened, untested_notes
-from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess, print_refused, print_untested, refused
+from .impl import CHUNK, IMPL_TIMEOUT, PLAIN, ImplProcess, print_refused, print_untested, refused
 from .ledger import impl_hash, ledger_path
 from .registry import clean, diag, part
 from .result import add, failed, finish, new
@@ -63,7 +63,9 @@ def said(f, reply):
         return ("other", None), part("test-mismatch", "object", text=x)
     want_num = f.vocab.types.get(f.result) is not None and hasattr(f.vocab.types[f.result], "lo")
     ok = isinstance(x, int if want_num else str)
-    return ("value", x) if ok else ("other", None), str(x) if ok else json.dumps(x, ensure_ascii=False)
+    # 글로 돌려준 'refused Bad' 나 'Small ' 은 따옴표가 없으면 진술의 답과 같은 글이다(평가 반복 54바퀴의 54-3 을 결과가 이름인 함수에도 댐)
+    plain = ok and (want_num or PLAIN.fullmatch(x))
+    return ("value", x) if ok else ("other", None), str(x) if plain else json.dumps(x, ensure_ascii=False)
 
 
 def run_unit_test(args):
