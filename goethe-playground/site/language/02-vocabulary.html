@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>2장. 어휘 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/02-vocabulary.md 의 1–277행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/02-vocabulary.md 의 1–279행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/02-vocabulary.md:1-277">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/02-vocabulary.md:1-279">
 <h1>2장. 어휘</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 어휘 파일의 모양</a></li><li><a href="#s2">2. 타입</a></li><li><a href="#s3">3. 엔티티와 필드</a></li><li><a href="#s4">4. 정의</a></li><li><a href="#s5">5. 사건과 효과</a></li><li><a href="#s6">6. 이 장의 어휘</a></li><li><a href="#s7">7. 정확한 규칙</a></li><li><a href="#s8">8. 이 장의 요약</a></li><li><a href="#s9">9. 해 볼 것</a></li></ol></nav>
 <p>어휘 파일은 이 도메인에 무엇이 있는지 적습니다. 어떤 종류의 것(엔티티)이 있고, 그것이 어떤 값(필드)을 가지며, 어떤 일(사건)이 일어나는지입니다. 기능 파일은 어휘에 있는 낱말만 쓸 수 있습니다. 어휘는 AI가 초안을 내더라도 사람이 문장마다 확정합니다. 틀리면 그 위의 모든 진술이 뜻을 잃기 때문입니다(결정 9, 결정 76).</p>
@@ -73,6 +73,7 @@ entity Basket
 <li>다른 엔티티의 이름을 타입으로 쓰면 그 엔티티의 인스턴스 하나를 가리킵니다. 값은 그 인스턴스의 이름입니다(3장 5절에 예가 있습니다).</li>
 <li>그 밖의 타입(<code lang="en" translate="no">Item</code>)은 이름입니다.</li>
 </ul>
+<p><code lang="en" translate="no">(changes)</code>는 어느 타입의 필드에나 붙일 수 있지만, 지금 바꿀 수 있는 것은 수, <code lang="en" translate="no">one of</code>, <code lang="en" translate="no">yes or no</code> 필드뿐입니다. 사건의 효과는 그 가운데 수 필드만(5절), 표의 <code lang="en" translate="no">does</code> 칸은 셋을 모두 바꿉니다(5장 12절).</p>
 <p>타입 뒤에 쉼표를 두고 글을 덧붙이면(<code lang="en" translate="no">list of Line, at least 1 item</code> 따위) 읽지 못합니다. <code lang="en" translate="no">one of</code>에서만 쉼표가 값을 가릅니다.</p>
 <h2 id="s4"><span class="no">4.</span> 정의</h2>
 <p>정의는 자주 쓰는 조건이나 수에 이름을 붙인 것입니다. 기능 파일에는 별칭이나 매크로가 없습니다. 식에 이름을 붙이는 것은 어휘의 정의와, 저마다 제 파일에 두는 함수와 결정표(15장)뿐입니다(설계 문서 6절의 규칙 6).</p>
@@ -207,7 +208,7 @@ event ItemHeld(basket, line)
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="01-getting-started.html"><span class="dir">앞 쪽</span> 1장. 시작하기</a><a class="next" rel="next" href="03-world.html"><span class="dir">다음 쪽</span> 3장. 범위</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–277행 (파일의 sha256 <code lang="en" translate="no">c2ba82e7eed1</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/02-vocabulary.md</code> 1–279행 (파일의 sha256 <code lang="en" translate="no">ab1effcb2a8c</code>)</p>
 </footer>
 </article>
 </main>
