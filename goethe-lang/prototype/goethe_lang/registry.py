@@ -554,7 +554,10 @@ entry("approval-line", "error", "오류",
              "blank": "승인 줄 {text!r} 에 누가 무엇을 승인했는지 없습니다. 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 'unapproved' 입니다",
              "extra": "승인 줄 {text!r} 의 unapproved 뒤에는 아무것도 적지 않습니다. 사람이 승인했으면 'approved: <누가>, <무엇>', 아니면 "
                       "'unapproved' 입니다"})
-entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax")
+entry("no-statement-id", "error", "오류", "문장 번호 없이 시작한 줄: {text}", "form", "syntax",
+      # 결정 502(C-112). 예전에는 말없이 앞 문장의 설명에 붙었다
+      forms={"numberlike": "{id} 의 설명에 이어 쓴 줄이 문장 번호처럼 시작합니다: {text!r}. 다음 문장이면 '{number}  <글>' 처럼 대문자 번호와 "
+                           "빈칸으로 적고, {id} 의 설명이면 줄이 {word} (으)로 시작하지 않게 줄을 바꿔 적습니다(결정 502)"})
 # 1단계의 사(3-1): 겹친 문장 번호는 오류다. 예전에는 lint 의 주의였다(옛 꼴은 이제 읽지 않는다)
 entry("duplicate-statement-id", "error", "오류", "문장 번호 {id} 이(가) 여러 문장에 쓰였습니다. 문장 번호는 기능 안에서 "
       "한 번만 씁니다", "form", "syntax",
@@ -1095,6 +1098,9 @@ entry("vocab-head", "error", "오류", "어휘의 머리를 해석하지 못했�
              "twice": "{word} {name} 은(는) 이미 앞에 선언되었습니다",
              # C-42(결정 162): 종류가 달라도 같은 이름이면 어느 쪽을 읽을지 말없이 고르게 된다
              "twice-other": "{name} 은(는) 이미 앞에 {other} 로 선언되었습니다. {word} 에는 다른 이름을 씁니다(결정 162)",
+             # 결정 501(C-112). 예전에는 범위와 식의 소문자 이름이 말없이 뒤의 것을 가리켰다
+             "twice-case": "엔티티 {name} 의 이름이 {line}행의 엔티티 {before} 와(과) 대소문자만 다릅니다. 범위와 식은 둘을 모두 "
+                           "{lookup} (으)로 가리키므로 다른 이름을 씁니다(결정 501)",
              "entity-later": "created by 와 removed by 는 아직 받지 않는 꼴입니다(만들고 지우는 엔티티는 4단계)",
              "entity-form": "entity 줄은 'entity <이름>' 꼴입니다",
              # 결정 361의 7(C-66): type 줄의 one of. 예전에는 빈 항목을 말없이 버렸다

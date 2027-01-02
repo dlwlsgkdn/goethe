@@ -3,7 +3,8 @@
 
 1. 어휘 파일의 첫 줄이 들여 쓰였으면 어느 명령이든 그 줄을 가리키는 오류 하나만 내고 종료 코드 2다.
 2. 진술, 어휘, 범위의 줄마다 들여쓰기를 바꾸거나 앞에 글을 끼우면, 전과 같은 답이거나 통과하지 않는다. 같은 답인 곳은 여기에 적은 곳뿐이다.
-3. 지금도 말없이 넘기는 둘은 부록 라 4절에 적은 대로다.
+
+이 바퀴에서 함께 찾은, 말없이 넘기던 둘은 C-112 가 막았다(tests/test_c112_decided_lines.py).
 
   cd goethe-lang
   python3 -m unittest tests.test_c111_review_loop_58
@@ -106,41 +107,9 @@ class EveryLineTest(unittest.TestCase):
         self.assertEqual(same, dict(self.SAME, **{"끼움": set()}))
 
 
-class LimitsTest(unittest.TestCase):
-    """부록 라 4절에 적은, 지금도 말없이 넘기는 둘. 막을지는 정하지 않았다(PR 의 남은 질문). 막으면 부록의 글도 고친다."""
-
-    def shop(self, *edits):
-        c = folder(self, "indent", "c111")
-        c.write("shop.goethe", read(c.path("shop.goethe")).lstrip())
-        for name, old, new in (("pay_cart.goethe", "Told(k: 7)", "Told(k: 2)"), *edits):
-            c.edit(name, old, new)
-        return c
-
-    def test_a_number_written_wrong_in_free_text(self):
-        none = {"assumes": "assumes\n  none", "delegated": "delegated\n  none", "outside": "outside\n  none"}
-        text = {"assumes": "assumes\n  A1  opaque: the clock is right\n", "delegated": "delegated\n  D1  the price\n", "outside": "outside\n  O1  the refund\n"}
-        for sec, letter in (("assumes", "A"), ("delegated", "D"), ("outside", "O")):
-            for line in (f"{letter}2: opaque: more", f"{letter.lower()}2  opaque: more", f"{letter}2"):
-                with self.subTest((sec, line)):
-                    res = self.shop(("pay_cart.goethe", none[sec], text[sec] + "  " + line)).check("pay_cart.goethe")
-                    self.assertEqual((res["exit"], codes(res)), (0, []))
-        for line in ("I2: for every cart in carts: cart.n at most 3", "i2  for every cart in carts: cart.n at most 3", "I2"):
-            with self.subTest(line):
-                law = "(count of Told(cart)) at most 1"
-                self.assertEqual(self.shop(("pay_cart.goethe", law, f"{law}\n  {line}")).check("pay_cart.goethe")["exit"], 2)
-
-    def test_two_entities_that_differ_in_case(self):
-        big = "type Big is integer, between 0 and 9 inclusive\n\n"
-        shelf, other = "entity Shelf\n  held : Num\n\n", "entity SHELF\n  held : Big\n\n"
-        for first, second, want in ((shelf, other, 0), (other, shelf, 2)):      # 범위의 7 은 Num 밖이고 Big 안이다
-            with self.subTest(second):
-                c = self.shop(("shop.goethe", "entity Cart", big + first + second + "entity Cart"), ("small.world", "  cart c1", "  shelf s1: held 7\n  cart c1"))
-                self.assertEqual(c.check("pay_cart.goethe")["exit"], want)
-
+class GuideTest(unittest.TestCase):
     def test_the_guide(self):
-        text = read(os.path.join(DOCS, "language", "appendix-d-limits.md"))
-        for want in ("번호를 잘못 적은 다음 문장(`A3:`, `d2`, 글 없이 번호만)은 앞 문장의 글에 이어 붙고", "범위 파일과 식의 `shelf`는 뒤에 선언한 것이고", "들여 쓴 `vocabulary` 줄(2장 7절)"):
-            self.assertIn(want, text)
+        self.assertIn("들여 쓴 `vocabulary` 줄(2장 7절)", read(os.path.join(DOCS, "language", "appendix-d-limits.md")))
 
 
 if __name__ == "__main__":

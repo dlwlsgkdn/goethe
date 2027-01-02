@@ -1,0 +1,33 @@
+feature PayCart                          uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  opaque: the clock of the kiosk is right
+      requires assumed
+  A2  opaque: the price on the shelf
+      is the price the clerk typed
+      requires assumed
+
+observes
+  received : Pay
+  emitted  : Told
+  state    : Cart.state
+
+lifecycle Cart.state                     resting: Open, Paid
+  | # | in   | on  | when | next | does    | emits      |
+  | 1 | Open | Pay | any  | Paid | nothing | Told(k: 2) |
+  | 2 | Paid | Pay | ignored |
+  requires checked
+
+always
+  I1  for every cart in carts: (count of Told(cart)) at most 1
+      requires checked
+
+within
+  none
+
+delegated
+  D1  the order in which carts are paid
+
+outside
+  O1  refunds: the clerk
