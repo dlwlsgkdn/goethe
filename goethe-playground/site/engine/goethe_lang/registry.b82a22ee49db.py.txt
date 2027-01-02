@@ -587,7 +587,9 @@ entry("unknown-ending", "error", "오류", "{table} #{rid}: 알 수 없는 결�
       # C-85(결정 451의 1). 예전에는 impossible sinceA1 과 handled byKiosk 를 띄어 적은 것과 같게 읽었다
       forms={"glued": "{table} #{rid}: 결과 {text!r} 의 {words} 뒤에 빈칸이 없습니다. '{words} {rest}' 처럼 띄어 적습니다"})
 entry("cell-count", "error", "오류", "lifecycle #{rid}: 칸 수가 맞지 않습니다 ({n})", "form", "syntax")
-entry("within-form", "error", "오류", "{id}: within 문장을 해석하지 못했습니다", "form", "syntax")
+entry("within-form", "error", "오류", "{id}: within 문장을 해석하지 못했습니다", "form", "syntax",
+      # C-112(평가 반복 59바퀴의 이웃). 예전에는 단위를 말하지 않았다
+      forms={"unit": "{id}: 기한의 단위 {unit} 은(는) 쓸 수 없습니다. 기한은 '<수> <단위>' 이고, 단위는 {units} 가운데 하나입니다"})
 # C-31(결정 88): within 의 기한은 단위 다섯(seconds, minutes, hours, days, weeks)의 표준형으로만 쓴다
 entry("within-unit", "error", "오류", "{id}: {detail}", "form", "syntax",
       parts={"not-canonical": "{written} 은(는) 표준형이 아닙니다. 표준형은 {canonical} 입니다"
@@ -907,7 +909,10 @@ entry("effect-target", "error", "오류", "{reason}: {text}", "human-file", "syn
              "form": "새 꼴의 효과의 대상은 '<개체>.<필드>' 나 '<엔티티> of <경로> <필드>' 로 적습니다(언어 안내서 2장)",
              "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. 효과는 (changes) 가 붙은 필드만 바꿉니다(언어 안내서 2장)",
              "own": "사건 {event} 의 효과가 이 기능의 대상 {entity} 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 "
-                    "바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"})
+                    "바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)",
+             # 평가 반복 59바퀴의 59-1(C-112). 예전에는 own 이라, does 로 옮겨도 오류였다
+             "another": "사건 {event} 의 효과가 이 기능의 대상과 같은 엔티티 {entity} 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 "
+                        "아닌 {entity} 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라)"})
 # C-21(G5): 기능 파일의 첫 줄. 예전에는 Traceback 이었다(PR #16 의 남은 질문 1).
 entry("feature-header", "error", "오류",
       "기능 파일의 첫 줄을 해석하지 못했습니다. 'feature <이름> uses <어휘>' 꼴이어야 합니다: {text!r}", "form", "syntax",
@@ -1293,8 +1298,13 @@ entry("row-form", "error", "오류", "{place}: {reason}", "form", "syntax",
              "collection": "{text!r}: for every 는 모음을 돕니다. in 뒤에는 '<엔티티의 복수형>', '<엔티티의 복수형> in <상태>', "
                            "'<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 적습니다"})
 entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "form", "syntax",
-      parts={"target": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 다른 엔티티에 주는 효과는 어휘의 effect: 에 "
-                       "적습니다(결정 112, 135)",
+      parts={"target": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 다른 엔티티의 수 필드는 내보내는 사건의 효과(어휘의 effect:)로 "
+                       "늘리고 줄입니다(결정 112, 135)",
+             # 평가 반복 59바퀴의 59-1(C-112). 예전에는 둘 다 target 이거나 꼴의 오류라, 말대로 효과로 옮겨도 오류였다
+             "another": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 대상과 같은 엔티티의 다른 인스턴스는 사건의 효과(effect:)로도 "
+                        "아직 바꾸지 못합니다(언어 안내서 부록 라)",
+             "item": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 대상의 목록의 항목은 사건의 효과(effect:)로도 아직 바꾸지 "
+                     "못합니다(언어 안내서 부록 라)",
              "state": "상태 필드 {field} 은(는) next 칸이 바꿉니다",
              # C-111(평가 반복 57바퀴): changes 는 그것만 붙이면 풀리는 갱신에만 쓴다(table.update_problem). 예전에는 없는 필드와, 붙여도 바꿀 수 없는
              # 필드에도 이 글이었다
@@ -1522,6 +1532,9 @@ entry("unknown-state", "error", "오류",
              # 늘 비었다. collection-none 은 상태가 없는 대상(reactions 표)이다
              "collection": "{where}: 모음의 in 뒤에 적은 {state} 은(는) 상태가 아닙니다. 상태로 고르는 모음의 in 뒤에는 "
                            "{field} 의 상태({states}) 가운데 하나를 씁니다",
+             # 어휘의 효과의 양에 적은 모르는 이름(C-112). 어휘를 읽을 때는 표의 대상을 모르므로 상태를 늘어놓지 못한다
+             "collection-effect": "사건 {event} 의 효과: 모음의 in 뒤에 적은 {state} 은(는) 어휘에 없는 이름입니다. 상태로 고르는 모음의 "
+                                  "in 뒤에는 {entity} 의 상태 가운데 하나를 씁니다",
              "collection-none": "{where}: 모음의 in 뒤에 {state} 을(를) 적었지만 {entity} 에는 상태가 없습니다. reactions 표의 "
                                 "대상은 상태로 고르지 않고 '<복수형>' 만 씁니다"})
 # 표의 이름은 표의 갈래를 따른다(reactions #n). 예전에는 reactions 표의 행에도 lifecycle 이라 적었다(평가 반복 11바퀴의 오류 1,

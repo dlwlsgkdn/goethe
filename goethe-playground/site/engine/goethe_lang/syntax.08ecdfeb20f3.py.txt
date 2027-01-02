@@ -12,7 +12,7 @@ import re
 from .errors import GoetheError, glued, whole
 from .expr import Parser, Parser2
 from .ir import EVIDENCE, NUMERIC, SECTIONS, Entity, Feature, Names, NumType, Vocab, World, step_of, walk
-from .numeric import Units, bare_reason, check_new_form, param_kinds, show, yesno_call
+from .numeric import Units, bare_reason, check_new_form, param_kinds, show, unfit, yesno_call
 from .registry import part
 
 
@@ -586,7 +586,9 @@ def parse_vocab(path, errs=None):
                 ent = Entity(head.split()[1])
                 # 범위와 식과 사건의 인자는 엔티티를 소문자 이름으로 가리킨다(ir.Names, parse_world). 소문자로 쓰면 같은 두 엔티티는 오류다
                 # (결정 501, C-112. 예전에는 말없이 뒤의 것을 골라, 선언의 차례를 바꾸면 판정이 바뀌었다)
-                before = v.grammar == 2 and next((e for e in v.entities.values() if e.name.lower() == ent.name.lower()), None)
+                # 글자까지 같은 이름은 twice 가 본다. vocabulary 줄의 앞(옛 꼴로 읽는 블록)에 적은 것은 전처럼 뒤의 것이 덮는다
+                before = v.grammar == 2 and next((e for e in v.entities.values()
+                                                  if e.name != ent.name and e.name.lower() == ent.name.lower()), None)
                 if before:
                     blurred = True
                     errs.errors.append(GoetheError("vocab-head", at_line(head), text=head, reason=part(
@@ -842,6 +844,10 @@ def parse_vocab(path, errs=None):
                     raise err.locate(**at_line(eff))
                 for e in (target, amount):
                     check_place(e, "effect", at_line(eff), event=nm)
+                # 모르는 상태로 고른 모음(C-112). 기능이 내보내지 않는 사건의 효과는 check_state_filters 가 보지 않으므로 여기서 알린다
+                for ename, st in state_filters(amount):
+                    if v.grammar == 2 and st not in v.enums:
+                        raise GoetheError("unknown-state", at_line(eff), form="collection-effect", event=nm, state=st, entity=ename)
                 if v.grammar == 2 and any(n[0] == "since" for n in walk(amount)):
                     # 효과의 근거는 어휘에 적지 않는다. 내보내는 행의 when 이 근거다(결정 169, C-37 라)
                     raise GoetheError("effect-target", at_line(eff), text=eff, reason=part("effect-target", "since"))
@@ -1406,7 +1412,7 @@ def bind_subject(vocab, feat, later=None):
             raise GoetheError("unknown-list-entity", vat, field=nm, entity=sp[1])
     lst = subj.list_field()
     elem = vocab.entities[subj.spec(lst)[1]].name if lst else None
-    vocab.dynamic = []
+    vocab.dynamic, vocab.unmarked = [], []      # unmarked 는 효과의 필드에 (changes) 를 붙이라는 오류마다 (오류, 자리)다
     errs, held = Collect(), []
     for evn, d in vocab.events.items():
         eff = d["effect"]
@@ -1434,11 +1440,16 @@ def bind_subject(vocab, feat, later=None):
             if vocab.grammar == 2:      # PR #172의 남은 질문 (3)5, (5)5의 권고(1단계의 사)
                 why = None      # (changes) 를 붙이라는 글은 붙이면 풀리는 효과에만 한다(C-111. 예전에는 먼저 보았다)
                 if kind == vocab.subject and evn in getattr(feat, "emitted", ()):
-                    why = part("effect-target", "own", entity=kind, event=evn)
+                    from .table import is_subject       # 대상 자신이면 does 로 바꾸고, 다른 인스턴스는 아직 바꾸지 못한다(59-1)
+                    own = is_subject(eff["target"], vocab.subject_var, kind)
+                    why = part("effect-target", "own" if own else "another", entity=kind, event=evn)
                 elif (kind, eff["field"]) not in vocab.changes:
                     why = part("effect-target", "changes", entity=kind, field=eff["field"])
+                    eff["unmarked"] = kind      # 담는 양이 맞는지는 check_new_form 이 본다(C-112)
                 if why is not None:
                     err = GoetheError("effect-target", at, text=eff["text"], reason=why)
+                    if "unmarked" in eff:
+                        vocab.unmarked.append((err, at))
                     if later is None:
                         raise err
                     errs.errors.append(err)
@@ -1942,7 +1953,7 @@ def deadline(amount_text, unit, sid, where, legacy=False):
         if unit + "s" in UNIT_SECONDS:
             raise GoetheError("within-unit", where, id=sid, unit=unit,
                               detail=part("within-unit", "singular", unit=unit, plural=unit + "s"))
-        raise GoetheError("within-form", where, id=sid)       # 단위가 아닌 낱말은 예전처럼 꼴의 오류다
+        raise GoetheError("within-form", where, id=sid, form="unit", unit=unit, units=", ".join(u for u, _ in reversed(UNITS)))
     seconds = whole(amount_text, where) * UNIT_SECONDS[unit]
     amount, canon = canonical_deadline(seconds)
     if f"{amount_text} {unit}" != f"{amount} {canon}" and not (legacy and unit == "seconds"):
@@ -2497,9 +2508,20 @@ def load(feature_path, world_path=None, legacy_within=False):
             from .table import check_rows, check_broken_emits    # 새 꼴의 표의 이름, 갱신, 내보냄과 예시가 싣는 값(C-37 라)
             errors += check_rows(vocab, feat)
             errors += check_broken_emits(vocab, feat)    # if broken 의 emit(1단계의 사, PR #180 남은 질문 38, 결정 226)
-        if vocab.grammar == 2 and not errors:     # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나)
+        # 새 꼴의 호출 인자, 단위, 리터럴 0 으로 나눔(C-37 나). 다른 오류가 있으면 보지 않는다. does 와 효과의 필드에 (changes) 를 붙이라는 오류만
+        # 있으면 보고, 붙여도 담을 수 없는 값이면 그 오류 대신 값의 오류만 낸다(C-112. 예전에는 붙인 뒤에야 알 수 있었다)
+        unmarked, effects = getattr(feat, "unmarked", []), getattr(vocab, "unmarked", [])
+        if vocab.grammar == 2 and len(unmarked) + len(effects) == len(errors):
             from .function import refusing_calls    # 거절할 수 있는 함수의 부름(C-54 가, 발견 20 의 가장 좁은 꼴)
-            errors += refusing_calls(vocab, feat, world) or check_new_form(vocab, feat, world)
+            more = refusing_calls(vocab, feat, world)
+            if not more:
+                more = check_new_form(vocab, feat, world)
+                if more:
+                    lines = {d.at["line"] for e in more for d in e.diagnostics if d.at["role"] == "vocabulary"}
+                    wrong = ({id(e) for e, r, u in unmarked if unfit(vocab, r, u)}
+                             | {id(e) for e, at in effects if at["line"] in lines})
+                    errors = [e for e in errors if id(e) not in wrong]
+            errors += more
         if vocab.grammar == 2 and not errors:
             from .unused import broken_reads    # 식이 읽는, 어휘에 없는 필드와 정의(결정 386, 392)
             errors += broken_reads(vocab, feat, world)
@@ -2735,13 +2757,20 @@ def count_places(vocab, feat):
             yield evn, who, where
 
 
+def state_filters(e):
+    """식 e 가 상태로 고르는 모음마다 (엔티티, 상태의 이름)을 적힌 차례로 낸다."""
+    from .ir import walk
+    return [(n[1], st) for n in walk(e) if n[0] == "ents" for st in n[2] or ()]
+
+
 def check_state_filters(vocab, feat):
     """새 꼴의 식에서 상태로 고른 모음('<복수형> in <상태>')의 in 뒤의 이름은 생애 주기 대상의 상태다. 그 엔티티의 다른 필드의 열거
     값처럼 상태가 아닌 값은 읽을 때의 오류 unknown-state(collection)다(평가 반복 17바퀴의 오류 3, C-63). 파서는 어휘의 열거
     값이면 받으므로(expr.coll), 예전에는 모음이 늘 비어 for every 가 언제나 참이었다. 상태가 없는 대상(reactions 표)을 상태로
     고른 것도 같다. 어휘의 정의에는 모음을 적지 못하므로(define_reads) 기능의 식만 본다. 대상이 아닌 엔티티를 상태로 고른 것은
-    예전처럼 평가할 때의 bad-collection 이다."""
-    from .ir import walk
+    예전처럼 평가할 때의 bad-collection 이다.
+    어휘에 없는 이름도 같은 글로 알린다(평가 반복 59바퀴의 59-2, C-112). 예전에는 파서가 받지 않아 "':' 가 필요함"이었다. 대상이 아닌
+    엔티티에 적었으면 평가되지 않는 자리라도 예전처럼 오류여야 하므로 여기서 bad-collection 을 낸다."""
     out = []
     if vocab.state_field is None:
         known, more = (), {"form": "collection-none", "entity": vocab.subject}
@@ -2749,9 +2778,11 @@ def check_state_filters(vocab, feat):
         known, more = vocab.states, {"form": "collection", "field": f"{vocab.subject}.{vocab.state_field}",
                                      "states": ", ".join(vocab.states)}
     for e, who, where in feature_exprs(vocab, feat):
-        names = [st for n in walk(e) if n[0] == "ents" and n[1] == vocab.subject for st in n[2] or ()]
-        for st in dict.fromkeys(names):
-            if st not in known:
+        for ename, st in dict.fromkeys(state_filters(e)):
+            if ename != vocab.subject:
+                if st not in vocab.enums:
+                    out.append(GoetheError("bad-collection", where, entity=ename))
+            elif st not in known:
                 out.append(GoetheError("unknown-state", where, where=who, state=st, **more))
     return out
 

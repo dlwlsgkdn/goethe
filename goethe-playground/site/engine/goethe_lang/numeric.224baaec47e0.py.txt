@@ -250,14 +250,15 @@ def check_new_form(vocab, feat, world):
         name for r in feat.rows if r.get("form") != 2 for name, per in r.get("emits", []) if per}
     for evn, d in vocab.events.items():
         eff = d["effect"]
-        if eff and eff.get("kind"):
-            ty = vocab.types.get(vocab.field_types.get((eff["kind"], eff["field"])))
+        kind = (eff.get("kind") or eff.get("unmarked")) if eff else None
+        if kind:
+            ty = vocab.types.get(vocab.field_types.get((kind, eff["field"])))
             want = ty.unit if ty else None
             env = effect_env(vocab, d, effect_names_env(vocab, feat, evn, instance_env(vocab, feat)), getattr(feat, "new_table", False))
             at = {"file": rel(vocab.path), "role": "vocabulary", "line": getattr(eff["text"], "no", None)}
             names_env = dict(env, **{LINE: None}) if evn in per_line else env
             attempt(effect_names, vocab, d, eff["amount"], names_env, at)
-            attempt(Units(vocab, at).store, eff["amount"], env, want, f"{eff['kind']}.{eff['field']}")
+            attempt(Units(vocab, at).store, eff["amount"], env, want, f"{kind}.{eff['field']}")
     return errors
 
 
@@ -476,19 +477,32 @@ def free_fields(e):
     return out
 
 
+def update_store(vocab, units, u, env):
+    """does 의 갱신 하나의 새 값이 그 필드에 담을 수 있는 종류와 단위인가. 아니면 오류를 낸다."""
+    key = (vocab.subject, u["field"])
+    if key in vocab.bool_fields or key in vocab.enum_fields:    # becomes 가 담는 열거 값, 예·아니오 값(결정 177)
+        units.store_word(u["amount"], loop_env(vocab, u["foreach"], env), key)
+        return
+    ty = vocab.types.get(vocab.field_types.get(key))
+    units.store(u["amount"], loop_env(vocab, u["foreach"], env), ty.unit if ty else None, f"{vocab.subject}.{u['field']}")
+
+
+def unfit(vocab, r, u):
+    """갱신 u 의 새 값이 (changes) 를 붙여도 담을 수 없는 값인가(C-112). check_new_form 이 부름을 푼 뒤에 본다."""
+    try:
+        update_store(vocab, Units(vocab, None), u, value_env(vocab, r))
+    except GoetheError:
+        return True
+    return False
+
+
 def row_stores(vocab, r, at):
     """새 꼴의 행이 담는 자리: does 의 새 값은 그 필드의 단위이고, 내보내는 사건의 값은 그 타입의 단위나 종류다.
     엔티티 인자는 그 엔티티의 개체를 가리켜야 한다."""
     env = value_env(vocab, r)
     units = Units(vocab, at)
     for u in r["does"]:
-        key = (vocab.subject, u["field"])
-        if key in vocab.bool_fields or key in vocab.enum_fields:    # becomes 가 담는 열거 값, 예·아니오 값(결정 177)
-            units.store_word(u["amount"], loop_env(vocab, u["foreach"], env), key)
-            continue
-        ty = vocab.types.get(vocab.field_types.get(key))
-        units.store(u["amount"], loop_env(vocab, u["foreach"], env), ty.unit if ty else None,
-                    f"{vocab.subject}.{u['field']}")
+        update_store(vocab, units, u, env)
     for s in r["sends"]:
         inner = loop_env(vocab, s["foreach"], env)
         for p, a in s.get("entities", []):
