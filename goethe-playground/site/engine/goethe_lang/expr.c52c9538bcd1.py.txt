@@ -136,7 +136,7 @@ class Parser:
             if self.take("for", q):
                 var = self.name()
                 self.need_word("in")
-                coll = self.coll()
+                coll = self.coll(loop=True)
                 self.need(":")
                 return (tag, var, coll, self.bool())
         # whenever A: B 는 한 방향 함의다. A 는 and 의 단계까지이고, B 는 양화처럼 문장 끝까지 간다(design.md §6).
@@ -236,26 +236,31 @@ class Parser:
             e = ("field", e, self.name())
         return e
 
-    def coll(self):
+    def state_at(self, i, loop):
+        """모음의 in 이나 그 뒤의 쉼표 다음의 낱말(peek(i))을 상태의 자리로 읽는가. 어휘의 열거 값이면 그렇다."""
+        return self.peek(i)[1] in self.enums
+
+    def coll(self, loop=False):
+        """for every, for some, sum of 의 in 뒤의 모음. loop 는 모음 뒤에 ':' 가 오는 자리(for every, for some)인가다."""
         k, w = self.peek()
         if k == "word" and self.peek(1) == ("word", "of") and w in self.names.lists:
             self.i += 2
-            return ("listof", w, self.coll())
+            return ("listof", w, self.coll(loop))
         if k == "word" and w in self.names.plurals:
             self.i += 1
             states = None
-            if self.peek() == ("word", "in") and self.peek(1)[1] in self.enums:
+            if self.peek() == ("word", "in") and self.state_at(1, True):
                 self.i += 1
                 states = [self.name()]
-                while self.peek() == ("sym", ",") and self.peek(1)[1] in self.enums:
+                while self.peek() == ("sym", ",") and self.state_at(1, loop):
                     self.i += 1
                     states.append(self.name())
             return ("ents", self.names.plurals[w], states)
         # 모르는 이름 뒤에 'in <상태>' 가 오면 상태로 고른 모음을 쓰려던 것이다. 이름을 모르면 상태로 고를 수 없어 예전에는
         # "':' 가 필요함"이 났다. 'in <상태>' 가 없는 꼴(평가 때의 unknown-name)처럼 모음 이름의 규칙을 알린다(평가 반복
-        # 8바퀴의 오류 6, C-49)
+        # 8바퀴의 오류 6, C-49). 그 상태도 모르는 이름이면 모음의 이름부터 알린다(C-112)
         if (k == "word" and w not in getattr(self, "bound", ()) and self.peek(1) == ("word", "in")
-                and self.peek(2)[0] == "word" and self.peek(2)[1] in self.enums):
+                and self.peek(2)[0] == "word" and self.state_at(2, True)):
             raise GoetheError("unknown-name", name=w, form="collection")
         return ("pathcoll", self.path())
 
@@ -299,6 +304,14 @@ class Parser2(Parser):
     다 읽은 뒤에 syntax.bare_calls 가 한다."""
     bound = frozenset()
     LEX = staticmethod(tokenize2)
+
+    def state_at(self, i, loop):
+        """모르는 낱말도 상태로 읽어 둔다(평가 반복 59바퀴의 59-2, C-112). 모음의 in 뒤에는 상태만 오므로, 상태가 아니라고 알리는 것은 기능의 식이면
+        syntax.check_state_filters, 어휘의 효과면 parse_vocab 이다. 예전에는 "':' 가 필요함"이나 "')' 가 필요함"이었다. 점이나 여는 괄호가
+        붙은 글은 이름 하나가 아니고, sum of 의 쉼표 뒤에서 콜론이 붙은 낱말은 부름이나 내보냄의 다음 인자의 이름이다."""
+        after = self.peek(i + 1)
+        return super().state_at(i, loop) or (self.peek(i)[0] == "word" and after not in (("sym", "."), ("sym", "("))
+                                             and (loop or after != ("sym", ":")))
 
     def cond(self):
         """조건 자리(표의 when 칸, 문장, sum 의 where)의 식."""
@@ -470,7 +483,7 @@ class Parser2(Parser):
             if self.take("for", q):
                 var = self.name()
                 self.need_word("in")
-                coll = self.coll()
+                coll = self.coll(loop=True)
                 self.need(":")
                 outer, self.bound = self.bound, self.bound | {var}
                 try:

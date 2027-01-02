@@ -62,8 +62,9 @@ def parse_row(cells, f, enums, names, where, table):
         # 칸 안의 sum of … where 의 조건은 따로 조건의 자리라 between 을 지금처럼 받지 않는다(결정 300 은 when 칸만
         # 열었다. C-59 의 독립 검토 parse-2)
         check_where(row["guard"], where, f"{table} #{rid}")
-    row["does"] = [] if does == "nothing" else [update(x.strip(), enums, names, where, table, rid)
-                                                  for x in does.split(";")]
+    ups = [] if does == "nothing" else [update(x.strip(), enums, names, where, table, rid) for x in does.split(";")]
+    row["does"] = [u for u in ups if "path" not in u]
+    row["far"] = [u for u in ups if "path" in u]        # 표의 대상이 아닌 개체의 필드. check_rows 가 언제나 오류로 알린다
     row["sends"] = [] if emits == "nothing" else [send(x, enums, names, where, table, rid) for x in split_items(emits)]
     return row
 
@@ -71,7 +72,7 @@ def parse_row(cells, f, enums, names, where, table):
 def base_row(rid, states, on, where):
     return {"id": rid, "in": states, "on": [x.strip() for x in on.split(",")], "guard": None, "guard_text": "any",
             "next": None, "emits": [], "since": [], "handler": None, "line": where.get("line"), "form": 2,
-            "does": [], "sends": [], "reads": []}
+            "does": [], "far": [], "sends": [], "reads": []}
 
 
 def check_glued(out, where, table, rid):
@@ -97,12 +98,18 @@ def ending(row, out, where, table):
         raise GoetheError("unknown-ending", where, table=table, rid=row["id"], text=out)
 
 
+# 'for every <변수> in <모음>' 의 콜론이 아직 나오지 않은 항목과, 그 쉼표 뒤에 오는 상태 하나. 부름(Poured(…))이나 다음 for every 면 다음 항목이다
+LOOP_HEAD = re.compile(r"\s*for\s+every\b[^:]*\Z")
+NEXT_STATE = re.compile(r"\s*(?!for\s+every\b)\w+\b(?!\s*\()")
+
+
 def split_items(text):
-    """괄호 밖의 쉼표로 가른 항목들."""
+    """괄호 밖의 쉼표로 가른 항목들. for every 의 모음에서 상태를 잇는 쉼표('in Wait, Done:')는 가르지 않는다(C-112). 예전에는 그것도 갈라서, does 칸과
+    문장이 읽는 모음을 emits 칸만 읽지 못했다. 콜론을 빠뜨린 글도 상태까지 한 항목으로 두어, 콜론이 필요한 자리를 오류가 바로 가리킨다."""
     items, depth, cur = [], 0, ""
-    for ch in text:
+    for i, ch in enumerate(text):
         depth += (ch == "(") - (ch == ")")
-        if ch == "," and depth == 0:
+        if ch == "," and depth == 0 and not (LOOP_HEAD.match(cur) and NEXT_STATE.match(text, i + 1)):
             items.append(cur.strip())
             cur = ""
         else:
@@ -116,7 +123,7 @@ def loop(p):
         return None
     var = p.name()
     p.need_word("in")
-    coll = p.coll()
+    coll = p.coll(loop=True)
     p.need(":")
     p.bound = p.bound | {var}
     return var, coll
@@ -153,14 +160,44 @@ def update_problem(vocab, ent, u, twice):
     return None if (ent.name, field) in vocab.changes else "changes"
 
 
+def is_subject(path, var, subj):
+    """경로가 표의 대상 자신인가: 대상의 변수이거나, 그 변수나 그 id 로 찾은 같은 엔티티의 개체(tank of tank)다."""
+    if path[0] == "lookup" and path[1] == subj:
+        return path[2] == ("field", ("var", var), "id") or is_subject(path[2], var, subj)
+    return path == ("var", var)
+
+
+def check_far(vocab, u, env, item):
+    """표의 대상이 아닌 개체의 필드를 바꾸는 갱신의 까닭(row-update 의 조각의 열쇠). 모르는 경로면 None 이다(평가 반복 59바퀴의 59-1, C-112).
+
+    다른 엔티티의 수 필드는 사건의 효과로 바꾼다. 대상과 같은 엔티티의 다른 인스턴스와 목록의 항목은 효과로도 바꾸지 못하므로(syntax.bind_subject 의
+    effect-target) 효과를 권하지 않는다. 예전에는 경로면 꼴이 아니라고만 했고, 아니면 어느 것이든 효과에 적으라고 했다. item 은 대상의 목록의 항목의
+    엔티티다."""
+    from .numeric import Units, loop_env
+    path = u["path"] if "path" in u else ("var", u["var"])
+    env = loop_env(vocab, u["foreach"], env)
+    kind = Units(vocab, None).entity(path, env)
+    if kind is None and path[0] == "var":       # shelf.n 처럼 묶이지 않은 이름이라도 엔티티의 이름이면 그 엔티티다
+        kind = vocab.names.lookups.get(path[1])
+    if kind is None:
+        return None if "path" in u else "target"
+    if kind == vocab.subject:
+        return None if is_subject(path, vocab.subject_var, kind) else "another"
+    return "item" if kind == item else "target"
+
+
 def update(item, enums, names, where, table, rid):
     from .syntax import bare_calls
     p = Parser2(item, enums, names)
     try:
         foreach = loop(p)
-        if not (p.peek()[0] == "word" and p.peek(1) == ("sym", ".")):
+        if p.peek(1) == ("word", "of") and p.peek()[1] in names.lookups:     # 어휘의 효과처럼 적은 '<엔티티> of <경로> <필드>'
+            p.i += 2
+            target = ("field", ("lookup", names.lookups[p.t[p.i - 2][1]], p.path()), p.name())
+        elif p.peek()[0] == "word" and p.peek(1) == ("sym", "."):
+            target = p.path()
+        else:
             raise form_error(where, table, rid, "does", text=item)
-        target = p.path()
         op = next((o for ws, o in UPDATE_WORDS if p.take(*ws)), None)
         if op is None:
             raise form_error(where, table, rid, "does", text=item)
@@ -176,8 +213,8 @@ def update(item, enums, names, where, table, rid):
         if err.diagnostics[0].code == "row-form":
             raise
         raise err.locate(**where)
-    if target[0] != "field" or target[1][0] != "var":      # 대상의 필드 하나(<대상>.<필드>)만 갱신한다
-        raise form_error(where, table, rid, "does", text=item)
+    if target[1][0] != "var":      # 대상의 필드 하나(<대상>.<필드>)만 갱신한다. 어느 개체인지는 어휘를 묶은 뒤에 안다(check_far)
+        return {"path": target[1], "foreach": foreach, "text": item}
     return {"var": target[1][1], "field": target[2], "op": op, "foreach": foreach, "text": item,
             "amount": bare_calls(amount, names, (foreach[0],) if foreach else ())}
 
@@ -296,7 +333,9 @@ def check_rows(vocab, feat):
     known = "observes" in feat.present and "received" not in blank_lines(feat)
     var, subj = vocab.subject_var, vocab.subject
     ent = vocab.entities.get(subj)
-    feat.reads = {}
+    lst = ent.list_field() if ent else None
+    elem = ent.spec(lst)[1] if lst else None       # 대상의 목록의 항목의 엔티티(syntax.bind_subject 의 elem)
+    feat.reads, feat.unmarked = {}, []      # unmarked 는 (changes) 를 붙이라는 오류마다 (오류, 행, 갱신)이다. 담는 값은 syntax.load 가 본다
     seen_ids = set()
     # lifecycle 머리줄의 resting: 에 적은 모르는 상태는 읽을 때의 오류다(결정 246, 평가 반복 8바퀴의 설계 변경 8-4 (가)).
     # 예전에는 말없이 받았다. reactions 표의 쉬는 상태는 REST 하나다. 쉼표 사이나 끝의 빈 항목(항목마다)과 빈 목록
@@ -387,14 +426,21 @@ def check_rows(vocab, feat):
                 errors.append(GoetheError("row-update", where, place=f"{table} #{r['id']}", text=u["text"],
                                           reason=part("row-update", why, **kw)))
             if u["var"] != var:
-                bad("target", var=var, field=u["field"])
+                bad(check_far(vocab, u, {var: subj}, elem), var=var, field=u["field"], entity=subj)
             elif u["field"] == vocab.state_field:
                 bad("state", field=u["field"])
             else:
                 why = update_problem(vocab, ent, u, u["field"] in seen)
                 if why is not None:
                     bad(why, entity=subj, field=u["field"], **({"fields": ", ".join(nm for nm, _ in ent.fields)} if why == "unknown" else {}))
+                if why == "changes":
+                    feat.unmarked.append((errors[-1], r, u))
             seen.setdefault(u["field"], u)
+        for u in r["far"]:
+            why = check_far(vocab, u, {var: subj}, elem)
+            errors.append(form_error(where, table, r["id"], "does", text=u["text"]) if why is None else
+                          GoetheError("row-update", where, place=f"{table} #{r['id']}", text=u["text"],
+                                      reason=part("row-update", why, var=var, entity=subj)))
         for s in r["sends"]:
             errors += check_send(vocab, s, where, table, r["id"])
             eff = (vocab.events.get(s["event"]) or {}).get("effect")

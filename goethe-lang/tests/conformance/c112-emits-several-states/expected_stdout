@@ -1,0 +1,29 @@
+기능 CallTanks  (어휘 Tanks, 범위 small: 대상의 인스턴스 3개)
+
+[1/4] 닫힘 검사
+  통과  상태 3 × 수신 사건 3 = 9칸이 모두 채워져 있습니다
+
+[2/4] 유한 범위 탐색
+  도달 가능한 상태 513개, 전이 4617개를 모두 확인했습니다
+  통과  불변식 1개, 기한 0개의 조건, impossible 주장, 타이머 탈출, 담는 자리의 한계와 근거가 모든 상태에서 성립합니다
+  주의  사건 Rung 의 횟수가 상한 3 에 이른 뒤에도 일어나 더 세지 않았습니다(포화). 그 뒤의 상태에서 이 사건의 횟수를 쓰는 확인은 상한 3 까지만 유효합니다
+        시나리오: Pour(t1) → Call(t2) → Call(t2) → Call(t2) → Call(t2)
+
+[3/4] 행별 시나리오 (그 행이 실제로 쓰이는 가장 짧은 경우)
+  #1  Pour(t1)
+       ⇒ t1: Open → Wait, emits nothing  (lifecycle #1)
+  #2  Pour(t1) → Pour(t1)
+       ⇒ 무시  (lifecycle #2)
+  #3  Pour(t1) → Close(t1)
+       ⇒ t1: Wait → Done, emits nothing  (lifecycle #3)
+  #4  Close(t1)
+       ⇒ 무시  (lifecycle #4)
+  #5  Call(t1)
+       ⇒ t1: Open → Open, emits nothing  (lifecycle #5)
+  #6  Pour(t1) → Call(t1)
+       ⇒ 무시  (lifecycle #6)
+
+[4/4] 예시 (사람이 답한 판별 질문)
+  통과  E1  Pour(t2) → Pour(t3) → Close(t3) → Call(t1)  ⇒  for every x in tanks in Wait, Done: (count of Rung(x)) equals 1
+
+결과: 통과. 'checked up to small' 증거를 장부에 기록했습니다.

@@ -14,7 +14,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity",
+      "message": "사건 StockReserved 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): stock of line.sku reserved increases by line.quantity",
       "who": null,
       "location": {
         "file": "new/commerce.goethe",
@@ -27,7 +27,7 @@
       "trace": null,
       "params": {
         "text": "stock of line.sku reserved increases by line.quantity",
-        "reason": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
+        "reason": "사건 StockReserved 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라)"
       },
       "repairs": {
         "allowed": [
@@ -48,7 +48,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity",
+      "message": "사건 StockReleased 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): stock of line.sku reserved decreases by line.quantity",
       "who": null,
       "location": {
         "file": "new/commerce.goethe",
@@ -61,7 +61,7 @@
       "trace": null,
       "params": {
         "text": "stock of line.sku reserved decreases by line.quantity",
-        "reason": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
+        "reason": "사건 StockReleased 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라)"
       },
       "repairs": {
         "allowed": [
@@ -543,7 +543,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity",
+      "message": "사건 StockReserved 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): stock of line.sku reserved increases by line.quantity",
       "who": null,
       "location": {
         "file": "new/commerce.goethe",
@@ -556,7 +556,7 @@
       "trace": null,
       "params": {
         "text": "stock of line.sku reserved increases by line.quantity",
-        "reason": "사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
+        "reason": "사건 StockReserved 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라)"
       },
       "repairs": {
         "allowed": [
@@ -577,7 +577,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity",
+      "message": "사건 StockReleased 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): stock of line.sku reserved decreases by line.quantity",
       "who": null,
       "location": {
         "file": "new/commerce.goethe",
@@ -590,7 +590,7 @@
       "trace": null,
       "params": {
         "text": "stock of line.sku reserved decreases by line.quantity",
-        "reason": "사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112)"
+        "reason": "사건 StockReleased 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라)"
       },
       "repairs": {
         "allowed": [

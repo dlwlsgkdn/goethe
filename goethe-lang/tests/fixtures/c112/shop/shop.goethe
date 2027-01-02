@@ -1,0 +1,14 @@
+vocabulary Shop                          owner: human  grammar: 2
+
+type Num is integer, between 0 and 3 inclusive
+type Big is integer, between 0 and 9 inclusive
+
+entity Shelf
+  held : Big
+
+entity Cart
+  state : one of Open, Paid
+  n     : Num (changes)
+
+event Pay(cart)
+event Told(cart, k: Num)

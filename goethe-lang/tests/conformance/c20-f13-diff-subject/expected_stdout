@@ -1,5 +1,5 @@
-오류: new/commerce.goethe:62: 사건 StockReserved 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved increases by line.quantity
-오류: new/commerce.goethe:65: 사건 StockReleased 의 효과가 이 기능의 대상 Stock 의 필드를 바꿉니다. 대상 자신의 필드는 행의 does 로 바꾸고, effect: 는 다른 엔티티에 주는 효과에만 적습니다(결정 112): stock of line.sku reserved decreases by line.quantity
+오류: new/commerce.goethe:62: 사건 StockReserved 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): stock of line.sku reserved increases by line.quantity
+오류: new/commerce.goethe:65: 사건 StockReleased 의 효과가 이 기능의 대상과 같은 엔티티 Stock 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Stock 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): stock of line.sku reserved decreases by line.quantity
 오류: new/commerce.goethe:100: 사건 Submit 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
 오류: new/commerce.goethe:86: 사건 Cancel 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)
 오류: new/commerce.goethe:101: 사건 PaymentApproved 의 인자 order: Order 을(를) 가리킵니다. 기능 PlaceOrder 이(가) 받는 사건의 엔티티 인자는 표의 대상 Stock 을(를) 가리키는 stock 하나입니다. 다른 엔티티의 사건은 그 엔티티를 표의 대상으로 하는 기능이 받습니다(결정 222)

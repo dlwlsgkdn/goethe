@@ -1,0 +1,27 @@
+vocabulary Tanks                         owner: human  grammar: 2
+
+type Count is integer, between 0 and 9 inclusive
+
+entity Line
+  item     : Item
+  quantity : Count (changes)
+
+entity Shelf
+  n    : Count (changes)
+  size : one of Small, Large (changes)
+
+entity Tank
+  state : one of Open, Wait, Done
+  size  : one of Small, Large
+  lit   : yes or no
+  n     : Count (changes)
+  plain : Count
+  peer  : Tank
+  shelf : Shelf
+  lines : list of Line
+
+event Pour(tank)
+event Close(tank)
+event Poured(tank)
+  effect: tank.peer.n increases by 1
+event Closed(tank)

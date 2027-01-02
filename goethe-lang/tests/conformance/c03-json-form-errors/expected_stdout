@@ -245,7 +245,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "L1: within 문장을 해석하지 못했습니다",
+      "message": "L1: 기한의 단위 secs 은(는) 쓸 수 없습니다. 기한은 '<수> <단위>' 이고, 단위는 seconds, minutes, hours, days, weeks 가운데 하나입니다",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -257,7 +257,10 @@
       },
       "trace": null,
       "params": {
-        "id": "L1"
+        "id": "L1",
+        "form": "unit",
+        "unit": "secs",
+        "units": "seconds, minutes, hours, days, weeks"
       },
       "repairs": {
         "allowed": [
@@ -600,7 +603,7 @@
       "severity": "error",
       "label": "오류",
       "kind": "syntax",
-      "message": "L1: within 문장을 해석하지 못했습니다",
+      "message": "L1: 기한의 단위 secs 은(는) 쓸 수 없습니다. 기한은 '<수> <단위>' 이고, 단위는 seconds, minutes, hours, days, weeks 가운데 하나입니다",
       "who": null,
       "location": {
         "file": "c03_form_errors.goethe",
@@ -612,7 +615,10 @@
       },
       "trace": null,
       "params": {
-        "id": "L1"
+        "id": "L1",
+        "form": "unit",
+        "unit": "secs",
+        "units": "seconds, minutes, hours, days, weeks"
       },
       "repairs": {
         "allowed": [

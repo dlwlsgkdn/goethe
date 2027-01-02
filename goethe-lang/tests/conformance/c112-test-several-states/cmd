@@ -1,0 +1,2 @@
+# C-112(평가 반복 59바퀴를 반영하다 찾은 것): Wait 나 Done 인 통마다 Rung 을 하나씩 내보내는 구현이 통과한다
+test w/call_tanks.goethe --impl w/call_service.py --world w/small.world --walks 20 --length 10

@@ -1,0 +1,37 @@
+feature CallTanks                        uses Tanks  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pour, Close, Call
+  emitted  : Rung
+  state    : Tank.state
+
+lifecycle Tank.state                     resting: Open, Wait, Done
+  | # | in         | on    | when | next | does    | emits                                             |
+  | 1 | Open       | Pour  | any  | Wait | nothing | nothing                                           |
+  | 2 | Wait, Done | Pour  | ignored |
+  | 3 | Wait       | Close | any  | Done | nothing | nothing                                           |
+  | 4 | Open, Done | Close | ignored |
+  | 5 | Open       | Call  | any  | Open | nothing | for every x in tanks in Wait, Done: Rung(tank: x) |
+  | 6 | Wait, Done | Call  | ignored |
+  requires checked
+
+always
+  I1  for every tank in tanks in Open: (count of Rung(tank)) equals 0
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Pour(t2), Pour(t3), Close(t3), Call(t1)
+      expect: for every x in tanks in Wait, Done: (count of Rung(x)) equals 1
