@@ -563,7 +563,7 @@ def reread_expect(vocab, feat, world, ex):
 
 def replays(old, before, vocab, feat, world):
     """이전 진술 old 의 예시마다 새 진술(어휘 vocab, 기능 feat)에서 범위 world 로 다시 돌린 충돌 [(예시, expect 의 값이 정해지지 않은 까닭들, 다시
-    돌리지 못한 까닭)](결정 484). before 는 이전 진술의 모형이다.
+    돌리지 못한 까닭, 같은 글의 새 예시를 이 어휘와 범위에서 check 가 말할 까닭들)](결정 484). before 는 이전 진술의 모형이다.
 
     이전 예시를 새 진술에 적은 그대로 읽어 돌린다. 읽지 못하거나, 이전 진술이 답한 걸음에 새 진술의 답이 없으면 확인하지 못한 것이고, 확인하지 못한 것을
     통과로 말하지 않는다. 예전에는 새 진술이 받지 않는 사건을 아무 일도 없는 걸음으로 지나치고 충돌이 없다고 했다."""
@@ -579,7 +579,8 @@ def replays(old, before, vocab, feat, world):
             known = example_steps(before.uncapped(), ex["trace"])[1]
             lost = next((text for k, text in open_.items() if k not in known), None)
         if lost or not run_example(model, y, why=why, known=known):
-            out.append((ex, why, lost))
+            # 이전 진술도 답하지 않던 걸음은 충돌의 까닭으로 적지 않지만 check 는 그것을 먼저 말한다. 같은 어긋남이다
+            out.append((ex, why, lost, {reason(why, lost), *list(open_.values())[:1]}))
     return out
 
 
@@ -755,8 +756,8 @@ def run_diff(args):
     # 어휘나 범위가 바뀌면 같은 글의 예시도 다르게 읽힐 수 있으므로(독립 검토가 찾은 것) 까닭까지 같은 것만 건너뛴다. 예전에는 하나도 건너뛰지 않아
     # 같은 충돌을 두 번 적었다(평가 반복 55바퀴의 55-2)
     told = {}
-    for x, why, lost in conflicts:
-        told.setdefault(example_key(x), set()).add(reason(why, lost))
+    for x, _, _, reasons in conflicts:
+        told.setdefault(example_key(x), set()).update(reasons)
     try:
         found = self_check(vocab, old, world, args.max_states)
         found += self_check(vocab_own, new_, world_new, args.max_states, told, reread=uncompared is not None or bool(changes))
@@ -796,7 +797,7 @@ def run_diff(args):
             keys.add(k)
             probs.append(add(res, p))
     res["self_check"] = probs
-    res["conflicts"] = [add(res, conflict(ex, new_at, why, lost)) for ex, why, lost in conflicts]
+    res["conflicts"] = [add(res, conflict(ex, new_at, why, lost)) for ex, why, lost, _ in conflicts]
     res["changed"] = changed
     # "약화"(문장 삭제, 요구 증거를 낮춤)도 실패로 끝낸다. 예전에는 자체 검사와 예시가 통과하면 0 이었다(C-20 비교, 발견 13)
     res["weakened"] = sorted({d["params"]["id"] for d in res["guarantees"] if d["label"] == "약화"})

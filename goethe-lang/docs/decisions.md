@@ -571,6 +571,7 @@
 | [495](#d495) | `count of`로 목록의 항목의 사건을 세면 읽을 때의 오류다 | 채택 | 2027-01-02 |
 | [496](#d496) | `if`와 `broken` 사이가 빈칸 하나가 아닌 줄은 읽을 때의 오류다 | 채택 | 2027-01-02 |
 | [497](#d497) | 인자 없이 선언한 사건과 선언하지 않은 사건도 `count of`는 대상의 인스턴스로만 센다 | 채택 | 2027-01-02 |
+| [498](#d498) | Python 클래스가 돌려준 목록의 항목의 수도 정수여야 한다 | 채택 | 2027-01-02 |
 | [처음 방향 1](#o1) | AI가 쓰므로 장황함은 공짜다 | 대체됨 | 2026-11-21~22 |
 | [고침 1](#f1) | 암묵 규칙은 없애되 분량은 줄인다 | 채택 | 2026-11-21~22 |
 | [처음 방향 2](#o2) | 구현과의 결속은 정제 증명으로 | 대체됨 | 2026-11-21~22 |
@@ -3602,7 +3603,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 버린 대안: (나) 예·아니오 값을 JSON의 `true`/`false`로도 받는다.
 - 확인 방법: `prototype/goethe_lang/monitor.py`의 `Reader.kind`, `prototype/goethe_lang/impl.py`의 `named`. `tests/test_c37_log.py`의 `Syntax.test_received_values`, `Syntax.test_sent_events`, `Syntax.test_word_values_are_names`(이 결정을 적으며 더함. 지금 동작을 지킴. 예·아니오 값과 열거 값), `Implementation.test_floats_never_pass_for_numbers`, `Implementation.test_bools_never_pass_for_numbers`, `SubjectOnlyOutputs.test_implementation_alert_with_a_value`.
 - 다시 열 조건: 어댑터 프로토콜(C-18)이 값의 꼴을 정할 때. (2026-12-15에 C-18(PR #185)이 이 조건에 닿았으나 다시 열지 않았다. 어댑터와 주고받는 2판의 줄에 이 꼴을 그대로 썼고, 어댑터가 돌려준 관찰한 값도 이 꼴까지 견준다([결정 248](#d248)의 6). 이 결정은 그대로 선다.)
-- 대체 관계: 없음. [결정 125](#d125)의 수의 꼴을 사건의 값에 그대로 쓴다.
+- 대체 관계: 없음. [결정 125](#d125)의 수의 꼴을 사건의 값에 그대로 쓴다. 2027-01-02에 [결정 498](#d498)이 Python 클래스가 돌려준 목록의 항목에도 댔다.
 - 근거 문서: PR #174 본문(머리 `c746ff1` 판)의 "남은 질문" (2)의 7.
 
 <a id="d194"></a>
@@ -3833,7 +3834,7 @@ goethe-playground의 책과 치트북의 원고를 goethe 2로 고치는 일은 
 - 버린 대안: 지금 그대로(`out-params`). 범위가 항목에 이름을 붙이게 함(그 PR의 (가), (다)).
 - 확인 방법: `prototype/goethe_lang/monitor.py`의 `Reader.item`, `prototype/goethe_lang/impl.py`의 `short`. `tests/test_c37_switch.py`의 `Logs.test_list_items_are_dicts_of_their_fields`, `test_item_fields_must_match`, `Implementations.test_item_events_compare_in_the_positional_form`. 적합성 사례 `c37-switch-json-log-item`, `c37-switch-log-item-keys`, `c37-switch-log-item-wrong`, `c37-log-json-item`.
 - 다시 열 조건: 어댑터 프로토콜(C-18)이 구현과 2판의 줄을 주고받을 때. (2026-12-15에 C-18(PR #185)이 이 조건에 닿았으나 다시 열지 않았다. 어댑터와 주고받는 2판의 줄에 목록의 항목을 이 꼴(항목의 필드를 이름으로 가진 사전) 그대로 실었다. 이 결정은 그대로 선다.)
-- 대체 관계: 없음. [결정 193](#d193)을 항목의 필드에 그대로 댄다. 범위에 이름 있는 인스턴스로도 있는 엔티티는 [결정 488](#d488)이 채운다.
+- 대체 관계: 없음. [결정 193](#d193)을 항목의 필드에 그대로 댄다. 범위에 이름 있는 인스턴스로도 있는 엔티티는 [결정 488](#d488)이 채운다. Python 클래스가 돌려준 항목의 수는 2027-01-02에 [결정 498](#d498)이 채웠다.
 - 근거 문서: C-37 사의 지시(S-4). PR #174 본문의 "남은 질문" (2)의 1.
 
 <a id="d209"></a>
@@ -8512,7 +8513,7 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 - 버린 대안: 이름이 달라진 인자를 남은 자리로 짐작하는 것. 이름을 바꾼 것인지 다른 입력이 된 것인지 `diff`가 알 수 없다. 받지 않는 사건의 걸음을 지나치고 나머지만 돌리는 것. 상태가 우연히 같으면 "충돌 없음"이라고 하게 된다. 충돌이 아니라 참고로 적는 것. 종료 코드가 0이라 사람에게 다시 묻지 않고 지나간다.
 - 확인 방법: `prototype/goethe_lang/diff.py`의 `replays`, `reread_trace`, `reread_expect`와 `trace_key`, `explore.py`의 `unanswered`, `fn_diff.py`의 `call_key`. `tests/test_c105_review_loop_44.py`의 `OldExampleTest`와 `LostExampleTest`. 적합성 사례 `c105-diff-example-call`, `c105-diff-example-renamed`, `c105-json-diff-example-renamed`, `c105-diff-example-unreceived`, `c105-json-diff-example-unreceived`, `c105-diff-example-ignored`, `c105-diff-example-lost`, `c105-diff-unit-example-order`, `c105-diff-unit-example-callee`.
 - 다시 열 조건: 이름을 바꾼 것을 진술에 적는 법이 생길 때.
-- 대체 관계: [결정 483](#d483)을 예시까지 채운다. 그 진술 자신의 예시는 [결정 486](#d486)이 채운다.
+- 대체 관계: [결정 483](#d483)을 예시까지 채운다. 그 진술 자신의 예시는 [결정 486](#d486)이 채운다. 4의 앞부분은 어휘나 범위가 함께 바뀌어도 같다. C-107까지는 그때마다 같은 충돌을 두 번 적었다(평가 반복 55바퀴의 55-2, C-108). 새 어휘나 범위에서 다르게 읽혀 다른 까닭으로 어긋난 것은 같은 어긋남이 아니므로 둘 다 적는다.
 - 근거 문서: 평가 반복 49바퀴의 49-1, 49-2(`docs/reviews/2027-01-01-review-loop-49.md`), C-105의 지시와 PR.
 
 <a id="d485"></a>
@@ -8721,6 +8722,20 @@ claude.ai 프로젝트에 저장소의 GitHub 동기화를 두지 않는다. 프
 - 다시 열 조건: 사건의 횟수를 대상이 아닌 엔티티로 세게 할 때.
 - 대체 관계: [결정 495](#d495)를 잇는다.
 - 근거 문서: 평가 반복 51바퀴의 기록 7절(`docs/reviews/2027-01-02-review-loop-51.md`), C-107의 지시.
+
+<a id="d498"></a>
+#### 498. Python 클래스가 돌려준 목록의 항목의 수도 정수여야 한다
+
+1. **규칙.** `test --impl`에서 Python 클래스가 돌려준 사건에 실은 목록의 항목의 수는, 사건의 값처럼 정수만 맞다. `True`는 `1`이 아니고 `2.0`은 `2`가 아니다. 진술이 `Put(c1, a, 1)`을 요구하는데 `("Put", "c1", "a", True)`를 돌려주면 불일치다(종료 코드 1). 값을 싣는 사건이 없는 기능에서도 같다.
+2. **그대로인 것.** Python 클래스의 `observe()`가 돌려주는 상태의 수는 전처럼 값으로 견준다([결정 248](#d248)의 6). 수의 자리에 온 글(`"1"`)은 전부터 불일치다.
+
+- 상태: 채택. 날짜: 2027-01-02. 누가: 프로젝트 세션이 정했다(C-108의 지시). 이미 정한 규칙([결정 193](#d193)의 꼴과, 그것을 항목의 필드에 그대로 댄다고 적은 [결정 208](#d208))을 빠진 자리에 대는 것이라 소유자에게 새로 물은 것은 없다.
+- 이유: Python에서는 `True == 1`이고 `2.0 == 2`라, 같은 출력을 적은 로그를 `monitor`가 읽지 못하는데(2) 구현에는 `tested`가 남았다. 경보에 실은 항목([결정 491](#d491)), 사건의 값, 함수의 결과, 어댑터의 답은 전부터 꼴까지 견주었다(`principles.md`의 원칙 2, 8).
+- 버린 대안: 그대로 두는 것. 같은 값이 자리와 도구에 따라 맞기도 하고 틀리기도 하다. `observe()`도 함께 꼴까지 견주는 것(결정 248의 6이 그대로 두기로 정했다).
+- 확인 방법: `prototype/goethe_lang/impl.py`의 `frozen`. `tests/test_c108_review_loop_55.py`의 `ItemNumberTest`, `SameLineTest`. 적합성 사례 `c108-test-item-number`, `c108-test-item-number-right`.
+- 다시 열 조건: Python 클래스의 `observe()`도 꼴까지 견주기로 할 때.
+- 대체 관계: [결정 193](#d193)과 [208](#d208)을 Python 클래스가 돌려준 항목에 댄다.
+- 근거 문서: 평가 반복 55바퀴의 55-1(`docs/reviews/2027-01-02-review-loop-55.md`), C-108의 지시.
 
 ## 조사로 고친 것
 

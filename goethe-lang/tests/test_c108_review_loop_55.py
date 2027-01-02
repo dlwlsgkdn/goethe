@@ -72,6 +72,15 @@ class ItemNumberTest(Case):
                 self.c.edit("service.py", '{"a": 1, "b": 2}', f'{{"a": {a}, "b": {b}}}')
                 self.assertEqual(self.tried("pack.goethe")[0], code)
 
+    def test_the_item_of_an_alert(self):
+        """if broken 의 경보에 실은 항목은 전에도 그랬다(결정 491)."""
+        self.WORLD = "one.world"
+        for need, code in (("1", 0), ("True", 1), ("1.0", 1)):
+            with self.subTest(need):
+                self.c = folder(self, "alarm", "c106")
+                self.c.edit("service.py", 'ITEM, K = ("a", 1), 1', f'ITEM, K = ("a", {need}), 1')
+                self.assertEqual(self.tried("alarm.goethe")[0], code)
+
     def test_what_observe_returns_is_compared_by_value(self):
         """observe() 가 돌려준 1.0 과 True 는 전처럼 1 이다(결정 248의 6)."""
         self.NAME, self.WORLD = "named", "one.world"
@@ -136,6 +145,24 @@ class TwiceTest(Case):
         own, told_, code, _ = self.diff(need, *row)
         self.assertEqual((own, list(told_), code), ({"E2": None}, ["E2"], 1))
         self.assertIn("맞는 행이 없습니다", told_["E2"])
+
+    def test_a_step_that_neither_side_answers(self):
+        """이전 진술도 답하지 않던 걸음은 충돌의 까닭으로 적지 않고 자체 검사가 두 진술에서 저마다 말한다(결정 486). 새 진술의 것은 충돌로 이미 적었다."""
+        def told_(changed):
+            self.setUp()
+            self.c.edit("cart.goethe", *self.NO_ROW)
+            os.mkdir(self.c.path("new"))
+            for name in ("shop.goethe", "cart.goethe", "most.goethe", "small.world"):
+                text = read(self.c.path(name))
+                for old, new in changed.get(name, ()):
+                    text = text.replace(old, new)
+                self.c.write("new/" + name, text)
+            res = self.c.run("diff", "cart.goethe", self.c.path("new/cart.goethe"))
+            own = [os.path.dirname(d["location"]["file"])[-3:] == "new" for d in res["self_check"] if d["code"] == "example-conflict"]
+            return own, [(d["params"]["id"], d["params"].get("detail")) for d in res["conflicts"]], res["exit"]
+        for changed in ({}, self.SPARE, self.MORE, self.FIELD):
+            with self.subTest(changed=list(changed)):
+                self.assertEqual(told_(changed), ([False], [("E2", None)], 1))
 
     def test_an_example_of_the_new_side_only(self):
         """새 진술에만 있거나 expect 를 바꾼 예시의 어긋남은 자체 검사에 적는다."""

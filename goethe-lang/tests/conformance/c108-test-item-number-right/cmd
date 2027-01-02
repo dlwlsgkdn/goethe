@@ -1,0 +1,2 @@
+# C-108(평가 반복 55바퀴의 55-1): 같은 진술의 맞는 구현
+test w/pack.goethe --world w/two.world --impl w/service.py --walks 40 --length 12

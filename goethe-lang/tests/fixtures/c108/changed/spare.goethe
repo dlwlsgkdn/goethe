@@ -1,0 +1,12 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+
+entity Cart
+  state : one of Open, Shut
+  need  : Num
+  sum   : Num (changes)
+
+event Go(cart)
+event Spare(cart)
+event Add(cart, k: Num)
