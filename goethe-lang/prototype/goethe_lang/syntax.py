@@ -900,11 +900,13 @@ def no_taken_values(vals, line, field=False):
     막는다(결정 196, 평가 반복 3바퀴의 남은 질문 D-31). any 는 결정표의 칸에서 그 식을 보지 않는다는 말이라, 그 이름의 값을 적은
     행이 말없이 모든 값을 덮어 빈틈이 통과했다(결정 500, 평가 반복 56바퀴의 56-3). 자리와 코드는 one_of_once 와 같다(열거
     타입과 정의의 머리는 vocab-head, 필드는 vocab-line). 옛 꼴은 그대로다(결정 140)."""
-    code = "vocab-line" if field else "vocab-head"
     for x in vals:
-        if x in ("yes", "no", "any"):
-            raise GoetheError(code, at_line(line), text=line,
-                              reason=part(code, "enum-any" if x == "any" else "enum-yesno", value=x))
+        if x not in ("yes", "no", "any"):
+            continue
+        piece = "enum-any" if x == "any" else "enum-yesno"
+        if field:
+            raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", piece, value=x))
+        raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", piece, value=x))
 
 
 def no_lines(b, kind, v, errs):
