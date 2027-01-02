@@ -227,10 +227,10 @@
           "sha256": "08ecdfeb20f3b65cb3fd34b939df4f06eb34f3b823861b126337ea40c7000245"
         },
         {
-          "bytes": 36511,
-          "file": "goethe_lang/table.6c51ea6041a0.py.txt",
+          "bytes": 37231,
+          "file": "goethe_lang/table.9626f3b236cb.py.txt",
           "name": "table.py",
-          "sha256": "6c51ea6041a027659d7c80f159ffddff0c4bd333394ed748c8f096967391a079"
+          "sha256": "9626f3b236cbf7740f6f64700f0be0731f89ea76c3b9d1e6772a823d3c987661"
         },
         {
           "bytes": 19321,

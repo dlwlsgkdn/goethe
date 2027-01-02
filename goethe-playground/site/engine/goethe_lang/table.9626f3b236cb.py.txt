@@ -98,12 +98,18 @@ def ending(row, out, where, table):
         raise GoetheError("unknown-ending", where, table=table, rid=row["id"], text=out)
 
 
+# 'for every <변수> in <모음>' 의 콜론이 아직 나오지 않은 항목과, 그 쉼표 뒤에 오는 상태 하나. 부름(Poured(…))이나 다음 for every 면 다음 항목이다
+LOOP_HEAD = re.compile(r"\s*for\s+every\b[^:]*\Z")
+NEXT_STATE = re.compile(r"\s*(?!for\s+every\b)\w+\b(?!\s*\()")
+
+
 def split_items(text):
-    """괄호 밖의 쉼표로 가른 항목들."""
+    """괄호 밖의 쉼표로 가른 항목들. for every 의 모음에서 상태를 잇는 쉼표('in Wait, Done:')는 가르지 않는다(C-112). 예전에는 그것도 갈라서, does 칸과
+    문장이 읽는 모음을 emits 칸만 읽지 못했다. 콜론을 빠뜨린 글도 상태까지 한 항목으로 두어, 콜론이 필요한 자리를 오류가 바로 가리킨다."""
     items, depth, cur = [], 0, ""
-    for ch in text:
+    for i, ch in enumerate(text):
         depth += (ch == "(") - (ch == ")")
-        if ch == "," and depth == 0:
+        if ch == "," and depth == 0 and not (LOOP_HEAD.match(cur) and NEXT_STATE.match(text, i + 1)):
             items.append(cur.strip())
             cur = ""
         else:
