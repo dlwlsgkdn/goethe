@@ -119,11 +119,11 @@ class EitherParseTest(unittest.TestCase):
         self.assertEqual(reason("a equals either (b) or (c)")[0], part("either-form"))
         self.assertNotIn("not-yet", registry.lookup("expr-syntax").parts)
 
-    def test_or_without_either_is_as_before(self):
-        """either 없는 or 는 지금처럼 '해석되지 않은 부분이 남음'이다(언어 안내서와 치트시트의 상자가 고정함)."""
+    def test_or_without_either(self):
+        """either 없는 or 는 C-113(평가 반복 60바퀴)부터 either 를 쓰라는 글이다. 예전에는 '해석되지 않은 부분이 남음'이었다. 판정은 그대로다."""
         for text in ("a equals 1 or b equals 2", f"{A} or {B}"):
             with self.subTest(text=text):
-                self.assertEqual(reason(text)[0], part("trailing"))
+                self.assertEqual(reason(text)[0], part("either-form"))
 
     def test_either_and_or_as_names(self):
         for text in ("either.credit at most 3", "either equals 1", "or.credit at most 3",
@@ -168,7 +168,7 @@ class EitherTest(unittest.TestCase):
         self.assertEqual(res["exit"], 2)
         got = messages(res)
         want = {"I1": "either-atom", "I2": "either-mix", "I3": "either-mix", "I4": "either-mix", "I5": "either-mix",
-                "I6": "either-mix", "I7": "trailing", "I8": "trailing", "I9": "either-form", "I10": "either-mix"}
+                "I6": "either-mix", "I7": "either-form", "I8": "either-form", "I9": "either-form", "I10": "either-mix"}
         self.assertEqual(sorted(got), sorted(want))
         for sid, key in want.items():
             with self.subTest(statement=sid):

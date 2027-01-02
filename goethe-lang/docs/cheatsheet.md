@@ -199,7 +199,7 @@ reactions Dispenser
 | 단계 | 꼴 | 메모 |
 | --- | --- | --- |
 | 양화 | `for every <변수> in <모음>: <조건>`, `for some <변수> in <모음>: <조건>` | 본문은 문장 끝까지 갑니다. 원소를 모두 계산하므로 값이 정해지지 않는 원소가 하나라도 있으면(0으로 나누기 따위) 실패하고, 범위에 적은 줄의 차례는 판정을 바꾸지 않습니다. 한 문장 안의 `and`, `either`, `whenever`는 왼쪽부터 보고 답이 정해지면 뒤를 계산하지 않습니다 |
-| 한 방향 함의 | `whenever <낱조건>: <낱조건>` | A이면 B입니다. 낱조건은 비교, 묶음, 양화 가운데 하나입니다. `and`로 이은 것은 `whenever ((A) and (B)): C`처럼 괄호를 한 겹 더 두릅니다 |
+| 한 방향 함의 | `whenever <낱조건>: <낱조건>` | A이면 B입니다. 낱조건은 비교, 묶음, 양화 가운데 하나입니다. `and`로 이은 것은 `whenever ((A) and (B)): C`처럼 괄호를 한 겹 더 두르고, 안에 든 `whenever`는 `whenever A: (whenever B: C)`처럼 괄호로 묶습니다 |
 | 양방향 함의 | `<낱조건> exactly when <낱조건>` | 이어 쓰지 않습니다 |
 | 둘 가운데 적어도 하나 | `either <묶음> or <묶음>` | 둘 다여도 참입니다. 두 항만 잇습니다 |
 | 곱 | `<묶음> and <묶음>` | 셋 이상을 이어도 됩니다. 비교도 괄호로 묶어 잇습니다 |
@@ -292,7 +292,7 @@ define tenth_fee(line) : Money
       requires checked
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음): 'for every order in orders: order.state equals Paid or order.state equals Draft', 토큰 11`
+검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건이나 not 이고, 부름은 '(<부름> equals yes)' 처럼 견주어 괄호로 묶음): 'for every order in orders: order.state equals Paid or order.state equals Draft', 토큰 11`
 
 ## 9. 예시와 증거
 

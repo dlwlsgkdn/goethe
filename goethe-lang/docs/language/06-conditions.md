@@ -103,7 +103,7 @@ always
   I1  for every shelf in shelfs: shelf.set_aside at most shelf.on_hand or shelf.given equals 0
 ```
 
-검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (해석되지 않은 부분이 남음)`
+검사: 읽지 못합니다(종료 코드 2). `식을 해석하지 못했습니다 (either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건이나 not 이고, 부름은 '(<부름> equals yes)' 처럼 견주어 괄호로 묶음)`
 
 두 조건은 저마다 괄호로 묶습니다. 셋 가운데 적어도 하나이면 `either (A) or (either (B) or (C))`처럼 겹치고, 다른 조건과 `and`로 이으려면 `either` 전체를 괄호로 묶습니다.
 
@@ -179,7 +179,7 @@ always
 
 검사기가 보여 주는 사건열은 `Submit(b1) → Cancel(b1)`입니다. 준비된 꾸러미를 물리면 알림은 이미 갔는데 상태는 `Cancelled`입니다. 양방향 문장은 이것을 막지만, 진술의 표는 이것을 허락합니다. 둘 중 어느 쪽이 의도인지는 사람이 정합니다. 요청이 한 방향만 말했다면 `whenever`로 쓰고, 두 방향을 말했다면 `exactly when`으로 씁니다(`goethe-lang/docs/guide-ai.md` 6절).
 
-`whenever`의 조건과 결과, `exactly when`의 양쪽은 저마다 한 칸입니다. 한 칸은 비교 하나나 괄호로 묶은 조건, `not` 따위입니다. `and`로 이은 조건을 두려면 `whenever ((A) and (B)): C`, `A exactly when ((B) and (C))`처럼 괄호를 한 겹 더 두릅니다. 두르지 않으면 읽지 못합니다. `exactly when`은 이어 쓰지 않고, 다른 식과 함께 쓰려면 괄호로 묶습니다.
+`whenever`의 조건과 결과, `exactly when`의 양쪽은 저마다 한 칸입니다. 한 칸은 비교 하나나 괄호로 묶은 조건, `not` 따위입니다. `and`로 이은 조건을 두려면 `whenever ((A) and (B)): C`, `A exactly when ((B) and (C))`처럼 괄호를 한 겹 더 두릅니다. `whenever` 안에 `whenever`를 두려면 `whenever A: (whenever B: C)`처럼 안쪽을 괄호로 묶습니다. 묶지 않으면 읽지 못합니다. `exactly when`은 이어 쓰지 않고, 다른 식과 함께 쓰려면 괄호로 묶습니다.
 
 ## 9. 쓸 수 있는 자리
 

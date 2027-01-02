@@ -654,6 +654,13 @@ entry("expr-syntax", "error", "오류", "식을 해석하지 못했습니다 ({r
              "direction": "반올림 방향(down, up, toward zero, half up, half even)이 필요함",
              "positional": "{name} 의 인자에 이름이 필요함. '{name}(<매개변수>: <식>)' 꼴로 씀",
              "round-unit": "반올림 단위 {n} 은(는) 1 이상이어야 함",
+             # 평가 반복 60바퀴의 60-2(C-113): 이름으로 잘못 읽힌 문법의 낱말. 예전에는 위의 글이나 '해석되지 않은 부분이 남음'이었다
+             "word-use": "{name} 은(는) {use} 꼴로 씀",
+             "no-word": "{name} 은(는) 없는 낱말임. 'whenever <조건>: <결과>' 꼴로 씀",
+             "nested": "괄호가 필요함. {name} 을(를) 다른 조건 안에 쓸 때는 {use} 처럼 괄호로 묶음",
+             "not-a-word": "{name} 은(는) 식에 쓰는 낱말이 아니고, 그 이름의 정의나 함수도 없음",
+             "where-since": "괄호가 필요함. since 가 where 의 조건에 붙어 읽힘. 합의 근거이면 '(sum of <식> for <변수> in <모음> where "
+                            "<조건>) since <근거>' 처럼 합을 괄호로 묶음",
              # 평가 반복 1바퀴(C-40)의 발견 10: 항으로 읽은 either 를 호출로 읽어 엉뚱한 안내를 내던 곳. 2단계의 라 전에는
              # "either … or 는 아직 받지 않는 꼴임"이었다
              "either-form": "either … or 는 조건 자리에서 'either <묶음> or <묶음>' 으로 씀. 묶음은 괄호로 묶은 조건이나 "
@@ -2339,6 +2346,9 @@ entry("function-reads", "error", "오류", "함수 {name}: {reason}", "names", "
              "collection": "모음 {text} 은(는) 범위의 개체(상태)를 읽습니다. 함수는 입력만 읽습니다(언어 안내서 15장)",
              "lookup": "{text} 은(는) 범위의 개체(상태)를 찾습니다. 함수는 입력만 읽습니다(언어 안내서 15장)",
              "name": "알 수 없는 이름 {text}. 함수의 식은 입력, 열거 값, yes, no 만 이름으로 씁니다",
+             # 평가 반복 60바퀴의 작은 것 3(C-113). 예전에는 알 수 없는 이름이라고만 했다
+             "none": "none 은 값이 아닙니다. gives 에는 값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적고, 값을 내지 않는 갈래는 "
+                     "머리줄에 refuses <사유> 를 적고 'when <조건>: refused <사유>' 로 적습니다",
              "now": "now 는 함수에서 쓸 수 없습니다. 함수는 같은 입력에 늘 같은 결과를 냅니다(언어 안내서 15장)",
              "result": "result 는 always 의 명제에서만 씁니다",
              "define": "어휘의 정의 {text} 을(를) 부릅니다. 함수는 함수와 결정표만 부릅니다",
@@ -2538,6 +2548,8 @@ entry("decision-reads", "error", "오류", "결정표 {name}: {reason}", "names"
              "collection": "모음 {text} 은(는) 범위의 개체(상태)를 읽습니다. 결정표는 입력만 읽습니다",
              "lookup": "{text} 은(는) 범위의 개체(상태)를 찾습니다. 결정표는 입력만 읽습니다",
              "name": "알 수 없는 이름 {text}. 결정표의 식은 입력, 열거 값, yes, no 만 이름으로 씁니다",
+             "none": "none 은 값이 아닙니다. result 칸에는 값을 적고, 값을 내지 않는 행은 머리줄에 refuses <사유> 를 적고 "
+                     "refused <사유> 로 적습니다",
              "now": "now 는 결정표에서 쓸 수 없습니다. 결정표는 같은 입력에 늘 같은 결과를 냅니다",
              "result": "result 는 always 의 명제에서만 씁니다",
              "define": "어휘의 정의 {text} 을(를) 부릅니다. 결정표는 함수와 결정표만 부릅니다",

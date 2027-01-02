@@ -3,7 +3,7 @@ unapproved
 
 -- C-54 라의 시험 자료. either … or 의 괄호 규칙(10절, 결정 117, 부록의 cond). 문장마다 오류다. 두 항은 괄호, not, 부름이고,
 -- either … or 는 두 항만 잇는다. 다른 조건과 잇거나 not, whenever, exactly when 의 항으로 쓰려면 괄호로 묶는다.
--- I7, I8: either 없는 or 는 지금처럼 '해석되지 않은 부분이 남음'이다. I9: 항 자리의 either.
+-- I7, I8: either 없는 or 는 either 를 쓰라는 글이다(C-113. 예전에는 '해석되지 않은 부분이 남음'). I9: 항 자리의 either.
 -- 범위는 lodge.world.
 
 assumes
