@@ -474,7 +474,7 @@ def parse_vocab(path, errs=None):
             # 버리면 이름도 꼴도 없는 어휘가 된다(평가 반복 58바퀴의 58-1, C-111. 예전에는 말없이 버렸다). 나머지를 읽으면 엉뚱한 줄을 탓하게 되므로
             # 여기서 멈춰 이 줄의 오류만 낸다
             raise GoetheError("vocabulary-form", at_line(ln, file=rel(path), role="vocabulary"), text=ln.strip(), form="indented")
-    raw_defs, raw_events, raw_fields, declared, seen = [], [], [], set(), set()
+    raw_defs, raw_events, raw_fields, declared, seen, blurred = [], [], [], set(), set(), False
     for b in blocks:
         with errs.item():
             head = b[0]
@@ -584,6 +584,14 @@ def parse_vocab(path, errs=None):
                             v.enums.update(x.strip() for x in ty[len("one of"):].split(","))
                     raise GoetheError("entity-form", at_line(head), text=head, reason=part("entity-form", "name"))
                 ent = Entity(head.split()[1])
+                # 범위와 식과 사건의 인자는 엔티티를 소문자 이름으로 가리킨다(ir.Names, parse_world). 소문자로 쓰면 같은 두 엔티티는 오류다
+                # (결정 501, C-112. 예전에는 말없이 뒤의 것을 골라, 선언의 차례를 바꾸면 판정이 바뀌었다)
+                before = v.grammar == 2 and next((e for e in v.entities.values() if e.name.lower() == ent.name.lower()), None)
+                if before:
+                    blurred = True
+                    errs.errors.append(GoetheError("vocab-head", at_line(head), text=head, reason=part(
+                        "vocab-head", "twice-case", name=ent.name, before=before.name, line=before.line, lookup=ent.name.lower())))
+                ent.line = head.no
                 v.entities[ent.name] = ent
                 if v.grammar == 2:      # 선언한 엔티티가 기본 타입의 이름(Count)보다 먼저다(평가 반복 23바퀴의 오류 7, C-81)
                     declared.add(ent.name)
@@ -687,6 +695,8 @@ def parse_vocab(path, errs=None):
                 else:
                     params = [(p.strip(), None) for p in (m.group(2) or "").split(",") if p.strip()]
                 raw_events.append((m.group(1), params, eff, head))
+    if blurred:     # 소문자 이름이 어느 엔티티인지 모르는 채로 나머지를 읽으면 엉뚱한 줄을 탓하므로, 여기까지의 선언의 오류만 낸다
+        raise GoetheError.collect(errs.errors).locate(file=rel(path), role="vocabulary")
     for ent, nm, ty, f in raw_fields:
         marked = False
         if v.grammar == 2 and nm and any(nm == n for n, _ in ent.fields):
@@ -1761,6 +1771,22 @@ def check_opaque_next(s, errs):
             errs.errors.append(GoetheError("broken-action", at, id=s["id"], text=str(l), form="opaque-next"))
 
 
+# 문장 번호를 잘못 적은 꼴(결정 502). 글자 하나와 숫자 뒤가 콜론, 마침표, 줄의 끝이거나, 소문자 번호 뒤에 빈칸이 둘 이상이다
+NUMBERLIKE = re.compile(r"([A-Za-z]\d+)(?:[:.]|$)|([a-z]\d+) {2}")
+
+
+def check_numberlike(s, section, errs):
+    """설명만 적는 문장(opaque 가정, delegated, outside)에 이어 쓴 줄이 문장 번호처럼 시작하면 no-statement-id(numberlike)다(결정 502,
+    C-112. 예전에는 말없이 앞 문장의 글에 붙어, audit 이 적는 가정과 위임에서 그 문장이 사라졌다). 다른 절의 글은 식이라 그런 줄이 붙으면
+    읽지 못하므로 여기서 보지 않는다."""
+    for l in s["loose"]:
+        m = NUMBERLIKE.match(l)
+        if m:
+            no = m.group(1) or m.group(2)
+            errs.errors.append(GoetheError("no-statement-id", at_line(l, section=section, statement=s["id"]), text=str(l),
+                                           form="numberlike", id=s["id"], word=no, number=no.upper()))
+
+
 # 문장의 절마다 검사기가 읽는 부속 절(결정 336, C-64. 나머지 짝은 18-1 과 221-4 의 답, 결정 361, C-66). 여기에 없는 것은
 # clause-unread 다. 예전에는 말없이 버렸다
 READ_CLAUSES = {"assumes": ("if broken", "requires"), "always": ("given", "requires"), "within": ("requires",),
@@ -2005,6 +2031,8 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             if f.present.count(sec) < 2:        # 두 번 적은 절은 section-twice 하나로 알린다(한쪽에만 none 이 있을 수 있다)
                 check_none(buf[sec], sec, errs)
             check_clauses(got, sec, errs)
+            for s in got if sec in ("delegated", "outside") else ():
+                check_numberlike(s, sec, errs)
         return got
 
     # assumes
@@ -2024,6 +2052,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
             if opaque and f.grammar == 2:
                 check_opaque_same(s, errs)
                 check_opaque_next(s, errs)
+                check_numberlike(s, "assumes", errs)
             if opaque and f.grammar == 2 and not s["text"][len("opaque:"):].strip():
                 # 글이 없는 opaque: 는 무엇을 믿는지 적지 않은 가정이다(결정 361의 8, C-66). 예전에는 말없이 받았다
                 raise GoetheError("assumption-form", stmt_at(s, "assumes"), id=s["id"], text=s["text"], form="opaque-empty")

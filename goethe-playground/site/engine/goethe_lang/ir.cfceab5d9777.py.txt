@@ -113,6 +113,7 @@ REQUIRED_SECTIONS = SECTIONS[:8]
 class Entity:
     def __init__(self, name, fields=()):
         self.name, self.fields = name, list(fields)
+        self.line = None        # 어휘에 선언한 줄
 
     def spec(self, field):
         for nm, sp in self.fields:
