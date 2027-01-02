@@ -574,6 +574,8 @@ entry("assumption-form", "error", "오류",
              # 결정 493(C-106). 예전에는 말없이 설명의 일부로 읽어, 적은 동작이 사라졌다
              "opaque-same-line": "{id}: opaque 가정의 글에 적은 'if broken:' 은 동작으로 읽지 않습니다: {text!r}. 깨졌을 때의 동작이면 "
                                  "가정의 다음 줄에 {broken!r} 을(를) 따로 적고, 설명이면 콜론을 뺍니다(결정 493)",
+             # 평가 반복 54바퀴의 54-1(결정 496). 예전에는 opaque 가정에서 말없이 설명이 되었고, 다른 가정에서는 위의 글이었다
+             "broken-blank": "{id}: {text!r} 의 if 와 broken 사이가 빈칸 하나가 아닙니다. {broken!r} 처럼 빈칸 하나로 적습니다",
              # 결정 361의 8(C-66). 예전에는 말없이 받았다
              "opaque-empty": "{id}: opaque: 뒤에 글이 없습니다. 무엇을 믿고 넘기는지 한 문장으로 적습니다"})
 # table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)

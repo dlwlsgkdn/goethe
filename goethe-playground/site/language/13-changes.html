@@ -125,7 +125,7 @@ $ python3 $GOETHE audit share_basket.goethe
     이후: b1: Cancelled → Cancelled, emits Alarm(b1), Refused(b1)  (lifecycle #10)
 판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)
 </code></pre></div>
-<p><code lang="en" translate="no">diff</code>는 달라진 동작을 사건열로 보여 줍니다. 사람은 그 사건열을 보고 다시 승인할지 정합니다. 행 10을 <code lang="en" translate="no">ignored</code>로 바꾸면 동작이 달라질 뿐 아니라 사람이 답한 예시 E3과 어긋납니다.</p>
+<p><code lang="en" translate="no">diff</code>는 달라진 동작을 사건열로 보여 줍니다. 어휘에서 인자나 목록의 항목의 필드의 이름만 바뀌어 두 줄이 같은 글이 될 때는 그 이름을 붙여 적습니다(<code lang="en" translate="no">line: {size: Large, need: 2}</code>). 사람은 그 사건열을 보고 다시 승인할지 정합니다. 행 10을 <code lang="en" translate="no">ignored</code>로 바꾸면 동작이 달라질 뿐 아니라 사람이 답한 예시 E3과 어긋납니다.</p>
 <div class="scroll"><pre class="code" lang="en" translate="no"><code>  | 10 | Cancelled | Collect                       | ignored |
 </code></pre></div>
 <p class="verdict">검사: 실패합니다(종료 코드 1). <code translate="no">충돌  E3  Submit(b1) → Cancel(b1) → Collect(b1)  ⇒  (count of Refused(b1)) equals 1</code></p>
@@ -165,7 +165,7 @@ $ python3 $GOETHE audit share_basket.goethe
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="12-evidence.html"><span class="dir">앞 쪽</span> 12장. 증거와 장부</a><a class="next" rel="next" href="14-mistakes.html"><span class="dir">다음 쪽</span> 14장. 흔한 실수와 오류 메시지 읽는 법</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–224행 (파일의 sha256 <code lang="en" translate="no">b685a87d500f</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/13-changes.md</code> 1–224행 (파일의 sha256 <code lang="en" translate="no">0ee93c3fbb39</code>)</p>
 </footer>
 </article>
 </main>
