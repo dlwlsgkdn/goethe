@@ -6,7 +6,7 @@
 2. 이름만 바뀐 것을 diff 가 글자까지 같은 두 줄로 보이던 것(54-2). 두 글이 같을 때만 인자의 이름을 붙인다.
 3. 타입이 다른 값을 돌려준 구현에서 test 의 두 글이 같던 것(54-3).
 4. 인자를 적지 않고 선언한 사건과 어휘에 선언하지 않은 사건을 대상이 아닌 개체로 세던 것(결정 497).
-자료는 fixtures/c107/named 와 fixtures/c106 의 answers, tallied 다.
+자료는 fixtures/c107 의 named, sized 와 fixtures/c106 의 answers, tallied 다.
 
   cd goethe-lang
   python3 -m unittest tests.test_c107_review_loop_54
@@ -234,6 +234,27 @@ class ReturnedTest(Shop):
         self.assertEqual(place_kinds(m, "Alarm", 2), ["word", None])
         self.assertEqual(shown([("Did", "c1", "Large", "2", "7", "x")], m), 'Did(c1, Large, "2", "7", x)')
         self.assertEqual(shown([("Did", 1), 3, [], ("Alarm",)], m), "3, Alarm(), Did(수 1), []")
+
+
+class ReturnedNameTest(Shop):
+    """54-3 을 함수에도 댄 것. 결과가 수이면 전부터 글을 따옴표로 적었다. 결과가 이름이면 거절의 글을 돌려준 것이 거절과 같은 글이었다."""
+    WORLD = "one.world"
+
+    def setUp(self):
+        self.c = folder(self, "sized", "c107")
+
+    def test_the_text_of_a_refusal(self):
+        for old, new, want in (("raise Bad()", 'return "refused Bad"', ("refused Bad", '"refused Bad"')), ('"Small"', '"Small "', ("Small", '"Small "')),
+                               ('"Small"', '"Large"', ("Small", "Large")), ('"Small"', "7", ("Small", "7"))):
+            with self.subTest(new):
+                self.setUp()
+                self.c.edit("sized.py", old, new)
+                res = self.on("test", "size.goethe", "--impl", self.c.path("sized.py"))
+                d = res["mismatch"]["params"]
+                self.assertEqual((res["exit"], d["expected"], d["actual"]), (1, *want))
+
+    def test_a_right_one(self):
+        self.assertEqual(self.on("test", "size.goethe", "--impl", self.c.path("sized.py"))["exit"], 0)
 
 
 if __name__ == "__main__":

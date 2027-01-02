@@ -1,0 +1,13 @@
+function Sized(n: N) : Size, refuses Bad     uses Lv  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n at most 4: Small
+  when n between 5 and 8 inclusive: Large
+  when n at least 9: refused Bad
+
+always
+  none
