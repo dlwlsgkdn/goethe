@@ -35,7 +35,7 @@ from .closure import closure
 from .errors import GoetheError, WDViolation
 from .ledger import RUN_MAX, hashes, impl_hash, ledger_path, ledger_record, short_run
 from .explore import exploration_problems, explore, failing_examples, untested_notes
-from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipped_line
+from .fmt import SKIPPED, Thing, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipped_line
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
 from .lint import check_example_orders, check_world_stocks, load
@@ -49,6 +49,12 @@ HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
 IMPL_TIMEOUT = 600   # 초. 구현의 프로세스가 대조를 끝내야 하는 시간
 CHUNK = 2000         # 한 번에 보내는 전수 대조의 건수
 WALK_CHUNK = 200     # 한 번에 보내는 무작위 실행의 수
+OBJECT = "\0object"  # implhost.OBJECT. 그 스크립트는 패키지를 가져오지 않으므로 따로 적는다
+
+
+def thing(d):
+    """implhost 가 객체 대신 보낸 사전이면 Thing, 아니면 그대로(json.loads 의 object_hook)."""
+    return Thing(d[OBJECT]) if d.keys() == {OBJECT} else d
 
 
 class ImplProcess:
@@ -122,7 +128,7 @@ class ImplProcess:
                 raise GoetheError("impl-timeout", seconds=IMPL_TIMEOUT)
             raise HostDied(code)
         try:
-            reply = json.loads(line.decode("utf-8"))
+            reply = json.loads(line.decode("utf-8"), object_hook=thing)
         except (ValueError, RecursionError):
             reply = None
         if not isinstance(reply, dict):   # 구현이 답의 통로에 다른 것을 썼다
@@ -180,13 +186,14 @@ def world_dict(vocab, world):
             "entities": ents}
 
 
-BAD = object()      # 진술의 어떤 사건이나 값과도 같지 않은 것의 표지: 값을 싣는 사건을 정해진 꼴로 돌려주지 않은 출력, 수가 아닌 예·아니오 값과 실수
+BAD = object()      # 진술의 어떤 사건이나 값과도 같지 않은 것의 표지: 값을 싣는 사건을 정해진 꼴로 돌려주지 않은 출력, 수가 아닌 예·아니오 값과 실수,
+                    # 수나 글이 아닌 객체
 
 
 def frozen(x):
-    """구현이 JSON 으로 돌려준 값을 셀 수 있는 꼴로. 목록은 튜플로, 사전은 (열쇠, 값)의 튜플로 바꾼다. 예·아니오 값과 실수는 표지를 붙인다. 진술이 내보내는
+    """구현이 JSON 으로 돌려준 값을 셀 수 있는 꼴로. 목록은 튜플로, 사전은 (열쇠, 값)의 튜플로 바꾼다. 예·아니오 값과 실수와 객체(Thing)는 표지를 붙인다. 진술이 내보내는
     수는 정수인데 Python 에서는 True 가 1 과, 2.0 이 2 와 같아, 목록의 항목의 수로 돌려준 것이 맞음이었다(결정 193, 208, 평가 반복 55바퀴의 55-1)."""
-    if isinstance(x, (bool, float)):
+    if isinstance(x, (bool, float, Thing)):
         return BAD, x
     if isinstance(x, list):
         return tuple(frozen(y) for y in x)
@@ -216,7 +223,7 @@ def named(x, decl):
     vals = []
     for n, kind in decl:
         v = x[-1][n]
-        ok = isinstance(v, int) and not isinstance(v, bool) if kind == "number" else isinstance(v, str)
+        ok = isinstance(v, int) and not isinstance(v, bool) if kind == "number" else isinstance(v, str) and not isinstance(v, Thing)
         if not ok:
             return None
         vals.append(NV(n, v))
@@ -239,10 +246,10 @@ def emitted(got, decls=None):
                 out.append(named(x, decl) or (BAD, frozen(x)))
             else:
                 out.append(tuple(frozen(y) for y in x))
-        elif isinstance(x, (str, dict)):
+        elif isinstance(x, (str, dict)) and not isinstance(x, Thing):
             out.append(tuple(x))
         else:
-            out.append((x,))
+            out.append((frozen(x),))
     return out
 
 
@@ -255,7 +262,9 @@ def told(v, kind):
     돌려준 수 "2" 와 2 를 가른다. 이름의 자리에 온 수는 JSON 으로도 이름 7 과 같은 글이라 '수 7' 로 적는다(평가 반복 54바퀴의 54-3). True, False, None
     도 열거 값의 이름 true, false, null 과 같은 글이라 함수의 결과처럼 'True (수나 글이 아닌 객체)' 로 적는다(55바퀴의 55-3).
     타입을 모르는 자리(kind 가 없음. 선언과 자리의 수가 다름)는 돌려준 글 그대로이고, 수로 읽히는 글만 따옴표를 붙인다. 쉼표나 빈칸이 든 글
-    ('Large, 2')은 두 자리로 읽히므로 어느 자리에서든 JSON 이다."""
+    ('Large, 2')은 두 자리로 읽히므로 어느 자리에서든 JSON 이다. 수나 글이 아닌 객체(Thing)는 어느 자리에서든 그렇다고 적는다."""
+    if isinstance(v, Thing):
+        return str(v)
     number = isinstance(v, int) and not isinstance(v, bool)
     if kind == "number":
         return str(v) if number else json_text(v)
@@ -290,7 +299,7 @@ def shown(got, model, decls=None, want=()):
     글 '2' 로 돌려주면 진술이 요구하는 것과 구현이 한 것이 같은 글이었다(평가 반복 54바퀴의 54-3). want 는 그 걸음에 진술이 요구하는 사건들이다. 그래도
     두 글이 같으면(타입을 모르는 자리, 사건의 이름이나 사전의 열쇠에 쉼표나 괄호를 넣은 것) 돌려준 것을 통째로 JSON 으로 적는다(55바퀴의 55-3)."""
     def one(x):
-        t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
+        t = tuple(x) if isinstance(x, (list, tuple, str, dict)) and not isinstance(x, Thing) else ()
         if len(t) > 1 and isinstance(x, (list, tuple)) and isinstance(t[0], str):
             tail = ()
             if isinstance(t[-1], dict) and t[0] in (decls or {}):
