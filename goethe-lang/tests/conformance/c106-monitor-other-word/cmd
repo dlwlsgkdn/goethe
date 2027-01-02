@@ -1,0 +1,2 @@
+# C-106(결정 494): 이 기능이 받지 않는 수신 사건의 항목도 낱말까지 타입에 댄다(결정 468의 2)
+monitor w/order.goethe w/other.jsonl --world w/one.world

@@ -1,0 +1,4 @@
+world one
+  shelf s: used 1
+  cart c1: top Small, at s, Small x 1
+  tray t: yes x 2

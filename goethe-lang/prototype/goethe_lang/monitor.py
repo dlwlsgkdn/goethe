@@ -42,7 +42,7 @@ from .model import Model, View, ev, item_entities, safe_step
 from .registry import TIMER_KEPT, TIMER_UNEXERCISED, diag, guard_count, part
 from .result import add, failed, finish, new, warn
 from .numeric import is_member, members_text
-from .syntax import UNIT_KO, declared_whole, emitted_used, need_file, opaque_alarms, rel, utf8_file
+from .syntax import UNIT_KO, closed_field, declared_whole, emitted_used, need_file, opaque_alarms, rel, utf8_file
 from .table import free_names
 
 V2_KEYS = ("v", "seq", "t", "dir", "event", "args")     # 기록 형식 2판의 줄이 가지는 키(제안 문서 5절)
@@ -330,11 +330,14 @@ class Reader:
         return next((rec["args"][p] for p in d["params"] if self.v.names.lookups.get(p) == self.v.subject and not isinstance(rec["args"][p], dict)), None)
 
     def item_types(self, no, evn, p, ent, x, sent):
-        """목록의 항목 인자 x 의 필드의 값이 그 타입의 값인가."""
+        """목록의 항목 인자 x 의 필드의 값이 그 타입의 값인가. 이름과 다른 엔티티를 가리키는 필드는 타입이 값을 정하지 않아 보지 않는다."""
         for nm, _ in self.v.entities[ent].fields:
-            ty = self.v.field_types.get((ent, nm))
+            ty, closed = self.v.field_types.get((ent, nm)), closed_field(self.v, ent, nm)
             if ty is not None:
                 self.in_type(no, evn, {"name": f"{p}.{nm}", "type": ty}, x[nm], sent=sent)
+            elif closed and x[nm] not in closed[1]:     # 결정 494. 예전에는 수 타입만 보았다
+                raise bad_line(no, self.at(no), "value-sent" if sent else "value", event=evn, name=f"{p}.{nm}",
+                               value=shown(x[nm]), type=closed[0], allowed=", ".join(closed[1]))
 
     def check_rest(self, rec, no):
         """대상만 정한 출력으로 견준 줄의 다른 인자와 값을 본다: 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고, 값과 항목의 필드는

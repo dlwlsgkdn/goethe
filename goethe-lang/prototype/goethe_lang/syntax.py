@@ -255,6 +255,9 @@ def check_world(w, vocab, unit=False):
                         for (f, sp), val in zip(elem.fields, item):
                             # 항목의 수도 인스턴스 줄의 값이다. 새 꼴은 한계와 그 타입의 값을 본다(결정 173. 옛 꼴은 그대로)
                             if sp[0] != "num" or vocab.grammar != 2:
+                                closed = closed_field(vocab, elem.name, f)
+                                if closed and val not in closed[1]:     # 항목의 이름도 그 타입의 값이다(결정 494. 예전에는 보지 않았다)
+                                    raise bad("yesno" if yesno(elem.name, f) else "value", field=f, value=val)
                                 continue
                             over = out_of_type(vocab, elem.name, f, val)
                             if over:
@@ -394,6 +397,18 @@ def named_enum(vocab, ename, field):
     if vocab.grammar != 2:
         return None
     return vocab.enum_types.get(vocab.field_words.get((ename, field)))
+
+
+def closed_field(vocab, ename, field):
+    """새 꼴의 필드의 타입이 값을 이름으로 정해 둔 것(열거, 예·아니오. 필드에 바로 적은 것도)이면 (타입의 글, 값의 목록), 아니면 None(C-106, 결정 494).
+    vocab.field_types 에는 수 타입만 있어, 그것만 보면 이런 필드가 타입이 없는 것으로 지나간다."""
+    if vocab.grammar != 2:
+        return None
+    word, sp = vocab.field_words.get((ename, field)), vocab.entities[ename].spec(field)
+    if (ename, field) in vocab.bool_fields:
+        return word or "yes or no", ["yes", "no"]
+    vals = sp[1] if sp[0] == "enum" else vocab.enum_types.get(word)
+    return None if vals is None else (word or "one of " + ", ".join(vals), list(vals))
 
 
 def off_type(vocab, ename, field, val):

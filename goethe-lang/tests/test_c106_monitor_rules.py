@@ -28,10 +28,11 @@ monitor 가 지키는 규칙
   474       opaque 가정의 경보는 진술이 따로 요구한 것만 견준다
   465       견주지 않은 출력의 효과를 수에 더한다(472 는 대상 자신의 수). 양은 그 걸음 앞의 값에서 읽고, 늦은 출력의 것은 더하지 않는다
   466       그 수의 한계는 읽기 전에 보고, 벗어나면 멈춘다(465 의 2, 3). 멈춰도 그 앞의 위반은 낸다. 받은 줄에서 멈추면 앞 걸음에서 빠진 출력도 든다
-  468       견주지 않는 줄은 어휘의 꼴에 맞는지만 본다
+  468       견주지 않는 줄은 어휘의 꼴에 맞는지만 본다. 받지 않는 수신 사건은 값과 항목의 필드의 타입까지 본다
   488       견주는 줄에서 표의 대상은 이름이다. 다른 인자는 이름이면 인스턴스, 사전이면 항목이다
   490       견주지 않는 줄에서는 대상인 인자도 사전이면 항목이고, 어느 인스턴스도 가리키지 않는다
   491       경보에 실은 값과 항목의 필드는 그 타입의 값이다
+  494       항목의 필드를 타입에 대는 자리에서는 수도, 열거도, 예·아니오도 본다. 이름은 보지 않는다
   250       횟수는 상한 없이 센다. 다음 상태가 정해지지 않는 걸음에서는 멈춘다
   469       위반을 보았으면 증거 없이 실행만 장부에 남긴다. 위반 없이 멈추면 아무것도 남기지 않는다
   446       타이머를 지킨 것은 증거로 세지 않는다
@@ -51,7 +52,7 @@ from collections import Counter, namedtuple
 from tests.test_c42_review_fixes import read
 from tests.test_c94_review_loop_32 import folder
 
-RULES = {62, 480, 481, 452, 45, 489, 281, 463, 333, 485, 461, 476, 467, 473, 474, 465, 466, 468, 488, 490, 491, 250, 469, 446}
+RULES = {62, 480, 481, 452, 45, 489, 281, 463, 333, 485, 461, 476, 467, 473, 474, 465, 466, 468, 488, 490, 491, 494, 250, 469, 446}
 IGNORED, IMPOSSIBLE, HANDED = "ignored", "impossible", "handled by"
 LOGS, SEED = 400, 20270102       # 진술마다의 로그의 수. 넓은 견줌은 이 수를 키워 돌린다
 
@@ -61,6 +62,15 @@ Within = namedtuple("Within", "id seconds event holds")     # holds 는 참, 거
 Said = namedtuple("Said", "file world one ids state top events emitted rows rules opaque within numbers effects others items")
 Out = namedtuple("Out", "event who rest")       # 진술이 요구한 출력. 진술이 대상만 정한 경보는 rest 가 None
 Wait = namedtuple("Wait", "due within who")
+
+
+def parts(text):
+    """사건이 싣는 것이나 항목의 필드를 적은 글을 읽어 {이름: 종류}로 낸다. "k#" 은 수, "size=Small/Large" 는 그 값들 가운데 하나, 나머지는 이름이다."""
+    out = {}
+    for x in text.split():
+        name, _, words = x.partition("=")
+        out[name.strip("#")] = int if name.endswith("#") else words.split("/") if words else None
+    return out
 
 
 class Stop(Exception):
@@ -186,7 +196,7 @@ class Count:
                 if (r.after, who) not in self.seen or sum(self.got[e, who] for e in r.events) + 1 > r.most:
                     broken.append(r)
                     self.found.append(("assumption-broken", self.t, r.id))
-        alarms = dict.fromkeys(r.alarm for r in broken if r.alarm)
+        alarms = dict.fromkeys(a for r in broken for a in (r.alarm or "").split())
         return [Out(a, who, self.bare(a)) for a in alarms], any(r.drop for r in broken)
 
     def step(self, event, who, args, row):
@@ -250,7 +260,7 @@ class Count:
             if hit.rest is None:
                 self.by(491)
                 self.typed(event, args)
-                if any(isinstance(x, str) and x not in said.others.get(p, ()) for p, x in rest.items()):
+                if any(isinstance(x, str) and x not in said.others.get(p, ()) for p, x in rest.items() if not parts(said.events[event])[p]):
                     raise Stop
             self.owed.remove(hit)
             self.start(event, who)
@@ -284,12 +294,12 @@ class Count:
     def shape(self, event, args, strict):
         self.by(488 if strict else 468)
         said = self.said
-        for p in said.events[event].split():
-            x = args[p.strip("#")]
-            if p.endswith("#"):
-                ok = type(x) is int
+        for p, kind in parts(said.events[event]).items():
+            x = args[p]
+            if kind:
+                ok = type(x) is (int if kind is int else str)
             elif isinstance(x, dict):
-                ok = p in said.items and not (strict and p == said.one) and type(x[said.items[p][1]]) is int
+                ok = p in said.items and not (strict and p == said.one) and all(type(x[f]) is (k if k is int else str) for f, k in parts(said.items[p]).items())
             else:
                 ok = not (strict and p in said.items and p != said.one and not said.others.get(p))
             if not ok:
@@ -297,10 +307,19 @@ class Count:
 
     def typed(self, event, args):
         """실은 값과 항목의 필드가 그 타입의 값인가."""
-        for p in self.said.events[event].split():
-            x = args[p.strip("#")]
-            if p.endswith("#") and not self.fits(x) or isinstance(x, dict) and not self.fits(x[self.said.items[p][1]]):
+        for p, kind in parts(self.said.events[event]).items():
+            if isinstance(args[p], dict):
+                self.item(p, args[p])
+            elif not self.of(kind, args[p]):
                 raise Stop
+
+    def item(self, p, x):
+        self.by(494)
+        if not all(self.of(kind, x[f]) for f, kind in parts(self.said.items[p]).items()):
+            raise Stop
+
+    def of(self, kind, x):
+        return kind is None or (self.fits(x) if kind is int else x in kind)
 
     def fits(self, x):
         return 0 <= x <= self.said.top
@@ -311,6 +330,8 @@ class Count:
 
         def value(name, of=None):
             x = args[name]
+            if isinstance(x, dict):
+                self.item(name, x)
             x = x if of is None else x[of] if isinstance(x, dict) else self.before.get((x, of))
             if x is None or not self.fits(x):
                 raise Stop
@@ -431,13 +452,23 @@ VIEW = said(        # 대상이 목록의 항목이기도 하다
      row(ALL, "Ask", HANDED)],
     [Rule("A1", ["Look"], "Told", 5, False, "Left")],
     numbers={("p0", "need"): 1, ("s", "used"): 1}, effects={"Used": ("shelf", "used", lambda value: value("line", "need"))},
-    others={"cart": ["c1"], "shelf": ["s"]}, items={"line": ("sku", "need")})
+    others={"cart": ["c1"], "shelf": ["s"]}, items={"line": "sku need#"})
 
 ALARM = said(       # 경보가 항목과 값을 싣는다
     "alarm.goethe", "one.world", "cart", "c1", {"Go": "cart", "Fix": "cart", "Oh": "cart line k#", "Did": "cart k#"}, "Oh Did",
     [row(ALL, "Go", ALL, emits=[("Did", {"k": 1})]),
      row(ALL, "Fix", ALL)],
-    [Rule("A1", ["Fix"], "Go", 1, True, "Oh")], items={"line": ("sku", "need")})
+    [Rule("A1", ["Fix"], "Go", 1, True, "Oh")], items={"line": "sku need#"})
+
+ORDER = said(       # 항목의 필드와 사건의 값이 열거와 예·아니오다. 효과가 그런 항목의 수를 읽는다
+    "order.goethe", "one.world", "cart", "c1",
+    {**only("cart", "Go Fix Pack"), "Did": "cart k#", "Oh": "cart line top=Small/Large", "Uh": "cart mark ok=yes/no", "Eh": "cart tag",
+     "Other": "line", "Mine": "tray mark size=Small/Large", "Used": "shelf line"}, "Did Oh Uh Eh",
+    [row(ALL, "Go", ALL, emits=lambda now: [("Did", {"k": now.num("used", "s")})]),
+     row(ALL, "Fix Pack", ALL)],
+    [Rule("A1", ["Fix"], "Go", 1, True, "Oh"), Rule("A2", ["Pack"], "Go", 2, False, "Uh Eh")],
+    numbers={("s", "used"): 1}, effects={"Used": ("shelf", "used", lambda value: value("line", "need"))}, others={"shelf": ["s"], "tray": ["t"]},
+    items={"line": "size=Small/Large need#", "mark": "fresh=yes/no need#", "tag": "hue=Red/Blue loose=yes/no"})
 
 ANSWER = said(      # 수를 바꾸는 효과, 넘긴 칸, opaque 의 경보, 기한 넷
     "answer.goethe", "desk.world", "ticket", "a b",
@@ -481,9 +512,9 @@ RELAY = said(       # Ring 과 Call 을 받기도 내보내기도 한다. Ring �
      Rule("A2", ["Dim"], "Start", 1, False, "Call"),
      Rule("A3", ["Call"], "Start", 2, False, "Echo"),
      Rule("T1", ["Ring"], "Start", 2, True, "Echo", timer=True)],
-    top=3, within=[Within("L1", 3, "Ring", lambda now: now.count("Echo") >= 1)], others={"hall": ["h"]}, items={"lamp": ("room", "watts")})
+    top=3, within=[Within("L1", 3, "Ring", lambda now: now.count("Echo") >= 1)], others={"hall": ["h"]}, items={"lamp": "room watts#"})
 
-HOMES = {("petition", "c104"): [PETITION], ("counted", "c106"): [VOID, TICK], ("share", "c106"): [VIEW], ("alarm", "c106"): [ALARM],
+HOMES = {("petition", "c104"): [PETITION], ("counted", "c106"): [VOID, TICK], ("share", "c106"): [VIEW], ("alarm", "c106"): [ALARM], ("closed", "c106"): [ORDER],
          ("watch", "c106"): [ANSWER, RELAY]}
 
 
@@ -500,15 +531,17 @@ def random_log(said, rng):
     def number():
         return rng.choice((-1, said.top + 1)) if often(slip / 2) else rng.choice((0, 1, 1, 2, said.top))
 
+    def word(kind):
+        return rng.choice(("Huge", "maybe")) if often(slip / 2) else rng.choice(kind)
+
     def item(p):
-        name, size = said.items[p]
-        return {name: "a", size: number()}
+        return {f: "a" if kind is None else number() if kind is int else word(kind) for f, kind in parts(said.items[p]).items()}
 
     def args(event, who):
         out = {}
-        for p in said.events[event].split():
-            if p.endswith("#"):
-                out[p[:-1]] = number()
+        for p, kind in parts(said.events[event]).items():
+            if kind:
+                out[p] = number() if kind is int else word(kind)
             elif p in said.items and often(0.2 if p == said.one else 0.8):
                 out[p] = item(p)
             elif p == said.one:

@@ -1,0 +1,2 @@
+# C-106(결정 494): 바르게 적은 항목은 전처럼 읽는다
+check w/order.goethe --world w/one.world

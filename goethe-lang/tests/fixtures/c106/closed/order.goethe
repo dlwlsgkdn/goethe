@@ -1,0 +1,37 @@
+feature Order                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  Fix: only after Go, at most 1 in total
+      if broken: drop, emit Oh
+      requires monitored
+  A2  Pack: only after Go, at most 2 in total
+      if broken: emit Uh, emit Eh
+      requires monitored
+
+observes
+  received : Go, Fix, Pack
+  emitted  : Did, Oh, Uh, Eh
+  state    : none
+
+reactions Cart
+  | # | on   | when | does    | emits                |
+  | 1 | Go   | any  | nothing | Did(k: cart.at.used) |
+  | 2 | Fix  | any  | nothing | nothing              |
+  | 3 | Pack | any  | nothing | nothing              |
+  requires checked, tested
+
+always
+  I1  for every cart in carts: for every x in cart.lines: not (x.size equals Large)
+      requires checked
+  I2  for every tray in trays: for every x in tray.marks: x.fresh equals yes
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

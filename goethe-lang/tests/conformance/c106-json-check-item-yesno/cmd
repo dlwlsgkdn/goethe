@@ -1,0 +1,2 @@
+# C-106(결정 494): 예·아니오 타입의 이름 자리에 적은 maybe 도 같다
+check w/order.goethe --world w/maybe.world --json
