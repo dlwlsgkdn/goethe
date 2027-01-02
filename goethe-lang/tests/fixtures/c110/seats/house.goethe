@@ -1,0 +1,4 @@
+vocabulary House                              owner: human  grammar: 2
+
+type Num  is integer, between 0 and 9 inclusive
+type Seat is one of window, aisle, free

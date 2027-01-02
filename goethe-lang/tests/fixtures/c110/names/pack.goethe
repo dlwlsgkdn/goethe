@@ -1,0 +1,42 @@
+feature Pack                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  End: only after Go, at most 1 in total
+      if broken: drop, emit Said
+      requires monitored
+
+observes
+  received : Go, End
+  emitted  : Took, Said, Seen, Near
+  state    : Cart.status, Cart.phase, Cart.paid, Shelf.held
+
+lifecycle Cart.status                         resting: Open, Full, Shut
+  | # | in         | on  | when                               | next | does                                                                                                                           | emits                                                                                                                                  |
+  | 1 | Open       | Go  | fits(whole: cart) equals yes       | Full | cart.paid becomes (sum of added.need for added in cart.lines where added.need at most 3) since guard; cart.phase becomes late | for every taken in cart.lines: Took(line: taken, much: Fee(amount: taken.need, way: cart.phase)), Said(now_phase: late)                |
+  | 2 | Open       | Go  | not (fits(whole: cart) equals yes) | Open | nothing                                                                                                                        | Said(now_phase: cart.phase)                                                                                                            |
+  | 3 | Full       | End | any                                | Shut | nothing                                                                                                                        | for every left in lines of carts in Full: Seen(line: left, shelf: shelf of left.item), for every beside in shelfs: Near(shelf: beside) |
+  | 4 | Full, Shut | Go  | ignored |
+  | 5 | Open       | End | ignored |
+  | 6 | Shut       | End | impossible since A1 |
+  requires checked
+
+always
+  I1  for every any_shelf in shelfs: any_shelf.held at most 5
+      requires checked
+  I2  for every any_cart in carts in Shut: (count of End(any_cart)) equals 1
+      requires checked
+
+within
+  L1  within 2 days of Took(waiting): waiting.status is one of Full, Shut
+      requires checked
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Go(c1)
+      expect: (c1.phase equals late) and ((count of Said(c1)) equals 1)

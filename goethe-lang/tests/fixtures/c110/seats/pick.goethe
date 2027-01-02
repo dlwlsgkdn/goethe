@@ -1,0 +1,10 @@
+decision Pick(s: Seat, n: Num) : Num          uses House  grammar: 2
+unapproved
+
+table
+  | # | n           | s                     | result |
+  | 1 | at most 4   | window                | 1      |
+  | 2 | at most 4   | is one of aisle, free | 3      |
+  | 3 | more than 4 | free                  | 4      |
+always
+  none

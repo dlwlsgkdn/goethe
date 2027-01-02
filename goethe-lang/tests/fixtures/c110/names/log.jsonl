@@ -1,0 +1,9 @@
+{"v": 2, "seq": 0, "t": 0, "dir": "in", "event": "Go", "args": {"cart": "c1"}}
+{"v": 2, "seq": 1, "t": 1, "dir": "out", "event": "Took", "args": {"cart": "c1", "line": {"item": "a", "need": 1}, "much": 1}}
+{"v": 2, "seq": 2, "t": 2, "dir": "out", "event": "Took", "args": {"cart": "c1", "line": {"item": "b", "need": 1}, "much": 1}}
+{"v": 2, "seq": 3, "t": 3, "dir": "out", "event": "Said", "args": {"cart": "c1", "now_phase": "late"}}
+{"v": 2, "seq": 4, "t": 4, "dir": "in", "event": "End", "args": {"cart": "c1"}}
+{"v": 2, "seq": 5, "t": 5, "dir": "out", "event": "Seen", "args": {"cart": "c1", "line": {"item": "a", "need": 1}, "shelf": "a"}}
+{"v": 2, "seq": 6, "t": 6, "dir": "out", "event": "Seen", "args": {"cart": "c1", "line": {"item": "b", "need": 1}, "shelf": "b"}}
+{"v": 2, "seq": 7, "t": 7, "dir": "out", "event": "Near", "args": {"cart": "c1", "shelf": "a"}}
+{"v": 2, "seq": 8, "t": 8, "dir": "out", "event": "Near", "args": {"cart": "c1", "shelf": "b"}}

@@ -1,0 +1,14 @@
+decision Fee(amount: Num, way: Phase) : Num   uses Shop  grammar: 2
+unapproved
+
+table
+  | # | amount      | way   | result          |
+  | 1 | at most 2   | early | Base(n: amount) |
+  | 2 | at most 2   | late  | 1               |
+  | 3 | more than 2 | any   | 3               |
+always
+  I1  result at most 3
+      requires checked
+examples
+  E1  call: Fee(amount: 2, way: late)
+      expect: result equals 1

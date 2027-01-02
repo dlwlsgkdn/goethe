@@ -1,0 +1,35 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- 사람이 이름을 짓는 자리를 모두 한 번씩 쓴다. 시험이 그 이름을 검사기 안의 표지와 같은 낱말로 바꾼다(C-110, 56-1).
+type Num   is integer, between 0 and 9 inclusive
+type Phase is one of early, late
+
+entity Shelf
+  held : Num (changes)
+
+entity Line
+  item : Item
+  need : Num
+
+entity Cart
+  status : one of Open, Full, Shut
+  phase  : Phase (changes)
+  paid   : Num (changes)
+  lines  : list of Line
+
+define room(shelf) : Num
+  is (5 - shelf.held) since Pack.I1
+define fits(whole: Cart) : yes or no
+  is for every each_line in whole.lines: each_line.need at most room(shelf: shelf of each_line.item)
+
+event Go(cart)
+event End(cart)
+event Took(cart, line, much: Num)
+  effect: shelf of line.item held increases by line.need
+event Said(cart, now_phase: Phase)
+event Seen(cart, line, shelf)
+event Near(cart, shelf)
+
+-- 이 기능과 범위가 쓰지 않는 줄. check 가 참고로 적는다.
+type Spare is one of idle, busy
+event Never(cart)

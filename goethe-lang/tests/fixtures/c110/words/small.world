@@ -1,0 +1,5 @@
+world small
+  values Num: 0, 1
+  shelf a: held 1
+  cart var: a x 1
+  cart list: a x 2
