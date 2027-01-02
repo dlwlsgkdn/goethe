@@ -2107,9 +2107,9 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 `test_c107_review_loop_54.py`가 단위 시험입니다(21개). `BlankTest`가 빈칸의 꼴과 자리마다의 오류와 막지 않는 글을, `CountTest`가 이웃을, `SameTextTest`가 `diff`의 글을, `ReturnedTest`와 `ReturnedNameTest`가 `test`의 글을 봅니다. 판정이 그대로인 것도 함께 봅니다.
 
-### 항목의 수의 꼴, 한 번만 적는 충돌, 이름의 자리에 온 값 (C-108)
+### 항목의 수의 꼴, 한 번만 적는 충돌, 이름의 자리에 온 값과 객체 (C-108)
 
-`cmd`의 주석이 `C-108`로 시작하는 사례입니다. 고정 자료는 `fixtures/c108/`의 `items`(55-1), `told`와 `changed`(55-2의 이전 것과 바꾼 파일), `named`(55-3)입니다. 괄호는 고치기 전(`e6269d2b`)의 종료 코드입니다.
+`cmd`의 주석이 `C-108`로 시작하는 사례입니다. 고정 자료는 `fixtures/c108/`의 `items`(55-1), `told`와 `changed`(55-2의 이전 것과 바꾼 파일), `named`(55-3과 이름처럼 찍히는 객체)입니다. 괄호는 고치기 전(`e6269d2b`)의 종료 코드입니다.
 
 | 사례 | 종료 코드 | 고정하는 것 |
 | --- | --- | --- |
@@ -2119,8 +2119,10 @@ $ python3 goethe.py check place_order_missing_row.goethe
 | `c108-diff-conflict-two-reasons` | 1(1) | 새 범위에서 다른 까닭으로도 어긋나는 예시는 둘 다 적음 |
 | `c108-test-word-for-name` | 1(1) | 이름 `true`의 자리에 `True`를 돌려준 구현의 줄이 진술의 줄과 갈림(55-3) |
 | `c108-test-result-seven` | 1(1) | 이름 `7`의 결과에 수 7을 돌려준 함수의 줄이 답과 갈림 |
+| `c108-test-object-like-name` | 1(0) | 이름과 같은 글로 찍히는 `class Tag(Enum)`의 값은 그 이름이 아님(결정 499). 전에는 `tested`가 남았음 |
+| `c108-test-object-that-is-text` | 0(0) | `class Tag(str, Enum)`의 값은 그 글임 |
 
-`test_c108_review_loop_55.py`가 단위 시험입니다(18개). `ItemNumberTest`가 항목의 수를, `TwiceTest`가 바뀐 파일과 어긋난 까닭을 짝지은 `diff`를, `SameLineTest`가 자리(사건의 여섯, 상태의 둘, 함수의 결과)와 값의 꼴 32가지를 모두 짝지어 "불일치이면 두 글이 다르다"를 봅니다.
+`test_c108_review_loop_55.py`가 단위 시험입니다(24개). `ItemNumberTest`가 항목의 수를, `TwiceTest`가 바뀐 파일과 어긋난 까닭을 짝지은 `diff`를, `SameLineTest`가 자리(사건의 여섯, 상태의 둘, 함수의 결과)와 값의 꼴 32가지를 모두 짝지어 "불일치이면 두 글이 다르다"를, `ObjectTest`가 자리마다 이름처럼 찍히는 객체와 글의 하위 타입을 봅니다.
 
 ## 단위 시험을 조각으로 나눠 돌림
 

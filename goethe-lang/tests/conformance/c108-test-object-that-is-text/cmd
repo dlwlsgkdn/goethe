@@ -1,0 +1,2 @@
+# C-108(결정 499): 글의 하위 타입인 Enum(class Tag(str, Enum))의 값은 그 글이다
+test w/order.goethe --world w/one.world --impl w/names.py --walks 40 --length 12

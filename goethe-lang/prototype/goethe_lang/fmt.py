@@ -7,6 +7,18 @@ import json
 
 from .ir import NV
 from .model import placed
+from .registry import part
+
+
+class Thing(str):
+    """구현(Python 클래스)이 돌려준, JSON 으로 옮기지 못하는 객체(결정 499). 글은 함수의 결과처럼 '<repr> (수나 글이 아닌 객체)' 라 진술의 어떤 이름과도 같지
+    않다."""
+
+    def __new__(cls, shown):
+        return super().__new__(cls, part("test-mismatch", "object", text=shown))
+
+    def __repr__(self):     # 상태의 사전을 적은 글에서 따옴표가 글로 돌려준 것처럼 보이지 않게
+        return str(self)
 
 
 def fmt_ev(e):
@@ -19,6 +31,8 @@ def fmt_ev(e):
 
 def json_text(x):
     """로그나 구현이 준 값 x 를 글에 적을 JSON. 너무 깊이 겹쳐 글로 옮기지 못하면 줄임표다(C-63. 예전에는 RecursionError)."""
+    if isinstance(x, Thing):
+        return str(x)
     try:
         return json.dumps(x, ensure_ascii=False)
     except (RecursionError, ValueError, TypeError):

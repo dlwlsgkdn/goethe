@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""C-108 의 시험: 평가 반복 55바퀴의 발견 셋.
+"""C-108 의 시험: 평가 반복 55바퀴의 발견 셋과 그 이웃 하나.
 
 1. Python 클래스의 구현이 목록의 항목의 수를 True 나 2.0 으로 돌려주어도 맞음이던 것(55-1, 결정 498).
 2. 어휘나 범위가 함께 바뀌면 diff 가 같은 예시의 충돌을 자체 검사와 충돌에 두 번 적던 것(55-2, 결정 484의 4).
 3. 이름의 자리에 온 True, False, None 이 그 이름의 글과 같아, test 가 어긋났다는 두 줄이 같은 글이던 것(55-3). 자리와 값의 꼴을 모두 짝지어 본다.
+4. 이웃: 수나 글이 아닌 객체의 __repr__ 이 이름과 같은 글이면 맞음이던 것(결정 499).
 자료는 fixtures/c108 의 items, told, named 다.
 
   cd goethe-lang
@@ -284,6 +285,123 @@ class SameLineCommandTest(Case):
 
     def test_a_right_one(self):
         self.assertEqual(self.tried("order.goethe")[0], 0)
+
+
+PROTOTYPE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "prototype")
+LIKE = '''
+
+import enum
+
+
+class Word:
+    """글이 아닌 객체. 찍으면 text 다."""
+    def __init__(self, text):
+        self.text = text
+
+    def __repr__(self):
+        return self.text
+
+
+class Plain(enum.Enum):
+    def __repr__(self):
+        return self.value
+
+
+class Text(str, enum.Enum):
+    def __repr__(self):
+        return "다른 글"
+
+
+class Sub(str):
+    def __repr__(self):
+        return "다른 글"
+    __str__ = __repr__
+
+
+def plain(text):
+    return Plain("P", {"A": text}).A
+
+
+def text(text):
+    return Text("T", {"A": text}).A
+
+
+def number(n):
+    return enum.IntEnum("N", {"A": n}).A
+'''
+
+
+class ObjectTest(Case):
+    """결정 499. 수나 글이 아닌 객체는 그 글이 이름과 같아도 이름이 아니다. 글이나 정수를 물려받은 객체는 그 글이고 수다. 구현은 다른 프로세스에서 돈다."""
+    NAME = "named"
+    OBJECTS, TEXTS = ("Word", "plain"), ("text", "Sub")
+    SAYS = " (수나 글이 아닌 객체)"
+
+    def put(self, name, world, feature, *edits, owner="c108"):
+        self.NAME, self.WORLD = name, world
+        self.c = folder(self, name, owner)
+        for old, new in edits:
+            self.c.edit("service.py", old, new)
+        self.c.write("service.py", LIKE + read(self.c.path("service.py")))
+        return self.tried(feature)
+
+    def each(self, place, want, *where):
+        """place 는 (옛 글, {} 에 만드는 함수를 넣을 새 글). want 는 객체일 때의 글이다."""
+        old, new = place
+        for make in self.OBJECTS:
+            with self.subTest(new, make=make):
+                self.assertEqual(self.put(*where[:3], (old, new.format(make)), **dict(where[3:])), (1, want, False))
+        for make in self.TEXTS:
+            with self.subTest(new, make=make):
+                self.assertEqual(self.put(*where[:3], (old, new.format(make)), **dict(where[3:])), (0, None, True))
+
+    def test_each_place_of_an_event(self):
+        where = "named", "one.world", "order.goethe"
+        line = "c1: seen Off → true, n 0 → 1, emits Did(c1{}, true{}, 1, false{}, k: 1, lv: true{})"
+        for k, place in enumerate((('("Did", cart, tag', '("Did", {}(cart), tag'), ("cart, tag, need", "cart, {}(tag), need"), ('self.carts[cart]["at"], {', '{}(self.carts[cart]["at"]), {{'),
+                                   ('"lv": self.tag(cart)', '"lv": {}(self.tag(cart))'))):
+            self.each(place, line.format(*(self.SAYS if i == k else "" for i in range(4))), *where)
+        self.each(('("Did", cart', '({}("Did"), cart'), "c1: seen Off → true, n 0 → 1, emits Did" + self.SAYS + "(c1, true, 1, false, {'k': 1, 'lv': 'true'})", *where)
+
+    def test_a_feature_that_sends_no_values(self):
+        """예전 꼴의 접점(order_state, reserved)이고 사건에 값이 없다."""
+        self.WORLD = "small.world"
+        for make, code in (("Word", 1), ("plain", 1), ("text", 0), ("Sub", 0)):
+            for old, new in (('("OrderConfirmed", oid)', '({}("OrderConfirmed"), oid)'), ('("StockReserved", oid, sku', '("StockReserved", oid, {}(sku)'), ('oid: o["state"] for', 'oid: {}(o["state"]) for')):
+                with self.subTest(new, make=make):
+                    self.c = folder(self, "named", "c108")
+                    for name in ("commerce.goethe", "place_order.goethe", "small.world"):
+                        self.c.write(name, read(os.path.join(PROTOTYPE, name)))
+                    source = read(os.path.join(PROTOTYPE, "order_service.py"))
+                    self.assertEqual(source.count(old), 1, old)
+                    self.c.write("service.py", LIKE + source.replace(old, new.format(make)))
+                    got = self.tried("place_order.goethe")
+                    self.assertEqual((got[0], self.SAYS in str(got[1]), got[2]), (code, code == 1, code == 0))
+
+    def test_an_alert(self):
+        """if broken 의 경보는 대상만 견주어도 되지만(결정 491) 실은 것은 그 타입의 값이어야 한다."""
+        where = "alarm", "one.world", "alarm.goethe", ("owner", "c106")
+        for place, want in ((('ITEM, K = ("a", 1)', 'ITEM, K = ({}("a"), 1)'), "c1: emits Oh(c1, a" + self.SAYS + ", 1, k: 1)"), (('("Oh", cart', '("Oh", {}(cart)'), "c1: emits Oh(c1" + self.SAYS + ", a, 1, k: 1)"),
+                            (('("Oh", cart', '({}("Oh"), cart'), "c1: emits Oh" + self.SAYS + "(c1, a, 1, {'k': 1})")):
+            self.each(place, want, *where)
+
+    def test_the_state(self):
+        self.each(("dict(self.state)", "{{k: {}(v) for k, v in self.state.items()}}"), "사건은 같지만 상태가 다릅니다: Cart.state {'c1': Shut" + self.SAYS + "}", "items", "two.world", "pack.goethe")
+
+    def test_the_keys_of_the_state(self):
+        """열쇠는 전에도 그랬다. 글이 아닌 열쇠는 타입의 이름을 붙여 적는다."""
+        for make, code in (("Word", 1), ("plain", 1), ("text", 0)):
+            for old, new in (("dict(self.state)", f"{{{make}(k): v for k, v in self.state.items()}}"), ('{"Cart.state": dict', f'{{{make}("Cart.state"): dict')):
+                with self.subTest(new):
+                    self.assertEqual(self.put("items", "two.world", "pack.goethe", (old, new))[0], code)
+
+    def test_a_number(self):
+        """정수를 물려받은 값은 수다. 수와 같은 글로 찍히는 객체는 전에도 수가 아니었고, 글로 적던 것을 객체라고 적는다."""
+        line = "c1: Open → Shut, emits Put(c1, a, {}), Put(c1, b, 2), Say(c1, k: {})"
+        for a, k, want in (("number(1)", "number(1)", None), ('Word("1")', "1", line.format("1" + self.SAYS, 1)), ("1", 'Word("1")', line.format(1, "1" + self.SAYS))):
+            with self.subTest(a=a, k=k):
+                got = self.put("items", "two.world", "pack.goethe", ('NEED, K = {"a": 1, "b": 2}, 1', "NEED, K = {}, 1"), ("        self.state = {", f'        NEED.update(a={a}, b=2)\n        global K\n        K = {k}\n        self.state = {{'))
+                self.assertEqual(got, (0, None, True) if want is None else (1, want, False))
 
 
 if __name__ == "__main__":
