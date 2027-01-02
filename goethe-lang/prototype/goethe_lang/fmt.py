@@ -5,6 +5,9 @@
 """
 import json
 
+from .ir import NV
+from .model import placed
+
 
 def fmt_ev(e):
     """시나리오의 한 걸음. 받은 사건의 값이 있으면 'Insert(m1, coin: 500)' 이다(C-37 라)."""
@@ -55,17 +58,45 @@ def alert_owner(m, broken):
     return "타이머의" if ids and ids[0] in timers else "가정의"
 
 
-def describe(m, pre, r, o, also=(), alert=True):
+def fmt_named(m, em):
+    """fmt_ems 의 꼴에 엔티티 인자의 이름을 붙인 글: Did(c1, line: {size: Large, need: 2}, shelf: s, k: 1). 대상은 전처럼 이름 없이 맨 앞이고, 이름을
+    붙일 수 없는 사건(if broken 의 경보처럼 대상만 낸 것)은 전처럼 적는다."""
+    def one(x):
+        ents = tuple(y for y in x[2:] if not isinstance(y, NV))
+        names = placed(m.vocab, m.world, x[0], ents)
+        if not names:
+            return fmt_em(x)
+        args = {}
+        for name, v in names:       # 목록의 항목의 자리는 line.size 처럼 적혀 있다(model.sent_places)
+            p, dot, field = name.partition(".")
+            args.setdefault(p, []).append(f"{field}: {v}" if dot else f"{v}")
+        items = {n.partition(".")[0] for n, _ in names if "." in n}
+        return fmt_em(x[:2] + tuple(f"{p}: " + ("{" + ", ".join(vs) + "}" if p in items else vs[0]) for p, vs in args.items())
+                      + tuple(y for y in x[2:] if isinstance(y, NV)))
+    return ", ".join(sorted(map(one, em))) or "nothing"
+
+
+def describe_pair(one, two):
+    """diff 의 한 차이의 두 줄. one 과 two 는 describe 의 인자 (모델, 앞 상태, 걸음, 인스턴스)다. 두 글이 같으면 내보낸 사건의 인자에 이름을 붙여
+    무엇이 갈렸는지 보인다. diff 는 인자를 이름으로 견주므로(결정 483) 이름만 바뀌면 값의 글은 같다(평가 반복 54바퀴의 54-2)."""
+    texts = describe(*one), describe(*two)
+    return texts if texts[0] != texts[1] else (describe(*one, named=True), describe(*two, named=True))
+
+
+def describe(m, pre, r, o, also=(), alert=True, named=False):
     """걸음 하나의 글. also 는 이 걸음이 바꾸지 않았어도 함께 보일 대상의 필드다(questions 의 does 변이, 결정 172). alert 가
-    거짓이면 넘긴 칸의 경보를 적지 않는다(test 는 그 뒤에 경보를 따로 적는다. impl.compare_all 의 fail)."""
+    거짓이면 넘긴 칸의 경보를 적지 않는다(test 는 그 뒤에 경보를 따로 적는다. impl.compare_all 의 fail). named 이면 내보낸 사건의 인자에
+    이름을 붙인다(describe_pair)."""
+    def sent(em):
+        return fmt_named(m, em) if named else fmt_ems(em)
     if r.kind == "broken":
-        return f"{broken_names(m, r.info)} 위반으로 처리: 사건을 버리고 emits {fmt_ems(r.em)}"
+        return f"{broken_names(m, r.info)} 위반으로 처리: 사건을 버리고 emits {sent(r.em)}"
     # 가정이 깨졌지만 drop 이 없어 표대로 처리한 걸음은 info 에 그 가정이 있다(C-20 비교, 발견 12). info 가 다른 것을 담는 걸음(행이
     # 없는 칸, 넘긴 칸 따위)은 이 글을 쓰지 않는다
     kept = f", {broken_names(m, r.info)} 위반이지만 사건을 버리지 않음" if r.info and r.kind in KEEPS else ""
     table = getattr(m.f, "table", "lifecycle")
     if r.kind == "ignored":
-        return f"무시{(' (emits ' + fmt_ems(r.em) + ')') if r.em else ''}  ({table} #{r.row}{kept})"
+        return f"무시{(' (emits ' + sent(r.em) + ')') if r.em else ''}  ({table} #{r.row}{kept})"
     t = getattr(m, "by_id", {}).get(r.row) if r.kind == "transition" else None
     if t is not None and t.form == 2:
         # 새 꼴의 행(C-37 라): does 가 바꾼 필드마다 이전 값 → 새 값. 내보낸 사건의 어휘 효과가 대상 자신의 필드를 바꾸면
@@ -80,18 +111,18 @@ def describe(m, pre, r, o, also=(), alert=True):
         # diff 가 같은 글의 이전·이후 두 줄을 보였다(평가 반복 3바퀴의 오류 8, 1단계의 사)
         parts += [f"{i}.{f} {a} → {b}" for (k, i, f), a, b in zip(getattr(m, "dyn", ()), pre[1], r.st[1])
                   if a != b and (k, i) != (m.subject, o)]
-        parts.append(f"emits {fmt_ems(r.em)}")
+        parts.append(f"emits {sent(r.em)}")
         return f"{o}: {', '.join(parts)}  ({table} #{r.row}{kept})"
     if r.kind == "transition":
-        return (f"{o}: {m.ostate(pre, o)} → {m.ostate(r.st, o)}, emits {fmt_ems(r.em)}"
+        return (f"{o}: {m.ostate(pre, o)} → {m.ostate(r.st, o)}, emits {sent(r.em)}"
                 f"  ({table} #{r.row}{kept})")
     # drop 없는 가정이 깨진 사건이 전이가 아닌 칸에 닿으면 상태는 그대로이고 if broken 의 경보만 낸다(model._step). 두 진술이 경보만
     # 다를 때 같은 두 줄이 되지 않게 적는다(평가 반복 18바퀴의 오류 7, C-66)
-    alerts = f", emits {fmt_ems(r.em)}" if r.em and alert else ""
+    alerts = f", emits {sent(r.em)}" if r.em and alert else ""
     if r.kind == "handled":
         return f"{r.info} 기능이 처리{alerts}  ({table} #{r.row})"
     if r.kind == "impossible" and r.em:     # drop 없는 가정이 깨진 사건이 닿았다: 상태는 그대로이고 경보만 낸다(C-63)
-        return f"{o}: 상태와 필드는 그대로, emits {fmt_ems(r.em)}  ({table} #{r.row}, 일어날 수 없다고 진술한 칸{kept})"
+        return f"{o}: 상태와 필드는 그대로, emits {sent(r.em)}  ({table} #{r.row}, 일어날 수 없다고 진술한 칸{kept})"
     if r.kind == "impossible":
         return f"일어날 수 없다고 진술한 칸  ({table} #{r.row})"
     if r.kind == "wd":
