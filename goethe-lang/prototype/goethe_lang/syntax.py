@@ -1417,11 +1417,11 @@ def bind_subject(vocab, feat, later=None):
             if kind == elem:
                 raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "item"))
             if vocab.grammar == 2:      # PR #172의 남은 질문 (3)5, (5)5의 권고(1단계의 사)
-                why = None
-                if (kind, eff["field"]) not in vocab.changes:
-                    why = part("effect-target", "changes", entity=kind, field=eff["field"])
-                elif kind == vocab.subject and evn in getattr(feat, "emitted", ()):
+                why = None      # (changes) 를 붙이라는 글은 붙이면 풀리는 효과에만 한다(C-111. 예전에는 먼저 보았다)
+                if kind == vocab.subject and evn in getattr(feat, "emitted", ()):
                     why = part("effect-target", "own", entity=kind, event=evn)
+                elif (kind, eff["field"]) not in vocab.changes:
+                    why = part("effect-target", "changes", entity=kind, field=eff["field"])
                 if why is not None:
                     err = GoetheError("effect-target", at, text=eff["text"], reason=why)
                     if later is None:

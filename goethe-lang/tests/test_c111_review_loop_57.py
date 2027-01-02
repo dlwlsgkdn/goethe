@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
-"""C-111 의 시험: 평가 반복 57바퀴의 글 하나와 작은 글 하나. 도구는 바꾸지 않았고, 안내서가 적은 것이 사실인지 본다.
+"""C-111 의 시험: 평가 반복 57바퀴의 글 하나와 작은 글 하나. 안내서가 적은 것이 사실인지와, 오류가 (changes) 를 붙이라고 하는 때를 본다.
 
 1. 표의 does 가 바꾸는 필드는 수, 열거, 예·아니오뿐이다(57-1, 결정 177). (changes) 는 어느 타입의 필드에나 붙는다. 자료는 fixtures/c111/kinds 로,
    언어 안내서 2장이 적은 필드의 타입마다 필드가 하나씩 있다.
 2. 예·아니오를 내는 부름끼리는 equals 와 is not 으로 견준다(결정 275).
+3. (changes) 를 붙이라는 오류는 그것을 붙이면 풀리는 갱신과 효과와 bound 에만 난다.
 
   cd goethe-lang
   python3 -m unittest tests.test_c111_review_loop_57
 """
 import os
+import re
 import unittest
 
 from tests.test_c42_review_fixes import codes, errors, read
@@ -66,6 +68,83 @@ class KindsTest(unittest.TestCase):
                            ("guide-human.md", "대상의 상태와 수, 열거, 예·아니오 필드")):
             with self.subTest(path):
                 self.assertIn(want, read(os.path.join(DOCS, path)))
+
+
+class MarkTest(unittest.TestCase):
+    """예전에는 (changes) 가 없으면 바꿀 수 없는 필드나 없는 필드에도 그것을 붙이라고 했다. 붙이면 다른 오류가 났다."""
+    ADVICE = "(changes) 가 붙은 필드만"
+
+    def told(self, edits, marked=()):
+        """어휘의 (changes) 를 모두 떼고 marked 의 (엔티티, 필드)에만 붙인 진술의 오류."""
+        c = folder(self, "kinds", "c111")
+        out, ent = [], None
+        for ln in read(c.path("boxes.goethe")).replace(" (changes)", "").split("\n"):
+            ent = ln.split()[1] if ln.startswith("entity ") else ent
+            out.append(ln + " (changes)" if re.match(r"  \w+ +: ", ln) and (ent, ln.split()[0]) in marked else ln)
+        c.write("boxes.goethe", "\n".join(out))
+        for name, old, new in edits:
+            c.edit(name, old, new)
+        res = c.check("put_box.goethe")
+        return res["exit"], [d for d in errors(res) if d["code"] in ("row-update", "effect-target", "world-bound")]
+
+    def test_the_advice_works_when_followed(self):
+        """필드와 갱신의 꼴을 모두 짝지어, 붙이라고 한 것은 붙이면 풀리고 그 밖에는 붙이라고 하지 않는다."""
+        values = {"held": "2", "lamp": "Off", "hue": "Blue", "lit": "yes"}
+        advised = set()
+        for field in ("held", "lamp", "hue", "lit", "shelf", "label", "lines", "id", "typo"):
+            value = values.get(field, f"box.{field}")
+            for form in (f"becomes {value}", "increases by 1", "decreases by 1", f"becomes {value} since guard", f"becomes {value}; box.{field} becomes {value}"):
+                with self.subTest((field, form)):
+                    edits = [("put_box.goethe", ADD, f"box.{field} {form}"), ("put_box.goethe", "state    : Box.held", "state    : none")]
+                    code, before = self.told(edits)
+                    after = self.told(edits, {("Box", field)})[1]
+                    self.assertEqual(code, 2)
+                    self.assertTrue(before)
+                    wrong = [d["message"] for d in before if self.ADVICE not in d["message"]]
+                    self.assertEqual([d["message"] for d in after], wrong)
+                    if len(before) > len(wrong):
+                        advised.add(field)
+        self.assertEqual(advised, set(values))
+
+    def test_what_it_says_instead(self):
+        for field, want in (("label", "Box.label 은(는) 수, 열거, 예·아니오 필드가 아닙니다"), ("id", "Box.id 은(는) 수, 열거, 예·아니오 필드가 아닙니다"),
+                            ("typo", "Box 에는 필드 typo 이(가) 없습니다. Box 의 필드는 shelf, held, lamp, hue, lit, label, lines 입니다")):
+            with self.subTest(field):
+                d, = self.told([("put_box.goethe", ADD, f"box.{field} becomes box.{field}"), ("put_box.goethe", "state    : Box.held", "state    : none")])[1]
+                self.assertEqual(d["code"], "row-update")
+                self.assertIn(want, d["message"])
+
+    def test_a_type_that_is_not_declared_right(self):
+        """타입의 선언이 틀렸으면 그 선언의 오류가 말한다. 그 필드가 수가 아니라고 하지 않는다."""
+        for ty in ("integer", "Bad"):
+            for marked, n in (((), 1), ({("Box", "held")}, 0)):
+                with self.subTest((ty, marked)):
+                    edits = [("boxes.goethe", "type Lamp", "type Bad is integer, between 5 and 1 inclusive\ntype Lamp"),
+                             ("boxes.goethe", "  shelf : Shelf\n  held  : Count", f"  shelf : Shelf\n  held  : {ty}")]
+                    code, got = self.told(edits, marked)
+                    self.assertEqual((code, [self.ADVICE in d["message"] for d in got]), (2, [True] * n))
+
+    def test_effects(self):
+        """다른 엔티티의 수 필드에만 붙이라고 한다. 대상 자신의 필드는 붙여도 does 가 바꾼다."""
+        for path, key in (("box.shelf.held", ("Shelf", "held")), ("box.shelf.label", ("Shelf", "label")), ("box.held", ("Box", "held"))):
+            with self.subTest(path):
+                edits = [("boxes.goethe", "event Kept(box)", f"event Kept(box)\n  effect: {path} increases by 1"), ("put_box.goethe", ADD, "nothing"),
+                         ("put_box.goethe", "state    : Box.held", "state    : Shelf.held")]
+                d, = self.told(edits)[1]
+                after = self.told(edits, {key})[1]
+                self.assertEqual(d["code"], "effect-target")
+                self.assertEqual(self.ADVICE in d["message"], not after)
+                self.assertEqual(not after, path == "box.shelf.held")
+
+    def test_bounds(self):
+        for field in ("held", "label"):
+            with self.subTest(field):
+                edits = [("small.world", "  values Count", f"  bound Shelf.{field}: up to 5\n  values Count"), ("put_box.goethe", ADD, "nothing"),
+                         ("put_box.goethe", "state    : Box.held", "state    : none")]
+                d, = self.told(edits)[1]
+                after = self.told(edits, {("Shelf", field)})[1]
+                self.assertEqual(d["code"], "world-bound")
+                self.assertEqual(("(changes) 필드가 아닙니다" in d["message"], not after), (field == "held", field == "held"))
 
 
 class CallsTest(unittest.TestCase):
