@@ -1466,7 +1466,10 @@ def parse_stmts(lines, section=None, errs=None, new=True):
     """번호 붙은 문장들. 문장마다 시작 줄(line)과 부속 절의 줄(clause_lines)이 붙는다. 같은 부속 절을 두 번 적으면 clauses 에는
     뒤의 것만 남으므로, 적은 부속 절을 모두 적힌 차례로 written 에 (이름, 줄, 글)로 둔다(check_clauses, C-64). 이어 쓴 줄은 예전처럼
     문장의 글에 붙이고 loose 에도 둔다(check_opaque_next, C-67. C-70 부터 부속 절의 앞에 이어 쓴 줄도).
-    새 꼴(new)에서 requires 와 증거의 이름을 붙여 쓴 줄(requireschecked)은 그 줄의 오류로 알리고 requires 줄로 읽어 둔다(결정 451의 1)."""
+    새 꼴(new)에서 requires 와 증거의 이름을 붙여 쓴 줄(requireschecked)은 그 줄의 오류로 알리고 requires 줄로 읽어 둔다(결정 451의 1).
+    새 꼴에서 if 와 broken 사이가 빈칸 하나가 아닌 줄(둘, 탭)도 if broken 줄로 읽어 두고, 가정이면 그 줄의 오류로 알린다(평가 반복 54바퀴의
+    54-1, 결정 496. 예전에는 문장의 글에 붙어 opaque 가정과 delegated, outside 에서 말없이 설명이 되었다). 다른 절에서는 check_clauses 가
+    clause-unread 로 알린다."""
     stmts, cur, orphan = [], None, False
     for s in lines:
         m = re.match(r"^([A-Z]\d+)\s+(.*)$", s)
@@ -1492,6 +1495,11 @@ def parse_stmts(lines, section=None, errs=None, new=True):
                                            form="glued", text=s, rest=rest.lstrip(".-")))
             cur["clauses"]["requires"], cur["clause_lines"]["requires"] = rest, getattr(s, "no", None)
             continue
+        if new and errs is not None and re.match(r"^if\s+broken\b", s) and not s.startswith("if broken"):
+            if section == "assumes":
+                errs.errors.append(GoetheError("assumption-form", at_line(s, section=section, statement=cur["id"]), id=cur["id"],
+                                               text=str(s), form="broken-blank", broken=one_blank(s)))
+            s = numbered(one_blank(s), getattr(s, "no", None))
         mc = re.match(r"^(if broken|requires|given|expect|since)\b\s*:?\s*(.*)$", s)
         if mc:
             cur["clauses"][mc.group(1)] = mc.group(2).strip()
@@ -1501,6 +1509,11 @@ def parse_stmts(lines, section=None, errs=None, new=True):
             cur["text"] += " " + s
             cur["loose"].append(s)
     return stmts
+
+
+def one_blank(text):
+    """'if' 와 'broken' 사이를 빈칸 하나로 고친 글. 메시지가 그대로 옮겨 적을 수 있는 꼴을 말하게 한다."""
+    return re.sub(r"^if\s+broken\b", "if broken", text)
 
 
 def stmt_at(s, section, clause=None):
@@ -1658,9 +1671,9 @@ def parse_constraint(cid, text, broken, at=None, timer=False, grammar=1):
     if not m:
         # 글이 받는 꼴을 알린다(평가 반복 11바퀴의 오류 4, C-55). 타이머는 opaque 를 받지 않으므로 그 꼴의 글이다. if broken 만 타이머처럼 같은 줄에
         # 적은 것이면 다음 줄에 적으라고 한다(C-106, 평가 반복 51바퀴)
-        same = None if timer else re.match(r"^[\w, ]+?:\s*only after \w+, at most \d+ in total\s*[;,]?\s*(if broken\s*:.*)$", text)
+        same = None if timer else re.match(r"^[\w, ]+?:\s*only after \w+, at most \d+ in total\s*[;,]?\s*(if\s+broken\s*:.*)$", text)
         raise GoetheError("assumption-form", at, id=cid, text=text,
-                          **({"form": "timer"} if timer else {"form": "same-line", "broken": same.group(1)} if same else {}))
+                          **({"form": "timer"} if timer else {"form": "same-line", "broken": one_blank(same.group(1))} if same else {}))
     emits, drop = [], False
     if broken:
         # 깨졌을 때의 동작은 drop 과 emit <사건> 뿐이다(design.md 5절). drop 이 없으면 사건을 버리지 않고
@@ -1717,13 +1730,14 @@ def check_opaque_broken(cid, broken, at, grammar=1):
 
 def check_opaque_same(s, errs):
     """opaque 가정의 글(이어 쓴 줄도)에 적은 'if broken:'. 부속 절은 줄의 처음에서만 읽으므로, 글에 이어 적은 동작은 설명의 일부가 되어
-    말없이 사라졌다(C-106, 결정 493). 콜론이 있을 때만이다. 콜론 없는 'if broken' 은 그대로 설명이다."""
-    m = re.search(r"\bif broken\s*:.*$", s["text"])
+    말없이 사라졌다(C-106, 결정 493). 콜론이 있을 때만이다. 콜론 없는 'if broken' 은 그대로 설명이다. if 와 broken 사이의 빈칸은 몇
+    개이든 탭이든 같다(결정 496)."""
+    m = re.search(r"\bif\s+broken\s*:.*$", s["text"])
     if m:
-        line = next((l for l in s["loose"] if re.search(r"\bif broken\s*:", l)), None)
+        line = next((l for l in s["loose"] if re.search(r"\bif\s+broken\s*:", l)), None)
         at = at_line(line, section="assumes", statement=s["id"]) if line is not None else stmt_at(s, "assumes")
         errs.errors.append(GoetheError("assumption-form", at, id=s["id"], text=s["text"], form="opaque-same-line",
-                                       broken=m.group(0)))
+                                       broken=one_blank(m.group(0))))
 
 
 def check_opaque_next(s, errs):
