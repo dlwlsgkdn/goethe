@@ -96,12 +96,13 @@ class ReadTest(Within):
             self.assertEqual(d["params"]["unit"], deadline.split()[1])
 
     def test_a_word_that_is_not_a_unit_stays_a_form_error(self):
-        # 다섯 밖의 낱말은 예전처럼 within-form 이다(c03-form-errors 의 'secs' 가 그 사례)
+        # 다섯 밖의 낱말은 예전처럼 within-form 이고(c03-form-errors 의 'secs' 가 그 사례), C-112 부터 쓸 수 있는 단위를 말한다
         for deadline in ("35 secs", "1 months", "2 fortnights"):
             res = self.check_json(self.feature("w.goethe", deadline))
             [d] = res["diagnostics"]
-            self.assertEqual((res["exit"], d["code"], d["message"]), (2, "within-form", "L1: within 문장을 해석하지 못했습니다"),
-                             deadline)
+            self.assertEqual((res["exit"], d["code"], d["message"]), (2, "within-form",
+                             f"L1: 기한의 단위 {deadline.split()[1]} 은(는) 쓸 수 없습니다. 기한은 '<수> <단위>' 이고, 단위는 seconds, minutes, hours, "
+                             "days, weeks 가운데 하나입니다"), deadline)
 
     def test_human_output_names_the_line_and_the_canonical_form(self):
         code, out = self.run_goethe(f"check {self.feature('w.goethe', '60 seconds')}")

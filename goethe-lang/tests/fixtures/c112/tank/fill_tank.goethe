@@ -1,0 +1,37 @@
+feature FillTank                         uses Tanks  grammar: 2
+unapproved
+
+assumes
+  A1  Close: only after Pour, at most 1 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Pour, Close
+  emitted  : Poured, Closed
+  state    : Tank.state, Tank.n
+
+lifecycle Tank.state                     resting: Open, Wait, Done
+  | # | in   | on    | when               | next | does                                 | emits    |
+  | 1 | Open | Pour  | tank.n less than 9 | Wait | tank.n increases by 1 since guard    | Poured() |
+  | 2 | Open | Pour  | tank.n equals 9    | Wait | nothing                              | Poured() |
+  | 3 | Wait | Pour  | ignored |
+  | 4 | Done | Pour  | ignored |
+  | 5 | Open | Close | impossible since A1 |
+  | 6 | Wait | Close | any                | Done | nothing                              | Closed() |
+  | 7 | Done | Close | impossible since A1 |
+  requires checked
+
+always
+  I1  for every tank in tanks in Wait: tank.n at least 1
+      requires checked
+
+within
+  T1  within 2 days of Poured(tank): tank.state is one of Wait, Done
+      requires tested
+
+delegated
+  none
+
+outside
+  none

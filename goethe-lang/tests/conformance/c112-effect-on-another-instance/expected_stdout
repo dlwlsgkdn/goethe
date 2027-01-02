@@ -1,0 +1,1 @@
+오류: w/tanks.goethe:26: 사건 Poured 의 효과가 이 기능의 대상과 같은 엔티티 Tank 의 다른 인스턴스를 바꿉니다. 이 기능에서는 대상이 아닌 Tank 을(를) 효과로도 행의 does 로도 아직 바꾸지 못합니다(언어 안내서 부록 라): tank.peer.n increases by 1
