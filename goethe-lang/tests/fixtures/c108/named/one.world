@@ -1,0 +1,11 @@
+world one
+  shelf false: used 1
+  shelf True: used 1
+  shelf 8: used 1
+  shelf Infinity: used 1
+  cart c1: at false, tag true, seen Off, n 0, true x 1
+  cart c2: at True, tag null, seen Off, n 0, null x 1
+  cart c3: at 8, tag None, seen Off, n 0, None x 1
+  cart c4: at Infinity, tag NaN, seen Off, n 0, NaN x 1
+  cart c5: at 8, tag 7, seen Off, n 0, 7 x 1
+  values Num: 0, 1, 2, 7

@@ -1,0 +1,11 @@
+function Most(n: Num) : Num                  uses Shop  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n at most 9: 3
+
+always
+  none

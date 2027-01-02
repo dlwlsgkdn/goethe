@@ -1,0 +1,11 @@
+function Echo(tag: Tag) : Tag                 uses Shop  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  tag
+
+always
+  none
