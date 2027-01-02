@@ -70,7 +70,7 @@
 <p>가정이 깨지면 무엇을 할지를 <code lang="en" translate="no">if broken:</code> 부속 절에 적습니다. 동작은 두 가지뿐이고 쉼표로 늘어놓습니다(설계 문서 5절).</p>
 <ul>
 <li><code lang="en" translate="no">drop</code>은 가정을 깬 사건을 버립니다. 상태가 바뀌지 않고, 표의 행도 쓰이지 않습니다.</li>
-<li><code translate="no">emit &lt;사건&gt;</code>은 그 사건을 내보냅니다. 여기서는 사람이 살피도록 경보(<code lang="en" translate="no">Alarm</code>)를 냅니다. <code lang="en" translate="no">emit</code> 뒤에는 사건의 이름만 적습니다. 사건은 표의 대상의 인스턴스로 나가므로 <code lang="en" translate="no">emits</code> 칸처럼 괄호를 붙이지 않고, 붙이면 읽지 못합니다. 효과(<code lang="en" translate="no">effect:</code>)가 있는 사건은 여기에 적지 못합니다. 그런 사건은 표의 행의 <code lang="en" translate="no">emits</code>에서만 내보내므로(2장 5절), 경보로는 효과가 없는 사건을 따로 둡니다.</li>
+<li><code translate="no">emit &lt;사건&gt;</code>은 그 사건을 내보냅니다. 여기서는 사람이 살피도록 경보(<code lang="en" translate="no">Alarm</code>)를 냅니다. <code lang="en" translate="no">emit</code> 뒤에는 사건의 이름만 적습니다. 사건은 표의 대상의 인스턴스로 나가므로 <code lang="en" translate="no">emits</code> 칸처럼 괄호를 붙이지 않고, 붙이면 읽지 못합니다. 이름만 적으므로 그 사건이 싣는 값은 진술이 정하지 않습니다. 운영 로그에는 그 타입의 어느 값이 실려도 됩니다(부록 바의 19). 효과(<code lang="en" translate="no">effect:</code>)가 있는 사건은 여기에 적지 못합니다. 그런 사건은 표의 행의 <code lang="en" translate="no">emits</code>에서만 내보내므로(2장 5절), 경보로는 효과가 없는 사건을 따로 둡니다.</li>
 </ul>
 <p><code lang="en" translate="no">drop</code>이 있으면 깬 사건을 버리고 적은 사건만 내보냅니다. <code lang="en" translate="no">drop</code>이 없으면 깬 사건도 표대로 처리하면서 적은 사건을 함께 내보냅니다. 이때 행의 조건과 식이 읽는 횟수(<code lang="en" translate="no">count of</code>)에는 그 걸음에서 내보내는 경보가 아직 들지 않습니다. 다른 값처럼 사건이 오기 전의 값을 읽습니다(결정 333). 그 사건이 <code lang="en" translate="no">impossible</code> 행에 닿으면 상태와 필드는 그대로 두고 적은 사건만 내보냅니다. A1은 알림 없이 온 <code lang="en" translate="no">Collect</code>를 버리고 경보를 냅니다. 창구의 프로그램이 약속을 어겼다면 물건을 내주지 않고 사람을 부르는 것입니다.</p>
 <p><code lang="en" translate="no">drop</code>으로 버린 사건은 <code lang="en" translate="no">at most &lt;n&gt; in total</code>이 세는 횟수에 들지 않습니다. <code lang="en" translate="no">count of</code>(6장 10절)에도 들지 않습니다. 가정과 타이머가 세는 받은 사건은 <code lang="en" translate="no">count of</code>가 세는 사건과 같고, 다른 것은 <code lang="en" translate="no">handled by</code> 행에 닿은 사건을 <code lang="en" translate="no">monitor</code>가 가정의 판정에서만 세는 것 하나입니다(<code lang="en" translate="no">test</code>도 그 칸의 <code lang="en" translate="no">if broken</code> 경보를 견줄 때는 그렇게 셉니다). 가정이 깨졌든 아니든 <code lang="en" translate="no">impossible</code> 행과 행이 없는 칸에 닿은 사건은 세지 않습니다. <code lang="en" translate="no">only after</code> 뒤에 <code lang="en" translate="no">if broken</code>의 경보를 적었을 때, <code lang="en" translate="no">handled by</code> 행에 닿아 <code lang="en" translate="no">drop</code> 없는 가정이나 타이머를 깬 걸음의 경보도 예시와 <code lang="en" translate="no">monitor</code>가 똑같이 그 판정에 넣습니다(6장 10절).</p>
@@ -149,7 +149,7 @@
 </ul>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="08-deadlines.html"><span class="dir">앞 쪽</span> 8장. 기한과 타이머</a><a class="next" rel="next" href="10-boundaries.html"><span class="dir">다음 쪽</span> 10장. 위임과 관할 밖</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">1b414a721908</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/09-assumptions.md</code> 1–206행 (파일의 sha256 <code lang="en" translate="no">6b7b77bab2d1</code>)</p>
 </footer>
 </article>
 </main>

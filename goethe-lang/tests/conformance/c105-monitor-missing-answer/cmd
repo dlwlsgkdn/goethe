@@ -1,0 +1,2 @@
+# C-105(44-1, 결정 481): 끝내 나오지 않은 응답도 세지 않으므로, 빠진 출력과 함께 기한의 위반도 말한다. 예전에는 빠졌다고만 했다(종료 코드는 1 그대로)
+monitor w/light_lamp.goethe w/missing.jsonl --world w/small.world

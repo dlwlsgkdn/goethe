@@ -1,0 +1,32 @@
+feature Park                                  uses Lots  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter
+  emitted  : Paid
+  state    : Car.state
+
+lifecycle Car.state                           resting: Out, In
+  | # | in  | on    | when | next | does    | emits        |
+  | 1 | Out | Enter | any  | In   | nothing | Paid(fee: 0) |
+  | 2 | In  | Enter | ignored |
+
+always
+  I1  for every car in cars: (count of Paid(car)) at most 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Enter(c1, hours: 3)
+      expect: Fee(hours: 3, free: c1.free) equals 2

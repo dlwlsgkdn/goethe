@@ -1,0 +1,2 @@
+# C-105(44-1, 결정 481): 기한과 같은 시각에 나온 응답까지 센다. 지킨 것이다(전과 같음)
+monitor w/light_lamp.goethe w/kept.jsonl --world w/small.world

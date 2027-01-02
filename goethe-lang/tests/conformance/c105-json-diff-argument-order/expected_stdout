@@ -1,0 +1,259 @@
+{
+  "format": 4,
+  "command": "diff",
+  "exit": 0,
+  "summary": {
+    "result": "pass",
+    "errors": 0,
+    "warnings": 0,
+    "notes": 3
+  },
+  "diagnostics": [
+    {
+      "code": "behaviour-changed",
+      "severity": "note",
+      "label": null,
+      "kind": null,
+      "message": "동작이 달라졌습니다: Go(a) → Go(a)",
+      "who": null,
+      "location": {
+        "file": "w/new/ring_lamp.goethe",
+        "role": "feature",
+        "line": null,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": [
+        [
+          "Go",
+          "a"
+        ],
+        [
+          "Go",
+          "a"
+        ]
+      ],
+      "params": {
+        "trace_text": "Go(a) → Go(a)"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: w/lamps.goethe → w/new/lamps.goethe (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "w/new/lamps.goethe",
+        "role": "vocabulary",
+        "line": 18,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "w/lamps.goethe",
+        "after": "w/new/lamps.goethe",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "sent-order-changed",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "내보내는 사건 Tell 의 엔티티 인자의 차례가 바뀌었습니다: hall, room → room, hall. 이 차례는 진술의 동작에 들지 않지만, 구현이 돌려주는 차례가 바뀝니다",
+      "who": null,
+      "location": {
+        "file": "w/new/lamps.goethe",
+        "role": "vocabulary",
+        "line": 18,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Tell",
+        "before": "hall, room",
+        "after": "room, hall"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "errors": [],
+  "warnings": [],
+  "old": "ring_lamp.goethe",
+  "new": "ring_lamp.goethe",
+  "behaviour": [
+    {
+      "trace": [
+        [
+          "Go",
+          "a"
+        ],
+        [
+          "Go",
+          "a"
+        ]
+      ],
+      "before": "무시  (lifecycle #2)",
+      "after": "a: Bright → Bright, emits Tell(a, r1, h, level: 1)  (lifecycle #2)",
+      "diagnostic": {
+        "code": "behaviour-changed",
+        "severity": "note",
+        "label": null,
+        "kind": null,
+        "message": "동작이 달라졌습니다: Go(a) → Go(a)",
+        "who": null,
+        "location": {
+          "file": "w/new/ring_lamp.goethe",
+          "role": "feature",
+          "line": null,
+          "section": null,
+          "row": null,
+          "statement": null
+        },
+        "trace": [
+          [
+            "Go",
+            "a"
+          ],
+          [
+            "Go",
+            "a"
+          ]
+        ],
+        "params": {
+          "trace_text": "Go(a) → Go(a)"
+        },
+        "repairs": {
+          "allowed": [
+            "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+          ],
+          "forbidden": [
+            {
+              "id": "edit-human-files",
+              "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+            }
+          ]
+        },
+        "ask_human": "always"
+      }
+    }
+  ],
+  "rules_only": null,
+  "scope_edges": 0,
+  "guarantees": [
+    {
+      "code": "vocabulary-changed",
+      "severity": "note",
+      "label": "변경",
+      "kind": null,
+      "message": "어휘 파일의 내용이 바뀌었습니다: w/lamps.goethe → w/new/lamps.goethe (줄 1개)",
+      "who": null,
+      "location": {
+        "file": "w/new/lamps.goethe",
+        "role": "vocabulary",
+        "line": 18,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "before": "w/lamps.goethe",
+        "after": "w/new/lamps.goethe",
+        "n": 1
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    },
+    {
+      "code": "sent-order-changed",
+      "severity": "note",
+      "label": "참고",
+      "kind": null,
+      "message": "내보내는 사건 Tell 의 엔티티 인자의 차례가 바뀌었습니다: hall, room → room, hall. 이 차례는 진술의 동작에 들지 않지만, 구현이 돌려주는 차례가 바뀝니다",
+      "who": null,
+      "location": {
+        "file": "w/new/lamps.goethe",
+        "role": "vocabulary",
+        "line": 18,
+        "section": null,
+        "row": null,
+        "statement": null
+      },
+      "trace": null,
+      "params": {
+        "event": "Tell",
+        "before": "hall, room",
+        "after": "room, hall"
+      },
+      "repairs": {
+        "allowed": [
+          "달라진 것을 사람에게 보고하고 다시 승인을 받는다."
+        ],
+        "forbidden": [
+          {
+            "id": "edit-human-files",
+            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
+          }
+        ]
+      },
+      "ask_human": "always"
+    }
+  ],
+  "self_check": [],
+  "conflicts": [],
+  "changed": true,
+  "weakened": []
+}

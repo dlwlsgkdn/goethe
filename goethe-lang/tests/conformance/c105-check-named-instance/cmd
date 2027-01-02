@@ -1,0 +1,2 @@
+# C-105(결정 485): 등 a의 행이 다른 등을 적어 내보낸 사건은, 대상이 선언의 둘째 인자여도 적은 등의 사건이다. 가장 짧은 시나리오가 Go(a) → Go(b) 이다. 예전에는 Go(a) 였다
+check w/ring_lamp.goethe --world w/hall.world

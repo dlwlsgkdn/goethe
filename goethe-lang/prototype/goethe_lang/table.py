@@ -491,50 +491,60 @@ def check_send(vocab, s, where, table, rid):
     return out
 
 
+def item_args(vocab, item, where):
+    """예시의 걸음 item 이 싣는 값들((이름, 값), …)을 그 사건의 선언대로 읽은 것. 글로 읽은 수는 수 타입일 때만 수로 바꾼다(결정 458). 선언되지
+    않은 이름의 값도 전처럼 수로 읽어, 자릿수의 상한(number-digits)을 먼저 알린다."""
+    decl = event_values(vocab, item[0])
+    return [(n, whole(v, where) if re.match(r"^-?\d+$", v) and (n not in decl or decl[n] in vocab.types) else v)
+            for n, v in getattr(item, "args", ())]
+
+
+def item_fault(vocab, feat, evn, args):
+    """예시의 걸음이 싣는 값들 args({이름: 값})가 사건 evn 의 선언과 이 표가 읽는 것에 맞지 않는 까닭 (갈래, 이름들)이나 None. untold 는 표가 읽는
+    값을 싣지 않음, gone 은 선언에 없는 이름, value 는 그 타입의 값이 아님이다. 그 진술의 예시를 읽을 때(check_example)와 diff 가 이전 예시를
+    새 진술에서 읽을 때(결정 484)가 함께 쓴다."""
+    from .syntax import declared_whole, type_members
+    decl = event_values(vocab, evn)
+    untold = [n for n in feat.reads.get(evn, []) if n not in args]
+    gone = [n for n in args if n not in decl]
+    if untold or gone:
+        return ("untold", untold) if untold else ("gone", gone)
+    for n, val in args.items():
+        ty = decl[n]
+        members = declared_whole(ty, vocab)
+        if members is not None:
+            ok = val in members
+        elif ty in vocab.types:
+            ok = isinstance(val, int) and type_members(ty, vocab)[0](val)
+        else:
+            ok = True       # 선언이 틀린 타입은 그 선언의 오류만 낸다
+        if not ok:
+            return "value", [n]
+    return None
+
+
 def check_example(vocab, feat, x, fat):
     """예시의 trace 가 싣는 값(이 단위가 정한 꼴 'Insert(m1, coin: 1000)'). 값은 이름을 붙여 적고, 선언된 값이어야 하고,
     그 사건의 값을 표가 읽으면 그 값을 적어야 한다. 값의 소속은 타입이 정한다(범위의 values 가 아님). 글로 읽은 값은 여기서 수 타입일
     때만 수로 바꾼다. 예전에는 숫자뿐인 값을 모두 수로 바꿔 열거 타입의 값 01 을 적을 수 없었다(결정 458, C-92)."""
-    from .syntax import declared_whole, type_members
     out = []
     where = dict(fat, section="examples", statement=x["id"], line=x.get("line"))
     for k, (item, raw) in enumerate(zip(x["trace"], x.get("trace_text", []))):
         evn = item[0]
-        decl = event_values(vocab, evn)
-        try:        # 선언되지 않은 이름의 값도 전처럼 수로 읽어, 자릿수의 상한(number-digits)을 먼저 알린다
-            pairs = [(n, whole(v, where) if re.match(r"^-?\d+$", v) and (n not in decl or decl[n] in vocab.types) else v)
-                     for n, v in getattr(item, "args", ())]
+        try:
+            pairs = item_args(vocab, item, where)
         except GoetheError as e:
             out.append(e)
             break
-        args = dict(pairs)
-        need = feat.reads.get(evn, [])
         twice = [n for i, (n, _) in enumerate(pairs) if n in [m for m, _ in pairs[:i]]]
         if twice:       # 같은 값을 두 번 적으면 앞의 값을 말없이 버리지 않는다(독립 검토)
             out.append(GoetheError("example-trace", where, id=x["id"], item=raw,
                                    reason=part("example-trace", "twice", name=twice[0])))
             break
-
-        def bad():
+        if item_fault(vocab, feat, evn, dict(pairs)):
             out.append(GoetheError("example-trace", where, id=x["id"], item=raw,
-                                   reason=part("example-trace", "value", event=evn, names=", ".join(need) or "없음")))
-        if any(n not in decl for n in args) or any(n not in args for n in need):
-            bad()
+                                   reason=part("example-trace", "value", event=evn, names=", ".join(feat.reads.get(evn, [])) or "없음")))
             break       # 예시마다 첫 오류 하나만 알린다
-        for n, val in args.items():
-            ty = decl[n]
-            members = declared_whole(ty, vocab)
-            if members is not None:
-                ok = val in members
-            elif ty in vocab.types:
-                ok = isinstance(val, int) and type_members(ty, vocab)[0](val)
-            else:
-                ok = True       # 선언이 틀린 타입은 그 선언의 오류만 낸다
-            if not ok:
-                bad()
-                break
-        if out:
-            break
         x["trace"][k] = step_of(evn, item[1], tuple(pairs))
     return out
 

@@ -116,9 +116,10 @@ class OtherTableDiffTest(unittest.TestCase):
                     self.assertIsNone(INNER.search(" ".join(messages(res))), messages(res))
 
     def test_the_examples_of_another_subject(self):
-        """이전 예시는 이전 대상의 개체를 읽는다. 견주지 못한 까닭은 대상이 다른 것이지 예시의 개체가 없는 것이 아니고, 사건열이 빈
-        예시도 새 진술에서 돌리지 않는다(독립 검토가 찾은 것)."""
-        for trace, expect in (("Fill(c1)", "c1.n equals 1"), ("", "(count of Fill(c1)) equals 0")):
+        """이전 예시는 이전 대상의 개체를 읽는다. 견주지 못한 까닭은 대상이 다른 것이지 예시의 개체가 없는 것이 아니다(독립 검토가 찾은 것).
+        새 진술에서 읽지 못하는 예시는 까닭과 함께 충돌이다(결정 484, C-105. 예전에는 말없이 뺐다)."""
+        for trace, expect, why in (("Fill(c1)", "c1.n equals 1", "새 진술은 사건 Fill 을(를) 받지 않습니다"),
+                                   ("", "(count of Fill(c1)) equals 0", "c1 은(는) count of 의 사건 인자가 될 수 없습니다")):
             with self.subTest(trace=trace):
                 c = Copy(self).write("both.world", "world small\n  cup c1: state Empty, n 0\n  jar j1: n 0\n")
                 for name in ("cup", "jar", "shop"):
@@ -126,7 +127,8 @@ class OtherTableDiffTest(unittest.TestCase):
                 c.edit("cup.goethe", "examples\n  none\n", f"examples\n  E1  trace: {trace}\n      expect: {expect}\n")
                 self.assertEqual(c.check("cup.goethe", "--world", "both.world")["exit"], 0)
                 res = c.run("diff", "cup.goethe", c.path("jar.goethe"), "--world", "both.world")
-                self.assertEqual((res["weakened"], res["conflicts"]), (["E1"], []), messages(res))
+                self.assertEqual((res["weakened"], [d["params"]["id"] for d in res["conflicts"]]), (["E1"], ["E1"]), messages(res))
+                self.assertIn(why, res["conflicts"][0]["message"])
                 self.assertIn("(Cup c1 → Jar j1)", " ".join(messages(res)))
 
     def test_the_same_table_is_still_compared(self):

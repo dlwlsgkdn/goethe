@@ -1,0 +1,2 @@
+# C-105(평가 반복 49바퀴의 같은 뿌리, 결정 484): 예시 E2의 expect 가 부르는 함수 Twin 의 셈을 바꿨다. 새 진술의 check 가 내는 E2의 충돌이 자체 검사에 나온다. 예전에는 어디에도 나오지 않고 종료 코드가 0이었다
+diff w/pick.goethe w/new/pick.goethe --world w/small.world

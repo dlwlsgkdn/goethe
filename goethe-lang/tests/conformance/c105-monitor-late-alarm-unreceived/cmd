@@ -1,0 +1,2 @@
+# C-105(45-1, 결정 467의 5): 값을 싣는 경보가 받지 않는 사건 뒤에 뒤늦게 나와도 진술에 없는 출력이다. 예전에는 견주지 않은 출력으로 셌다(종료 코드는 1 그대로)
+monitor w/mend_lamp.goethe w/unreceived.jsonl --world w/hall.world

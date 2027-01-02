@@ -21,6 +21,8 @@ C-37 마), 받은 사건과 내보낸 사건의 인자와 값을 args 에 이름
 견주지 않는 줄(받지 않는 사건과 견주지 않는 출력)은 어휘의 선언에 맞는 꼴인지만 본다. 엔티티 인자가 표의 대상이 아니거나 여럿이거나
 없어도, 인스턴스가 범위에 없어도 읽는다(결정 468). 어휘에 없는 출력은 꼴도 효과도 볼 수 없어 세기만 하고 주의로 알린다. 그래서 여러 기능이
 로그 하나를 함께 쓸 수 있다.
+기한이 끝나는 때에 조건이 읽는 내보낸 사건의 횟수는 그때까지 로그에 정말 나온 것만이다(결정 481, sent_by). 표와 가정과 타이머가 읽는 횟수, 걸음의
+상태와 효과는 전처럼 받은 사건의 줄에서 바뀐다.
 위반을 본 실행은 증거를 기록하지 않지만, 감사가 그 로그를 다시 대조하도록 실행의 기록(monitored_logs)은 남긴다.
 위반이 나온 로그가 하나라도 있으면 감사는 실패한다(evidence.py, 발견 4).
 로그를 끝까지 읽지 못하고 멈추면(종료 코드 2) 그 전까지 본 위반을 까닭과 함께 낸다(결정 466). 위반을 하나라도 보았으면 이때도 실행의 기록을
@@ -32,7 +34,6 @@ from collections import Counter
 
 from .core import effect_update
 from .errors import GoetheError, Twice, WDViolation, once, whole
-from .explore import broken_form
 from .fmt import alert_owner, fmt_em, fmt_ems, fmt_ev, json_text, skipped_line
 from .ir import ITEM, NV, NumType, held_back, step_of
 from .ledger import hashes, ledger_forget, ledger_path, ledger_record
@@ -50,6 +51,36 @@ V2_KEYS = ("v", "seq", "t", "dir", "event", "args")     # 기록 형식 2판의 
 def shown_deadline(w):
     """사람용 메시지의 기한: 진술에 쓴 수와 단위를 한국어로(2 days → 2일, 35 seconds → 35초). 결정 88의 5."""
     return f"{w['amount']}{UNIT_KO[w['unit']]}"
+
+
+class Read(tuple):
+    """횟수의 목록. 식이 읽은 자리를 at 에 적는다."""
+
+    def __new__(cls, counts):
+        new_ = super().__new__(cls, counts)
+        new_.at = set()
+        return new_
+
+    def __getitem__(self, i):
+        self.at.add(i)
+        return super().__getitem__(i)
+
+
+def missed_form(why, owed):
+    """넘긴 기한의 진단에 덧붙이는 꼴: 조건의 값이 정해지지 않은 까닭 why(undefined)와, 그때까지 나오지 않아 세지 않은 출력들 owed(unsent)."""
+    out = dict({"detail": why} if why else {}, **{"unsent": fmt_ems(owed)} if owed else {})
+    return dict(out, form="-".join(["undefined"] * bool(why) + ["unsent"] * bool(owed))) if out else {}
+
+
+def sent_by(model, st, unsent):
+    """상태 st 에서 아직 나오지 않은 출력 unsent 를 횟수에서 뺀 상태. 걸음은 요구한 출력을 받은 사건의 줄에서 모두 세어 두므로, 기한의 조건이
+    읽는 횟수에서만 뺀다(결정 481, C-105. 예전에는 빼지 않아 응답을 기다리는 기한이 아무리 늦은 응답에도 지켜졌다)."""
+    counts = list(st[2])
+    for tup, n in unsent.items():
+        i = model.cidx.get(tup[:2])
+        if i is not None:
+            counts[i] -= n
+    return st[0], st[1], Read(counts)
 
 
 def read_record(line, no, lpath, key="order", valued=False, old_ok=True):
@@ -247,27 +278,28 @@ class Reader:
             self.in_type(no, evn, x, args[x["name"]])
 
     def shape(self, rec, no):
-        """선언된 사건의 args 의 이름과 값의 꼴을 보고, 모델이 내보내는 꼴로 편 엔티티 인자마다의 값들과 이름 붙은 값들을 돌려준다."""
+        """선언된 사건의 args 의 이름과 값의 꼴을 보고, {엔티티 인자: 모델이 내보내는 꼴로 편 값들}과 이름 붙은 값들을 돌려준다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events[evn]
         self.keys(no, evn, args, d["params"] + [x["name"] for x in d["values"]])
-        names = []
+        ents = {}
         for p in d["params"]:
             e = self.v.names.lookups.get(p)
-            names += self.item(no, evn, p, e, args[p]) if e in self.items else [self.name(no, evn, p, args[p])]
-        return tuple(names), tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
+            ents[p] = tuple(self.item(no, evn, p, e, args[p])) if e in self.items else (self.name(no, evn, p, args[p]),)
+        return ents, tuple(NV(x["name"], self.kind(no, evn, x, args[x["name"]])) for x in d["values"])
 
     def sent(self, rec, no, apart=False):
         """내보낸 사건 → 모델이 내보내는 사건의 꼴로 본 후보들. 앞의 것이 먼저이고 글에도 그것을 적는다.
 
         어휘에 선언된 사건은 (사건, 인스턴스, 다른 엔티티의 이름이나 항목의 필드 값…, NV(이름, 값)…)이고, 다른 인자나 값이
         있으면 (사건, 인스턴스)도 후보다. 진술이 대상만 정해 내보내는 사건(if broken 의 경보)은 모델이 (사건, 인스턴스)만
-        내보내기 때문이다. 그 후보로 견줄 때는 check_rest 가 다른 인자와 값을 본다. 어휘에 없는 사건은 진술의 7칸 행이나
+        내보내기 때문이다. 기다리는 그 후보와 견줄 때는 check_rest 가 다른 인자와 값을 본다. 어휘에 없는 사건은 진술의 7칸 행이나
         if broken 의 경보가 (사건, 인스턴스)로 내보내므로, args 가 대상의 소문자 이름 하나({"machine": "m1"})이면 그 꼴이고,
         아니면 어떤 기대와도 맞지 않는 꼴(옛 꼴처럼 '진술에 없는 출력')이다.
 
         apart 는 이 출력을 견주지 않는가다. 그때는 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없어도 읽는다(결정 468).
-        내보낸 인스턴스를 로그가 말하지 않으므로 그 자리는 None 이다."""
+        대상을 가리키는 인자가 있으면 몇째이든 그것이 인스턴스 자리에 온다(모델이 내보내는 꼴. 결정 482, 485). 없으면 내보낸
+        인스턴스를 로그가 말하지 않으므로 그 자리가 None 인 후보 하나다."""
         evn, args = rec["event"], rec["args"]
         d = self.v.events.get(evn)
         if d is None:
@@ -278,14 +310,16 @@ class Reader:
         mine = bool(d["params"]) and self.v.names.lookups.get(d["params"][0]) == self.v.subject
         if not mine and not apart:
             raise bad_line(no, self.at(no), "out-params", event=evn, subject=self.v.subject)
-        names, vals = self.shape(rec, no)
-        if not mine:
-            return [(evn, None) + names + vals]
-        full = (evn,) + names + vals
-        return [full] if len(full) == 2 else [full, full[:2]]
+        ents, vals = self.shape(rec, no)
+        o = self.subject(rec)
+        if o is None:
+            return [(evn, None) + sum(ents.values(), ()) + vals]
+        rest = (x for p, x in ents.items() if self.v.names.lookups.get(p) != self.v.subject)
+        full = (evn, o) + sum(rest, ()) + vals
+        return [full] + ([full[:2]] if len(full) > 2 else [])
 
     def subject(self, rec):
-        """견주지 않은 출력의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 첫 엔티티 인자가 대상이 아닌 출력을 only after 에 셀 때 쓴다(결정 468)."""
+        """내보낸 사건의 args 가 가리키는 대상의 인스턴스. 없으면 None 이다. 대상인 인자가 몇째이든 찾는다(결정 468, 46-1)."""
         d = self.v.events.get(rec["event"]) or {"params": ()}
         return next((rec["args"][p] for p in d["params"] if self.v.names.lookups.get(p) == self.v.subject), None)
 
@@ -439,20 +473,22 @@ def run_monitor(args):
         for d in list(deadlines):
             if now > d["due"] or (final and now >= d["due"]):
                 apart.settle()
-                env, v = {d["w"]["var"]: model.ref(d["o"])}, View(model, st)
+                unsent = expected + late        # 그때까지 나오지 않은 출력. 빠졌다고 알린 것도 든다(뒤늦게 나오면 그 줄에서 late 를 떠난다)
+                env, v = {d["w"]["var"]: model.ref(d["o"])}, View(model, sent_by(model, st, unsent))
                 gate = why = None      # 조건의 값이 정해지지 않은 까닭. check 처럼(explore.within_holds) 성립하지 않은 것이다(20바퀴의 오류 2, C-76)
                 try:
                     held = ev(d["w"]["expr"], env, v)
-                    gate = held_back(d["w"]["expr"], env, lambda e, env: ev(e, env, v), lambda c, env: model.coll(st, c, env, v)) if held else None
+                    gate = held_back(d["w"]["expr"], env, lambda e, env: ev(e, env, v), lambda c, env: model.coll(v.st, c, env, v)) if held else None
                 except GoetheError as err:      # check 와 같이 그 기한 문장의 자리를 붙인다(발견 13)
                     raise model.place(err, model.where.get(id(d["w"]["expr"])))
                 except WDViolation as w:
                     held, why = False, str(w)
                 if not held:
+                    owed = [x for x in unsent.elements() if model.cidx.get(x[:2]) in v.st[2].at]    # 조건이 읽은 횟수에서 뺀 것
                     findings.append(diag("deadline-missed", log_at(no, d["w"]["id"], "within"),
                                          id=d["w"]["id"], order=d["o"], start=d["start"], event=d["w"]["event"],
                                          seconds=d["w"]["seconds"], deadline=shown_deadline(d["w"]),
-                                         due=d["due"], state=model.ostate(st, d["o"]), **broken_form(why, ())))
+                                         due=d["due"], state=model.ostate(st, d["o"]), **missed_form(why, owed)))
                 if gate is None:
                     exercised.add(d["w"]["id"])
                 else:
@@ -596,16 +632,22 @@ def run_monitor(args):
                         tup = next((c for c in cands if expected[c] > 0), cands[0])
                         if tup is not cands[0]:     # 대상만 정한 출력으로 견줌: 다른 인자와 값을 본다
                             reader.check_rest(rec, no)
-                        who = tup[1:2]
-                        if who == (None,):      # 첫 엔티티 인자가 대상이 아닌 출력. 늦은 출력인지는 내보낸 인스턴스를 빼고 견준다
-                            who = (reader.subject(rec),)
-                            tup = next((x for x in +late if x[0] == tup[0] and x[2:] == tup[2:]), tup)
+                        who = tup[1:2]      # 대상을 가리키는 인자가 없는 출력은 None
+                        # 뒤늦게 나온 출력인지도 후보마다 본다. 대상만 정한 출력(if broken 의 경보)은 다른 인자나 값이 있어도 그 꼴로 late 에 있다
+                        # (45-1. 예전에는 앞의 후보만 보아, 값을 싣는 경보가 뒤늦게 나오면 그것인 줄 몰랐다). 글은 앞의 후보 그대로다.
+                        # 로그가 내보낸 인스턴스를 말하지 않는 후보(None)는 그 자리를 빼고 견주고, 글에는 late 에 있는 것을 적는다
+                        owed = tup
+                        for c in cands:
+                            got = next((x for x in +late if x == c or c[1:2] == (None,) and x[:1] + x[2:] == c[:1] + c[2:]), None)
+                            if got is not None:
+                                owed, tup = got, (got if c[1:2] == (None,) else tup)
+                                break
                     else:
-                        tup = tuple([rec["event"], rec["order"]] + extra(rec))
+                        tup = owed = tuple([rec["event"], rec["order"]] + extra(rec))
                         who = tup[1:2]
-                    counted = expected[tup] <= 0 and late[tup] > 0
+                    counted = expected[tup] <= 0 and late[owed] > 0
                     if counted:
-                        late[tup] -= 1
+                        late[owed] -= 1
                     if expected[tup] > 0:
                         expected[tup] -= 1
                         begin(*tup[:2])

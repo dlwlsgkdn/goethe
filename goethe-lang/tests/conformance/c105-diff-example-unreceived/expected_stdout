@@ -1,0 +1,24 @@
+의미 diff: pass.goethe → pass.goethe
+
+동작의 차이
+  시나리오: Leave(c1)
+    이전: 무시  (lifecycle #4)
+    이후: c1: 상태 Out 에서 사건 Leave 에 맞는 행이 없음
+  시나리오: Enter(c1, hours: 0) → Leave(c1)
+    이전: c1: In → Gone, emits Bell(c1)  (lifecycle #3)
+    이후: c1: 상태 In 에서 사건 Leave 에 맞는 행이 없음
+
+보증의 변화
+  변경  lifecycle: resting 이(가) 바뀌었습니다: Gone, In, Out → In, Out
+  변경  observes: emitted 이(가) 바뀌었습니다: Bell, Paid → Paid
+  변경  observes: received 이(가) 바뀌었습니다: Enter, Leave → Enter
+  변경  E1: 문장이 바뀌었습니다
+  변경  어휘 파일의 내용이 바뀌었습니다: w/gates.goethe → w/new/gates.goethe (줄 1개)
+
+두 진술의 자체 검사 (각자의 어휘와 범위로)
+  통과
+
+사람이 이전에 답한 예시와의 충돌
+  충돌  E1  Enter(c1, hours: 3, tag: Red) → Leave(c2)  ⇒  c1.state equals In (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: 새 진술은 사건 Leave 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름). 일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)
+
+판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)

@@ -1,0 +1,36 @@
+주의: w/mend_lamp.goethe:32: L1: 사건 횟수는 3 에서 멈추므로(포화) 횟수 Fix, Alarm 을(를) 더하거나 견주는 'at most' 비교는 실제 횟수와 다를 수 있습니다
+
+감사 보고: MendLamp   진술 해시 7ca25bc808cf   approved: tester, 2027-01-01
+  위반  로그 late.jsonl 을(를) 다시 대조했더니 위반 4건이 관측됩니다(A1, L2, 생애 주기의 출력). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
+        t=20s Fix(a): 가정 A1 이(가) 깨진 것이 관측되었습니다
+        t=20s Fix(a): 진술이 요구한 출력이 없습니다: Alarm(a)
+        t=22s: 진술에 없는 출력 Alarm(a, level: 2)
+        기한 L2 위반: a 의 Go(t=23s)에서 10초 뒤인 t=33s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Bright)
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to hall]
+  A1        monitored           미달  [없음]
+  A2        monitored           충족  [monitored, kept.jsonl]
+  A3        monitored           충족  [monitored, kept.jsonl]
+  L1        checked, monitored  충족  [checked up to hall; monitored, kept.jsonl]
+  L2        checked, monitored  미달  [checked up to hall]
+
+이 단위가 기대는 것
+  가정      A1, A2, A3
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  닿지 않은 칸 #2: Dim 에서 Fix (탐색이 닿지 않아 확인하지 않음)
+            #3: Dim 에서 Call (탐색이 닿지 않아 확인하지 않음)
+            #4: Dim 에서 Knock (탐색이 닿지 않아 확인하지 않음)
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+
+  주의  승인이 기록 파일 w/mend_lamp.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 31b89450eb6a 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+
+결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.

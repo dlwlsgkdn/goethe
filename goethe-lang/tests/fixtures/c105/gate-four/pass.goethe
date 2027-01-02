@@ -1,0 +1,42 @@
+feature Pass                                  uses Gates  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Enter, Leave
+  emitted  : Paid, Bell
+  state    : Car.state
+
+lifecycle Car.state                           resting: Out, In, Gone
+  | # | in   | on    | when | next | does    | emits        |
+  | 1 | Out  | Enter | any  | In   | nothing | Paid(fee: hours) |
+  | 2 | In   | Enter | ignored |
+  | 3 | In   | Leave | any  | Gone | nothing | Bell() |
+  | 4 | Out  | Leave | ignored |
+  | 5 | Gone | Enter | ignored |
+  | 6 | Gone | Leave | ignored |
+
+always
+  I1  for every car in cars: (count of Paid(car)) at most 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: Enter(c1, hours: 3, tag: Red)
+      expect: c1.state equals In
+  E2  trace: Enter(c1, hours: 3, tag: Blue)
+      expect: c2.state equals Out
+  E3  trace: Enter(c1, hours: 1, tag: Blue)
+      expect: (count of Bell(c1)) equals 0
+  E4  trace: Enter(c1, hours: 1, tag: Blue)
+      expect: c1.state equals In

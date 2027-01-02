@@ -1,0 +1,33 @@
+feature LightLamp                             uses Lamps  grammar: 2
+approved: tester, 2027-01-01
+
+assumes
+  A1  Call: only after Go, at most 1 in total
+      if broken: emit Siren
+      requires monitored
+
+observes
+  received : Go, Call, Hush
+  emitted  : Out, Siren
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dim, Bright
+  | # | in          | on   | when | next   | does    | emits   |
+  | 1 | Dim, Bright | Go   | any  | Bright | nothing | Out()   |
+  | 2 | Bright      | Hush | any  | Dim    | nothing | nothing |
+  | 3 | Dim         | Hush | ignored |
+  | 4 | Dim, Bright | Call | ignored |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 5 seconds of Go(lamp): (count of Out(lamp)) at least 1
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none

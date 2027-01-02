@@ -1,0 +1,22 @@
+vocabulary Lamps                              owner: human  grammar: 2
+
+type Big is integer, between 1 and 9 inclusive
+
+type Level is integer, between 1 and 3 inclusive
+
+entity Hall
+
+entity Room
+
+entity Lamp
+  hall  : Hall
+  room  : Room
+  state : one of Dim, Bright
+
+event Go(lamp)
+event Fix(lamp)
+event Other(lamp)
+event Ring(lamp, room)
+event Tell(hall, lamp, room, level: Big)
+event Each(room, lamp)
+event Alarm(room, lamp)

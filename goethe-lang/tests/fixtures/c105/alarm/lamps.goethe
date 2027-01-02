@@ -1,0 +1,18 @@
+vocabulary Lamps                              owner: human  grammar: 2
+
+type Level is integer, between 1 and 3 inclusive
+
+entity Room
+
+entity Lamp
+  state : one of Dim, Bright
+
+event Go(lamp)
+event Fix(lamp)
+event Call(lamp)
+event Knock(lamp)
+event Other(lamp)
+event Out(lamp)
+event Alarm(lamp, level: Level)
+event Buzz(lamp, room)
+event Bell(room, lamp)

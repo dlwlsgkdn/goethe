@@ -1,0 +1,2 @@
+# C-105(46-1): 대상을 선언의 그 자리에 한 번 더 실은 구현. 예전에는 이 꼴만 통과했다
+test w/ring_lamp.goethe --impl w/twice_service.py --world w/hall.world --walks 20 --length 10

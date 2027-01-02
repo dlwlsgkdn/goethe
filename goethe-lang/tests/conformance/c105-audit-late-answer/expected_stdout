@@ -1,0 +1,26 @@
+감사 보고: LightLamp   진술 해시 42eccd5e5eee   approved: tester, 2027-01-01
+  주의  monitored 증거를 무효로 처리했습니다: 로그 late.jsonl 을(를) 다시 대조했더니 통과하지 않습니다.
+  위반  로그 late.jsonl 을(를) 다시 대조했더니 위반 1건이 관측됩니다(L1). 위반이 관측된 문장의 monitored 증거는 다른 로그가 있어도 무효입니다
+        기한 L1 위반: a 의 Go(t=0s)에서 5초 뒤인 t=5s, 곧 기한이 끝나는 때에 조건이 성립하지 않습니다 (그때의 상태 Bright). 그때까지 나오지 않아 횟수에 넣지 않은 출력: Out(a)
+
+  문장      요구                상태  달성한 증거
+  lifecycle checked             충족  [checked up to small]
+  A1        monitored           미달  [없음]
+  L1        checked, monitored  미달  [checked up to small]
+
+이 단위가 기대는 것
+  가정      A1
+  위임      없음
+  관할 밖   없음
+  넘긴 칸   없음
+  밖의 문장  없음
+  축소      없음
+  범위의 끝  없음
+  전수      없음
+  겹침·빈틈  없음
+  타입 한계  없음
+  since     없음
+
+  주의  승인이 기록 파일 w/light_lamp.approval 에 묶여 있지 않습니다. 승인한 사람이 그 파일에 지금의 해시 ca95c6c2a6fb 를 적으면 승인 뒤의 변경을 감사가 잡습니다
+
+결과: 실패. 요구 증거 미달 2건. 기록된 로그 1개에서 위반이 관측되었습니다.

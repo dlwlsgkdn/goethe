@@ -509,7 +509,7 @@ $ python3 $GOETHE audit left.goethe
 | 값 하나(`Cold`, `0`) | 그 값과 같습니다 |
 | `at least`, `at most`, `more than`, `less than`, `equals`, `is not`과 견줄 값 | 머리의 식을 왼쪽에 둔 비교입니다(6장 3절) |
 | `between <값> and <값> inclusive`, `is one of <값>, <값>` | 6장의 비교와 같습니다 |
-| `yes`, `no` | 머리의 식이 조건이나 예·아니오일 때 적습니다. 그 열에는 이 둘과 `any`만 적습니다 |
+| `yes`, `no` | 머리의 식이 조건이나 예·아니오일 때 적습니다. 머리가 조건이면 그 열에는 이 둘과 `any`만 적습니다. 머리가 예·아니오 입력이나 예·아니오를 내는 부름이면 `equals yes`, `equals no`로 적어도 됩니다 |
 
 | 입력의 타입 | `values` 줄 |
 | --- | --- |
@@ -533,7 +533,7 @@ $ python3 $GOETHE audit left.goethe
 
 | 부름을 적는 자리 | 적는 법 |
 | --- | --- |
-| 조건의 자리: `when` 칸, 갈래의 조건, 결정표의 머리, `always`, `within`, `expect`, `requires`, 결과가 예·아니오인 함수의 값과 결정표의 `result` 칸 | `equals yes`나 `equals no`로 견줍니다(6장 12절) |
+| 조건의 자리: `when` 칸, 갈래의 조건, 결정표의 머리, `always`, `within`, `expect`, `requires`, 결과가 예·아니오인 함수의 값과 결정표의 `result` 칸 | `equals yes`나 `equals no`로 견줍니다(6장 12절). 결정표의 머리에는 부름만 두고 칸에서 `yes`와 `no`로 갈라도 됩니다 |
 | 예·아니오 값을 담는 자리: 필드의 새 값, 내보내는 사건의 값, 다른 함수나 결정표의 입력 | 견주지 않고 부름을 그대로 적습니다. 부름이 값의 전부여야 합니다 |
 
 예·아니오 값을 담는 자리에 담는 것은 `yes`, `no`, 예·아니오 필드와 받은 예·아니오 값, 그리고 정의나 함수나 결정표의 부름입니다. `parcel.weight at most 1` 같은 조건은 담지 못합니다(종료 코드 2). 그때는 성립하는 경우와 아닌 경우를 두 행으로 나누어 `yes`와 `no`를 적습니다. 함수에서는 두 갈래, `always`에서는 두 문장으로 나눕니다.

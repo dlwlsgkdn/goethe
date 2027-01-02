@@ -1967,9 +1967,45 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 
 기대가 바뀐 기존 사례는 3개이고 종료 코드는 모두 1 그대로입니다. `c95-monitor-handed-deadline`과 `c98-monitor-own-deadline`은 출력이 받은 사건보다 1초 늦은 로그라 기한이 시작하고 끝나는 시각이 1초씩 늦어졌습니다. `c96-monitor-unreceived-late`는 빠진 출력에서 시작하던 기한이 없어져 "판정하지 못한 기한"이 2건에서 1건이 되었습니다.
 
+### 기한의 조건이 세는 출력, 평가 반복 44~49바퀴의 반영 (C-105)
+
+`cmd`의 주석이 `C-105`로 시작하는 사례입니다. 고정 자료는 `fixtures/c105/lamp`, `fixtures/c105/alarm`, `fixtures/c105/ring`이고, `fixtures/c105/ring-big`은 `ring`의 어휘에서 선언만 바꾼 것, `fixtures/c105/ring-turned`와 `fixtures/c105/place-turned`는 `ring`과 언어 안내서 15장의 결정표에서 인자나 입력의 차례와 한 행을 바꾼 것입니다. `fixtures/c105/car`(기능이 부르는 함수)와 `fixtures/c105/pick`(함수)은 예시가 있는 진술이고, `car-turned`, `car-renamed`, `pick-turned`, `pick-callee`는 거기서 함수의 입력의 차례나 이름, 셈을 바꾼 것입니다. `fixtures/c105/ring-each`는 `ring`의 행이 다른 등을 적게 한 것입니다. "전"은 `d6bd05ef`의 검사기이고, 이름이 `late-alarm`으로 끝나거나 그것이 든 셋에서는 44-1만 고친 `fbe1c91e`의, `c105-test-`로 시작하는 둘에서는 `e36236e0`의, `vocabulary-only`로 끝나는 둘에서는 `235a5f35`의, `argument-order`나 `input-order`로 끝나는 셋에서는 `96fd7a6d`의, 이름에 `example`이 든 다섯과 `c105-check-named-instance`에서는 `fd4a4975`의 검사기입니다.
+
+| 사례 | 종료 코드(전) | 지키는 것 |
+| --- | --- | --- |
+| `c105-monitor-answer-at-the-deadline` | 0(0) | 기한과 같은 시각에 나온 응답까지 셈 |
+| `c105-monitor-late-answer` | 1(0) | 기한 뒤에 나온 응답은 세지 않음(결정 481). 전에는 통과하고 증거를 남겼음 |
+| `c105-json-monitor-late-answer` | 1(0) | 같은 것의 `--json` 판. 나오지 않은 출력이 `unsent`에 있음 |
+| `c105-monitor-missing-answer` | 1(1) | 끝내 빠진 응답도 세지 않아 기한의 위반을 함께 말함. 전에는 빠졌다고만 했음 |
+| `c105-audit-late-answer` | 1(0) | 전의 `monitor`가 늦은 응답의 로그로 남긴 증거를 감사가 무효로 함 |
+| `c105-monitor-late-alarm` | 1(1) | 값을 싣는 경보가 빠졌다고 알린 뒤에 나오면 그 줄부터 셈. 전에는 지킨 L1을 어겼다 하고 어긴 L2를 말하지 않았음 |
+| `c105-monitor-late-alarm-unreceived` | 1(1) | 그 경보가 받지 않는 사건 뒤에 나와도 진술에 없는 출력임(결정 467의 5). 전에는 견주지 않은 출력으로 셌음 |
+| `c105-audit-late-alarm` | 1(1) | 지킨 로그의 증거가 있어도 어긴 L2가 미달임. 전에는 L2가 충족, L1이 미달이었음 |
+| `c105-test-subject-second` | 0(1) | 대상이 선언의 첫 인자가 아닌 사건도 안내서대로 대상을 한 번만 돌려주는 구현을 받음(결정 482) |
+| `c105-test-subject-twice` | 1(0) | 대상을 두 번 돌려주는 구현은 불일치임. 전에는 이것만 받았음 |
+| `c105-diff-vocabulary-only` | 0(0) | 기능 파일은 그대로이고 어휘에서 사건의 값의 타입과 대상의 자리만 바뀌면 표의 글이 달라졌다고 하지 않음(결정 389의 1). 전에는 행 #1의 글이 달라졌다고 했음 |
+| `c105-json-diff-vocabulary-only` | 0(0) | 같은 것의 `--json` 판. `rules_only`가 `null`임 |
+| `c105-diff-argument-order` | 0(0) | 내보내는 사건의 엔티티 인자의 차례는 참고 한 줄이고, 함께 고친 2행의 차이가 드러남(결정 483). 전에는 1행이 다르다고만 했음 |
+| `c105-json-diff-argument-order` | 0(0) | 같은 것의 `--json` 판. `sent-order-changed` 진단이 있음 |
+| `c105-diff-input-order` | 0(0) | 결정표의 입력의 차례를 바꿔도 결과를 견주어 3행의 차이가 드러남(결정 483). 전에는 입력이 달라 견주지 못했다고 했음 |
+| `c105-diff-example-call` | 1(0) | 부르는 함수의 입력의 차례와 셈을 함께 바꿔도 이전 예시의 충돌이 나옴(결정 484). 전에는 인자를 자리로 넘겨 충돌이 없다고 했음 |
+| `c105-diff-example-renamed` | 1(0) | 입력의 이름을 바꿔 이전 예시의 부름을 옮기지 못하면 까닭과 함께 충돌로 적음. 전에는 자리로 짐작했음 |
+| `c105-json-diff-example-renamed` | 1(0) | 같은 것의 `--json` 판. 까닭이 `conflicts`의 `params.detail`에 있음 |
+| `c105-diff-example-unreceived` | 1(0) | 이전 예시의 사건열에 새 진술이 받지 않는 사건이 있으면 까닭과 함께 충돌로 적음(결정 484의 2). 전에는 그 걸음을 지나치고 충돌이 없다고 했음 |
+| `c105-json-diff-example-unreceived` | 1(0) | 같은 것의 `--json` 판. `params.form`이 `unconfirmed`임 |
+| `c105-diff-example-ignored` | 0(0) | 같은 사건을 `ignored`로 바꾸면 받는 사건이므로 다시 돌리고, 답이 같아 충돌이 없음. 전과 같음 |
+| `c105-diff-example-lost` | 1(0) | 없앤 열거 값, 맞는 행이 없는 걸음, 어휘에서 없앤 사건의 횟수가 저마다의 까닭으로 충돌이고, 다시 돌려 성립하는 E4는 나오지 않음. 전에는 충돌이 없다고 했음 |
+| `c105-diff-unit-example-order` | 0(0) | 함수의 입력의 차례만 바꾸면 그대로인 예시를 바뀌었다고 하지 않음. 전에는 E1과 E2의 문장이 바뀌었다고 했음 |
+| `c105-diff-unit-example-callee` | 1(0) | 예시가 부르는 함수의 셈이 바뀌어 새 `check`에서 어긋난 예시가 자체 검사에 나옴. 전에는 어디에도 없었음 |
+| `c105-check-named-instance` | 1(1) | 대상이 둘째 인자여도 행이 적은 등의 사건임(결정 485). 가장 짧은 시나리오가 `Go(a) → Go(b)`임. 전에는 `Go(a)`였음 |
+
+`test_c105_review_loop_44.py`가 단위 시험입니다. `SentTest`가 결정 481의 앞뒤 비교 표와, 표와 가정이 읽는 횟수는 그대로인 것을, `ValuedAlarmTest`가 값이나 다른 엔티티를 싣는 경보가 뒤늦게 나온 로그를, `SubjectPlaceTest`가 대상이 첫 인자가 아닌 사건의 글과 판정이 첫 인자일 때와 같은지를, `RowWordsTest`가 어휘나 부른 함수의 선언만 바꿨을 때의 `diff`를, `ArgumentOrderTest`가 인자, 입력, 행, 열의 차례만 바꿨을 때와 진짜 차이를 함께 바꿨을 때의 `diff`를, `OldExampleTest`가 이전 예시의 부름을 새 진술에 이름으로 넘기는지와 옮기지 못하는 예시를, `LostExampleTest`가 새 진술이 이전 예시를 다시 돌리지 못하는 까닭의 갈래마다 충돌과 종료 코드를, `NamedInstanceTest`가 행이 다른 인스턴스를 적은 사건의 답이 대상의 자리 셋에서 같은지를, `GuideTest`가 안내서의 글이 있는지, 선반을 이름으로 찾는지, 결정표의 머리마다 칸에 적을 수 있는 예·아니오의 꼴을 봅니다. 경보가 싣는 값을 견주지 않는 것과 그 예외는 `test_c65_principles.py`의 `LawTest.test_19`가 `test`(Python 클래스와 어댑터)와 `monitor`로 돌려 봅니다.
+
+기대가 바뀐 기존 사례는 여섯이고(`c03-json-demo-2-check-missing-row`, `c03-json-demo-6-diff`, `c20-f13-json-diff-both-fail`, `c20-f13-json-diff-old-fails`, `c56-json-reactions-impossible-reached`, `c76-json-check-undefined-reason`), `--json`의 `충돌`에 붙는 안내 문구 한 줄만 바뀌었습니다. 종료 코드는 그대로입니다.
+
 ### 언어의 원칙과 법칙의 글 (C-65)
 
-새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
+새 적합성 사례는 없습니다. `test_c65_principles.py`가 단위 시험입니다. 언어 안내서 부록 바의 법칙(그때는 열하나, C-77부터 열셋, C-105부터 스물셋)을 하나씩 돌려 글이 사실인지 보고(`LawTest`), 내보내는 차례를 맡기는 위임이 예제에 돌아오지 않는지(`OrderTest`), 작업 규칙과 문서가 원칙과 부록을 가리키는지와 결정 기록(`DocsTest`)을 봅니다.
 
 `prototype/place_order.goethe`에서 위임 D1을 지워(결정 341) 기존 사례 54개가 바뀝니다. 종료 코드는 모두 그대로입니다.
 

@@ -239,13 +239,14 @@ guide("timer", "`타이머가 걸려 있지 않습니다`", "머물 수 없는 �
        "기한의 오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 타이머를 더하거나 참인 기한을 지우거나 약하게 고치지 "
        "말고 9절의 보고에 적는다.",
        UNDEFINED], ["move-out"])
-guide("negative", "`뺄셈 결과가 음수`, `… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다.",
+guide("negative", "`… 의 한계 … 밖입니다`, `0 으로 나눕니다`", "어휘의 `define`이나 효과, 행의 식의 값이 정해지지 않는다.",
       ["표가 그 양을 음수로 만들지 않게 고치거나 근거가 되는 불변식을 쓴다.",
        # C-52(평가 반복 10바퀴의 오류 4): 행이 포화된 횟수를 읽어 난 값의 오류는 실제 횟수로는 값이 정해질 수 있다
        "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."], ["weaken-invariant"])
 guide("conflict", "`충돌 E1`", "사람이 이전에 답한 예시와 어긋난다.",
       ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다.",
-       "충돌 줄이 `expect 의 값이 정해지지 않습니다`라고 하면 함께 적힌 까닭의 나눗셈을 고쳐야 한다고 알린다."], ["edit-examples"], "always")
+       "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, "
+       "새 선언과 맞지 않는 이름이나 값)을 알린다."], ["edit-examples"], "always")
 guide("mismatch", "`불일치 발견` (test)", "구현이 진술과 다르다.",
       ["구현을 고친다.", "진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다.",
        # C-50(평가 반복 9바퀴의 오류 1): 진술이 요구하는 것이 포화된 횟수를 읽었다. C-51(결정 250)부터 전수 대조에서만 난다
@@ -1830,7 +1831,21 @@ entry("bound-unreached", "warning", "주의",
 zone("check")
 entry("example-conflict", "error", "충돌", "{id}  {trace_text}  ⇒  {expect}", "conflict",
       # C-76(평가 반복 20바퀴의 오류 4): expect 의 값이 정해지지 않은 것도 충돌이다. 그 까닭을 덧붙인다. 판정은 그대로다
-      forms={"undefined": "{id}  {trace_text}  ⇒  {expect} (expect 의 값이 정해지지 않습니다: {detail})"})
+      forms={"undefined": "{id}  {trace_text}  ⇒  {expect} (expect 의 값이 정해지지 않습니다: {detail})",
+             # C-105(결정 484): diff 가 이전 예시를 새 진술에서 다시 돌리지 못함. 예전에는 까닭 없이 충돌이라고 하거나, 그 사건을 지나치고
+             # 충돌이 없다고 했다
+             "unconfirmed": "{id}  {trace_text}  ⇒  {expect} (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: {detail}. "
+                            "일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)"},
+      parts={"unreceived": "새 진술은 사건 {event} 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름)",
+             "instance": "범위 {world} 에 표의 대상 {subject} 의 인스턴스 {order} 이(가) 없습니다",
+             "untold": "새 표가 읽는 {event} 의 값 {names} 을(를) 이 사건열이 싣지 않습니다",
+             "gone": "새 어휘의 사건 {event} 에는 값 {names} 이(가) 없습니다",
+             "value": "새 어휘의 사건 {event} 에서 {names} 은(는) 타입 {type} 이고, {value} 은(는) 그 타입의 값이 아닙니다",
+             # 걸음의 답이 없음: 탐색이 닿으면 오류로 보는 네 갈래(empty-cell-reached, guard, impossible-reached, negative-reached)
+             "no-row": "새 표에 {k}번째 걸음 {step} 에 맞는 행이 없습니다",
+             "overlap": "새 표에 {k}번째 걸음 {step} 에 맞는 행이 둘 이상입니다({rows})",
+             "impossible": "새 표의 #{row} 이(가) {k}번째 걸음 {step} 은(는) 일어나지 않는다고 합니다(impossible)",
+             "undefined": "{k}번째 걸음 {step} 의 값이 새 진술에서 정해지지 않습니다: {detail}"})
 # 예시의 걸음 가운데 값이 정해지지 않아(담는 자리의 한계를 넘음 따위) 상태를 바꾸지 않고 지나간 걸음. 판정은 그대로 두고
 # 주의로 적는다. 예전에는 말없이 건너뛰었다(평가 반복 9바퀴의 오류 3, C-50)
 entry("example-step-skipped", "warning", "주의",
@@ -1959,6 +1974,9 @@ entry("state-field-removed", "warning", "약화", "{id}: state 에서 {fields} �
 entry("state-field-added", "note", "강화", "{id}: state 에 {fields} 이(가) 추가되었습니다. test 가 꼭 견줍니다", "changed")
 # C-20 발견 13: diff 가 새 쪽의 어휘와 범위를 읽는다. 강화·약화로 나누는 규칙이 없어 '변경'으로 둔다(동치 아님)
 entry("vocabulary-changed", "note", "변경", "어휘 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
+# C-105(평가 반복 48바퀴의 48-1, 결정 483): 동작의 비교는 인자를 이름으로 견주므로 이 차례를 동작의 차이로 적지 않는다
+entry("sent-order-changed", "note", "참고", "내보내는 사건 {event} 의 엔티티 인자의 차례가 바뀌었습니다: {before} → {after}. 이 차례는 진술의 "
+      "동작에 들지 않지만, 구현이 돌려주는 차례가 바뀝니다", "changed")
 entry("world-changed", "note", "변경", "범위 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
 # 2단계의 마(fn_diff)와 바(diff): 함수와 결정표, 기능이 부른 단위의 파일
 entry("called-changed", "note", "변경", "부른 {noun} {name} 의 파일의 내용이 바뀌었습니다: {before} → {after} (줄 {n}개)", "changed")
@@ -2023,7 +2041,13 @@ entry("deadline-missed", "error", "발견",
       "않습니다 (그때의 상태 {state})", "observed",
       # C-76(평가 반복 20바퀴의 오류 2): 조건의 값이 정해지지 않으면 check 처럼 성립하지 않은 것이다. 예전에는 WDViolation 으로 멈췄다
       forms={"undefined": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 "
-                          "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}"})
+                          "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}",
+             # C-105(평가 반복 44바퀴의 44-1, 결정 481): 조건이 읽은 횟수의 출력 가운데 그때까지 로그에 나오지 않은 것
+             "unsent": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 성립하지 "
+                       "않습니다 (그때의 상태 {state}). 그때까지 나오지 않아 횟수에 넣지 않은 출력: {unsent}",
+             "undefined-unsent": "기한 {id} 위반: {order} 의 {event}(t={start}s)에서 {deadline} 뒤인 t={due}s, 곧 기한이 끝나는 때에 조건이 "
+                                 "성립하지 않습니다 (그때의 상태 {state}). 조건의 값이 정해지지 않습니다: {detail}. 그때까지 나오지 않아 횟수에 넣지 "
+                                 "않은 출력: {unsent}"})
 entry("deadline-undecided", "note", "참고", "로그가 끝나서 판정하지 못한 기한 {n}건", "unexercised")
 # C-72(평가 반복 19바퀴의 오류 5): 기점 사건은 있었는데 기한이 끝나기 전에 로그가 끝난 때의 글(form undecided)
 entry("log-no-evidence", "note", None, "위반 없음. 다만 이 로그에는 감시 대상 문장을 시험하는 사건이 하나도 없습니다.",

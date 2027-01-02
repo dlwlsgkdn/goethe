@@ -1,0 +1,4 @@
+vocabulary Hues                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 3 inclusive
+type Hue is one of Red, Blue

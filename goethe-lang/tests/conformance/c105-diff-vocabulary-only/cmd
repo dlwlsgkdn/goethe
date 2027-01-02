@@ -1,0 +1,2 @@
+# C-105(평가 반복 47바퀴의 47-2, 결정 389의 1): 어휘에서 사건이 싣는 값의 타입과 대상의 자리만 바꿨다. 예전에는 표의 글이 달라졌다고 했다
+diff w/ring_lamp.goethe w/new/ring_lamp.goethe --world w/hall.world

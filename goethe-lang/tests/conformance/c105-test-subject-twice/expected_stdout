@@ -1,0 +1,8 @@
+구현 twice_service.py 을(를) 기능 RingLamp 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Go(a)
+  진술이 요구하는 것: a: Dim → Bright, emits Each(a, r1), Each(a, r2), Ring(a, r1), Tell(a, h, r1, level: 2)  (lifecycle #1)
+  구현이 한 것      : a: Dim → Bright, emits Each(a, r1, a), Each(a, r2, a), Ring(a, r1, a), Tell(a, h, a, r1, level: 2)
+
+결과: 실패. 증거를 기록하지 않았습니다.

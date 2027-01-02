@@ -1,0 +1,2 @@
+# C-105(44-1, 결정 481): 5초 안에 나가야 할 응답이 한 시간 뒤에 나갔으므로 어긴 것이다. 예전에는 받은 사건의 줄에서 그 응답을 이미 세어 통과하고 증거를 남겼다(종료 코드 0)
+monitor w/light_lamp.goethe w/late.jsonl --world w/small.world

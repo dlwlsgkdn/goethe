@@ -276,7 +276,7 @@ class SaturatedNegativeTest(unittest.TestCase):
 
     def test_the_ai_guide_row(self):
         guide = read(os.path.join(DOCS, "guide-ai.md"))
-        row = [ln for ln in guide.splitlines() if ln.startswith("| `뺄셈 결과가 음수`")]
+        row = [ln for ln in guide.splitlines() if ln.startswith("| `… 의 한계 … 밖입니다`, `0 으로 나눕니다` |")]
         self.assertEqual(len(row), 1)
         self.assertIn("오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다.",
                       row[0])
