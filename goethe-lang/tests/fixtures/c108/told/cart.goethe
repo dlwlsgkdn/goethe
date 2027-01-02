@@ -1,0 +1,36 @@
+feature Pay                                   uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go, Add
+  state    : Cart.state, Cart.sum
+
+lifecycle Cart.state                          resting: Open, Shut
+  | # | in   | on  | when                           | next | does               | emits   |
+  | 1 | Open | Go  | any                            | Shut | nothing            | nothing |
+  | 2 | Shut | Go  | ignored |
+  | 3 | Open | Add | k at most Most(n: cart.need)   | Open | cart.sum becomes k | nothing |
+  | 4 | Open | Add | k more than Most(n: cart.need) | Open | nothing            | nothing |
+  | 5 | Shut | Add | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  E1  trace: Go(c1)
+      expect: c1.state equals Shut
+  E2  trace: Add(c1, k: 3)
+      expect: c1.sum equals 3
+
+delegated
+  none
+
+outside
+  none

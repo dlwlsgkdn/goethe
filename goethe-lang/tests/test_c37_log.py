@@ -483,7 +483,7 @@ class SubjectOnlyOutputs(unittest.TestCase):
             got, res = test_impl(fs, impl.replace("BEEP" if beep else ", BEEP", beep))
             self.assertEqual(got, code, (beep, res))
         got, res = test_impl(fs, impl.replace("BEEP", '{"loud": True}'))
-        self.assertIn("Beep(m1, loud: true)", res["mismatch"]["params"]["actual"])
+        self.assertIn("Beep(m1, loud: True (수나 글이 아닌 객체))", res["mismatch"]["params"]["actual"])      # C-108(55-3)까지는 loud: true 였다
 
     def test_implementation_outputs_carry_only_declared_arguments(self):
         # 7열 행이 내보내는 Vended(machine)는 선언에 다른 인자도 값도 없어 온전한 꼴이 (사건, 인스턴스)다. 구현이 더

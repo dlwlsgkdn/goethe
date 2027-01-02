@@ -1,0 +1,2 @@
+# C-108(평가 반복 55바퀴의 55-2): 이전 범위에서는 맞는 행이 없고 새 범위에서는 expect 가 거짓인 예시. 다른 말이므로 둘 다 적는다
+diff w/cart.goethe w/new/cart.goethe

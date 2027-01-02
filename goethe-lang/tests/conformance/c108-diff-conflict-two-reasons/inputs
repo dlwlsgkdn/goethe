@@ -1,0 +1,8 @@
+tests/fixtures/c108/told/shop.goethe w/shop.goethe
+tests/fixtures/c108/told/cart.goethe w/cart.goethe
+tests/fixtures/c108/told/most.goethe w/most.goethe
+tests/fixtures/c108/told/small.world w/small.world
+tests/fixtures/c108/told/shop.goethe w/new/shop.goethe
+tests/fixtures/c108/changed/need.goethe w/new/cart.goethe
+tests/fixtures/c108/told/most.goethe w/new/most.goethe
+tests/fixtures/c108/changed/three.world w/new/small.world

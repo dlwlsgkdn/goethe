@@ -1,0 +1,2 @@
+# C-108(평가 반복 55바퀴의 55-1, 결정 498): 목록의 항목의 수를 True 와 2.0 으로 돌려준 구현. 예전에는 통과하고 tested 가 남았다
+test w/pack.goethe --world w/two.world --impl w/loose.py --walks 40 --length 12

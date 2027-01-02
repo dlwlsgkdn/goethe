@@ -466,9 +466,9 @@ class OldExampleTest(unittest.TestCase):
                 ("겹친 부름, 차례만", fee(self.HEAD), nested, (0, [], [], 0)),
                 ("겹친 부름, 차례와 셈", fee(self.HEAD, *self.TURNED), nested, (1, [("E1", None)], [], 1)),
                 ("정의, 차례만", {self.LOTS: (self.ROOM,)}, vocab, (0, [], [], 0)),
-                ("정의, 차례와 셈", {self.LOTS: (self.ROOM, self.OTHER)}, vocab, (1, [("E1", None)], ["example-conflict"], 1)),
+                ("정의, 차례와 셈", {self.LOTS: (self.ROOM, self.OTHER)}, vocab, (1, [("E1", None)], [], 1)),      # C-108(55-2)까지는 자체 검사에도 같은 충돌을 적었다
                 ("for every 안의 정의, 차례만", {self.LOTS: (self.ROOM,)}, every, (0, [], [], 0)),
-                ("for every 안의 정의, 차례와 셈", {self.LOTS: (self.ROOM, self.OTHER)}, every, (1, [("E1", None)], ["example-conflict"], 1))):
+                ("for every 안의 정의, 차례와 셈", {self.LOTS: (self.ROOM, self.OTHER)}, every, (1, [("E1", None)], [], 1))):
             with self.subTest(what):
                 self.assertEqual(self.car(edits, base), want)
 

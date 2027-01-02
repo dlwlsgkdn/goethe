@@ -1,0 +1,2 @@
+# C-108(평가 반복 55바퀴의 55-2): 같은 것의 --json
+diff w/cart.goethe w/new/cart.goethe --json

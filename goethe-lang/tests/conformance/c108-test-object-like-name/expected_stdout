@@ -1,0 +1,8 @@
+구현 looks.py 을(를) 기능 Order 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Go(c1)
+  진술이 요구하는 것: c1: seen Off → true, n 0 → 1, emits Did(c1, true, 1, false, k: 1, lv: true)  (reactions #1)
+  구현이 한 것      : c1: seen Off → true, n 0 → 1, emits Did(c1, true, 1, false, k: 1, lv: true (수나 글이 아닌 객체))
+
+결과: 실패. 증거를 기록하지 않았습니다.

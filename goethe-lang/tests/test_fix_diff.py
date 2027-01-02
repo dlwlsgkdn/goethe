@@ -269,7 +269,7 @@ class ReviewTest(FixDiff):
         self.assertIn("  참고  approved: 줄이 바뀌었습니다: approved: human, 3 questions → unapproved", out)
         self.assertEqual((code, verdict), (0, "판정: 동치"), out)
 
-    def test_vocabulary_change_does_not_skip_identical_examples(self):
+    def test_vocabulary_change_still_tells_identical_examples(self):
         # 이전 어휘에만 엔티티 Widget 이 있고, 두 진술에 같은 글의 예시 E3 'for every w in widgets: …' 가 있다.
         # 새 어휘로는 widgets 를 읽지 못해 새 진술의 check 가 E3 에서 실패한다. 예전에는 E3 을 건너뛰고 충돌 절은
         # 이전 어휘로 읽은 E3 을 돌려 통과시켜, 어디에도 나오지 않고 종료 코드 0이었다.
@@ -305,7 +305,7 @@ class ReviewTest(FixDiff):
         self.assertIn("E3: expect 의 o1.size 을(를) 읽지 못했습니다", out)
 
         # 이전 어휘에서만 all_lines_within_limit 가 줄마다 1개까지로 좁다(o1 의 A x 2 가 한도 밖). 새 어휘로는 o1 의 줄이 모두
-        # 한도 안이라 새 진술의 check 가 E3 의 충돌로 실패하고, diff 는 그 E3 을 건너뛰지 않는다
+        # 한도 안이라 새 진술의 check 가 E3 의 충돌로 실패하고, diff 도 그 E3 을 알린다
         head = "define all_lines_within_limit(order) : yes or no\n"
         body = "  is for every line in order.lines: line_within_limit(stock: stock of line.sku, line: line) equals yes\n"
 
@@ -320,9 +320,11 @@ class ReviewTest(FixDiff):
         self.assertNotIn("충돌  E3", out)
         code, out, verdict = self.diff("o/place_order.goethe", "n/place_order.goethe")
         self.assertEqual(code, 1, out)
-        # 이 길에서는 충돌 절도 새 어휘로 E3 을 보므로, 자체 검사 절 안에 E3 이 있는지를 따로 본다
-        self.assertIn("n/place_order.goethe", out.split("두 진술의 자체 검사")[1].split("사람이 이전에 답한 예시와의 충돌")[0])
-        self.assertIn("E3", out.split("두 진술의 자체 검사")[1].split("사람이 이전에 답한 예시와의 충돌")[0])
+        # 이 길에서는 충돌 절도 새 어휘로 E3 을 보므로 거기에 한 번 적는다. C-108(평가 반복 55바퀴의 55-2)까지는 같은 글을 자체 검사에도 적었다.
+        # 까닭이 다르면 둘 다 적는다(tests/test_c108_review_loop_55.py 의 test_another_reason_is_still_told)
+        own, told = out.split("두 진술의 자체 검사")[1].split("사람이 이전에 답한 예시와의 충돌")
+        self.assertNotIn("E3", own)
+        self.assertEqual(told.count("충돌  E3  Submit(o1)"), 1)
 
     def test_invariant_moved_to_delegated_is_weakened(self):
         # 같은 글의 I3 을 always 에서 delegated 로 옮기면 검사기가 더는 확인하지 않는다. 둘째 검토 전에는 "동치", 종료 코드 0

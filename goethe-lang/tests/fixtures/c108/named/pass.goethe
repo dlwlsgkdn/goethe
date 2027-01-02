@@ -1,0 +1,11 @@
+function Pass(n: Num) : Num                   uses Shop  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  n
+
+always
+  none

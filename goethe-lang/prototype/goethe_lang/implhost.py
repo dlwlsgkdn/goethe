@@ -24,6 +24,7 @@
                                                         ["huge", 비트 수, 끝 자리] 나
                                                         ["raised", 예외, 글, 끝 자리], …], "out"}
 
+내보낸 것과 관찰에 든, JSON 으로 옮기지 못하는 객체는 {"\\0object": repr} 로 보낸다(OBJECT).
 case 하나는 새 Service 에 시나리오를 차례로 넣고 마지막 사건의 결과를 낸다. walk 하나는 새 Service 에
 사건을 차례로 넣으며 걸음마다 결과를 낸다. 구현이 예외를 내면 거기서 멈추고 fail 에 그 자리
 {"at": [case 또는 walk 의 차례, 걸음], "exception", "detail"} 를 싣는다.
@@ -49,8 +50,13 @@ DEEP = 50               # 돌려준 값을 옮기는 깊이. 진술의 값은 �
 TOO_BIG = 10 ** 4300    # 자릿수가 4300을 넘는 정수는 글로 바꾸지 못한다(ValueError). 진술의 수도 4300자리까지다(errors.whole)
 
 
+OBJECT = "\0object"     # JSON 으로 옮기지 못하는 객체를 싣는 사전의 열쇠. 검사기(impl.OBJECT)와 같아야 한다
+
+
 def _jsonable(v):
-    return _text(repr, v)
+    """JSON 으로 옮기지 못하는 객체. 검사기가 이름과 가르도록 repr 을 사전에 담아 보낸다(결정 499). 예전에는 repr 의 글만 보내, 그 글이 값의 이름과
+    같은 객체가 그 이름과 맞음이었다. 글이나 정수의 하위 타입(class K(str, Enum))은 JSON 이 글과 수로 옮기므로 여기에 오지 않는다."""
+    return {OBJECT: _text(repr, v)}
 
 
 def _plain(v, depth=0, above=()):

@@ -1,0 +1,8 @@
+구현 loose.py 을(를) 기능 Pack 와(과) 대조
+
+불일치 발견  (가장 짧은 반례, 사건 1개)
+  시나리오          : Go(c1)
+  진술이 요구하는 것: c1: Open → Shut, emits Put(c1, a, 1), Put(c1, b, 2), Say(c1, k: 1)  (lifecycle #1)
+  구현이 한 것      : c1: Open → Shut, emits Put(c1, a, true), Put(c1, b, 2.0), Say(c1, k: 1)
+
+결과: 실패. 증거를 기록하지 않았습니다.

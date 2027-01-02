@@ -222,7 +222,7 @@ class ReturnedTest(Shop):
 
     def test_the_rule(self):
         for v, kind, want in ((2, "number", "2"), ("2", "number", '"2"'), (True, "number", "true"), ("Large", "word", "Large"), (7, "word", "수 7"), (-1, "word", "수 -1"), ("7", "word", "7"),
-                              ("a b", "word", '"a b"'), ("", "word", '""'), (None, "word", "null"), ("7", None, '"7"'), (7, None, "7"), ("a", None, "a"), ("a, b", None, '"a, b"')):
+                              ("a b", "word", '"a b"'), ("", "word", '""'), (None, "word", "None (수나 글이 아닌 객체)"), ("7", None, '"7"'), (7, None, "7"), ("a", None, "a"), ("a, b", None, '"a, b"')):
             with self.subTest(v=v, kind=kind):
                 self.assertEqual(told(v, kind), want)
 
@@ -245,7 +245,7 @@ class ReturnedNameTest(Shop):
 
     def test_the_text_of_a_refusal(self):
         for old, new, want in (("raise Bad()", 'return "refused Bad"', ("refused Bad", '"refused Bad"')), ('"Small"', '"Small "', ("Small", '"Small "')),
-                               ('"Small"', '"Large"', ("Small", "Large")), ('"Small"', "7", ("Small", "7"))):
+                               ('"Small"', '"Large"', ("Small", "Large")), ('"Small"', "7", ("Small", "수 7"))):      # C-108: 이름 7 과 가른다(55-3)
             with self.subTest(new):
                 self.setUp()
                 self.c.edit("sized.py", old, new)

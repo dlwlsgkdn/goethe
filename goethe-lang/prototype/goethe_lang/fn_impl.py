@@ -12,7 +12,6 @@
 
 통과하면 'tested <부른 입력의 수> cases, <구현>@<해시>' 증거를 기능처럼 장부에 적는다(결정 316, C-60. function.recorded). 같은
 진술과 구현이면 늘 같은 대조라 실행 인자는 적지 않는다."""
-import json
 import os
 import time
 
@@ -21,7 +20,7 @@ from .errors import GoetheError
 from .fn_examples import answer_text
 from .fn_questions import required
 from .function import examine, load, problems, recorded, recorded_line, unopened, untested_notes
-from .impl import CHUNK, IMPL_TIMEOUT, PLAIN, ImplProcess, print_refused, print_untested, refused
+from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess, print_refused, print_untested, refused, told
 from .ledger import impl_hash, ledger_path
 from .registry import clean, diag, part
 from .result import add, failed, finish, new
@@ -63,9 +62,9 @@ def said(f, reply):
         return ("other", None), part("test-mismatch", "object", text=x)
     want_num = f.vocab.types.get(f.result) is not None and hasattr(f.vocab.types[f.result], "lo")
     ok = isinstance(x, int if want_num else str)
-    # 글로 돌려준 'refused Bad' 나 'Small ' 은 따옴표가 없으면 진술의 답과 같은 글이다(평가 반복 54바퀴의 54-3 을 결과가 이름인 함수에도 댐)
-    plain = ok and (want_num or PLAIN.fullmatch(x))
-    return ("value", x) if ok else ("other", None), str(x) if plain else json.dumps(x, ensure_ascii=False)
+    # 글로 돌려준 'refused Bad' 나 'Small ' 은 따옴표가 없으면 진술의 답과 같은 글이다(평가 반복 54바퀴의 54-3 을 결과가 이름인 함수에도 댐). 수 7 도 이름
+    # 7 과 같은 글이다. 기능의 사건과 같은 규칙(told)으로 적는다(55바퀴의 55-3)
+    return ("value", x) if ok else ("other", None), told(x, "number" if want_num else "word")
 
 
 def run_unit_test(args):

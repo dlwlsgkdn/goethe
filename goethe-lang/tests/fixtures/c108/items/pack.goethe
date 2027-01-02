@@ -1,0 +1,28 @@
+feature Pack                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Put, Say
+  state    : Cart.state
+
+lifecycle Cart.state                          resting: Open, Shut
+  | # | in   | on | when | next | does    | emits                                                    |
+  | 1 | Open | Go | any  | Shut | nothing | for every line in cart.lines: Put(line: line), Say(k: 1) |
+  | 2 | Shut | Go | ignored |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -510,6 +510,11 @@ def example_key(x):
     return x["id"], trace_key(x["trace"]), x["expect_text"]
 
 
+def reason(why, lost=None):
+    """예시가 어긋난 까닭의 글. expect 가 거짓이면 None 이다. why 와 lost 는 explore.conflict 의 것이다."""
+    return lost or (why[0].get("detail") if why else None)
+
+
 def reread_trace(vocab, feat, world, ex):
     """이전 예시 ex 의 사건열을 새 진술에 적힌 것으로 읽은 것과 None, 또는 None 과 읽지 못하는 까닭(결정 484). 값은 적은 글에서 새 선언의 타입으로
     읽는다. 예시를 읽을 때의 오류(example-trace, unknown-order)와 같은 것을 보고, 글만 갈래마다 다르다."""
@@ -558,7 +563,7 @@ def reread_expect(vocab, feat, world, ex):
 
 def replays(old, before, vocab, feat, world):
     """이전 진술 old 의 예시마다 새 진술(어휘 vocab, 기능 feat)에서 범위 world 로 다시 돌린 충돌 [(예시, expect 의 값이 정해지지 않은 까닭들, 다시
-    돌리지 못한 까닭)](결정 484). before 는 이전 진술의 모형이다.
+    돌리지 못한 까닭, 같은 글의 새 예시를 이 어휘와 범위에서 check 가 말할 까닭들)](결정 484). before 는 이전 진술의 모형이다.
 
     이전 예시를 새 진술에 적은 그대로 읽어 돌린다. 읽지 못하거나, 이전 진술이 답한 걸음에 새 진술의 답이 없으면 확인하지 못한 것이고, 확인하지 못한 것을
     통과로 말하지 않는다. 예전에는 새 진술이 받지 않는 사건을 아무 일도 없는 걸음으로 지나치고 충돌이 없다고 했다."""
@@ -574,13 +579,16 @@ def replays(old, before, vocab, feat, world):
             known = example_steps(before.uncapped(), ex["trace"])[1]
             lost = next((text for k, text in open_.items() if k not in known), None)
         if lost or not run_example(model, y, why=why, known=known):
-            out.append((ex, why, lost))
+            # 이전 진술도 답하지 않던 걸음은 충돌의 까닭으로 적지 않지만 check 는 그것을 먼저 말한다. 같은 어긋남이다
+            out.append((ex, why, lost, {reason(why, lost), *list(open_.values())[:1]}))
     return out
 
 
-def self_check(vocab, feat, world, max_states, skip=()):
+def self_check(vocab, feat, world, max_states, told=None, reread=False):
     """check 와 같은 검사(닫힘, 유한 범위 탐색, 예시)의 문제들. 장부에는 쓰지 않는다.
-    skip 은 견주지 않을 예시의 (번호, 사건열, expect) 다. 번호만으로 고르면 번호가 겹친 다른 예시까지 건너뛴다."""
+    told 는 이미 충돌로 적을 예시의 {(번호, 사건열, expect): 까닭들} 이고, 그 예시의 어긋남은 다시 적지 않는다(결정 484의 4). 번호만으로 고르면 번호가
+    겹친 다른 예시까지 건너뛴다. reread 는 그 충돌을 이 어휘나 범위가 아닌 것에서 보았을 수 있다는 것이다. 같은 글의 예시가 다르게 읽혀 다른 까닭으로 어긋날
+    수 있으므로 까닭까지 같을 때만 적지 않는다."""
     check_world_stocks(world, vocab, feat)
     check_example_orders(feat, world)
     probs = list(closure(feat, vocab, world=world))
@@ -590,15 +598,15 @@ def self_check(vocab, feat, world, max_states, skip=()):
     for ex in feat.examples:
         # 그 진술의 예시를 그 진술의 모형에서 돌리므로 check 처럼 예시의 자리를 넘긴다(모음이 아닌 것을 도는 식은 오류 한 줄).
         # 거짓인 명제를 인용한 것(결정 407)은 건너뛰지 않는다. 견준 이전 예시의 충돌은 expect 의 참거짓만 알린다
-        cited, why, compared = [], [], example_key(ex) in skip
+        cited, why, seen = [], [], (told or {}).get(example_key(ex))
         try:
             ok = run_example(model, ex, where={"file": fpath, "role": "feature"}, cited=cited, why=why)
         except GoetheError:
-            if compared:
+            if seen is not None and not reread:
                 continue
             raise
         probs += cited
-        if not ok and not compared:
+        if not ok and (seen is None or reread and reason(why) not in seen):
             probs.append(conflict(ex, {"file": fpath, "role": "feature", "line": ex.get("line")}, why))
     return probs
 
@@ -745,11 +753,14 @@ def run_diff(args):
     # 이전 예시와 같은 새 예시는, 충돌로 적을 것만 여기서 다시 적지 않는다. 충돌은 판정 줄과 종료 코드에 들므로, 건너뛴 예시가 새 진술의
     # check 를 깨면 "동치"가 되지 않는다(PR #45 의 구멍 1). 충돌이 아니었으면 건너뛰지 않으므로 새 check 가 보는 어긋남은 어느 쪽으로든
     # 나온다(결정 484)
-    # 어휘가 바뀌면 같은 글의 예시도 새 어휘로 다르게 읽힐 수 있으므로 건너뛰지 않는다(독립 검토가 찾은 것)
-    skip = () if uncompared is not None or changes else {example_key(x) for x, _, _ in conflicts}
+    # 어휘나 범위가 바뀌면 같은 글의 예시도 다르게 읽힐 수 있으므로(독립 검토가 찾은 것) 까닭까지 같은 것만 건너뛴다. 예전에는 하나도 건너뛰지 않아
+    # 같은 충돌을 두 번 적었다(평가 반복 55바퀴의 55-2)
+    told = {}
+    for x, _, _, reasons in conflicts:
+        told.setdefault(example_key(x), set()).update(reasons)
     try:
         found = self_check(vocab, old, world, args.max_states)
-        found += self_check(vocab_own, new_, world_new, args.max_states, skip)
+        found += self_check(vocab_own, new_, world_new, args.max_states, told, reread=uncompared is not None or bool(changes))
         if any(c["code"] == "world-changed" for c in changes):
             # 범위를 바꾼 새 진술은 이전 범위(동작을 견준 범위)에서도 탐색한다. 범위를 줄여 실패를 감추지 못하게 한다.
             # 예전 diff 가 새 진술을 이전 범위로 검사하던 보증을 그대로 둔다
@@ -786,7 +797,7 @@ def run_diff(args):
             keys.add(k)
             probs.append(add(res, p))
     res["self_check"] = probs
-    res["conflicts"] = [add(res, conflict(ex, new_at, why, lost)) for ex, why, lost in conflicts]
+    res["conflicts"] = [add(res, conflict(ex, new_at, why, lost)) for ex, why, lost, _ in conflicts]
     res["changed"] = changed
     # "약화"(문장 삭제, 요구 증거를 낮춤)도 실패로 끝낸다. 예전에는 자체 검사와 예시가 통과하면 0 이었다(C-20 비교, 발견 13)
     res["weakened"] = sorted({d["params"]["id"] for d in res["guarantees"] if d["label"] == "약화"})

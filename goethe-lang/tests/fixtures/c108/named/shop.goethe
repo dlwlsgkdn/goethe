@@ -1,0 +1,21 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+type Tag is one of Off, true, null, None, NaN, 7
+
+entity Line
+  tag  : Tag
+  need : Num
+
+entity Shelf
+  used : Num
+
+entity Cart
+  at    : Shelf
+  tag   : Tag
+  seen  : Tag (changes)
+  n     : Num (changes)
+  lines : list of Line
+
+event Go(cart)
+event Did(cart, line, shelf, k: Num, lv: Tag)
