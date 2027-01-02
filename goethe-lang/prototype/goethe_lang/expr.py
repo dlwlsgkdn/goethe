@@ -281,6 +281,46 @@ class Parser:
 CMP2 = CMP + [("is", "not")]
 DIRECTIONS = [("toward", "zero"), ("half", "up"), ("half", "even"), ("down",), ("up",)]
 ARITH_NEXT = [("sym", "+"), ("sym", "-"), ("word", "times"), ("word", "divided")]
+# 식과 표의 칸에서 문법이 읽는 낱말과 그 낱말을 쓰는 꼴(평가 반복 60바퀴의 60-2, C-113). 이름으로 잘못 읽힌 낱말의 오류가 이 꼴을 보인다
+# (Parser2.fail). 꼴의 셈은 비교 안에도 그대로 쓰도록 괄호로 묶어 적는다. whenever 와 for every 는 괄호 없이 다른 조건 안에 들었을 때만 이름으로
+# 읽히므로 괄호의 글(nested-rule)이 따로 있고, either 와 or 도 그렇다(either-form). 튜플의 첫 글은 식의 표지로 읽히므로(C-110 의 시험) 사전으로 적는다
+WORD_USES = {word: use for words, use in {
+    "whenever": "'whenever <조건>: <결과>'",
+    "for every some in": "'for every <변수> in <모음>: <조건>' 이나 'for some <변수> in <모음>: <조건>'",
+    "exactly when": "'A exactly when B'",
+    "either or": "'either (A) or (B)'",
+    "and": "'(A) and (B)'",
+    "not": "'not (A)'",
+    "equals": "'A equals B'",
+    "is one": "'A is not B' 나 'A is one of X, Y'",
+    "at least most": "'A at least B' 나 'A at most B'",
+    "more less than": "'A more than B' 나 'A less than B'",
+    "between inclusive": "'A between B and C inclusive'",
+    "count of": "'(count of <사건>(<변수>))'",
+    "sum": "'(sum of <식> for <변수> in <모음>)'",
+    "where": "'(sum of <식> for <변수> in <모음> where <조건>)'",
+    "remainder by": "'(remainder of A by B)'",
+    "larger": "'(larger of A and B)'",
+    "smaller": "'(smaller of A and B)'",
+    "times": "'(A times B)'",
+    "divided rounded to down up half even toward zero": "'(A divided by B rounded <방향> to <단위>)'",
+    "as": "'(<식>) as <단위>'",
+    "since guard": "'(<식>) since <근거>'",
+    "any": "when 칸에 혼자 적는 'any'",
+    "nothing": "does 나 emits 칸에 혼자 적는 'nothing'",
+    "becomes": "does 칸의 '<대상>.<필드> becomes <식>'",
+    "increases": "does 칸의 '<대상>.<필드> increases by <식>'",
+    "decreases": "does 칸의 '<대상>.<필드> decreases by <식>'"}.items() for word in words.split()}
+NO_WORD = frozenset({"if", "implies"})     # 문법에 없는 낱말. whenever 를 안내한다(부록 나의 5절)
+# 식에 쓰지 않는 문법의 낱말(부록 나의 1~3절). 부름처럼 적었는데 그 이름의 정의나 함수가 없으면 부름의 꼴을 보이지 않는다
+OTHER_WORDS = frozenset("""
+    vocabulary owner human type integer step entity list changes define yes no event effect grammar world x values all bound id
+    feature uses function decision refuses unapproved approved
+    assumes observes lifecycle reactions always within delegated outside examples policy none broken requires given expect only after
+    total opaque drop emit received emitted state timer resting on next does emits ignored impossible handled
+    seconds minutes hours days weeks trace proved checked tested monitored assumed
+    gives table result refused call now
+""".split())
 # 새 꼴은 조건과 수를 자리마다 가른다(부록의 cond 와 expr). 호출, 경로, 조회는 이름을 풀어야 알므로 가르지 않는다
 BOOL_TAGS = {"cmp", "oneof", "between", "and", "or", "not", "implies", "iff", "forall", "forsome"}
 NUM_TAGS = {"num", "bin", "times", "div", "rem", "larger", "smaller", "sum", "count", "as"}
@@ -341,6 +381,7 @@ class Parser2(Parser):
         호출로 읽어 인자에 이름을 붙이라는 엉뚱한 안내를 내지 않고 either … or 의 꼴을 알린다(C-40 의 발견 10. 2단계의 라
         전에는 "either … or 는 아직 받지 않는 꼴임"이었다). 받지 않는 식만 고쳐 알리므로 받던 식은 그대로다. 항으로 읽은
         either 뒤에 괄호나 낱말이 오고 그 뒤에 낱말 or 가 있을 때만 가른다(either 와 or 를 이름으로 쓴 식은 받던 대로 받음)."""
+        reason, params = self.misread(reason, params)
         # 한쪽만 붙인 '-'(a- 1, a-1, -x)와 항 자리의 '-'(at least - 1)는 음수와 뺄셈의 꼴을 알린다(결정 149)
         if self.peek() == ("sym", "-?") or (self.peek() == ("sym", "-") and reason == "need-term"):
             reason, params = "minus", {}
@@ -355,6 +396,46 @@ class Parser2(Parser):
                 self.i = j
                 reason, params = "either-form", {}
         super().fail(reason, **params)
+
+    word_at, where, since_at = None, False, None     # 이름으로 읽은 마지막 문법의 낱말, sum of 의 where 안인가, 마지막 since 의 끝
+
+    def declared(self, name):
+        """name 이 이 어휘의 정의이거나 같은 폴더의 함수나 결정표인가. 실패를 알릴 때만 부른다. 어휘 없이 만든 파서는 모르므로 None 이다."""
+        from .function import folder_index
+        names = getattr(self.names, "defined", None)
+        return None if names is None else name in names or name in folder_index(self.names.path)[0]
+
+    def misread(self, reason, params):
+        """문법의 낱말이 이름으로 읽혀 난 오류에는 그 낱말의 꼴을 보인다(평가 반복 60바퀴의 60-2, C-113). 예전에는 부름으로 읽어 인자에 이름을 붙이라고
+        하거나("whenever 의 인자에 이름이 필요함". 그런 꼴은 없다) "해석되지 않은 부분이 남음"이라고만 했다. 받지 않는 식만 고쳐 알리므로 받던 식은
+        그대로다. 그 이름의 정의나 함수가 있으면 그것을 부른 것일 수 있어 예전의 글이다."""
+        if reason == "need-paren" and self.where and self.since_at == self.i and self.peek()[0] != "word":
+            return "where-since", {}
+        if reason not in {"positional", "trailing", "need-symbol", "need-word", "need-paren"}:
+            return reason, params
+        at, here = self.word_at, self.peek()
+        name = params["name"] if reason == "positional" else self.t[at][1] if at is not None and at == self.i - 1 else None
+        if name is None:        # 조건 하나가 끝난 자리에 온 낱말
+            if here == ("word", "or"):
+                return "either-form", {}
+            if here == ("word", "whenever"):
+                return "word-use", {"name": here[1], "use": WORD_USES[here[1]]}
+            return ("no-word", {"name": here[1]}) if here[0] == "word" and here[1] in NO_WORD else (reason, params)
+        if reason != "positional" and (here[0] not in ("word", "num") or here[1] in self.EITHER_NAME_NEXT) or self.declared(name):
+            return reason, params      # 뒤에 연산의 낱말이 오면 이름으로 쓴 것이라, 어긋난 곳은 그 뒤다
+        if name in NO_WORD:
+            return "no-word", {"name": name}
+        if name == "whenever":
+            return "nested-rule", {"name": name, "use": "'whenever A: (whenever B: C)'"}
+        if name == "for" and here in (("word", "every"), ("word", "some")):
+            return "nested-rule", {"name": f"for {here[1]}", "use": f"'(A) and (for {here[1]} x in xs: B)'"}
+        if name in {"either", "or"}:
+            return "either-form", {}
+        if name in WORD_USES:
+            return "word-use", {"name": name, "use": WORD_USES[name]}
+        if reason == "positional" and name in OTHER_WORDS and self.declared(name) is False:
+            return "not-a-word", {"name": name}
+        return reason, params
 
     # 기호로 쓴 비교와 그 낱말의 꼴. 두 글자 기호는 토큰 둘(< 와 =)로 갈린다
     SYMBOL_COMPARE = {"<=": "at most", "≤": "at most", ">=": "at least", "≥": "at least", "==": "equals",
@@ -559,11 +640,11 @@ class Parser2(Parser):
             self.need_word("in")
             coll, cond = self.coll(), None
             if self.take("where"):
-                outer, self.bound = self.bound, self.bound | {var}
+                outer, self.bound, self.where = (self.bound, self.where), self.bound | {var}, True
                 try:
                     cond = self.cond()
                 finally:
-                    self.bound = outer
+                    self.bound, self.where = outer
             node = ("sum", e, var, coll, cond)
         elif self.take("count", "of"):
             evn = self.name()
@@ -604,7 +685,7 @@ class Parser2(Parser):
             while self.peek() == ("sym", ",") and not (self.peek(1)[0] == "word" and self.peek(2) == ("sym", ":")):
                 self.i += 1
                 refs.append(self.ref())
-            node, bare = ("since", node, refs), True
+            node, bare, self.since_at = ("since", node, refs), True, self.i
         return node, bare, kind
 
     def ref(self):
@@ -663,6 +744,8 @@ class Parser2(Parser):
                     and self.peek(1) != ("sym", ".")):     # 괄호 없는 정의의 부름은 호출이다(결정 158)
                 self.i += 1
                 return ("var", v), "call"
+            if (v in WORD_USES or v in NO_WORD) and v not in self.bound and v not in self.enums:
+                self.word_at = self.i
             return self.path(), "path"
         self.fail("need-term")
 

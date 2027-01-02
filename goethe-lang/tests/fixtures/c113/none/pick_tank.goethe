@@ -1,0 +1,12 @@
+function PickTank(n: Count) : Count     uses Tanks  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  when n equals 0: none
+  when not (n equals 0): n
+
+always
+  none

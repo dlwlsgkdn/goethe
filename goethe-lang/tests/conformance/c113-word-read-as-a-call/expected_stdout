@@ -1,0 +1,1 @@
+오류: w/fill_tank.goethe:26: 식을 해석하지 못했습니다 (sum 은(는) '(sum of <식> for <변수> in <모음>)' 꼴로 씀): 'for every tank in tanks: sum (tank.n) at least 0', 토큰 8

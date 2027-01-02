@@ -28,7 +28,7 @@ read 가 파일을 읽어 Function 을 만들고, 갈래 없는 gives 는 조건
 안에서 받는다(196-1, unguarded 의 want="refuses")."""
 import os
 import re
-from itertools import product
+from itertools import product, takewhile
 
 from .errors import GoetheError, WDViolation
 from .expr import Parser2
@@ -493,13 +493,24 @@ def type_ok(ty, v):
     return ty in v.types or ty in v.enum_types or ty in v.bool_types or ty == "yes or no" or ty in v.broken_types
 
 
+ONE_OF = re.compile(r"one\s+of\b")
+
+
+def whole_type(ty, rest):
+    """받지 않는 타입 ty 를 오류에 적을 글. 머리줄을 쉼표에서 가르므로 바로 적은 'one of X, Y' 는 값 하나만 남아 있다. 뒤따르는 값들(rest 의
+    앞쪽에서 이름 하나뿐인 것)을 이어 적은 대로 보인다(평가 반복 60바퀴의 작은 것 2, C-113)."""
+    values = list(takewhile(NAME.match, rest)) if ONE_OF.match(ty) else []
+    return ", ".join([" ".join(ty.split()), *values])
+
+
 def read_header(f, m, head):
     """머리줄의 입력, 결과 타입, refuses. 결정표도 refuses 를 적는다(14-1 의 답 (가), 사용자가 2026-12-22 에 정함)."""
     v, at = f.vocab, f.at(1)
     if not m.group(2).strip():  # 부록의 function 과 decision 은 입력을 하나 이상 받는다(13-1 의 답 (가), 사용자가 2026-12-20 에
         # 정함, 결정 278). 입력 없는 값은 어휘의 매개변수 없는 define 이다. 예전에는 입력 없는 함수를 받았다
         raise f.form_error(at, "no-param", name=f.name)
-    for piece in [x.strip() for x in m.group(2).split(",")]:
+    pieces = [x.strip() for x in m.group(2).split(",")]
+    for i, piece in enumerate(pieces):
         name, colon, ty = piece.partition(":")
         name, ty = name.strip(), " ".join(ty.split())
         if not NAME.match(name):
@@ -513,10 +524,12 @@ def read_header(f, m, head):
         if what:
             raise f.form_error(at, "param-clash", param=name, what=what)
         if not type_ok(ty, v):
-            raise f.form_error(at, "type", what=f"입력 {name}", type=ty, vocab=v.name)
+            raise f.form_error(at, "type", what=f"입력 {name}", type=whole_type(ty, pieces[i + 1:]), vocab=v.name)
         f.params.append(name)
         f.ptypes[name] = ty
     res = [x.strip() for x in m.group(3).split(",")]
+    if ONE_OF.match(res[0]):
+        raise f.form_error(at, "type", what="결과", type=whole_type(res[0], res[1:]), vocab=v.name)
     if len(res) > 2:    # 부록의 머리줄은 [ "," "refuses" Name ] 하나만 받는다
         raise f.form_error(at, "header", text=head.strip())
     f.result = " ".join(res[0].split())
@@ -825,7 +838,7 @@ def reads(f, e, at, use):
                 raise bad("now")
             if nm == "result":
                 raise bad("result")
-            raise bad("name", text=nm)
+            raise bad("none") if e == ("var", "none") and use == "value" else bad("name", text=nm)
 
 
 def sinces(f, e, at, use, b=None):

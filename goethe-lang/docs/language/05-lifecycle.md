@@ -382,7 +382,7 @@ reactions Machine
 | --- | --- | --- |
 | 머리줄 | `lifecycle <엔티티>.<필드>   resting: <상태>, …` | 필드는 어휘에서 `one of`입니다 |
 | 머리 행 | 첫 칸이 `#`인 행 | 첫 행 위에 적고 열은 `#`, `in`, `on`, `when`, `next`, `does`, `emits`의 차례입니다. 없거나 행 뒤에 있거나 열이 다르면 `row-form`입니다(결정 293, 301) |
-| 일곱 칸 행 | 번호, `in`, `on`, `when`, `next`, `does`, `emits` | 번호는 1 이상의 정수이고 표 안에서 겹치지 않습니다. 행은 막대 하나로 열고 하나로 닫습니다(머리 행도). 어기면 `row-form`이고, 겹친 번호는 `duplicate-row-id`입니다(결정 432). `next`가 `in`과 같아도 됩니다 |
+| 일곱 칸 행 | 번호, `in`, `on`, `when`, `next`, `does`, `emits` | 번호는 1 이상의 정수이고 표 안에서 겹치지 않습니다. 행은 막대 하나로 열고 하나로 닫습니다(머리 행도). 어기면 `row-form`(여는 막대가 없으면 `lifecycle-line`)이고, 겹친 번호는 `duplicate-row-id`입니다(결정 432). `next`가 `in`과 같아도 됩니다 |
 | 네 칸 행 | 번호, `in`, `on`, 끝 | 끝은 `ignored`, `impossible since <문장>, …`, `handled by <기능>` 가운데 하나입니다 |
 | `in`, `on` | `<상태>, …`, `<사건>, …` | 상태와 받는 사건의 모든 칸에 행이 있어야 합니다 |
 | `when` | `any` 또는 조건 | 한 칸에 조건 행이 여럿이면 도달한 값마다 정확히 하나만 성립합니다. 같은 칸에 `impossible since …` 행을 함께 둘 수 있습니다 |

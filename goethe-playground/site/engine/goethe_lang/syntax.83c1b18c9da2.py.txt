@@ -746,6 +746,7 @@ def parse_vocab(path, errs=None):
     clashed = set()         # 이름이 겹쳐 막은 정의. 그 정의를 지나는 고리는 이름을 바꾼 뒤에 알린다(define_cycle)
     if v.grammar == 2:      # 매개변수 없는 정의는 괄호 없는 이름으로도 부른다(결정 158). 그 이름이 다른 뜻과 겹치면 막는다
         v.names.bare = {nm for nm, raw, *_ in raw_defs if not raw}
+        v.names.defined, v.names.path = {nm for nm, *_ in raw_defs}, path       # 오류의 글이 부를 수 있는 이름을 가린다(Parser2.declared, C-113)
         value_names = {}   # 사건의 값의 이름 → 사건(표와 효과가 그 값을 읽는 꼴은 라의 몫)
         for evn, params, _, _ in raw_events:
             for p, ty in params:
