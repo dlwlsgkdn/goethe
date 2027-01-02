@@ -1,0 +1,10 @@
+vocabulary Tanks                         owner: human  grammar: 2
+
+entity Tank
+  state : one of Open, Wait, Done
+  size  : one of Small, Large
+
+event Pour(tank)
+event Close(tank)
+event Call(tank)
+event Rung(tank)

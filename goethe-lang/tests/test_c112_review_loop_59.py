@@ -1,22 +1,27 @@
 # -*- coding: utf-8 -*-
-"""C-112 의 시험: 평가 반복 59바퀴의 글 둘과 이웃. 오류의 글이 시키는 대로 고치면 같은 곳에서 다시 걸리지 않는지를 본다. 종료 코드는 모두 전과 같다.
+"""C-112 의 시험: 평가 반복 59바퀴의 글 둘과 이웃, 반영하다 찾은 것 하나. 1~4 는 오류의 글이 시키는 대로 고치면 같은 곳에서 다시 걸리지 않는지를 보고
+종료 코드는 모두 전과 같다. 5 는 2 이던 것이 읽힌다.
 
 1. 표의 대상과 같은 엔티티의 다른 인스턴스와 목록의 항목을 바꾸는 효과와 does 는 아직 바꾸지 못한다고 말한다. 다른 엔티티면 사건의 효과로
    바꾸라고 하고, 그대로 하면 통과한다(59-1).
 2. 모음의 in 뒤의 모르는 이름에는 상태가 아닌 열거 값과 같은 글이 난다(59-2).
 3. (changes) 를 붙이라는 오류는 담을 수 있는 값일 때만 난다.
 4. 기한의 모르는 단위에는 쓸 수 있는 단위를 말한다.
+5. emits 칸의 for every 도 모음에 상태를 여럿 적을 수 있다('in Wait, Done:'). 예전에는 그 쉼표에서 칸을 갈라 읽지 못했다.
 
-자료는 fixtures/c112/tank 로, 대상(Tank)에 같은 엔티티를 가리키는 peer, 다른 엔티티를 가리키는 shelf, 목록 lines 가 있다.
+자료는 fixtures/c112/tank 로, 대상(Tank)에 같은 엔티티를 가리키는 peer, 다른 엔티티를 가리키는 shelf, 목록 lines 가 있다. 5 의 도는 진술은
+fixtures/c112/call 로, Open 인 통에 Call 이 오면 Wait 나 Done 인 통마다 Rung 을 하나씩 내보낸다.
 
   cd goethe-lang
   python3 -m unittest tests.test_c112_review_loop_59
 """
+import json
 import os
 import unittest
 
-from tests.test_c42_review_fixes import codes, errors, read
+from tests.test_c42_review_fixes import codes, errors, read       # 이 줄이 prototype/ 을 찾는 길에 넣는다
 from tests.test_c94_review_loop_32 import folder
+from goethe_lang import table
 
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
 MAIN, WORDS = "fill_tank.goethe", "tanks.goethe"
@@ -103,7 +108,9 @@ class StateTest(Case):
               "another entity": (MAIN, ALWAYS, "for every shelf in shelfs in {}: shelf.n at least 0"),
               "within": (MAIN, "tank.state is one of Wait, Done", "for every x in tanks in {}: x.n at least 0"),
               "when": (MAIN, "| Close | any                |", "| Close | (sum of x.n for x in tanks in {}) at least 0 |"),
-              "does": (MAIN, DOES, "for every x in tanks in {}: tank.n increases by 1 since guard ")}
+              "does": (MAIN, DOES, "for every x in tanks in {}: tank.n increases by 1 since guard "),
+              "emits": (MAIN, "Poured() |\n  | 2", "Closed(), for every x in tanks in {}: Poured(tank: x), Poured() |\n  | 2"),
+              "emits list": (MAIN, "Poured() |\n  | 2", "for every x in lines of tanks in {}: Poured() |\n  | 2")}
 
     def both(self, name, edit, *states):
         file, old, new = edit
@@ -119,8 +126,12 @@ class StateTest(Case):
             self.both(name, edit, "Wait, Large", "Wait, Dune")
             self.both(name, edit, "Large, Wait", "Dune, Wait")
 
-    def test_the_emits_cell(self):
-        self.both("emits", (MAIN, "Poured() |\n  | 2", "for every x in tanks in {}: Poured() |\n  | 2"), "Large", "Dune")
+    def test_two_states_read_wherever_one_does(self):
+        """맞는 상태 둘은 하나일 때와 같이 읽힌다. 다른 엔티티의 모음은 상태로 고르지 못하므로 둘 다 오류다."""
+        for name, (file, old, new) in self.PLACES.items():
+            with self.subTest(name):
+                one, two = (self.go((file, old, new.format(s))) for s in ("Wait", "Wait, Done"))
+                self.assertEqual((one["exit"] == 2, codes(one)), (name == "another entity", codes(two)))
 
     def test_it_names_the_states(self):
         text = self.one("unknown-state", (MAIN, ALWAYS, ALWAYS.replace("Wait", "Dune")))
@@ -150,6 +161,88 @@ class StateTest(Case):
     def test_an_unknown_collection_too(self):
         text = self.one("unknown-name", (MAIN, ALWAYS, "for every tank in tankz in Dune: tank.n at least 1"))
         self.assertIn("tankz", text)
+
+
+class EmitsTest(Case):
+    """emits 칸을 항목으로 가르는 쉼표와, 모음의 상태를 잇는 쉼표."""
+    LOOP = "for every x in tanks in "
+
+    def cell(self, text):
+        return self.go((MAIN, "Poured() |\n  | 2", f"{text} |\n  | 2"))
+
+    def test_the_items(self):
+        two, call = self.LOOP + "Wait, Done: Poured(tank: x)", "A(n: (sum of x.n for x in tanks in Wait, Done), m: 1)"
+        for items in ([two], ["A()", two, "B()"], [two, two], [call, two, call], ["for every x in lines of tanks in Wait, Done, Open: A()", "B()"],
+                      [self.LOOP + "Wait: A()", "B", "C()"], ["for every x in tanks: A()", "B()"], ["for  every x in tanks in Wait,Done : A()", "B()"]):
+            with self.subTest(items):
+                self.assertEqual(table.split_items(", ".join(items)), items)
+
+    def test_it_reads(self):
+        for text in ("{}Wait, Done: Poured(tank: x)", "Closed(), {}Wait, Done: Poured(tank: x), Poured()", "{}Wait, Done: Poured(), {}Open, Wait: Closed()",
+                     "for every x in lines of tanks in Wait, Done: Poured()"):
+            with self.subTest(text):
+                self.assertEqual(self.cell(text.replace("{}", self.LOOP))["exit"], 0)
+
+    def test_a_missing_colon(self):
+        """콜론이 빠진 글은 상태를 모두 읽은 그 자리에 콜론이 필요하다고 한다. 예전에는 첫 상태의 뒤에 넣으라는 말로 읽혔다."""
+        for text, item in (("{}Wait, Done Poured()", "{}Wait, Done Poured()"), ("{}Wait, Done, Poured()", "{}Wait, Done"), ("{}Wait, Done", "{}Wait, Done"),
+                           ("{}Wait, Done, {}Done: Poured()", "{}Wait, Done"), ("{}Wait, Poured()", "{}Wait")):
+            with self.subTest(text):
+                res = self.cell(text.replace("{}", self.LOOP))
+                self.assertEqual((res["exit"], codes(res)), (2, ["expr-syntax"]))
+                self.assertIn("(':' 가 필요함): '" + item.replace("{}", self.LOOP) + "'", errors(res)[0]["message"])
+
+    def reactions(self, emits):
+        c = folder(self, "call", "c112")
+        text = read(c.path("call_tanks.goethe"))
+        head, rest = text[:text.index("lifecycle")], text[text.index("within"):text.index("examples")]
+        c.write("call_tanks.goethe", head.replace("Tank.state", "none") + f"""reactions Tank
+  | # | on          | when | does    | emits |
+  | 1 | Pour, Close | any  | nothing | nothing |
+  | 2 | Call        | any  | nothing | {emits} |
+  requires checked
+
+always
+  none
+
+""" + rest)
+        for i, state in enumerate(("Open", "Wait", "Done"), 1):
+            c.edit("small.world", f"t{i}: ", f"t{i}: state {state}, ")
+        return c.check("call_tanks.goethe")
+
+    def test_reactions(self):
+        """reactions 표의 대상은 상태로 고르지 못한다. 상태를 여럿 적어도 콜론이 아니라 그것을 말한다."""
+        self.assertEqual(self.reactions("Rung(), for every x in tanks: Rung(tank: x)")["exit"], 0)
+        for states in ("Wait", "Wait, Done", "Wait, Dune"):
+            with self.subTest(states):
+                res = self.reactions(f"Rung(), {self.LOOP}{states}: Rung(tank: x), Rung()")
+                self.assertEqual((res["exit"], set(codes(res))), (2, {"unknown-state"}))
+                self.assertIn("reactions 표의 대상은 상태로 고르지 않고", errors(res)[0]["message"])
+
+    def test_the_tanks_in_both_states_are_told(self):
+        """Wait 인 t2 와 Done 인 t3 에 하나씩 내보내고 Open 인 t1 에는 내보내지 않는다(예시 E1 과 불변식 I1). 상태를 바꾸면 그 둘이 잡는다."""
+        for states, code, found in (("Wait, Done", 0, []), ("Done, Wait", 0, []), ("Wait", 1, ["example-conflict"]), ("Done", 1, ["example-conflict"]),
+                                    ("Open, Wait, Done", 1, ["invariant-broken"])):
+            with self.subTest(states):
+                c = folder(self, "call", "c112").edit("call_tanks.goethe", "Wait, Done: Rung(tank: x)", states + ": Rung(tank: x)")
+                res = c.check("call_tanks.goethe")
+                self.assertEqual((res["exit"], codes(res)[:1]), (code, found))
+
+    def test_an_implementation(self):
+        for told, code in (('("Wait", "Done")', 0), ('("Wait",)', 1), ('("Done",)', 1), ('("Open", "Wait", "Done")', 1)):
+            with self.subTest(told):
+                c = folder(self, "call", "c112").edit("call_service.py", 'TOLD = ("Wait", "Done")', "TOLD = " + told)
+                self.assertEqual(c.run("test", "call_tanks.goethe", "--impl", "call_service.py", "--walks", "20", "--length", "10")["exit"], code)
+
+    def test_a_log(self):
+        for told, code, found in (("t2 t3", 0, []), ("t3 t2", 0, []), ("t2", 1, ["missing-output"]), ("t1 t2 t3", 1, ["unexpected-output"])):
+            with self.subTest(told):
+                c = folder(self, "call", "c112")
+                steps = [("in", "Pour", "t2"), ("in", "Pour", "t3"), ("in", "Close", "t3"), ("in", "Call", "t1")] + [("out", "Rung", t) for t in told.split()]
+                c.write("x.jsonl", "".join(json.dumps({"v": 2, "seq": i, "t": i, "dir": d, "event": e, "args": {"tank": t}}) + "\n"
+                                           for i, (d, e, t) in enumerate(steps)))
+                res = c.run("monitor", "call_tanks.goethe", c.path("x.jsonl"))
+                self.assertEqual((res["exit"], codes(res)), (code, found))
 
 
 class ValueTest(Case):

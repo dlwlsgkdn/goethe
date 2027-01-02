@@ -1,0 +1,2 @@
+# C-112(평가 반복 59바퀴를 반영하다 찾은 것): emits 칸의 for every 도 모음에 상태를 여럿 적는다. 예전에는 그 쉼표에서 칸을 갈라 ':' 가 필요하다고 했다
+check w/call_tanks.goethe

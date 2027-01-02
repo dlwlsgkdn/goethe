@@ -1,0 +1,4 @@
+world small
+  tank t1: size Small
+  tank t2: size Small
+  tank t3: size Large
