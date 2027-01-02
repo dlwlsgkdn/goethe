@@ -916,7 +916,7 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | --- | --- | --- |
 | `c54-expr-hold` | 표의 `when` 칸, 문장, `expect`의 `<부름> equals yes·no`, `when` 칸·`does`·문장·`sum of`의 `booking.room.rate`와 `booking.room.taken`(정의에는 `room of booking.room`을 넘김), `count of Extend(booking)`을 `booking.nights`와 견주고 뺌, `either`. 종료 코드 0 | 어휘의 `either`(정의 `settled`)와 문장의 `either`가 "아직 받지 않는 꼴"(2) |
 | `c54-expr-either` | `either`를 괄호로 묶어 `and`로 잇고, `not`, `whenever`, `exactly when`의 항으로 쓰고, 겹쳐 셋을 잇고, `for some`의 본문과 `sum … where`에 씀. 0 | "아직 받지 않는 꼴"(2) |
-| `c54-expr-either-paren` | 괄호 규칙. 두 항이 묶음이 아님(`either-atom`), 셋을 잇거나 다른 조건과 섞거나 `not`·`whenever`·`exactly when`의 항으로 괄호 없이 씀(`either-mix`), 항 자리의 `either`(`either-form`), `either` 없는 `or`(지금처럼 "해석되지 않은 부분이 남음"). 2 | 같은 판정. 어휘의 `either`와 줄마다 "아직 받지 않는 꼴"(맨 `or` 둘은 같음) |
+| `c54-expr-either-paren` | 괄호 규칙. 두 항이 묶음이 아님(`either-atom`), 셋을 잇거나 다른 조건과 섞거나 `not`·`whenever`·`exactly when`의 항으로 괄호 없이 씀(`either-mix`), 항 자리의 `either`(`either-form`), `either` 없는 `or`(지금처럼 "해석되지 않은 부분이 남음". C-113부터 `either-form`). 2 | 같은 판정. 어휘의 `either`와 줄마다 "아직 받지 않는 꼴"(맨 `or` 둘은 같음) |
 | `c54-expr-yesno-call-errors` | 결정 260의 3. `yes equals <부름>`, `<부름> is not yes·no`는 부름의 글(`yesno-call`), 부름과 예·아니오 필드, `yes equals no`, 필드끼리는 결정 161의 글(`yesno`), 상수는 `condition`, 부름과 수는 `compare`. 2 | 같은 판정. 어휘의 `either`가 먼저 막음(어휘를 이중 부정으로 바꾸면 같은 아홉 줄이 모두 오류이고 부름의 셋은 `yesno`의 글) |
 | `c54-expr-path-deep` | 결정 262의 가장 좁은 꼴. 두 겹 `booking.room.wing.open`은 지금처럼 `unknown-field`(꼴 `path`)이고 글은 둘째 겹을 짚음(`name: open`, `path: booking.room.wing`). 한 겹의 I1은 통과. `--json`. 2 | 같은 판정(글은 첫 겹 `wing`을 짚음, `path: booking.room`). 어휘의 `either`가 먼저 막음 |
 | `c54-expr-path-expect` | `examples`의 `expect`의 `b1.room.taken`은 지금처럼 `example-expect`(결정 223). 2. C-59(결정 305)부터 한 겹을 읽어 0 | 같은 판정. 어휘의 `either`가 먼저 막음 |
@@ -2169,6 +2169,25 @@ $ python3 goethe.py check place_order_missing_row.goethe
 `test_c112_review_loop_59.py`(26개)는 평가 반복 59바퀴의 것입니다. `TargetTest`가 효과와 `does`로 바꾸려는 것마다 오류가 시키는 법이 통과하는지를, `StateTest`가 상태를 적는 자리마다 없는 상태의 글이 다른 열거의 값의 글과 같은지를, `ValueTest`가 `(changes)`를 붙이라는 말이 담을 수 있는 값에만 나는지를, `DeadlineTest`가 오류가 늘어놓는 단위가 모두 되는지를, `EmitsTest`가 `emits` 칸에 상태를 여럿 적은 진술이 읽히고 `check`, `test`, `monitor`에서 그 상태를 모두 도는지를 봅니다.
 
 기대 출력이 바뀐 기존 사례는 넷이고 모두 글만입니다. `c03-json-form-errors`와 `c20-f13-line-forms`는 기한의 단위를, `c20-f13-diff-subject`와 `c20-f13-json-diff-subject`는 대상이 아닌 `Stock`을 바꾸는 효과를 말합니다.
+
+### 이름으로 읽힌 문법의 낱말과 안내서의 진단 코드 (C-113)
+
+`cmd`의 주석이 `C-113`으로 시작하는 사례입니다. 어휘와 범위는 `fixtures/c112/tank`의 것이고, `fixtures/c113/`에는 거기에 대는 기능 넷(`nested`, `parens`, `word`, `since`)과 함수 둘(`none`, `one_of`)이 있습니다. 괄호는 고치기 전(`f4942910`)의 종료 코드입니다. 모두 오류의 글만 바뀌었습니다.
+
+| 사례 | 종료 코드 | 고정하는 것 |
+| --- | --- | --- |
+| `c113-nested-whenever` | 2(2) | 괄호 없이 `whenever` 안에 든 `whenever`에 안쪽을 괄호로 묶으라고 함(평가 반복 60바퀴의 60-2) |
+| `c113-nested-whenever-in-parentheses` | 0(0) | 그 글이 시키는 대로 묶은 진술이 통과함 |
+| `c113-word-read-as-a-call` | 2(2) | 뒤에 여는 괄호가 온 `sum`에 합의 꼴을 보임(60-2) |
+| `c113-since-after-where` | 2(2) | 합의 `where` 뒤에 괄호 없이 붙인 `since`에 합을 괄호로 묶으라고 함 |
+| `c113-gives-none` | 2(2) | 함수의 `gives`에 적은 `none`에 값이나 `refused`를 적으라고 함 |
+| `c113-input-one-of` | 2(2) | 함수의 입력에 바로 적은 `one of Small, Large`를 끝까지 보임 |
+
+`test_c113_guide_codes.py`(4개)는 글이 적은 진단 코드의 시험입니다(60-1). `CLAIMS`에 `guide-ai.md`, 언어 안내서, `README.md`, `adapter-protocol.md`의 구절과 그 구절이 말하는 가장 작은 진술을 짝지어 두고, 글에서 읽은 코드를 진술을 돌린 코드와 견줍니다. 글에 코드를 새로 적으면 `CLAIMS`에도 더합니다. 더하지 않으면 떨어집니다.
+
+`test_c113_review_loop_60.py`(16개)는 60-2와 작은 것 넷의 시험입니다. `NestedTest`가 괄호 없이 겹친 규칙을, `WordTest`가 식과 표의 칸이 읽는 낱말마다 오류가 보이는 꼴과 그 꼴대로 적은 글이 통과하는지와 목록에 빠진 낱말이 없는지를, `SmallTest`가 나머지 넷을 봅니다.
+
+기대 출력이 바뀐 기존 사례는 하나이고 글만입니다. `c54-expr-either-paren`의 `either` 없는 `or`가 이제 `either`의 꼴을 말합니다.
 
 ## 단위 시험을 조각으로 나눠 돌림
 
