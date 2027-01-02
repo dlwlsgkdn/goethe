@@ -81,9 +81,6 @@ class TagTest(Case):
             for k in range(len(words)):
                 names = {s: words[(i + k) % len(words)] for i, s in enumerate(group)}
                 names = {s: w for s, w in names.items() if not grammar(s, w)}
-                # 바꾸지 않은 자리의 이름과 겹치는 것(field 가 아니라 lines, end 처럼 자료에 있는 낱말)은 그 자리를 그대로 둔다
-                kept = {f.lower() for s in SLOTS if s not in names for f in ENTITIES.get(s, (s,))}
-                names = {s: w for s, w in names.items() if w not in kept}
                 want = self.answers({s: w + self.PLAIN for s, w in names.items()})
                 for key, got in self.answers(names).items():
                     with self.subTest(command=key, names=names):
