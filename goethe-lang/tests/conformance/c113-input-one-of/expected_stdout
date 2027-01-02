@@ -1,0 +1,1 @@
+오류: w/pick_tank.goethe:1: 함수 파일을 해석하지 못했습니다: 입력 size의 타입 one of Small, Large 은(는) 함수에 쓸 수 없습니다. 함수의 입력과 결과는 어휘 Tanks 의 수 타입, 이름 붙은 열거 타입, 이름 붙은 예·아니오 타입, yes or no 입니다

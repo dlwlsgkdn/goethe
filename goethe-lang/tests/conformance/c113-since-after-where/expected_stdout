@@ -1,0 +1,1 @@
+오류: w/fill_tank.goethe:16: 식을 해석하지 못했습니다 (괄호가 필요함. since 가 where 의 조건에 붙어 읽힘. 합의 근거이면 '(sum of <식> for <변수> in <모음> where <조건>) since <근거>' 처럼 합을 괄호로 묶음): 'tank.n becomes sum of t.n for t in tanks where t.n at most 0 since guard', 토큰 22

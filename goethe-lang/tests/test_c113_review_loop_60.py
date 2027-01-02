@@ -199,6 +199,15 @@ class WordTest(Case):
                     self.assertIn(f"{word} 의 인자에 이름이 필요함. '{word}(<매개변수>: <식>)' 꼴로 씀",
                                   self.told(f"{word}({arg.split(': ')[1]}) at least 0", *edits, **units))
 
+    def test_not_and_whenever_do_not_start_a_call(self):
+        """이 둘은 조건의 첫머리에서 늘 문법의 낱말이다. 그 이름의 정의는 선언하고 견주는 오른쪽에서 부를 수 있지만 첫머리에서는 부르지 못한다
+        (전부터 그렇다. 부록 나 6절)."""
+        for word in ("not", "whenever"):
+            edit = declare(f"define {word}(tank) : Count\n  is tank.n")
+            self.good(self.go(edit), word)
+            self.told(f"{word}(tank: tank) at least 0", edit)
+            self.passes(f"tank.n equals {word}(tank: tank)", edit)
+
     def test_a_bound_name_is_a_name(self):
         """문법의 낱말을 변수로 쓴 글은 전처럼 읽는다."""
         for word in ("sum", "count", "larger"):

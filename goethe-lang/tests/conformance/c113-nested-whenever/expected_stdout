@@ -1,0 +1,1 @@
+오류: w/fill_tank.goethe:26: 식을 해석하지 못했습니다 (괄호가 필요함. whenever 을(를) 다른 조건 안에 쓸 때는 'whenever A: (whenever B: C)' 처럼 괄호로 묶음): 'for every tank in tanks: whenever tank.state equals Wait: whenever (tank.n equals 1): tank.n at least 1', 토큰 15

@@ -1,0 +1,1 @@
+오류: w/pick_tank.goethe:8: 함수 PickTank: none 은 값이 아닙니다. gives 에는 값을 정하는 식 하나나 'when <조건>: <값>' 갈래를 적고, 값을 내지 않는 갈래는 머리줄에 refuses <사유> 를 적고 'when <조건>: refused <사유>' 로 적습니다

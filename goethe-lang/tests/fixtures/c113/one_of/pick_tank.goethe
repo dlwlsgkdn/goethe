@@ -1,0 +1,11 @@
+function PickTank(n: Count, size: one of Small, Large) : Count     uses Tanks  grammar: 2
+unapproved
+
+requires
+  none
+
+gives
+  n
+
+always
+  none
