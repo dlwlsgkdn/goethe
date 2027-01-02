@@ -1,0 +1,27 @@
+feature Item                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told
+  state    : none
+
+reactions Line
+  | # | on | when | does    | emits                                         |
+  | 1 | Go | any  | nothing | for every x in line.cart.lines: Told(line: x) |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

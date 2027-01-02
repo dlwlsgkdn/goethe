@@ -1,0 +1,28 @@
+feature Same                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  opaque: the clerk never sleeps; if broken: emit Odd
+      requires assumed
+
+observes
+  received : Go
+  emitted  : Told, Odd
+  state    : none
+
+reactions Line
+  | # | on | when | does    | emits         |
+  | 1 | Go | any  | nothing | Told(), Odd() |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

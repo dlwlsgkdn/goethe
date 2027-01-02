@@ -1,0 +1,2 @@
+# C-106(결정 493): opaque 가정의 글에 이어 적은 if broken: 은 읽을 때의 오류다. 고치기 전에는 설명의 일부로 읽어 동작이 말없이 사라졌다(종료 코드 0)
+check w/same.goethe --world w/one.world

@@ -1700,6 +1700,17 @@ def check_opaque_broken(cid, broken, at, grammar=1):
             raise GoetheError("broken-action", at, id=cid, text=x.strip(), **({"form": "opaque"} if grammar == 2 else {}))
 
 
+def check_opaque_same(s, errs):
+    """opaque 가정의 글(이어 쓴 줄도)에 적은 'if broken:'. 부속 절은 줄의 처음에서만 읽으므로, 글에 이어 적은 동작은 설명의 일부가 되어
+    말없이 사라졌다(C-106, 결정 493). 콜론이 있을 때만이다. 콜론 없는 'if broken' 은 그대로 설명이다."""
+    m = re.search(r"\bif broken\s*:.*$", s["text"])
+    if m:
+        line = next((l for l in s["loose"] if re.search(r"\bif broken\s*:", l)), None)
+        at = at_line(line, section="assumes", statement=s["id"]) if line is not None else stmt_at(s, "assumes")
+        errs.errors.append(GoetheError("assumption-form", at, id=s["id"], text=s["text"], form="opaque-same-line",
+                                       broken=m.group(0)))
+
+
 def check_opaque_next(s, errs):
     """opaque 가정에 이어 쓴 동작의 줄. 부속 절은 한 줄이라 다른 줄은 문장의 글에 붙어 아무 일도 하지 않는다. drop 은 결정 371의 7(C-67)부터
     (예전에는 그대로 넘어가 결정 363을 비켜 갔다), emit <사건> 만 적은 줄은 결정 387의 5(C-70)부터 오류다. 줄 전체가 동작의 목록으로
@@ -1974,6 +1985,7 @@ def parse_feature(path, enums, errs=None, names=None, legacy_within=False):
                     f.opaque_places.append(({"id": s["id"], "broken_emits": [x.split()[1] for x in text.split(",")]},
                                             stmt_at(s, "assumes", "if broken")))
             if opaque and f.grammar == 2:
+                check_opaque_same(s, errs)
                 check_opaque_next(s, errs)
             if opaque and f.grammar == 2 and not s["text"][len("opaque:"):].strip():
                 # 글이 없는 opaque: 는 무엇을 믿는지 적지 않은 가정이다(결정 361의 8, C-66). 예전에는 말없이 받았다

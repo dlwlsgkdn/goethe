@@ -1,0 +1,86 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "assumption-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: opaque 가정의 글에 적은 'if broken:' 은 동작으로 읽지 않습니다: 'opaque: the clerk never sleeps; if broken: emit Odd'. 깨졌을 때의 동작이면 가정의 다음 줄에 'if broken: emit Odd' 을(를) 따로 적고, 설명이면 콜론을 뺍니다(결정 493)",
+      "who": null,
+      "location": {
+        "file": "w/same.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "opaque: the clerk never sleeps; if broken: emit Odd",
+        "form": "opaque-same-line",
+        "broken": "if broken: emit Odd"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "assumption-form",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "A1: opaque 가정의 글에 적은 'if broken:' 은 동작으로 읽지 않습니다: 'opaque: the clerk never sleeps; if broken: emit Odd'. 깨졌을 때의 동작이면 가정의 다음 줄에 'if broken: emit Odd' 을(를) 따로 적고, 설명이면 콜론을 뺍니다(결정 493)",
+      "who": null,
+      "location": {
+        "file": "w/same.goethe",
+        "role": "feature",
+        "line": 5,
+        "section": "assumes",
+        "row": null,
+        "statement": "A1"
+      },
+      "trace": null,
+      "params": {
+        "id": "A1",
+        "text": "opaque: the clerk never sleeps; if broken: emit Odd",
+        "form": "opaque-same-line",
+        "broken": "if broken: emit Odd"
+      },
+      "repairs": {
+        "allowed": [
+          "오류가 가리키는 줄을 docs/guide-ai.md 4절의 형식으로 고친다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}
