@@ -2043,8 +2043,12 @@ Python이 아닌 구현을 대조하는 표준 입출력 JSON 줄 프로토콜 `
 | `c106-check-received-row` | 0(1) | 그 칸이 `ignored`이면 통과함. 전에는 공허하다고 했음 |
 | `c106-monitor-received-only`, `c106-monitor-received-timer` | 0(1) | 받은 `Cancel`이 하나인 로그는 가정도 타이머도 깨지 않음 |
 | `c106-check-same-line` | 2(2) | 가정의 `if broken`을 같은 줄에 적으면 다음 줄에 적으라고 함 |
+| `c106-check-item-subject` | 2(0) | 행이 표의 대상을 적을 자리에 목록의 항목을 적음(결정 492). 전에는 통과했음 |
+| `c106-check-item-named` | 0(0) | 그 자리에 적은 범위의 개체와 참조, 항목의 값을 싣는 것은 전처럼 받음 |
+| `c106-check-opaque-same-line`, `c106-json-check-opaque-same-line` | 2(0) | `opaque` 가정의 글에 이어 적은 `if broken:`(결정 493). 전에는 동작이 말없이 사라지고 통과했음 |
+| `c106-check-opaque-words` | 0(0) | 콜론 없이 `if broken`이라고만 쓴 설명과 다음 줄의 `if broken`은 전처럼 받음 |
 
-`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`가 같은 진술에 무엇이라고 하는지를, `RefusedTest`가 `test`가 구현을 돌리지 않는 것과 그 글과 전에 남긴 증거를 봅니다. `MutantTest`와 `UnitMutantTest`는 변이만 답하지 못하는 예시로 질문을 거두지 않는 것을, `UnkeptTest`는 지금 진술이 답하지 않는 걸음을 묻는 질문에 그 사정을 적는 것을, `MemoTest`는 변이들이 나눠 쓰는 사전을 비워도 `questions`의 출력이 같은 것을 봅니다. `test_c106_review_loop_51.py`는 51바퀴의 되돌림 둘을 봅니다. `RolesTest`가 로그, 어댑터, 감사, `diff`에서 이름과 사전을 가리는 것을, `CountedTest`가 `at most`가 받은 것만 세는 것과 그대로인 셈을, `SameLineTest`가 같은 줄에 적은 `if broken`의 글을 봅니다. `test_c106_review_loop_52.py`는 52바퀴의 되돌림 둘을 봅니다. `SharedTest`가 견주지 않는 줄의 사전을 항목으로 읽는 것과 견주는 줄은 그대로인 것을, `AlarmTest`가 경보에 실은 항목의 필드를 타입에 대는 것을 봅니다.
+`test_c106_example_steps.py`가 단위 시험입니다. `StepTest`가 `check`의 충돌과 답인 걸음의 갈래를, `OtherCommandTest`가 `questions`, `diff`, `audit`, `monitor`가 같은 진술에 무엇이라고 하는지를, `RefusedTest`가 `test`가 구현을 돌리지 않는 것과 그 글과 전에 남긴 증거를 봅니다. `MutantTest`와 `UnitMutantTest`는 변이만 답하지 못하는 예시로 질문을 거두지 않는 것을, `UnkeptTest`는 지금 진술이 답하지 않는 걸음을 묻는 질문에 그 사정을 적는 것을, `MemoTest`는 변이들이 나눠 쓰는 사전을 비워도 `questions`의 출력이 같은 것을 봅니다. `test_c106_review_loop_51.py`는 51바퀴의 되돌림 둘을 봅니다. `RolesTest`가 로그, 어댑터, 감사, `diff`에서 이름과 사전을 가리는 것을, `CountedTest`가 `at most`가 받은 것만 세는 것과 그대로인 셈을, `SameLineTest`가 같은 줄에 적은 `if broken`의 글을 봅니다. `test_c106_review_loop_52.py`는 52바퀴의 되돌림 둘을 봅니다. `SharedTest`가 견주지 않는 줄의 사전을 항목으로 읽는 것과 견주는 줄은 그대로인 것을, `AlarmTest`가 경보에 실은 항목의 필드를 타입에 대는 것을 봅니다. `test_c106_answers.py`는 51바퀴가 물은 둘에 대한 사용자의 답을 봅니다. `ItemTest`가 표의 대상의 자리에 온 목록의 항목을, `OpaqueTest`가 `opaque` 가정의 글에 적은 `if broken:`을 보고, 둘 다 여전히 받는 이웃 꼴을 함께 봅니다.
 
 `test_c106_monitor_rules.py`는 `monitor`의 판정을, 결정 기록만 보고 따로 짠 작은 셈(`Count`)과 무작위 로그로 견줍니다. `monitor`가 지키는 규칙과 그 결정의 번호는 그 파일의 머리에 표로 있습니다. 진술 일곱(`fixtures/c104/petition`, `fixtures/c106/`의 `counted` 둘, `share`, `alarm`, `watch` 둘)에 로그를 400개씩 지어, 종료 코드와 멈춘 줄, 어긴 것의 종류와 때, 장부에 남는 것을 봅니다. 씨앗이 고정되어 늘 같은 로그입니다. 갈리면 줄인 로그와 두 답을 보입니다. 넓게 돌리려면 그 파일의 `LOGS`를 키웁니다. 규칙을 바꾸는 작업은 이 셈과 표도 함께 고칩니다.
 

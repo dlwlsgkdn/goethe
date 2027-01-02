@@ -115,7 +115,7 @@ lifecycle Basket.state of the pantry       resting: Draft, Collected, Cancelled
 
 검사: 통과합니다(종료 코드 0). `가정 A1 의 if broken 이 내보내는 Alert 이(가) observes 의 emitted 에 없습니다`
 
-`opaque` 가정의 `if broken`에서 `emit <사건>`으로 읽히지 않는 글은 읽지 못합니다. `drop`도 같습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 사건이 없기 때문입니다(9장 6절).
+`opaque` 가정의 `if broken`에서 `emit <사건>`으로 읽히지 않는 글은 읽지 못합니다. `drop`도 같습니다. 어느 사건이 가정을 깬 것인지 정해지지 않아 버릴 사건이 없기 때문입니다(9장 6절). `opaque` 가정의 설명에 이어 적은 `if broken:`도 읽지 못합니다. 콜론이 없는 `if broken`과 `; emit Alarm` 같은 다른 글은 그대로 설명으로 읽습니다.
 
 ```
       if broken: shout loudly
