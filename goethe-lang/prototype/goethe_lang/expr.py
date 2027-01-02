@@ -304,7 +304,7 @@ WORD_USES = {word: use for words, use in (
     ("smaller", "'(smaller of A and B)'"),
     ("times", "'(A times B)'"),
     ("divided rounded to down up half even toward zero", "'(A divided by B rounded <방향> to <단위>)'"),
-    ("as", "'(<식>) as <타입>'"),
+    ("as", "'(<식>) as <단위>'"),
     ("since guard", "'(<식>) since <근거>'"),
     ("any", "when 칸에 혼자 적는 'any'"),
     ("nothing", "does 나 emits 칸에 혼자 적는 'nothing'"),
