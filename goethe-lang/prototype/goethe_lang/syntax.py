@@ -1771,8 +1771,9 @@ def check_opaque_next(s, errs):
             errs.errors.append(GoetheError("broken-action", at, id=s["id"], text=str(l), form="opaque-next"))
 
 
-# 문장 번호를 잘못 적은 꼴(결정 502). 글자 하나와 숫자 뒤가 콜론, 마침표, 줄의 끝이거나, 소문자 번호 뒤에 빈칸이 둘 이상이다
-NUMBERLIKE = re.compile(r"([A-Za-z]\d+)(?:[:.]|$)|([a-z]\d+) {2}")
+# 문장 번호를 잘못 적은 꼴(결정 502). 글자 하나와 숫자 뒤에서 줄이 끝나거나, 콜론이나 마침표가 오고 그 뒤가 빈칸이나 줄의 끝이거나, 소문자 번호
+# 뒤에 빈칸이 둘 이상이다. 'v2.0 of …' 처럼 콜론이나 마침표에 글이 붙은 줄은 번호가 아니다
+NUMBERLIKE = re.compile(r"([A-Za-z]\d+)(?:[:.](?:\s|$)|$)|([a-z]\d+) {2}")
 
 
 def check_numberlike(s, section, errs):

@@ -113,7 +113,7 @@ class NumberLikeTest(Base):
 
     def test_every_shape(self):
         for sec, before, last, x in self.PLACES:
-            for word, line in ((f"{x}3", f"{x}3: the label printer is never offline"), (f"{x}3", f"{x}3:the label printer"), (f"{x}3", f"{x}3. the label printer"), (f"{x}3", f"{x}3"),
+            for word, line in ((f"{x}3", f"{x}3: the label printer is never offline"), (f"{x}3", f"{x}3:"), (f"{x}3", f"{x}3:\tthe label printer"), (f"{x}3", f"{x}3. the label printer"), (f"{x}3", f"{x}3"),
                                (f"{x.lower()}3", f"{x.lower()}3  the label printer"), (f"{x.lower()}3", f"{x.lower()}3: the label printer"), (f"{x.lower()}3", f"{x.lower()}3"), ("z10", "z10.")):
                 for indent in ("  ", "      "):
                     with self.subTest((sec, line, indent)):
@@ -140,7 +140,7 @@ class NumberLikeTest(Base):
     def test_other_text_is_still_the_description(self):
         """막는 것은 결정 502 의 꼴뿐이다."""
         for sec, before, _, x in self.PLACES:
-            for line in (f"({x}3) the label printer", "3: the label printer", "3", f"{x.lower()}3 the label printer", f"{x}3b: the label printer", "AB3: the label printer", "the label printer, see A3:", "-- A3: the label printer"):
+            for line in ("v2.0 of the price list", "a4:b7", f"{x}3:the label printer", f"{x}3.the label printer", f"({x}3) the label printer", "3: the label printer", "3", f"{x.lower()}3 the label printer", f"{x}3b: the label printer", "AB3: the label printer", "the label printer, see A3:", "-- A3: the label printer"):
                 with self.subTest((sec, line)):
                     self.assertEqual(self.with_line(before, "      " + line).check(MAIN)["exit"], 0)
 
