@@ -1057,8 +1057,8 @@ class Units:
                 self.cond(e[4], env2)
             return self.n(e[1], env2)
         if k == "count":       # count of 사건(인자): 인자는 사건이 가리키는 개체다(부록)
-            # 횟수는 사건마다 대상의 인스턴스로 센다(model.count_index). 인자를 적지 않고 선언한 사건과 어휘에 선언하지 않은 사건도 탐색이 대상의
-            # 인스턴스로 내므로 같다(C-107, 결정 497. 예전에는 그 둘에서 다른 엔티티를 적으면 읽을 때 지나갔고, 견주면 untracked-count 였다)
+            # 횟수는 사건마다 대상의 인스턴스로 센다(model.count_index). 인자를 적지 않고 선언한 사건과 어휘에 선언하지 않은 사건도
+            # 같다(C-107, 결정 497. 예전에는 그 둘에서 다른 엔티티를 적으면 읽을 때 지나갔고, 견주면 untracked-count 였다)
             if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, self.v.subject):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
             if self.is_item(e[2], env):

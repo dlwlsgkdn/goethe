@@ -2090,6 +2090,23 @@ $ python3 goethe.py check place_order_missing_row.goethe
 - 블록마다 `prototype/`을 적합성 묶음과 같은 방식으로 새 임시 폴더에 복사해서 명령을 차례로 실행합니다. 한 블록 안의 명령은 같은 폴더를 쓰므로, 앞 명령이 쌓은 증거를 뒤 명령이 봅니다.
 - 표지가 없는 블록은 검사하지 않습니다. `$ ` 줄이 있는데 표지가 없는 블록은 "참고"로 알려 줍니다.
 
+### `if`와 `broken` 사이의 빈칸, 같은 글로 보이던 두 줄 (C-107)
+
+`cmd`의 주석이 `C-107`로 시작하는 사례입니다. 고정 자료는 `fixtures/c107/`의 `blank`(54-1), `named`와 `renamed`(54-2, 54-3), `sized`(54-3의 함수), `counted`(이웃)입니다. 괄호는 고치기 전(`6e96aecd`)의 종료 코드입니다.
+
+| 사례 | 종료 코드 | 고정하는 것 |
+| --- | --- | --- |
+| `c107-check-broken-blank`, `c107-check-broken-blank-json` | 2(0) | `opaque` 가정의 다음 줄에 `if`와 `broken` 사이를 빈칸 둘로 적음(결정 496, 평가 반복 54바퀴의 54-1). 전에는 적은 동작이 말없이 설명이 되었음 |
+| `c107-check-delegated-broken-blank` | 2(0) | `delegated`의 문장 아래에 적은 그런 줄은 빈칸 하나일 때와 같은 `clause-unread`임(결정 361) |
+| `c107-monitor-broken-blank` | 2(1) | 전에는 맞는 로그의 경보를 "진술에 없는 출력"이라고 했음 |
+| `c107-monitor-broken-one-blank` | 0(0) | 메시지대로 빈칸 하나로 적으면 같은 로그를 받음 |
+| `c107-check-count-argless` | 2(2) | 인자 없이 선언한 사건을 대상이 아닌 개체로 셈(결정 497). 전에는 틀린 까닭으로 멈췄음 |
+| `c107-diff-renamed-field`, `c107-diff-renamed-field-json` | 0(0) | 항목의 필드 이름만 바뀌면 두 줄에 이름을 붙임(54-2). 판정은 그대로임 |
+| `c107-test-text-for-number` | 1(1) | 항목의 수를 글로 돌려준 구현의 줄이 진술의 줄과 갈림(54-3) |
+| `c107-test-text-for-refusal` | 1(1) | 거절의 글을 돌려준 함수의 구현의 줄이 거절과 갈림 |
+
+`test_c107_review_loop_54.py`가 단위 시험입니다(21개). `BlankTest`가 빈칸의 꼴과 자리마다의 오류와 막지 않는 글을, `CountTest`가 이웃을, `SameTextTest`가 `diff`의 글을, `ReturnedTest`와 `ReturnedNameTest`가 `test`의 글을 봅니다. 판정이 그대로인 것도 함께 봅니다.
+
 ## 단위 시험을 조각으로 나눠 돌림
 
 `python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 다섯으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.

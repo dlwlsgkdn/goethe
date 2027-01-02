@@ -200,7 +200,7 @@
 | 기능 파일, 절 | `syntax.py`의 `parse_feature` | 절 이름은 `ir.py`의 `SECTIONS` |
 | 첫 줄 | `syntax.py`의 `load`, `parse_feature` | `load`가 첫 줄에서 `uses <이름>`을 찾습니다 |
 | 승인 | `syntax.py`의 `parse_feature`, `check_approval` | 줄의 첫 낱말에서 끝의 콜론을 뗀 것이 `approved`나 `unapproved`인 줄입니다. 이런 줄이 없거나 둘이면 오류이고, `approved` 뒤에 콜론이나 글이 없거나 `unapproved` 뒤에 글이 있어도 오류입니다. `approved:` 뒤에 무엇을 적었는지는 보지 않습니다 |
-| 문장 번호, 이어 쓰기, 부속 절 | `syntax.py`의 `parse_stmts` | 번호는 대문자 하나와 숫자이고 뒤에 빈칸이 있어야 합니다. 부속 절은 다섯 낱말로 시작하는 줄이고 낱말 뒤의 콜론은 있어도 없어도 됩니다 |
+| 문장 번호, 이어 쓰기, 부속 절 | `syntax.py`의 `parse_stmts` | 번호는 대문자 하나와 숫자이고 뒤에 빈칸이 있어야 합니다. 부속 절은 다섯 낱말로 시작하는 줄이고 낱말 뒤의 콜론은 있어도 없어도 됩니다. `if`와 `broken` 사이는 빈칸 하나이고, 아니면 가정에서는 `assumption-form`, 다른 문장에서는 `clause-unread` 오류입니다 |
 | 없음 | `syntax.py`의 `parse_stmts`, `check_none` | 문장이 있는 절의 `none`, 거듭 적은 `none`, 문장도 `none`도 없는 절은 오류입니다 |
 | 가정, 제약, 동작 | `syntax.py`의 `parse_feature`, `parse_constraint` | 제약은 글 전체가 그 꼴이어야 합니다. 동작은 쉼표로 나누고, `drop` 한 낱말이거나 `emit`과 이름 두 낱말입니다(`check_broken_event`) |
 | 관찰 줄, 타이머 | `syntax.py`의 `parse_feature` | 타이머는 `; if broken:`에서 나눕니다. 다른 줄은 첫 콜론에서 나누고, 열쇠가 `received`, `emitted`, `state`가 아니면 오류(`observes-line`)입니다. `received`와 `emitted`의 항목이 이름이 아니어도 같은 오류(`event_names`)입니다. 콜론 뒤가 비었거나 쉼표 곁에 빈 항목이 있어도 오류(`observes-empty`)입니다 |
