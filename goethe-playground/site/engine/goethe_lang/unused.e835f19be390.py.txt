@@ -18,7 +18,7 @@ from .ir import walk
 from .numeric import Units, param_kinds, places
 from .reading import FAIL, Reader
 from .registry import diag, part
-from .syntax import emitted_used, read_lines, rel
+from .syntax import emitted_used, feature_exprs, read_lines, rel
 
 WORDS = ("type", "entity", "define", "event")
 
@@ -40,15 +40,10 @@ def declarations(path):
     return out
 
 
-def nodes(x):
-    """사전, 목록, 튜플 안에 든 모든 튜플(식의 노드를 포함한다)."""
-    if isinstance(x, dict):
-        x = list(x.values())
-    if isinstance(x, tuple) and x:
-        yield x
-    if isinstance(x, (list, tuple, set, frozenset)):
-        for y in x:
-            yield from nodes(y)
+def unit_exprs(f):
+    """함수나 결정표 f 에 적힌 식들. 결정표는 머리 행의 식과 펼친 행의 조건도 든다."""
+    return [f.requires] + [h["expr"] for h in getattr(f, "heads", ())] + [b[k] for b in f.branches for k in ("cond", "value")] + \
+        [s["expr"] for s, _, _ in f.claims()]
 
 
 class Used:
@@ -94,8 +89,10 @@ class Used:
                 self.need("entity", self.v.names.lookups[w])
 
     def read(self, x):
-        """식이나 식을 담은 것 x 가 읽는 이름들."""
-        for n in nodes(x):
+        """식 x(나 식의 목록)가 읽는 이름들. 식이 아닌 짝((for every 의 이름, 모음), (엔티티, 필드), 예시의 값들)은 넘기지 않는다. 그 첫 칸은
+        사람이 지은 이름이라 식의 표지와 같을 수 있다. 예전에는 기능과 함수가 든 튜플을 모두 식으로 읽어, oneof 라는 이름에서 멈추고
+        예시에 적은 사건 count 나 listof 의 인스턴스와 이름이 같은 사건이나 필드를 쓴다고 보았다(평가 반복 56바퀴의 56-1, C-110)."""
+        for n in walk(x):
             tag = n[0]
             if tag in ("lookup", "ents") and len(n) == 3:
                 self.need("entity", n[1])
@@ -127,13 +124,13 @@ class Used:
             self.need("event", e)
         for nm in feat.observed_state:
             self.need("field", tuple(nm.partition(".")[::2]))
-        self.read(vars(feat))
+        self.read([e for e, _, _ in feature_exprs(v, feat)])
         for r in feat.rows:
             self.fields.update(u["field"] for u in r.get("does", []))
         for d in (getattr(v, "functions", None) or {}).values():        # 같은 폴더에서 부른 함수와 결정표
             f = d["function"]
             self.names(" ".join([str(f.result)] + [str(t) for t in f.ptypes.values()]))
-            self.read(vars(f))
+            self.read(unit_exprs(f))
         for ty in world.value_lines:
             self.need("type", ty)
         for at in world.bound_lines:
