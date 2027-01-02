@@ -1,0 +1,17 @@
+의미 diff: order.goethe → order.goethe
+
+동작의 차이
+  시나리오: Go(c1)
+    이전: c1: seen 0 → 2, emits Did(c1, line: {size: Large, need: 2}, shelf: 7, k: 1)  (reactions #1)
+    이후: c1: seen 0 → 2, emits Did(c1, line: {kind: Large, need: 2}, shelf: 7, k: 1)  (reactions #1)
+
+보증의 변화
+  변경  어휘 파일의 내용이 바뀌었습니다: w/shop.goethe → w/new/shop.goethe (줄 1개)
+
+두 진술의 자체 검사 (각자의 어휘와 범위로)
+  통과
+
+사람이 이전에 답한 예시와의 충돌
+  없음
+
+판정: 동작 또는 보증이 달라졌습니다 (사람의 재승인이 필요합니다)

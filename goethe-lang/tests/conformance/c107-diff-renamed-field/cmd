@@ -1,0 +1,2 @@
+# C-107(평가 반복 54바퀴의 54-2, 결정 483의 1, 4): 항목의 필드 이름만 바꾼 어휘. 두 줄이 글자까지 같아지므로 인자의 이름을 붙인다. 판정은 그대로다
+diff w/order.goethe w/new/order.goethe --world w/one.world

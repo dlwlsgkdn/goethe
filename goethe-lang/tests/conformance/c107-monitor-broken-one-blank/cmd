@@ -1,0 +1,2 @@
+# C-107(결정 496): 메시지대로 빈칸 하나로 적은 진술은 같은 로그를 받는다
+monitor w/one_blank.goethe w/day.jsonl --world w/one.world
