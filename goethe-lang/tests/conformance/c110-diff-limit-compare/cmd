@@ -1,0 +1,2 @@
+# C-110(56-2): 두 진술을 견주는 탐색이 상한에 걸리면 2
+diff w/pack.goethe w/new/pack.goethe --max-states 100

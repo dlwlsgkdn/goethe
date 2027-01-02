@@ -1,0 +1,26 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+-- 이름이 모두 검사기 안의 식의 표지와 같다(C-110, 56-1)
+type Num is integer, between 0 and 9 inclusive
+
+entity Shelf
+  held : Num
+  var  : list of Oneof
+
+entity Oneof
+  item : Item
+  need : Num
+
+entity Cart
+  state : one of Open, Shut
+  lines : list of Oneof
+
+define room(shelf) : Num
+  is shelf.held
+
+event count(cart)
+event lookup(cart, oneof, shelf)
+event field(cart, shelf)
+
+-- 쓰지 않는 사건. 이름이 인스턴스 var 와 같다
+event var(cart)

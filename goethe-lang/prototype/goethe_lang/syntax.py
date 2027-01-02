@@ -558,7 +558,7 @@ def parse_vocab(path, errs=None):
                                 errs.errors.append(GoetheError("vocab-head", at_line(head), text=head,
                                                                reason=part("vocab-head", "one-of-word", value=x)))
                         one_of_once(vals, head)
-                        no_yes_no_values(vals, head)
+                        no_taken_values(vals, head)
                     else:   # 새 꼴은 읽지 않는 type 줄을 버리지 않는다. 글과 모음은 부록에 있으나 4단계다
                         if named:   # 그 이름을 쓰는 곳은 이 선언의 오류만 낸다(뒤따르는 오류를 내지 않음)
                             v.broken_types.add(named.group(1))
@@ -700,7 +700,7 @@ def parse_vocab(path, errs=None):
             elif ty.startswith("one of "):     # 한 one of 안의 겹친 값(결정 167)
                 with errs.item():
                     one_of_once([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
-                    no_yes_no_values([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
+                    no_taken_values([x.strip() for x in ty[len("one of "):].split(",")], f, field=True)
         elif not ty:    # 옛 꼴의 타입이 빈 필드(C-42, 오류 2). 예전에는 글 필드로 읽어 탐색이 TypeError 로 멈췄다
             errs.errors.append(GoetheError("entity-form", at_line(f), text=f,
                                            reason=part("entity-form", "field", entity=ent.name, field=nm)))
@@ -781,7 +781,7 @@ def parse_vocab(path, errs=None):
                         errs.errors.append(GoetheError("vocab-head", at_line(d["head"]), text=d["head"],
                                                        reason=part("vocab-head", "one-of-word", value=x)))
                 one_of_once(vals, d["head"])
-                no_yes_no_values(vals, d["head"])
+                no_taken_values(vals, d["head"])
             check_define_result(nm, d, v)
     for nm, raw, eff, head in raw_events:
         with errs.item():
@@ -894,16 +894,19 @@ def one_of_once(vals, line, field=False):
             raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", "one-of-twice", value=x))
 
 
-def no_yes_no_values(vals, line, field=False):
-    """새 꼴에서 열거 값의 이름으로 yes, no 를 쓰지 않는다(결정 196, 평가 반복 3바퀴의 남은 질문 D-31). 새 꼴의 식은 yes 와
-    no 를 예·아니오의 값으로 읽어(결정 161의 1) 같은 이름의 열거 값과 자리마다 다르게 읽히므로, 인스턴스 이름과 매개변수
-    없는 정의의 이름(결정 186)과 같은 까닭으로 선언에서 막는다. 자리와 코드는 one_of_once 와 같다(열거 타입과 정의의 머리는
-    vocab-head, 필드는 vocab-line). 옛 꼴은 그대로다(결정 140)."""
+def no_taken_values(vals, line, field=False):
+    """새 꼴에서 열거 값의 이름으로 yes, no, any 를 쓰지 않는다. 새 꼴의 식은 yes 와 no 를 예·아니오의 값으로 읽어(결정 161의 1)
+    같은 이름의 열거 값과 자리마다 다르게 읽히므로, 인스턴스 이름과 매개변수 없는 정의의 이름(결정 186)과 같은 까닭으로 선언에서
+    막는다(결정 196, 평가 반복 3바퀴의 남은 질문 D-31). any 는 결정표의 칸에서 그 식을 보지 않는다는 말이라, 그 이름의 값을 적은
+    행이 말없이 모든 값을 덮어 빈틈이 통과했다(결정 500, 평가 반복 56바퀴의 56-3). 자리와 코드는 one_of_once 와 같다(열거
+    타입과 정의의 머리는 vocab-head, 필드는 vocab-line). 옛 꼴은 그대로다(결정 140)."""
     for x in vals:
-        if x in ("yes", "no") and field:
-            raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", "enum-yesno", value=x))
-        if x in ("yes", "no"):
-            raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", "enum-yesno", value=x))
+        if x not in ("yes", "no", "any"):
+            continue
+        piece = "enum-any" if x == "any" else "enum-yesno"
+        if field:
+            raise GoetheError("vocab-line", at_line(line), text=line, reason=part("vocab-line", piece, value=x))
+        raise GoetheError("vocab-head", at_line(line), text=line, reason=part("vocab-head", piece, value=x))
 
 
 def no_lines(b, kind, v, errs):

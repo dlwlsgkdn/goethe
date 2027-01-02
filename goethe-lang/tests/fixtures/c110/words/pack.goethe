@@ -1,0 +1,34 @@
+feature Pack                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : count
+  emitted  : lookup, field
+  state    : Cart.state
+
+lifecycle Cart.state                         resting: Open, Shut
+  | # | in   | on    | when                                                                               | next | does    | emits                                                                                                                                              |
+  | 1 | Open | count | for every and in cart.lines: and.need at most room(shelf: shelf of and.item)       | Shut | nothing | for every or in cart.lines: lookup(oneof: or, shelf: shelf of or.item), for every call in lines of carts in Open: field(shelf: shelf of call.item) |
+  | 2 | Open | count | not (for every and in cart.lines: and.need at most room(shelf: shelf of and.item)) | Open | nothing | nothing                                                                                                                                            |
+  | 3 | Shut | count | ignored |
+  requires checked
+
+always
+  I1  for every oneof in carts in Shut: (count of count(oneof)) at least 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
+
+examples
+  E1  trace: count(var)
+      expect: var.state equals Shut

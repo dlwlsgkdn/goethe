@@ -1,0 +1,11 @@
+function Base(n: Num) : Num                   uses Shop  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  when n at most 2: n
+  when n more than 2: 3
+always
+  I1  result at most 3
+      requires checked

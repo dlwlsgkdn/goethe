@@ -1,0 +1,2 @@
+# C-110(56-1): 같은 진술의 diff. for every 의 이름이 and, or 이면 견주다가 멈췄다(3)
+diff w/pack.goethe w/pack.goethe

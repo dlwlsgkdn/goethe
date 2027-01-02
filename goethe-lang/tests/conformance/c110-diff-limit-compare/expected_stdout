@@ -1,0 +1,4 @@
+의미 diff: pack.goethe → pack.goethe
+
+동작의 차이
+오류: 탐색이 상태 상한 100개에 걸려 끝나지 않았습니다. 범위를 줄이거나 --max-states 를 늘려야 합니다

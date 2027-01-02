@@ -1,0 +1,8 @@
+world small
+  values Num: 0, 2, 3
+  shelf a: held 0
+  shelf b: held 0
+  cart c1: phase early, paid 0, a x 1, b x 1
+  cart c2: phase late, paid 0, a x 9
+  cart c3: phase early, paid 0, a x 1
+  cart c4: phase early, paid 0, a x 1

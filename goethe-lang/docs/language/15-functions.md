@@ -505,7 +505,7 @@ $ python3 $GOETHE audit left.goethe
 
 | 결정표의 칸 | 뜻 |
 | --- | --- |
-| `any` | 이 식을 보지 않습니다 |
+| `any` | 이 식을 보지 않습니다. 그래서 열거 값의 이름을 `any`로 지으면 읽지 못합니다(부록 나 6절) |
 | 값 하나(`Cold`, `0`) | 그 값과 같습니다 |
 | `at least`, `at most`, `more than`, `less than`, `equals`, `is not`과 견줄 값 | 머리의 식을 왼쪽에 둔 비교입니다(6장 3절) |
 | `between <값> and <값> inclusive`, `is one of <값>, <값>` | 6장의 비교와 같습니다 |
