@@ -217,7 +217,7 @@ class WordTest(Case):
         """문법의 낱말과 이름이 같은 열거의 값과 함수의 입력은 이름이다. 그 뒤가 어긋나면 어긋난 곳을 말한다."""
         sizes = (W, "  size  : one of Small, Large\n  lit", "  size  : one of Small, Large, larger, some\n  lit")
         for word in ("larger", "some"):
-            for text, want in ((f"tank.size equals {word} and {A}", "괄호가 필요함"), (f"whenever tank.size equals {word} {A}", "':' 가 필요함")):
+            for text, want in ((f"tank.size equals {word} and {A}", "괄호가 필요함"), (f"whenever tank.size equals {word} tank.n at least 0", "':' 가 필요함")):
                 with self.subTest(text):
                     told = self.told(text, sizes)
                     self.assertIn(want, told)
