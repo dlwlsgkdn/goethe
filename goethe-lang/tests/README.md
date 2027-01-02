@@ -2139,6 +2139,18 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 `test_c110_review_loop_56.py`가 단위 시험입니다(10개). `TagTest`가 이름을 짓는 자리 46개와 `expr.py`에서 모은 표지를 모두 짝지어 여느 이름일 때와 같은 답인지를, `WordsTest`가 `words`의 명령마다의 답과 쓰지 않는 선언의 참고를, `LimitTest`가 종료 코드와 두 안내서의 글을, `AnyTest`가 결정 500을 봅니다.
 
+### `does`가 바꾸는 필드, 부름끼리의 견주기, 들여 쓴 어휘의 첫 줄 (C-111)
+
+`cmd`의 주석이 `C-111`로 시작하는 사례입니다. 고정 자료는 `fixtures/c111/`의 `kinds`(필드의 타입마다 필드가 하나씩 있는 진술), `marks`(거기서 `(changes)`를 모두 뗀 것), `indent`(어휘의 첫 줄 앞에 빈칸이 하나 있는 진술)입니다. 괄호는 고치기 전(`85a394d1`)의 종료 코드입니다.
+
+| 사례 | 종료 코드 | 고정하는 것 |
+| --- | --- | --- |
+| `c111-does-without-changes` | 2(2) | `(changes)`를 붙이라는 글은 붙이면 풀리는 갱신에만 남. 나머지는 필드의 종류, 갱신의 꼴, 없는 필드를 말함(평가 반복 57바퀴의 이웃) |
+| `c111-effect-without-changes` | 2(2) | 대상 자신의 필드에 주는 효과는 `(changes)`가 없어도 `does`로 바꾸라고 말함 |
+| `c111-vocabulary-indented` | 2(0) | 들여 쓴 `vocabulary` 줄은 그 줄의 오류 하나임. 전에는 말없이 버려 한계를 넘는 진술이 통과했음(평가 반복 58바퀴의 58-1) |
+
+`test_c111_review_loop_57.py`(14개)와 `test_c111_review_loop_58.py`(8개)가 단위 시험입니다. `KindsTest`가 필드의 타입마다 `does`와 사건의 효과가 그 필드를 바꿀 수 있는지를, `CallsTest`가 예·아니오를 내는 정의와 함수와 결정표의 부름을 모두 짝지어 견줄 수 있는지를, `MarkTest`가 `(changes)`를 붙이라는 오류가 붙이면 풀리는 때에만 나는지를 봅니다. 58바퀴의 것은 `VocabularyLineTest`가 첫 줄의 빈칸과 명령을 모두 짝지어 오류가 하나인지를, `EveryLineTest`가 작은 진술의 줄마다 들여쓰기를 바꾸거나 글을 끼워도 말없이 통과하지 않는지를, `LimitsTest`가 부록 라 4절에 적은, 지금도 말없이 넘기는 둘을 봅니다.
+
 ## 단위 시험을 조각으로 나눠 돌림
 
 `python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 다섯으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.

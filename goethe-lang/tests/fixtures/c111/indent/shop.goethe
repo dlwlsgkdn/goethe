@@ -1,0 +1,11 @@
+ vocabulary Shop                          owner: human  grammar: 2
+
+-- 첫 줄 앞에 빈칸이 하나 있다.
+type Num is integer, between 0 and 3 inclusive
+
+entity Cart
+  state : one of Open, Paid
+  n     : Num (changes)
+
+event Pay(cart)
+event Told(cart, k: Num)

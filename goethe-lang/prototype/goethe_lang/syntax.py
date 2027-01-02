@@ -469,6 +469,11 @@ def parse_vocab(path, errs=None):
             blocks.append(cur)
         elif cur is not None:
             cur.append(numbered(ln.strip(), ln.no))
+        else:
+            # 첫 선언보다 앞에 온 들여 쓴 줄은 어느 선언의 내용도 아니다. 찾는 쪽(find_vocab)은 앞의 빈칸을 보지 않으므로 이 줄은 늘 vocabulary 줄이고,
+            # 버리면 이름도 꼴도 없는 어휘가 된다(평가 반복 58바퀴의 58-1, C-111. 예전에는 말없이 버렸다). 나머지를 읽으면 엉뚱한 줄을 탓하게 되므로
+            # 여기서 멈춰 이 줄의 오류만 낸다
+            raise GoetheError("vocabulary-form", at_line(ln, file=rel(path), role="vocabulary"), text=ln.strip(), form="indented")
     raw_defs, raw_events, raw_fields, declared, seen = [], [], [], set(), set()
     for b in blocks:
         with errs.item():
@@ -1417,11 +1422,11 @@ def bind_subject(vocab, feat, later=None):
             if kind == elem:
                 raise GoetheError("effect-target", at, text=eff["text"], reason=part("effect-target", "item"))
             if vocab.grammar == 2:      # PR #172의 남은 질문 (3)5, (5)5의 권고(1단계의 사)
-                why = None
-                if (kind, eff["field"]) not in vocab.changes:
-                    why = part("effect-target", "changes", entity=kind, field=eff["field"])
-                elif kind == vocab.subject and evn in getattr(feat, "emitted", ()):
+                why = None      # (changes) 를 붙이라는 글은 붙이면 풀리는 효과에만 한다(C-111. 예전에는 먼저 보았다)
+                if kind == vocab.subject and evn in getattr(feat, "emitted", ()):
                     why = part("effect-target", "own", entity=kind, event=evn)
+                elif (kind, eff["field"]) not in vocab.changes:
+                    why = part("effect-target", "changes", entity=kind, field=eff["field"])
                 if why is not None:
                     err = GoetheError("effect-target", at, text=eff["text"], reason=why)
                     if later is None:

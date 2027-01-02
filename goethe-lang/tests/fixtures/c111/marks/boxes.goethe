@@ -1,0 +1,37 @@
+vocabulary Boxes                         owner: human  grammar: 2
+
+-- kinds 의 어휘에서 (changes) 를 모두 뗀 것.
+type Count is integer, between 0 and 9 inclusive
+type Lamp is one of On, Off
+
+entity Line
+  item     : Item
+  quantity : Count
+
+entity Shelf
+  held  : Count
+  lamp  : Lamp
+  hue   : one of Red, Blue
+  lit   : yes or no
+  near  : Shelf
+  label : Item
+  lines : list of Line
+
+entity Box
+  shelf : Shelf
+  held  : Count
+  lamp  : Lamp
+  hue   : one of Red, Blue
+  lit   : yes or no
+  label : Item
+  lines : list of Line
+
+define full(box) : yes or no
+  is box.held at least 2
+
+define light(box) : yes or no
+  is box.held at most 1
+
+event Put(box)
+event Done(box)
+event Kept(box)

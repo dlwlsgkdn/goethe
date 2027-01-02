@@ -1,0 +1,29 @@
+feature PayCart                          uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Pay
+  emitted  : Told
+  state    : Cart.state
+
+lifecycle Cart.state                     resting: Open, Paid
+  | # | in   | on  | when | next | does    | emits      |
+  | 1 | Open | Pay | any  | Paid | nothing | Told(k: 7) |
+  | 2 | Paid | Pay | ignored |
+  requires checked
+
+always
+  I1  for every cart in carts: (count of Told(cart)) at most 1
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

@@ -1,0 +1,6 @@
+오류: w/put_box.goethe:14: reactions #1: 갱신 'box.held becomes 2': Box.held 은(는) (changes) 필드가 아닙니다. (changes) 가 붙은 필드만 바뀝니다(언어 안내서 2장)
+오류: w/put_box.goethe:14: reactions #1: 갱신 'box.lamp increases by 1': Box.lamp 은(는) 수 필드가 아닙니다. 열거 필드와 예·아니오 필드는 becomes 로만 갱신합니다
+오류: w/put_box.goethe:14: reactions #1: 갱신 'box.shelf becomes box.shelf': Box.shelf 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 받습니다
+오류: w/put_box.goethe:14: reactions #1: 갱신 'box.label becomes box.label': Box.label 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 받습니다
+오류: w/put_box.goethe:14: reactions #1: 갱신 'box.lines becomes box.lines': Box.lines 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 받습니다
+오류: w/put_box.goethe:14: reactions #1: 갱신 'box.typo becomes 1': Box 에는 필드 typo 이(가) 없습니다. Box 의 필드는 shelf, held, lamp, hue, lit, label, lines 입니다
