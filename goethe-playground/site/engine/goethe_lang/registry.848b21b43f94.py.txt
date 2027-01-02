@@ -1288,7 +1288,10 @@ entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "fo
       parts={"target": "does 는 표의 대상 {var} 의 필드만 갱신합니다. 다른 엔티티에 주는 효과는 어휘의 effect: 에 "
                        "적습니다(결정 112, 135)",
              "state": "상태 필드 {field} 은(는) next 칸이 바꿉니다",
+             # C-111(평가 반복 57바퀴): changes 는 그것만 붙이면 풀리는 갱신에만 쓴다(table.update_problem). 예전에는 없는 필드와, 붙여도 바꿀 수 없는
+             # 필드에도 이 글이었다
              "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. (changes) 가 붙은 필드만 바뀝니다(언어 안내서 2장)",
+             "unknown": "{entity} 에는 필드 {field} 이(가) 없습니다. {entity} 의 필드는 {fields} 입니다",
              "number": "{entity}.{field} 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 "
                        "받습니다",
              # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신

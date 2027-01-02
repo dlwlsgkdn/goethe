@@ -127,6 +127,32 @@ def word_field(vocab, ent, field):
     return (ent, field) in vocab.enum_fields or (ent, field) in vocab.bool_fields
 
 
+def update_problem(vocab, ent, u, twice):
+    """표의 대상 ent 의 필드에 대한 갱신 u 가 틀린 까닭(row-update 의 조각의 열쇠) 또는 None. twice 는 그 행이 앞에서 그 필드를 이미 바꿨는가.
+
+    (changes) 를 붙이라는 글(changes)은 맨 나중에 본다. 필드의 종류와 갱신의 꼴이 맞아서 그것만 붙이면 되는 때에만 한다(C-111, 평가 반복 57바퀴.
+    예전에는 먼저 보아서, 붙여도 바꿀 수 없는 필드나 없는 필드에도 붙이라고 했다). 새 값의 종류는 그다음에 numeric.row_stores 가 본다."""
+    from .numeric import core, has_since
+    from .syntax import UNBOUNDED
+    field = u["field"]
+    sp = ent.spec(field)
+    if sp is None and field != "id":        # 선언하지 않은 id 는 인스턴스의 이름이다(결정 241). 이름 필드처럼 number 로 말한다
+        return "unknown"
+    # 선언 없이 쓴 integer 따위는 어휘의 오류가 말한다. 수가 아니라고 하지 않는다
+    num = sp is not None and sp[0] == "num" or vocab.field_words.get((ent.name, field)) in UNBOUNDED
+    if not num and not word_field(vocab, ent.name, field):
+        return "number"
+    if not num and u["op"] != "=":          # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
+        return "becomes"
+    if not num and has_since(u["amount"]) and core(u["amount"])[0] != "call":
+        # since 는 담는 수의 근거다(결정 109, 169, 182). 부름을 감싼 since 는 emits 에서처럼 numeric.unread_sinces 가 본다(결정
+        # 420, C-77. 예전에는 거절할 수 있거나 requires 가 있는 단위의 부름만 받았다. 결정 395, 401)
+        return "word-since"
+    if twice:
+        return "twice"
+    return None if (ent.name, field) in vocab.changes else "changes"
+
+
 def update(item, enums, names, where, table, rid):
     from .syntax import bare_calls
     p = Parser2(item, enums, names)
@@ -262,7 +288,7 @@ def row_exprs(r):
 def check_rows(vocab, feat):
     """새 꼴의 행의 이름, 갱신, 내보냄을 보고 오류의 목록(GoetheError)을 돌려준다. 행에 reads, binds 와 내보냄의
     entities, values 를 채우고, feat.reads({사건: [값의 이름]})를 정한다."""
-    from .numeric import Units, core, has_since
+    from .numeric import Units
     from .syntax import blank_lines, rel
     errors = []
     fat = {"file": rel(feat.path), "role": "feature"}
@@ -360,23 +386,14 @@ def check_rows(vocab, feat):
             def bad(why, **kw):
                 errors.append(GoetheError("row-update", where, place=f"{table} #{r['id']}", text=u["text"],
                                           reason=part("row-update", why, **kw)))
-            sp = ent.spec(u["field"]) if ent else None
             if u["var"] != var:
                 bad("target", var=var, field=u["field"])
             elif u["field"] == vocab.state_field:
                 bad("state", field=u["field"])
-            elif sp is None or (subj, u["field"]) not in vocab.changes:
-                bad("changes", entity=subj, field=u["field"])
-            elif sp[0] != "num" and not word_field(vocab, subj, u["field"]):
-                bad("number", entity=subj, field=u["field"])
-            elif sp[0] != "num" and u["op"] != "=":     # 열거 필드와 예·아니오 필드는 becomes 만(결정 177)
-                bad("becomes", entity=subj, field=u["field"])
-            elif sp[0] != "num" and has_since(u["amount"]) and core(u["amount"])[0] != "call":
-                # since 는 담는 수의 근거다(결정 109, 169, 182). 부름을 감싼 since 는 emits 에서처럼 numeric.unread_sinces 가 본다(결정
-                # 420, C-77. 예전에는 거절할 수 있거나 requires 가 있는 단위의 부름만 받았다. 결정 395, 401)
-                bad("word-since", entity=subj, field=u["field"])
-            elif u["field"] in seen:
-                bad("twice", field=u["field"])
+            else:
+                why = update_problem(vocab, ent, u, u["field"] in seen)
+                if why is not None:
+                    bad(why, entity=subj, field=u["field"], **({"fields": ", ".join(nm for nm, _ in ent.fields)} if why == "unknown" else {}))
             seen.setdefault(u["field"], u)
         for s in r["sends"]:
             errors += check_send(vocab, s, where, table, r["id"])
