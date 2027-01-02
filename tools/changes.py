@@ -12,7 +12,8 @@
       모듈마다 쌓인 조각과, 지금 묶으면 매겨질 버전을 보인다.
   python3 tools/changes.py bundle [--only 이름 ...] [--date YYYY-MM-DD]
       조각을 묶는다. 모듈마다 VERSION 을 올리고 CHANGELOG.md 에 항목을 쓰고,
-      선별 표, 문서 버전과 변경 기록, 상태 표를 고친 뒤 묶은 조각을 지운다.
+      선별 표, 문서 버전과 변경 기록, 상태 표를 고친 뒤 묶은 조각을 지운다. 그 조각의 작업이 끝났으면
+      작업 문서의 그 절과 맡는 파일의 행을 짝인 -done.md 로 글자 그대로 옮긴다.
   python3 tools/changes.py pr-check --base REV [--head REV] [--branch 이름] [--body-file 경로]
       PR 하나를 새 규칙으로 본다(scripts/check.sh 의 PR 규칙 검사). 브랜치가 bundle/ 로 시작하면 묶음 PR로 보고,
       그 PR의 내용과 파일의 모드가 묶음 전의 트리에서 이 스크립트를 다시 돌린 결과와 같은지 본다.
@@ -673,10 +674,103 @@ def apply_states(root, frags):
     return applied
 
 
+# ---------------------------------------------------------------- 끝난 작업의 기록
+
+NAMED = re.compile(r"(?:(?:, |~)?[A-Z]+-\d+[a-z]?(?:~[a-z])?)+")
+FILES_HEADER = ["작업", "맡는 파일"]
+
+
+def named_tasks(text):
+    """절의 제목이나 행의 첫 칸이 대는 작업들. 작업 번호로 시작하는 이름만 본다.
+
+    'PG-06a', 'PG-08a~e', 'C-20의 단위'는 그 작업의 단위이고, 'PG-13~PG-15'는 그 사이의 작업도 모두 댄다.
+    """
+    m = NAMED.match(text)
+    out = []
+    for upto, kind, num in re.findall(r"(~?)([A-Z]+)-(\d+)", m.group() if m else ""):
+        first = int(out[-1].split("-")[1]) + 1 if upto else int(num)
+        out += ["%s-%02d" % (kind, n) for n in range(first, int(num) + 1)]
+    return out
+
+
+def _plain_lines(lines):
+    """코드 울타리(``` 나 ~~~) 밖의 줄의 위치들."""
+    out = []
+    fence = None
+    for i, line in enumerate(lines):
+        m = re.match(r"\s*(`{3,}|~{3,})(.*)$", line)
+        if fence is None and not m:
+            out.append(i)
+        elif fence is None:
+            fence = m.group(1)
+        elif m and m.group(1).startswith(fence) and not m.group(2).strip():
+            fence = None
+    return out
+
+
+def _record_places(lines, where):
+    """작업 문서에서 기록이 있는 두 자리: '## 작업' 절의 끝, 그 안의 '### ' 절마다의 (처음, 끝), 맡는 파일의 표의
+    행들의 (처음, 끝). 둘 가운데 하나라도 꼭 하나가 아니면 멈춘다."""
+    plain = _plain_lines(lines)
+    tops = [i for i in plain if lines[i].startswith("## ")]
+    works = [i for i in tops if re.match(r"^## (?:\d+\. )?작업\s*$", lines[i])]
+    tables = [i for i in plain if _cells(lines[i]) == FILES_HEADER]
+    if len(works) != 1 or len(tables) != 1:
+        raise Problem("%s: '작업' 절과 '%s' 표가 하나씩 있어야 합니다(절 %d개, 표 %d개)"
+                      % (where, _row_line(FILES_HEADER), len(works), len(tables)))
+    end = next((i for i in tops if i > works[0]), len(lines))
+    heads = [i for i in plain if works[0] < i < end and lines[i].startswith("### ")]
+    row = last = tables[0] + 2
+    while last < len(lines) and _cells(lines[last]) is not None:
+        last += 1
+    return end, list(zip(heads, heads[1:] + [end])), (row, last)
+
+
+def move_finished(root, tasks):
+    """tasks 가운데 끝난 작업의 절과 맡는 파일의 행을 작업 문서(X.md)에서 짝인 기록(X-done.md)으로 글자 그대로 옮긴다.
+
+    끝난 작업은 상태 표에서 `완료`이고 changes/ 에 묶이지 않은 조각이 없는 작업이다. 절이나 행이 대는 작업이 모두
+    끝났을 때만 옮긴다. 줄을 통째로 옮길 뿐이라, 두 문서의 줄을 모은 것은 옮기기 전과 같다. 짝이 없는 문서와 옮길 것이
+    없는 문서는 쓰지 않는다. 돌려주는 것: [(문서, 기록, 옮긴 절의 이름들, 옮긴 행의 이름들)].
+    """
+    waiting = set()
+    for name in fragment_names(root):
+        head = read(os.path.join(root, FRAG_DIR, name)).split("\n\n")[0]
+        waiting |= set(re.findall(r"^(?:작업|상태):[ \t]*([A-Z]+-\d+)", head, re.M))
+    moved = []
+    for doc in versioned_docs(root):
+        done = doc[:-len(".md")] + "-done.md"
+        if not os.path.isfile(os.path.join(root, done)):
+            continue
+        old, new = (read(os.path.join(root, p)).split("\n") for p in (doc, done))
+        finished = {key for key, places in state_targets(root, [doc]).items()
+                    if all(_cells(old[i])[col] == "완료" for _, i, col in places)} - waiting
+
+        def goes(name):
+            named = set(named_tasks(name))
+            return bool(named & set(tasks)) and named <= finished
+
+        _, sections, (row, last) = _record_places(old, doc)
+        end, _, (_, bottom) = _record_places(new, done)
+        sections = [(a, b) for a, b in sections if goes(old[a][len("### "):])]
+        rows = [i for i in range(row, last) if goes(_cells(old[i])[0])]
+        if not sections and not rows:
+            continue
+        taken = [i for a, b in sections for i in range(a, b)]
+        for at, lines in sorted([(end, taken), (bottom, rows)], reverse=True):     # 뒤에서부터 끼워 앞의 자리가 밀리지 않게
+            new[at:at] = [old[i] for i in lines]
+        gone = {*taken, *rows}
+        write(os.path.join(root, doc), "\n".join(line for i, line in enumerate(old) if i not in gone))
+        write(os.path.join(root, done), "\n".join(new))
+        moved.append((doc, done, [NAMED.match(old[a][len("### "):]).group() for a, _ in sections],
+                      [_cells(old[i])[0] for i in rows]))
+    return moved
+
+
 def bundle(root, only=None, date=None, repo=None, rev=None):
     """root 의 트리에서 조각을 묶는다. repo 와 rev 를 주면 이력에서 순서와 PR 번호를 읽는다.
 
-    돌려주는 것: 요약 사전(modules, fragments, docs, states, touched).
+    돌려주는 것: 요약 사전(modules, fragments, docs, states, moved, touched).
     """
     date = date or datetime.date.today().isoformat()
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
@@ -718,14 +812,22 @@ def bundle(root, only=None, date=None, repo=None, rev=None):
     for f in frags:
         os.remove(os.path.join(root, FRAG_DIR, f.name))
         touched.add("%s/%s" % (FRAG_DIR, f.name))
+    moved = move_finished(root, [key for f in frags for key in named_tasks(f.task) + [k for k, _ in f.states]])
+    touched |= {p for m in moved for p in m[:2]}
     return {
         "date": date,
         "modules": {m: (p[0], p[1], p[2], [f.name for f in p[3]]) for m, p in plans.items()},
         "fragments": [(f.name, f.task, f.fields["제목"], f.pr) for f in frags],
         "docs": doc_versions,
         "states": states,
+        "moved": moved,
         "touched": sorted(touched),
     }
+
+
+def moved_line(moved, path="%s"):
+    doc, done, sections, rows = moved
+    return "%s → %s: 절 %s / 행 %s" % (path % doc, path % done, ", ".join(sections) or "없음", ", ".join(rows) or "없음")
 
 
 def summary_title(s):
@@ -751,6 +853,9 @@ def summary_markdown(s):
     if s["states"]:
         out += ["", "## 상태 표", ""]
         out += ["- `%s`: %s `%s`" % st for st in s["states"]]
+    if s["moved"]:
+        out += ["", "## 옮긴 기록", "", "끝난 작업의 절과 맡는 파일의 행을 글자 그대로 옮겼습니다.", ""]
+        out += ["- " + moved_line(m, "`%s`") for m in s["moved"]]
     out += ["", "## 확인", "",
             "묶음 PR을 연 쪽이 이 브랜치에서 `sh scripts/check.sh --changed`를 돌려 요약을 여기에 붙입니다"
             "(`CONVENTIONS.md`의 \"검사\"). 단위 시험, playground 빌드의 시험, 브라우저 selftest는 여기에 들지 않습니다.",
@@ -1026,6 +1131,8 @@ def cmd_bundle(args):
         print("%s: 문서 버전 %d" % (d, n))
     for d, key, value in s["states"]:
         print("%s: %s %s" % (d, key, value))
+    for m in s["moved"]:
+        print(moved_line(m))
     if args.summary_file:
         write(args.summary_file, summary_markdown(s))
     if args.title_file:

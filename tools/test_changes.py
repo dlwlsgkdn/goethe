@@ -1046,6 +1046,225 @@ class ReleasedTablePrTest(GitRepo):
                       "\n".join(self.check("bundle/2026-11-23")["errors"]))
 
 
+WORK = """# 작업 문서
+
+문서 버전 4 (2026-11-20). 끝난 작업의 기록은 work-done.md에 있다.
+
+## 3. 상태 표
+
+| ID | 작업 | 선행 | 상태 |
+| --- | --- | --- | --- |
+| C-01 | 하나 | 없음 | 대기 |
+| C-02 | 둘 | C-01 | 대기 |
+| C-03 | 셋 | 없음 | 완료 |
+| PG-01 | 넷 | 없음 | 완료 |
+| PG-02 | 다섯 | 없음 | 대기 |
+
+## 4. 작업
+
+머리말이다.
+
+### C-01 하나
+
+- 첫째 기록.
+
+```
+### C-02 울타리 안의 글
+## 5. 울타리 안의 글
+```
+
+### C-02 둘
+
+- 둘째 기록.
+
+### PG 작업의 읽는 법
+
+남는 글이다.
+
+### PG-01~PG-02 넷과 다섯
+
+- 묶은 기록.
+
+## 5. 동시에
+
+### 5.1 맡는 파일
+
+| 작업 | 맡는 파일 |
+| --- | --- |
+| C-01 | `a.py`, `b\\|c` |
+| C-01의 단위 | `d.py` |
+| C-02 | `e.py` |
+| 없음(CI 축소) | `f.yml` |
+| PG-01a | `g.py` |
+| 모든 작업 PR | `changes/` |
+
+규칙의 글이다.
+
+## 6. 변경 기록
+
+- 버전 4 (2026-11-20): 예전 기록이다.
+"""
+
+WORK_DONE = """# 끝난 작업의 기록
+
+머리말이다.
+
+## 작업
+
+### C-00 영
+
+- 옛 기록.
+
+## 맡는 파일
+
+| 작업 | 맡는 파일 |
+| --- | --- |
+| C-00 | `z.py` |
+"""
+
+
+def put_work(root):
+    C.write(os.path.join(root, "mod-a", "docs", "work.md"), WORK)
+    C.write(os.path.join(root, "mod-a", "docs", "work-done.md"), WORK_DONE)
+
+
+class MoveTest(TempRepo):
+    """끝난 작업의 절과 맡는 파일의 행을 묶을 때 X.md 에서 X-done.md 로 옮긴다."""
+
+    PATHS = ("mod-a/docs/work.md", "mod-a/docs/work-done.md")
+
+    def setUp(self):
+        super().setUp()
+        put_work(self.root)
+
+    def docs(self):
+        return [self.text(*p.split("/")) for p in self.PATHS]
+
+    def lines(self):
+        return sorted(line for text in self.docs() for line in text.split("\n"))
+
+    def finish(self, *keys):
+        text = self.text(*self.PATHS[0].split("/"))
+        for key in keys:
+            row = next(line for line in text.split("\n") if line.startswith("| %s |" % key))
+            text = text.replace(row, row.replace("| 대기 |", "| 완료 |"))
+        C.write(os.path.join(self.root, self.PATHS[0]), text)
+
+    def test_section_and_rows_go_to_the_record(self):
+        self.finish("C-01")
+        before, (work, done) = self.lines(), self.docs()
+        moved = C.move_finished(self.root, ["C-01"])
+        self.assertEqual(moved, [self.PATHS + (["C-01"], ["C-01", "C-01의 단위"])])
+        section = work[work.index("### C-01"):work.index("### C-02 둘")]
+        rows = "| C-01 | `a.py`, `b\\|c` |\n| C-01의 단위 | `d.py` |\n"
+        self.assertIn("## 5. 울타리 안의 글", section)
+        self.assertEqual(self.docs(), [work.replace(section, "").replace(rows, ""),
+                                       done.replace("## 맡는 파일\n", section + "## 맡는 파일\n") + rows])
+        self.assertEqual(self.lines(), before)
+
+    def test_again_changes_nothing(self):
+        self.finish("C-01")
+        self.assertTrue(C.move_finished(self.root, ["C-01"]))
+        once = self.docs()
+        self.assertEqual(C.move_finished(self.root, ["C-01"]), [])
+        self.assertEqual(self.docs(), once)
+
+    def test_nothing_to_move_writes_nothing(self):
+        before = self.docs()
+        for tasks in ([], ["C-01"], ["C-03"], ["C-99"]):           # 없음, 대기, 기록이 없는 완료, 표에 없는 작업
+            with self.subTest(tasks=tasks):
+                self.assertEqual(C.move_finished(self.root, tasks), [])
+                self.assertEqual(self.docs(), before)
+
+    def test_task_with_a_waiting_fragment_stays(self):
+        self.finish("C-01", "C-02")
+        before = self.docs()
+        for name, text in (("c01-more.md", FRAG_1.replace("상태: C-01 완료\n", "").replace("작업: C-01", "작업: C-01 단위")),
+                           ("other.md", FRAG_1.replace("작업: C-01", "작업: C-03"))):
+            with self.subTest(fragment=name):
+                put(self.root, name, text)
+                self.assertEqual(C.move_finished(self.root, ["C-01"]), [])
+                self.assertEqual(self.docs(), before)
+                os.remove(os.path.join(self.root, C.FRAG_DIR, name))
+        self.assertTrue(C.move_finished(self.root, ["C-01"]))
+
+    def test_section_of_several_tasks_waits_for_all(self):
+        self.assertEqual(C.move_finished(self.root, ["PG-01"]), [self.PATHS + ([], ["PG-01a"])])
+        self.assertIn("### PG-01~PG-02", self.docs()[0])
+        self.finish("PG-02")
+        before = self.lines()
+        self.assertEqual(C.move_finished(self.root, ["PG-02"]), [self.PATHS + (["PG-01~PG-02"], [])])
+        self.assertEqual(self.lines(), before)
+
+    def test_named_tasks(self):
+        for text, want in (("C-64 뜻, C-65의 답", ["C-64"]), ("PG-00, PG-01 (완료)", ["PG-00", "PG-01"]),
+                           ("PG-08~PG-10 셋", ["PG-08", "PG-09", "PG-10"]), ("PG-08a~e", ["PG-08"]),
+                           ("PG-06a", ["PG-06"]), ("C-20의 단위", ["C-20"]), ("C-107 글", ["C-107"]),
+                           ("PG 작업 모두", []), ("없음(CI 축소)", []), ("묶음 PR(§5.6)", [])):
+            with self.subTest(text=text):
+                self.assertEqual(C.named_tasks(text), want)
+
+    def test_document_without_the_two_places_stops(self):
+        self.finish("C-01")
+        path = os.path.join(self.root, self.PATHS[1])
+        for text in (WORK_DONE.replace("## 작업", "## 일"), WORK_DONE.replace("| 작업 | 맡는 파일 |", "| 작업 | 파일 |"),
+                     WORK_DONE + "\n" + WORK_DONE[WORK_DONE.index("| 작업"):]):
+            C.write(path, text)
+            before = self.docs()
+            with self.subTest(text=text[:60]), self.assertRaisesRegex(C.Problem, "work-done.md"):
+                C.move_finished(self.root, ["C-01"])
+            self.assertEqual(self.docs(), before)
+
+    def test_bundle_moves_what_it_finishes(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        put(self.root, "c02-second.md", FRAG_2.replace("상태: C-02 완료\n", ""))
+        s = C.bundle(self.root, date="2026-11-23")
+        self.assertEqual(s["moved"], [self.PATHS + (["C-01"], ["C-01", "C-01의 단위"])])
+        self.assertLessEqual(set(self.PATHS), set(s["touched"]))
+        work, done = self.docs()
+        self.assertNotIn("### C-01", work)
+        self.assertIn("### C-02 둘", work)
+        self.assertIn("- 첫째 기록.", done)
+        self.assertIn("| C-01 | 하나 | 없음 | 완료 |", work)
+        self.assertIn("- `mod-a/docs/work.md` → `mod-a/docs/work-done.md`: 절 C-01 / 행 C-01, C-01의 단위",
+                      C.summary_markdown(s))
+
+    def test_partial_bundle_leaves_the_task_with_another_fragment(self):
+        put(self.root, "c01-first.md", FRAG_1)
+        put(self.root, "c01-second.md", FRAG_1.replace("상태: C-01 완료\n", ""))
+        before = self.docs()[1]
+        self.assertEqual(C.bundle(self.root, only=["c01-first.md"], date="2026-11-23")["moved"], [])
+        self.assertEqual(self.docs()[1], before)
+        self.assertEqual(C.bundle(self.root, date="2026-11-24")["moved"][0][2], ["C-01"])
+
+    def test_bundle_without_a_finished_task(self):
+        put(self.root, "c02-second.md", FRAG_2.replace("상태: C-02 완료\n", ""))
+        before = self.docs()
+        s = C.bundle(self.root, date="2026-11-23")
+        self.assertEqual((s["moved"], self.docs()), ([], before))
+        self.assertNotIn("옮긴 기록", C.summary_markdown(s))
+
+
+class MovePrTest(GitRepo):
+    """PR 규칙 검사는 묶음이 옮긴 두 문서를 받고, 손으로 고친 옮김은 받지 않는다."""
+
+    def prepare(self):
+        put_work(self.root)
+        put(self.root, "c01-first.md", FRAG_1)
+
+    def test_moved_record_in_a_bundle_pr(self):
+        def edit(tamper=False):
+            C.bundle(self.root, date="2026-11-23", repo=self.root, rev="HEAD")
+            if tamper:
+                p = os.path.join(self.root, "mod-a", "docs", "work-done.md")
+                C.write(p, C.read(p).replace("- 첫째 기록.", "- 첫째 기록을 줄임."))
+        self.branch("bundle/2026-11-23", edit)
+        self.assertEqual(self.check("bundle/2026-11-23")["errors"], [])
+        self.branch("bundle/2026-11-24", lambda: edit(tamper=True))
+        self.assertIn("mod-a/docs/work-done.md: 스크립트의 결과와 다릅니다",
+                      "\n".join(self.check("bundle/2026-11-24")["errors"]))
+
+
 class RealRepoTest(unittest.TestCase):
     """이 저장소의 조각이 맞고, 작업 문서의 상태 표가 스크립트에 읽힌다."""
 
@@ -1062,6 +1281,18 @@ class RealRepoTest(unittest.TestCase):
         for key in ("C-01", "C-20", "PG-03", "P-05", "P-21"):
             self.assertEqual(len(targets.get(key, [])), 1, key)
         self.assertEqual(C.modules(C.ROOT), ["goethe-lang", "goethe-playground"])
+
+    def test_finished_work_can_be_moved(self):
+        """작업 문서와 짝인 기록에 옮길 두 자리가 있다. 묶이지 않은 조각이 없는 `완료` 작업의 기록은 남아 있지 않다."""
+        doc = "goethe-lang/docs/work/claude-code.md"
+        for path in (doc, doc[:-len(".md")] + "-done.md"):
+            C._record_places(C.read(os.path.join(C.ROOT, path)).split("\n"), path)
+        with tempfile.TemporaryDirectory() as root:
+            shutil.copytree(os.path.join(C.ROOT, C.FRAG_DIR), os.path.join(root, C.FRAG_DIR))
+            shutil.copytree(os.path.join(C.ROOT, os.path.dirname(doc)), os.path.join(root, os.path.dirname(doc)))
+            tasks = list(C.state_targets(root, [doc]))
+            self.assertIn("C-64", tasks)
+            self.assertEqual(C.move_finished(root, tasks), [])
 
 
 if __name__ == "__main__":
