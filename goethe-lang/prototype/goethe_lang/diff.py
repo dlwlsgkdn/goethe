@@ -319,16 +319,18 @@ def row_text(r, st, vocab):
     since_changes 가 적는다). 아무 일도 하지 않는 무조건 전이는 ignored 와 같은 글이다(동작이 늘 같다. C-63).
     행에 적힌 것만 본다. 내보내는 사건의 엔티티 인자와 값(entities, values)과 값의 타입(type)은 어휘의 선언에서 붙은 것이라 뺀다(47-2.
     예전에는 어휘에서 그 타입이나 인자의 차례만 바꿔도 표의 글이 달라졌다고 했다). 어휘의 변경은 vocabulary-changed 가 말한다."""
+    def expr(e):
+        return repr(written(without_since(e), vocab))
+
     def text(x):
-        if isinstance(x, tuple) and x and isinstance(x[0], str):
-            return repr(written(without_since(x), vocab))
-        if isinstance(x, (list, tuple)):
-            return tuple(text(y) for y in x)
-        if not isinstance(x, dict):
-            return repr(x)
-        out = {k: text(x[k]) for k in sorted(x) if k not in ("text", "line", "entities", "values", "type")}
-        if isinstance(x.get("args"), list):     # 내보내는 사건에 적은 인자. 이름으로 적으므로 차례에는 뜻이 없다(결정 116, 483)
-            out["args"] = tuple(sorted(out["args"], key=repr))
+        """does 의 갱신이나 내보내는 사건이나 그 인자 하나. 식은 amount, expr 와 foreach 의 모음뿐이다. foreach 는 (이름, 모음)의 짝이지 식이
+        아니다. 예전에는 글로 시작하는 튜플을 모두 식으로 읽어, for every 의 이름이 and 나 or 이면 멈췄다(평가 반복 56바퀴의 56-1, C-110)."""
+        out = {k: repr(x[k]) for k in sorted(x) if k not in ("text", "line", "entities", "values", "type")}
+        out.update({k: expr(x[k]) for k in ("amount", "expr") if k in x})
+        if x.get("foreach"):
+            out["foreach"] = (repr(x["foreach"][0]), expr(x["foreach"][1]))
+        if "args" in x:     # 내보내는 사건에 적은 인자. 이름으로 적으므로 차례에는 뜻이 없다(결정 116, 483)
+            out["args"] = tuple(sorted((text(a) for a in x["args"]), key=repr))
         return tuple(out.items())
 
     if r["kind"] != "transition":
@@ -336,7 +338,7 @@ def row_text(r, st, vocab):
     does, sends = (tuple(sorted((text(x) for x in r.get(k, ())), key=repr)) for k in ("does", "sends"))
     if r["guard"] is None and r["next"] == st and not does and not sends:
         return ("ignored", "")
-    return ("transition", "" if r["guard"] is None else text(r["guard"]), r["next"], does, sends)
+    return ("transition", "" if r["guard"] is None else expr(r["guard"]), r["next"], does, sends)
 
 
 def rewritten_rows(old, new, vocabs):

@@ -10,7 +10,7 @@ from .ir import EVIDENCE, walk
 from .model import Model
 from .numeric import VALUE_OF, Units, interval, value_env
 from .registry import diag
-from .syntax import load as load_files, rel
+from .syntax import feature_exprs, load as load_files, rel
 
 FAR = 10 ** 30      # 횟수의 실제 값의 위 끝을 대신하는 수(count_mixed)
 
@@ -57,10 +57,6 @@ def item_lookups(vocab, feat):
             for y in x:
                 visit(y, env)
             return
-        if isinstance(x, dict):
-            for y in x.values():
-                visit(y, env)
-            return
         if not isinstance(x, tuple) or not x:
             return
         tag = x[0]
@@ -86,8 +82,8 @@ def item_lookups(vocab, feat):
             for y in x[1:]:
                 visit(y, env)
 
-    visit([getattr(feat, key, None) for key in ("rows", "invariants", "within", "examples")], {})
-    visit([vocab.events.get(e, {}).get("effect") for e in sorted(set(getattr(feat, "emitted", ()) or ()))], {})
+    # 식만 본다. 행을 통째로 훑으면 for every 의 (이름, 모음)이 식으로 읽혀 call 이라는 이름에서 멈췄다(56-1, C-110)
+    visit([e for e, _, _ in feature_exprs(vocab, feat)], {})
     return sorted(found)
 
 
