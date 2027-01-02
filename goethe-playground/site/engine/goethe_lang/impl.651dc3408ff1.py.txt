@@ -180,16 +180,19 @@ def world_dict(vocab, world):
             "entities": ents}
 
 
+BAD = object()      # 진술의 어떤 사건이나 값과도 같지 않은 것의 표지: 값을 싣는 사건을 정해진 꼴로 돌려주지 않은 출력, 수가 아닌 예·아니오 값과 실수
+
+
 def frozen(x):
-    """구현이 JSON 으로 돌려준 값을 셀 수 있는 꼴로. 목록은 튜플로, 사전은 (열쇠, 값)의 튜플로 바꾼다."""
+    """구현이 JSON 으로 돌려준 값을 셀 수 있는 꼴로. 목록은 튜플로, 사전은 (열쇠, 값)의 튜플로 바꾼다. 예·아니오 값과 실수는 표지를 붙인다. 진술이 내보내는
+    수는 정수인데 Python 에서는 True 가 1 과, 2.0 이 2 와 같아, 목록의 항목의 수로 돌려준 것이 맞음이었다(결정 193, 208, 평가 반복 55바퀴의 55-1)."""
+    if isinstance(x, (bool, float)):
+        return BAD, x
     if isinstance(x, list):
         return tuple(frozen(y) for y in x)
     if isinstance(x, dict):
         return tuple(sorted((str(k), frozen(v)) for k, v in x.items()))
     return x
-
-
-BAD = object()      # 값을 싣는 사건을 정해진 꼴로 돌려주지 않은 출력의 표지. 진술의 어떤 사건과도 같지 않다
 
 
 def value_decls(model):
@@ -249,14 +252,19 @@ PLAIN = re.compile(r'[^\s,():"]+')      # 그대로 적어도 한 자리의 이�
 
 def told(v, kind):
     """구현이 돌려준 값 v 의 글. kind 는 그 자리의 타입이 수면 "number", 이름이면 "word" 다. 꼴이 맞으면 그대로, 아니면 JSON 으로 적어 글로
-    돌려준 수 "2" 와 2 를 가른다. 이름의 자리에 온 정수는 JSON 으로도 이름 7 과 같은 글이라 '수 7' 로 적는다(평가 반복 54바퀴의 54-3).
+    돌려준 수 "2" 와 2 를 가른다. 이름의 자리에 온 수는 JSON 으로도 이름 7 과 같은 글이라 '수 7' 로 적는다(평가 반복 54바퀴의 54-3). True, False, None
+    도 열거 값의 이름 true, false, null 과 같은 글이라 함수의 결과처럼 'True (수나 글이 아닌 객체)' 로 적는다(55바퀴의 55-3).
     타입을 모르는 자리(kind 가 없음. 선언과 자리의 수가 다름)는 돌려준 글 그대로이고, 수로 읽히는 글만 따옴표를 붙인다. 쉼표나 빈칸이 든 글
     ('Large, 2')은 두 자리로 읽히므로 어느 자리에서든 JSON 이다."""
     number = isinstance(v, int) and not isinstance(v, bool)
     if kind == "number":
         return str(v) if number else json_text(v)
     if kind == "word":
-        return v if isinstance(v, str) and PLAIN.fullmatch(v) else f"수 {v}" if number else json_text(v)
+        if isinstance(v, str):
+            return v if PLAIN.fullmatch(v) else json_text(v)
+        if isinstance(v, bool) or v is None:
+            return part("test-mismatch", "object", text=v)
+        return f"수 {json_text(v)}" if isinstance(v, (int, float)) else json_text(v)
     return json_text(v) if isinstance(v, str) and (NUMERAL.fullmatch(v) or not PLAIN.fullmatch(v)) else str(v)
 
 
@@ -275,11 +283,12 @@ def place_kinds(model, evn, n):
     return ["word"] + ([ks[0] if len(set(ks)) == 1 else None for ks in zip(*found)] if found else [None] * (n - 1))
 
 
-def shown(got, model, decls=None):
+def shown(got, model, decls=None, want=()):
     """불일치의 글에 적을 구현의 사건들(fmt_ems 의 꼴). 실은 값은 구현이 돌려준 꼴 그대로 적고, 사건의 꼴이 아닌 것(수, 빈
     목록 따위)은 JSON 으로 적는다(예전에는 빈 목록에서 IndexError). 값을 싣는 사건의 끝 사전은 '이름: 값' 으로 적는다.
     값과 인스턴스와 목록의 항목의 필드는 그 자리의 타입에 꼴이 맞으면 그대로, 아니면 갈라 적는다(told). 예전에는 사건의 값만 갈라, 항목의 수를
-    글 '2' 로 돌려주면 진술이 요구하는 것과 구현이 한 것이 같은 글이었다(평가 반복 54바퀴의 54-3)."""
+    글 '2' 로 돌려주면 진술이 요구하는 것과 구현이 한 것이 같은 글이었다(평가 반복 54바퀴의 54-3). want 는 그 걸음에 진술이 요구하는 사건들이다. 그래도
+    두 글이 같으면(타입을 모르는 자리, 사건의 이름이나 사전의 열쇠에 쉼표나 괄호를 넣은 것) 돌려준 것을 통째로 JSON 으로 적는다(55바퀴의 55-3)."""
     def one(x):
         t = tuple(x) if isinstance(x, (list, tuple, str, dict)) else ()
         if len(t) > 1 and isinstance(x, (list, tuple)) and isinstance(t[0], str):
@@ -289,7 +298,8 @@ def shown(got, model, decls=None):
                 t, tail = t[:-1], tuple(f"{k}: {told(v, kinds[k]) if k in kinds else json_text(v)}" for k, v in t[-1].items())
             t = t[:1] + tuple(told(v, k) for v, k in zip(t[1:], place_kinds(model, t[0], len(t) - 1))) + tail
         return fmt_em(t) if t else json_text(x)
-    return ", ".join(sorted(one(x) for x in got)) or "nothing"
+    text = ", ".join(sorted(one(x) for x in got)) or "nothing"
+    return text if text != fmt_ems(want) else ", ".join(sorted(json_text(x) for x in got))
 
 
 def short(model, g):
@@ -443,9 +453,9 @@ def moved(model, pre, o, obs, records):
                 mine = kind == model.subject and i == o
                 if key == main and mine or (typed(new[i]) != typed(old[i]) if records else new[i] != old[i]):
                     name = "" if key == main and mine else f"{field} " if mine else f"{i}.{field} "
-                    value = shown_value(new[i], records)
-                    if not records and isinstance(new[i], str if isinstance(old[i], int) else int):
-                        value = told(new[i], "number" if isinstance(old[i], int) else "word")       # 글 "2" 와 수 2 를 가른다(54-3)
+                    # 글 "2" 와 수 2, 이름 true 와 True 를 가른다(54-3, 55-3). 수의 자리에 온 글이 아닌 것은 이미 갈린다
+                    kind = "word" if isinstance(old[i], str) else "number" if isinstance(new[i], str) else None
+                    value = shown_value(new[i], records) if records or kind is None else told(new[i], kind)
                     out.append(f"{name}{old[i]} → {value}")
     return out
 
@@ -468,7 +478,7 @@ def compare(model, r, got, obs, cache=None, records=False, pre=None):
         if cache is not None:
             cache["decls"] = decls
     if not (same(model, want, got, always=True) if records else same(model, want, emitted(got, decls))):
-        text = part("test-mismatch", "emits", emits=fmt_ems(got) if records else shown(got, model, decls))
+        text = part("test-mismatch", "emits", emits=fmt_ems(got) if records else shown(got, model, decls, r.em))
         return text if pre is None else f"{pre[1]}: " + ", ".join(moved(model, *pre, obs, records) + [text])
     if not isinstance(obs, dict):
         # 사전이 아닌 observe() 가 예전에 멈추던 때만 불일치로 알린다(평가 반복 3바퀴의 멈춤 다의 이웃): 견줄 것이 있을 때
@@ -1010,7 +1020,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
             pre, r, bad = due[k]
             got = got_steps[n][0] if run.records else emitted(got_steps[n][0], value_decls(model))
             if unmatched(model, Counter(r.em), got, model.valued or run.records)[0]:
-                seen_as = fmt_ems(got) if run.records else shown(got_steps[n][0], model, value_decls(model))
+                seen_as = fmt_ems(got) if run.records else shown(got_steps[n][0], model, value_decls(model), r.em)
                 return fail(steps[:n + 1], pre, r, o, part("test-mismatch", "emits", emits=seen_as), bad=bad)
             seen[True] += 1
         if fault is not None or died is not None:
