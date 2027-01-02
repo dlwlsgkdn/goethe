@@ -469,6 +469,11 @@ def parse_vocab(path, errs=None):
             blocks.append(cur)
         elif cur is not None:
             cur.append(numbered(ln.strip(), ln.no))
+        else:
+            # 첫 선언보다 앞에 온 들여 쓴 줄은 어느 선언의 내용도 아니다. 찾는 쪽(find_vocab)은 앞의 빈칸을 보지 않으므로 이 줄은 늘 vocabulary 줄이고,
+            # 버리면 이름도 꼴도 없는 어휘가 된다(평가 반복 58바퀴의 58-1, C-111. 예전에는 말없이 버렸다). 나머지를 읽으면 엉뚱한 줄을 탓하게 되므로
+            # 여기서 멈춰 이 줄의 오류만 낸다
+            raise GoetheError("vocabulary-form", at_line(ln, file=rel(path), role="vocabulary"), text=ln.strip(), form="indented")
     raw_defs, raw_events, raw_fields, declared, seen = [], [], [], set(), set()
     for b in blocks:
         with errs.item():

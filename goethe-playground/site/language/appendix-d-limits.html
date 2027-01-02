@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light dark">
 <title>부록 라. 지금 없는 것과 검사기가 보지 않는 것 · Goethe 언어 안내서 · Goethe 가제본</title>
 <!--
-  press/build.py 가 goethe-lang/docs/language/appendix-d-limits.md 의 1–180행에서 찍었다. 원고는 고치지 않는다.
+  press/build.py 가 goethe-lang/docs/language/appendix-d-limits.md 의 1–182행에서 찍었다. 원고는 고치지 않는다.
   손으로 고치지 않는다. 고칠 것은 press/markdown.py, press/build.py, static/book.css 다.
   차례는 goethe-lang/docs/language/README.md 의 차례 표에서 짓는다. 살아 있는 도판은 없다.
 -->
@@ -25,7 +25,7 @@
   </div>
 </header>
 <main>
-<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-d-limits.md:1-180">
+<article class="wrap prose sheet guide language" id="language" data-src="goethe-lang/docs/language/appendix-d-limits.md:1-182">
 <h1>부록 라. 지금 없는 것과 검사기가 보지 않는 것</h1>
 <nav class="toc" aria-label="이 쪽의 차례"><ol><li><a href="#s1">1. 지금 없는 것</a></li><li><a href="#s2">2. 제안 중인 것</a></li><li><a href="#s3">3. 설계에 있지만 검사기가 확인하지 않는 규칙</a></li><li><a href="#s4">4. 검사기가 말없이 넘기는 것</a></li><li><a href="#s5">5. 출력에 남은 주문 접수의 낱말</a></li></ol></nav>
 <p>이 안내서는 지금 <code lang="en" translate="no">main</code>의 검사기가 받는 것을 다루었습니다. 이 부록은 설계에는 있지만 아직 없는 것, 제안되었지만 채택되지 않은 것, 그리고 검사기가 오류도 <code translate="no">주의</code>도 없이 넘기는 것을 모읍니다. 3절과 4절의 예는 12장의 진술(<code lang="en" translate="no">examples/ch12/</code>)에 한 군데씩 고쳐 넣은 것입니다.</p>
@@ -96,7 +96,9 @@
 <p>근거로 든 문장(<code lang="en" translate="no">impossible since</code>, 어휘의 <code lang="en" translate="no">since</code>)이 정말 그것을 뒷받침하는지는 보지 않습니다(7장 5절, 9장 3절). 그 밖에 장마다 적은 것을 모읍니다.</p>
 <ul>
 <li>기능이 내보내는 사건을 어휘에 선언하지 않으면 <code translate="no">주의</code>만 냅니다. 견줄 선언이 없어 이름의 오타는 보지 못합니다. 받는 사건은 선언하지 않으면 읽지 못합니다(2장 6절).</li>
-<li>위의 <code lang="en" translate="no">entitiy</code>처럼 예전에는 말없이 넘겼지만 이제 읽지 못하는(종료 코드 2) 것도 있습니다. 두 한계가 없는 수 타입과 모르는 글의 <code lang="en" translate="no">type</code> 줄(2장 2절), 필드 타입 뒤에 쉼표로 덧붙인 글(2장 3절), 결과 타입이 없는 정의(2장 4절), 비교가 빠져 수가 된 조건(6장 13절), 예시의 <code lang="en" translate="no">expect</code>에서 생애 주기 대상이 아닌 인스턴스에 바로 붙인 필드(11장 4절)입니다.</li>
+<li>위의 <code lang="en" translate="no">entitiy</code>처럼 예전에는 말없이 넘겼지만 이제 읽지 못하는(종료 코드 2) 것도 있습니다. 들여 쓴 <code lang="en" translate="no">vocabulary</code> 줄(2장 7절), 두 한계가 없는 수 타입과 모르는 글의 <code lang="en" translate="no">type</code> 줄(2장 2절), 필드 타입 뒤에 쉼표로 덧붙인 글(2장 3절), 결과 타입이 없는 정의(2장 4절), 비교가 빠져 수가 된 조건(6장 13절), 예시의 <code lang="en" translate="no">expect</code>에서 생애 주기 대상이 아닌 인스턴스에 바로 붙인 필드(11장 4절)입니다.</li>
+<li><code lang="en" translate="no">opaque</code> 가정, <code lang="en" translate="no">delegated</code>, <code lang="en" translate="no">outside</code>의 글은 무엇이든 받습니다. 그래서 번호를 잘못 적은 다음 문장(<code lang="en" translate="no">A3:</code>, <code lang="en" translate="no">d2</code>, 글 없이 번호만)은 앞 문장의 글에 이어 붙고(4장 3절), 문장 하나가 사라져도 알리지 않습니다. 다른 절에서는 읽지 못합니다. 가정과 위임은 <code lang="en" translate="no">audit</code>이 적는 번호로 확인합니다.</li>
+<li>이름이 대소문자만 다른 두 엔티티(<code lang="en" translate="no">Shelf</code>와 <code lang="en" translate="no">SHELF</code>)를 받습니다. 그러면 범위 파일과 식의 <code lang="en" translate="no">shelf</code>는 뒤에 선언한 것이고, 알리지 않습니다.</li>
 <li>함수와 결정표의 겹침과 빈틈과 명제는 범위가 연 값에서만 봅니다. 열지 않은 값의 겹침과 빈틈은 조건이 모두 입력을 값과 견준 것일 때만 <code lang="en" translate="no">audit</code>이 적고, 열지 않은 값에서 거짓인 명제는 적지 않습니다(15장 4절).</li>
 <li>기능의 표에 적은 <code lang="en" translate="no">since guard</code>는 탐색이 닿은 상태에서만 봅니다. 그 근거가 깨지는 인스턴스가 범위에 없으면 틀린 표도 통과합니다(15장 7절).</li>
 <li>기능의 <code lang="en" translate="no">check</code>는 부른 함수와 결정표의 명제도, 그 기능이 넘기지 않은 입력의 빈틈과 겹침도, 맞는 입력이 없는 갈래나 행도 보지 않습니다. 파일마다 따로 <code lang="en" translate="no">check</code>합니다(15장 7절).</li>
@@ -110,7 +112,7 @@
 <div class="scroll"><table class="tb" aria-labelledby="s5"><thead><tr><th scope="col">출력</th><th scope="col">나눔 창고에서의 뜻</th></tr></thead><tbody><tr><th scope="row" class="long" data-label="출력"><code lang="en" translate="no">check</code> 첫 줄의 "대상의 인스턴스 N개"(예전 출력은 "주문 N개, 재고 M종")</th><td data-label="나눔 창고에서의 뜻">꾸러미 N개</td></tr><tr><th scope="row" data-label="출력">타이머 오류의 "(인스턴스 b1)"(예전 출력은 "(주문 b1)")</th><td data-label="나눔 창고에서의 뜻">꾸러미 <code lang="en" translate="no">b1</code></td></tr><tr><th scope="row" class="long" data-label="출력"><code lang="en" translate="no">test</code>의 "사건의 차례" 줄(예전 출력은 "위임 D1(예약 사건의 순서)")</th><td data-label="나눔 창고에서의 뜻">한 번의 <code lang="en" translate="no">handle</code>이 내보낸 사건을 차례 없이 견주었다는 뜻입니다. 진술의 위임과는 상관이 없습니다</td></tr><tr><th scope="row" data-label="출력"><code lang="en" translate="no">questions</code>의 "주문 내용"</th><td data-label="나눔 창고에서의 뜻">꾸러미의 줄</td></tr><tr><th scope="row" data-label="출력">예시의 "범위 … 에 없는 주문"</th><td data-label="나눔 창고에서의 뜻">범위에 없는 꾸러미</td></tr></tbody></table></div>
 <nav class="pager" aria-label="앞뒤 쪽"><a class="prev" rel="prev" href="appendix-c-commands.html"><span class="dir">앞 쪽</span> 부록 다. 명령과 선택과 종료 코드</a><a class="next" rel="next" href="appendix-e-answers.html"><span class="dir">다음 쪽</span> 부록 마. 해 볼 것의 답</a></nav>
 <footer class="colophon" id="colophon">
-<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-d-limits.md</code> 1–180행 (파일의 sha256 <code lang="en" translate="no">52851f9d6b42</code>)</p>
+<p>원고 · <code lang="en" translate="no">goethe-lang/docs/language/appendix-d-limits.md</code> 1–182행 (파일의 sha256 <code lang="en" translate="no">c3a29509927a</code>)</p>
 </footer>
 </article>
 </main>
