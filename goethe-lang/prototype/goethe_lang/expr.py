@@ -283,35 +283,35 @@ DIRECTIONS = [("toward", "zero"), ("half", "up"), ("half", "even"), ("down",), (
 ARITH_NEXT = [("sym", "+"), ("sym", "-"), ("word", "times"), ("word", "divided")]
 # 식과 표의 칸에서 문법이 읽는 낱말과 그 낱말을 쓰는 꼴(평가 반복 60바퀴의 60-2, C-113). 이름으로 잘못 읽힌 낱말의 오류가 이 꼴을 보인다
 # (Parser2.fail). 꼴의 셈은 비교 안에도 그대로 쓰도록 괄호로 묶어 적는다. whenever 와 for every 는 괄호 없이 다른 조건 안에 들었을 때만 이름으로
-# 읽히므로 괄호의 글(nested)이 따로 있고, either 와 or 도 그렇다(either-form)
-WORD_USES = {word: use for words, use in (
-    ("whenever", "'whenever <조건>: <결과>'"),
-    ("for every some in", "'for every <변수> in <모음>: <조건>' 이나 'for some <변수> in <모음>: <조건>'"),
-    ("exactly when", "'A exactly when B'"),
-    ("either or", "'either (A) or (B)'"),
-    ("and", "'(A) and (B)'"),
-    ("not", "'not (A)'"),
-    ("equals", "'A equals B'"),
-    ("is one", "'A is not B' 나 'A is one of X, Y'"),
-    ("at least most", "'A at least B' 나 'A at most B'"),
-    ("more less than", "'A more than B' 나 'A less than B'"),
-    ("between inclusive", "'A between B and C inclusive'"),
-    ("count of", "'(count of <사건>(<변수>))'"),
-    ("sum", "'(sum of <식> for <변수> in <모음>)'"),
-    ("where", "'(sum of <식> for <변수> in <모음> where <조건>)'"),
-    ("remainder by", "'(remainder of A by B)'"),
-    ("larger", "'(larger of A and B)'"),
-    ("smaller", "'(smaller of A and B)'"),
-    ("times", "'(A times B)'"),
-    ("divided rounded to down up half even toward zero", "'(A divided by B rounded <방향> to <단위>)'"),
-    ("as", "'(<식>) as <단위>'"),
-    ("since guard", "'(<식>) since <근거>'"),
-    ("any", "when 칸에 혼자 적는 'any'"),
-    ("nothing", "does 나 emits 칸에 혼자 적는 'nothing'"),
-    ("becomes", "does 칸의 '<대상>.<필드> becomes <식>'"),
-    ("increases", "does 칸의 '<대상>.<필드> increases by <식>'"),
-    ("decreases", "does 칸의 '<대상>.<필드> decreases by <식>'")) for word in words.split()}
-NO_WORD = ("if", "implies")     # 문법에 없는 낱말. whenever 를 안내한다(부록 나의 5절)
+# 읽히므로 괄호의 글(nested-rule)이 따로 있고, either 와 or 도 그렇다(either-form). 튜플의 첫 글은 식의 표지로 읽히므로(C-110 의 시험) 사전으로 적는다
+WORD_USES = {word: use for words, use in {
+    "whenever": "'whenever <조건>: <결과>'",
+    "for every some in": "'for every <변수> in <모음>: <조건>' 이나 'for some <변수> in <모음>: <조건>'",
+    "exactly when": "'A exactly when B'",
+    "either or": "'either (A) or (B)'",
+    "and": "'(A) and (B)'",
+    "not": "'not (A)'",
+    "equals": "'A equals B'",
+    "is one": "'A is not B' 나 'A is one of X, Y'",
+    "at least most": "'A at least B' 나 'A at most B'",
+    "more less than": "'A more than B' 나 'A less than B'",
+    "between inclusive": "'A between B and C inclusive'",
+    "count of": "'(count of <사건>(<변수>))'",
+    "sum": "'(sum of <식> for <변수> in <모음>)'",
+    "where": "'(sum of <식> for <변수> in <모음> where <조건>)'",
+    "remainder by": "'(remainder of A by B)'",
+    "larger": "'(larger of A and B)'",
+    "smaller": "'(smaller of A and B)'",
+    "times": "'(A times B)'",
+    "divided rounded to down up half even toward zero": "'(A divided by B rounded <방향> to <단위>)'",
+    "as": "'(<식>) as <단위>'",
+    "since guard": "'(<식>) since <근거>'",
+    "any": "when 칸에 혼자 적는 'any'",
+    "nothing": "does 나 emits 칸에 혼자 적는 'nothing'",
+    "becomes": "does 칸의 '<대상>.<필드> becomes <식>'",
+    "increases": "does 칸의 '<대상>.<필드> increases by <식>'",
+    "decreases": "does 칸의 '<대상>.<필드> decreases by <식>'"}.items() for word in words.split()}
+NO_WORD = frozenset({"if", "implies"})     # 문법에 없는 낱말. whenever 를 안내한다(부록 나의 5절)
 # 식에 쓰지 않는 문법의 낱말(부록 나의 1~3절). 부름처럼 적었는데 그 이름의 정의나 함수가 없으면 부름의 꼴을 보이지 않는다
 OTHER_WORDS = frozenset("""
     vocabulary owner human type integer step entity list changes define yes no event effect grammar world x values all bound id
@@ -411,7 +411,7 @@ class Parser2(Parser):
         그대로다. 그 이름의 정의나 함수가 있으면 그것을 부른 것일 수 있어 예전의 글이다."""
         if reason == "need-paren" and self.where and self.since_at == self.i and self.peek()[0] != "word":
             return "where-since", {}
-        if reason not in ("positional", "trailing", "need-symbol", "need-word", "need-paren"):
+        if reason not in {"positional", "trailing", "need-symbol", "need-word", "need-paren"}:
             return reason, params
         at, here = self.word_at, self.peek()
         name = params["name"] if reason == "positional" else self.t[at][1] if at is not None and at == self.i - 1 else None
@@ -426,10 +426,10 @@ class Parser2(Parser):
         if name in NO_WORD:
             return "no-word", {"name": name}
         if name == "whenever":
-            return "nested", {"name": name, "use": "'whenever A: (whenever B: C)'"}
+            return "nested-rule", {"name": name, "use": "'whenever A: (whenever B: C)'"}
         if name == "for" and here in (("word", "every"), ("word", "some")):
-            return "nested", {"name": f"for {here[1]}", "use": f"'(A) and (for {here[1]} x in xs: B)'"}
-        if name in ("either", "or"):
+            return "nested-rule", {"name": f"for {here[1]}", "use": f"'(A) and (for {here[1]} x in xs: B)'"}
+        if name in {"either", "or"}:
             return "either-form", {}
         if name in WORD_USES:
             return "word-use", {"name": name, "use": WORD_USES[name]}
