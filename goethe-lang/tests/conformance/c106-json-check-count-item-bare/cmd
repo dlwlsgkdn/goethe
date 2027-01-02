@@ -1,0 +1,2 @@
+# C-106(결정 495): 돌 항목이 범위에 없어도 같은 오류다. 고치기 전에는 통과하고 증거를 남겼다(종료 코드 0)
+check w/items.goethe --world w/bare.world --json

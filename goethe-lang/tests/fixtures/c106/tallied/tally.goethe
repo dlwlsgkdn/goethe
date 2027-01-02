@@ -1,0 +1,37 @@
+feature Tally                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  Again: only after Told, at most 2 in total
+      if broken: drop
+      requires monitored
+
+observes
+  received : Go, Again
+  emitted  : Told, Asked, Packed
+  state    : Line.need
+
+reactions Line
+  | # | on    | when                              | does                                             | emits                                   |
+  | 1 | Go    | (count of Told(line)) less than 1 | line.need becomes (count of Told(line)) since I1 | Told(n: (count of Told(line)) since I1) |
+  | 2 | Go    | (count of Told(line)) at least 1  | nothing                                          | for every x in line.cart.lines: Asked() |
+  | 3 | Again | any                               | nothing                                          | Packed(cart: line.cart)                 |
+  requires checked, tested
+
+always
+  I1  for every line in lines: (count of Told(line)) at most 1
+      requires checked
+
+within
+  L1  within 2 days of Go(line): (count of Told(line)) at least 1
+      requires monitored
+
+examples
+  E1  trace:  Go(p)
+      expect: (count of Told(p)) equals 1
+
+delegated
+  none
+
+outside
+  none

@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
-"""C-106 의 시험: 뜻 없이 받아들이던 두 글을 읽을 때의 오류로 막음(평가 반복 51바퀴의 남은 둘에 대한 사용자의 답).
+"""C-106 의 시험: 뜻 없이 받아들이던 세 글을 읽을 때의 오류로 막음(평가 반복 51바퀴의 남은 둘과 그 이웃 하나에 대한 사용자의 답).
 
 1. 행의 emits 가 표의 대상을 적을 자리에 목록의 항목을 적은 것(결정 492). 항목에는 이름이 없어 누구의 사건인지 정해지지 않는다.
 2. opaque 가정의 글에 이어 적은 'if broken:'(결정 493). 설명의 일부로 읽혀 적은 동작이 말없이 사라졌다.
-둘 다 예전에는 check 가 통과하고 증거를 남겼다. 자료는 fixtures/c106/answers 다.
+3. count of 로 목록의 항목의 사건을 세는 것(결정 495). 항목에는 이름이 없어 누구의 사건을 셀지 정해지지 않는다.
+앞의 둘은 예전에 check 가 통과하고 증거를 남겼다. 셋째는 돌 항목이 범위에 있으면 틀린 까닭으로 멈추고 없으면 통과했다. 자료는
+fixtures/c106/answers 와 tallied 다.
 
   cd goethe-lang
   python3 -m unittest tests.test_c106_answers
@@ -77,6 +79,106 @@ class ItemTest(Answers):
         for words in ("Told: line 은(는) 행의 대상 Line", "x 은(는) 목록의 항목이라 이름이 없습니다", "'for every x in lines'", "line 을(를) 지우고"):
             self.assertIn(words, d["message"])
         self.assertEqual((d["location"]["section"], d["location"]["row"]), ("reactions", "1"))
+
+
+class CountTest(Answers):
+    """표의 대상이 Line 인 tally.goethe 는 count of 를 적을 수 있는 자리마다 맞는 글을 하나씩 적었다."""
+    NAME, WORLDS, STATE = "tallied", {}, "state    : Line.need"
+    EVERY = "for every x in line.cart.lines: "
+    GUARD, DOES, SENDS = "(count of Told(line)) less than 1", "line.need becomes (count of Told(line)) since I1", "Told(n: (count of Told(line)) since I1)"
+    AGAIN, EMITS = "| 3 | Again | any                               | nothing  ", "Packed(cart: line.cart)"
+    ALWAYS, WITHIN, EXPECT = "(count of Told(line)) at most 1", "(count of Told(line)) at least 1\n", "(count of Told(p)) equals 1"
+
+    def put(self, old, new, line=None, vocab="", var="x", event="Told", role="feature", state=STATE):
+        """old 를 new 로 바꾼 진술. line 이 있으면 그 줄의 오류이고 없으면 통과한다. 돌 항목이 있는 범위와 없는 범위의 답이 같다."""
+        got = []
+        for world in ("one.world", "bare.world"):
+            with self.subTest(new, world=world):
+                self.WORLD = world
+                self.setUp()
+                self.c.edit("tally.goethe", old, new)
+                self.c.edit("tally.goethe", self.STATE, state)
+                self.c.write("shop.goethe", read(self.c.path("shop.goethe")) + vocab)
+                res = self.on("check", "tally.goethe")
+                if line is None:
+                    self.assertEqual((res["exit"], res["errors"]), (0, []))
+                    continue
+                self.assertEqual([(d["code"], d["location"]["role"], d["location"]["line"]) for d in res["errors"]], [("expr-kind", role, line)])
+                self.assertEqual(res["exit"], 2)
+                got.append(res["errors"][0]["message"])
+                for words in (f"은(는) 목록의 항목이라 이름이 없습니다. 누구의 {event} 을(를) 셀지", f"'for every {var} in lines'", "참조가 가리키는 개체"):
+                    self.assertIn(words, got[-1])
+        self.assertEqual(len(set(got)), 0 if line is None else 1)
+
+    def test_every_place_that_counts(self):
+        """행의 when, does(for every 안도), emits 의 값, 불변식, 기한, 예시의 expect."""
+        self.put(self.GUARD, self.EVERY + "(count of Told(x)) less than 1", 16)
+        self.put(self.DOES, "line.need becomes (sum of (count of Told(x)) for x in line.cart.lines) since I1", 16)
+        self.put(self.AGAIN, "| 3 | Again | any | " + self.EVERY + "line.need increases by (count of Told(x)) since I1 ", 18)
+        self.put(self.SENDS, self.EVERY + "Told(n: (count of Told(x)) since I1)", 16)
+        self.put(self.ALWAYS, self.EVERY + "(count of Told(x)) at most 1", 22)
+        self.put(self.WITHIN, self.EVERY + "(count of Told(x)) at least 1\n", 26)
+        self.put(self.EXPECT, "for every x in p.cart.lines: (count of Told(x)) equals 1", 31)
+
+    def test_the_effect_of_an_event(self):
+        """어휘의 효과의 양에서도 같다. 오류는 어휘의 그 줄을 가리킨다."""
+        self.put(self.EMITS, self.EMITS, 19, "  effect: cart.total increases by (sum of (count of Told(x)) for x in cart.lines)\n", role="vocabulary",
+                 state=self.STATE + ", Cart.total")
+
+    def test_every_way_to_reach_an_item(self):
+        """모음의 목록, 겹친 목록, for some, sum of 와 그 where, 같은 이름으로 가린 대상, 받은 항목을 그대로 내는 정의(정의가 정의를 불러도)."""
+        for new, more in (("for every x in lines of carts: (count of Told(x)) at most 1", {}),
+                          (self.EVERY + "for every y in x.cart.lines: (count of Told(y)) at most 1", {"var": "y"}),
+                          ("not (for some x in line.cart.lines: (count of Told(x)) at least 2)", {}),
+                          ("(sum of (count of Told(x)) for x in line.cart.lines) at most 9", {}),
+                          ("(sum of x.need for x in line.cart.lines where (count of Told(x)) at least 2) at most 9", {}),
+                          ("for every line in line.cart.lines: (count of Told(line)) at most 1", {"var": "line"}),
+                          (self.EVERY + "(count of Told(same(line: x))) at most 1", {"vocab": SAME}),
+                          (self.EVERY + "(count of Told(again(one: x))) at most 1", {"vocab": SAME + AGAIN})):
+            self.put(self.ALWAYS, new, 22, **more)
+        self.put(self.EXPECT, "for every x in lines of carts: (count of Told(x)) equals 1", 31)
+
+    def test_every_event(self):
+        """받은 사건, 대상이 아닌 인자도 싣는 사건, 인자를 적지 않은 사건도 횟수는 대상의 인스턴스로 센다."""
+        for event, vocab in (("Go", ""), ("Packed", ""), ("Tick", "\nevent Tick()\n")):
+            self.put(self.ALWAYS, self.EVERY + f"(count of {event}(x)) at most 1", 22, vocab, event=event)
+
+    def test_an_instance_is_still_counted(self):
+        """대상, 범위의 개체를 도는 변수, 참조가 가리키는 개체(항목의 참조도), 개체를 내는 정의, 범위의 이름."""
+        for new, vocab in (("(count of Told(line)) at most 1", ""), ("for every x in lines: (count of Told(x)) at most 1", ""),
+                           ("(count of Told(line.cart.fav)) at most 1", ""), (self.EVERY + "(count of Told(x.cart.fav)) at most 1", ""),
+                           (self.EVERY + "(x.need at most 9) and ((count of Told(line)) at most 1)", ""),
+                           ("(sum of (count of Told(x)) for x in lines) at most 2", ""),
+                           ("for every x in lines: (count of Told(same(line: x))) at most 1", SAME),
+                           ("(count of Told(same(line: line.cart.fav))) at most 1", SAME),
+                           (self.EVERY + "(count of Told(best(cart: x.cart))) at most 1", FAV)):
+            self.put(self.ALWAYS, new, vocab=vocab)
+        self.put(self.EXPECT, "for every x in lines: (count of Told(x)) at most 1")
+        self.put(self.EXPECT, "(count of Told(p.cart.fav)) equals 1")
+
+    def test_what_is_counted_is_the_named_one(self):
+        """받아들인 글은 그 개체의 것을 센다. c 의 fav 는 p 이므로 q 의 불변식도 p 의 횟수를 본다."""
+        self.c.edit("tally.goethe", self.EXPECT, "(count of Told(q.cart.fav)) equals 1")
+        self.assertEqual(self.said("tally.goethe"), (0, []))
+        self.c.edit("tally.goethe", "(count of Told(q.cart.fav)) equals 1", "(count of Told(q)) equals 1")
+        self.assertEqual(self.on("check", "tally.goethe")["exit"], 1)
+
+    def test_assumptions_and_timers_have_no_such_place(self):
+        """가정과 타이머는 고정된 꼴이라 count of 를 적지 못한다. 전부터 그 꼴의 오류다."""
+        for new, code in (("A1  Again: only after Told, " + self.EVERY + "(count of Told(x)) at most 2", "assumption-form"),
+                          ("A1  Again: only after Told, (count of Told(line)) at most 2", "assumption-form")):
+            with self.subTest(new):
+                self.setUp()
+                self.c.edit("tally.goethe", "A1  Again: only after Told, at most 2 in total", new)
+                code_, errors = self.said("tally.goethe")
+                self.assertEqual((code_, errors[0][:2]), (2, (code, 5)))
+
+    def test_every_command_stops_there(self):
+        log = self.c.write("x.jsonl", '{"at": "2027-01-02T00:00:00Z", "in": "Go", "line": "p"}\n').path("x.jsonl")
+        for command, more in (("check", ()), ("expand", ()), ("questions", ()), ("audit", ()), ("monitor", (log,))):
+            with self.subTest(command):
+                res = self.on(command, "items.goethe", *more)
+                self.assertEqual((res["exit"], [(d["code"], d["location"]["line"]) for d in res["errors"]]), (2, [("expr-kind", 24)]))
 
 
 class OpaqueTest(Answers):

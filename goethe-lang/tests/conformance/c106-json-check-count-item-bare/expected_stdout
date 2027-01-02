@@ -1,0 +1,80 @@
+{
+  "format": 4,
+  "command": "check",
+  "exit": 2,
+  "summary": {
+    "result": "error",
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: x 은(는) 목록의 항목이라 이름이 없습니다. 누구의 Told 을(를) 셀지 정해지지 않습니다(결정 495). 범위의 Line 을(를) 모두 돌려면 'for every x in lines' 로 적고, 하나의 것만 세려면 이름이 있는 개체(표의 대상, 참조가 가리키는 개체, 예시에서는 범위의 이름)를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/items.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "x 은(는) 목록의 항목이라 이름이 없습니다. 누구의 Told 을(를) 셀지 정해지지 않습니다(결정 495). 범위의 Line 을(를) 모두 돌려면 'for every x in lines' 로 적고, 하나의 것만 세려면 이름이 있는 개체(표의 대상, 참조가 가리키는 개체, 예시에서는 범위의 이름)를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "errors": [
+    {
+      "code": "expr-kind",
+      "severity": "error",
+      "label": "오류",
+      "kind": "syntax",
+      "message": "식의 종류가 맞지 않습니다: x 은(는) 목록의 항목이라 이름이 없습니다. 누구의 Told 을(를) 셀지 정해지지 않습니다(결정 495). 범위의 Line 을(를) 모두 돌려면 'for every x in lines' 로 적고, 하나의 것만 세려면 이름이 있는 개체(표의 대상, 참조가 가리키는 개체, 예시에서는 범위의 이름)를 적습니다",
+      "who": null,
+      "location": {
+        "file": "w/items.goethe",
+        "role": "feature",
+        "line": 24,
+        "section": "always",
+        "row": null,
+        "statement": "I2"
+      },
+      "trace": null,
+      "params": {
+        "reason": "x 은(는) 목록의 항목이라 이름이 없습니다. 누구의 Told 을(를) 셀지 정해지지 않습니다(결정 495). 범위의 Line 을(를) 모두 돌려면 'for every x in lines' 로 적고, 하나의 것만 세려면 이름이 있는 개체(표의 대상, 참조가 가리키는 개체, 예시에서는 범위의 이름)를 적습니다"
+      },
+      "repairs": {
+        "allowed": [
+          "docs/guide-ai.md 5절의 문법으로 고쳐 쓴다."
+        ],
+        "forbidden": [
+          {
+            "id": "weaken-invariant",
+            "text": "깨지는 불변식을 지우거나 조건을 느슨하게 고친다."
+          }
+        ]
+      },
+      "ask_human": "never"
+    }
+  ],
+  "warnings": []
+}

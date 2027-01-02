@@ -1061,6 +1061,12 @@ class Units:
             want = self.v.subject if ev and ev.get("params") else None
             if self.u(e[2], env) not in (ANY, VALUE) or not self.points(e[2], env, want):
                 raise GoetheError("expr-kind", self.at, reason=part("expr-kind", "count", text=show(e[2])))
+            if self.is_item(e[2], env):
+                # 목록의 항목(C-106, 결정 495). 예전에는 범위에 항목이 있으면 탐색이 '횟수를 추적하지 않는 사건' 이라는 틀린 까닭으로 멈추고,
+                # 없으면 말없이 통과했다. 사건에 인자가 없어도(want 가 없음) 횟수는 대상의 인스턴스로 센다
+                raise GoetheError("expr-kind", self.at, reason=part(
+                    "expr-kind", "count-item", text=show(e[2]), event=e[1], subject=self.v.subject,
+                    var=e[2][1] if e[2][0] == "var" else "x", all=self.v.subject.lower() + "s"))
             return CNT
         if k == "cmp":
             a, b = self.counted(e[2], env), self.counted(e[3], env)
