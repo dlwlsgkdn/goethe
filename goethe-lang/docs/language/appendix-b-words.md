@@ -99,7 +99,7 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | 짓는 이름 | 쓰지 못하는 것 |
 | --- | --- |
 | 타입, 엔티티, 정의, 사건 | 이미 다른 선언에 쓴 이름. 종류가 달라도 같습니다(`type Cart`와 `entity Cart`) |
-| 엔티티 | 소문자로 바꾸면 `world`, `values`, `bound`, `texts`, `records`, `lists`, `slots`, `time`, `scale`이 되는 이름. 뒤의 여섯은 나중에 쓰려고 남겨 둔 낱말입니다 |
+| 엔티티 | 소문자로 바꾸면 `world`, `values`, `bound`, `texts`, `records`, `lists`, `slots`, `time`, `scale`이 되는 이름. 뒤의 여섯은 나중에 쓰려고 남겨 둔 낱말입니다. 다른 엔티티와 대소문자만 다른 이름(`Shelf`와 `SHELF`)도 |
 | 열거 값 | `yes`, `no`, `any`. 결정표의 칸에 적은 `any`는 그 식을 보지 않는다는 말이라, 그 이름의 값을 가리키지 못합니다 |
 | 인자가 없는 정의 | 열거 값, 엔티티의 소문자 이름, 사건의 값의 이름, 범위의 인스턴스 이름, `now`, `yes`, `no`. 이런 정의는 괄호 없이 이름만으로 부르기 때문입니다 |
 | 사건 | 열거 값, `yes`, `no` |
@@ -108,4 +108,4 @@ Goethe가 뜻을 정해 둔 낱말을 자리마다 모았습니다. 검사기는
 | 함수, 결정표 | 어휘의 타입, 엔티티, 정의, 사건, 열거 값의 이름과 같은 폴더의 기능의 이름. 같은 폴더의 다른 함수와 결정표의 이름도 |
 | 함수와 결정표의 입력 | 열거 값, `result`, `now`, `yes`, `no` |
 
-막지는 않지만 쓸 때 걸리는 이름도 있습니다. 엔티티의 이름이 `Count`, `Sum`, `Remainder`, `Larger`, `Smaller`이면 `count of <경로>`나 `sum of <경로>`로 찾지 못합니다. 식에서 `count of`는 늘 사건의 횟수로, `sum of`는 합으로, `remainder of`는 나머지로, `larger of`와 `smaller of`는 두 값 가운데 큰 것과 작은 것으로 먼저 읽힙니다. 엔티티의 이름이 `Not`이나 `Whenever`이면 그 소문자 이름을 식의 어디에도 쓰지 못합니다. `not.level`의 `not`은 부정으로, `whenever`는 조건 명제의 머리로 읽히기 때문입니다. 열거 값이 엔티티의 소문자 이름과 같으면(`entity Lamp`와 `one of red, lamp`), `lamp`가 개체의 이름인 자리(표의 행, 그 엔티티를 받는 정의의 본문 따위)에서는 `equals`, `is not`, `becomes`, 사건에 싣는 값에 그 열거 값을 쓰지 못합니다. 개체의 이름으로 먼저 읽히기 때문입니다. 열거 값의 이름을 다르게 짓습니다.
+막지는 않지만 쓸 때 걸리는 이름도 있습니다. 한 엔티티의 소문자 이름이 다른 엔티티의 모음의 이름과 같으면(`Carts`와 `Cart`) 식의 `in` 뒤의 `carts`는 늘 `Cart`의 모음입니다. 그래서 `Carts` 하나의 목록을 `in carts.lines`로 읽지 못합니다. 엔티티의 이름이 `Count`, `Sum`, `Remainder`, `Larger`, `Smaller`이면 `count of <경로>`나 `sum of <경로>`로 찾지 못합니다. 식에서 `count of`는 늘 사건의 횟수로, `sum of`는 합으로, `remainder of`는 나머지로, `larger of`와 `smaller of`는 두 값 가운데 큰 것과 작은 것으로 먼저 읽힙니다. 엔티티의 이름이 `Not`이나 `Whenever`이면 그 소문자 이름을 식의 어디에도 쓰지 못합니다. `not.level`의 `not`은 부정으로, `whenever`는 조건 명제의 머리로 읽히기 때문입니다. 열거 값이 엔티티의 소문자 이름과 같으면(`entity Lamp`와 `one of red, lamp`), `lamp`가 개체의 이름인 자리(표의 행, 그 엔티티를 받는 정의의 본문 따위)에서는 `equals`, `is not`, `becomes`, 사건에 싣는 값에 그 열거 값을 쓰지 못합니다. 개체의 이름으로 먼저 읽히기 때문입니다. 열거 값의 이름을 다르게 짓습니다.

@@ -2149,7 +2149,18 @@ $ python3 goethe.py check place_order_missing_row.goethe
 | `c111-effect-without-changes` | 2(2) | 대상 자신의 필드에 주는 효과는 `(changes)`가 없어도 `does`로 바꾸라고 말함 |
 | `c111-vocabulary-indented` | 2(0) | 들여 쓴 `vocabulary` 줄은 그 줄의 오류 하나임. 전에는 말없이 버려 한계를 넘는 진술이 통과했음(평가 반복 58바퀴의 58-1) |
 
-`test_c111_review_loop_57.py`(14개)와 `test_c111_review_loop_58.py`(8개)가 단위 시험입니다. `KindsTest`가 필드의 타입마다 `does`와 사건의 효과가 그 필드를 바꿀 수 있는지를, `CallsTest`가 예·아니오를 내는 정의와 함수와 결정표의 부름을 모두 짝지어 견줄 수 있는지를, `MarkTest`가 `(changes)`를 붙이라는 오류가 붙이면 풀리는 때에만 나는지를 봅니다. 58바퀴의 것은 `VocabularyLineTest`가 첫 줄의 빈칸과 명령을 모두 짝지어 오류가 하나인지를, `EveryLineTest`가 작은 진술의 줄마다 들여쓰기를 바꾸거나 글을 끼워도 말없이 통과하지 않는지를, `LimitsTest`가 부록 라 4절에 적은, 지금도 말없이 넘기는 둘을 봅니다.
+`test_c111_review_loop_57.py`(14개)와 `test_c111_review_loop_58.py`(6개)가 단위 시험입니다. `KindsTest`가 필드의 타입마다 `does`와 사건의 효과가 그 필드를 바꿀 수 있는지를, `CallsTest`가 예·아니오를 내는 정의와 함수와 결정표의 부름을 모두 짝지어 견줄 수 있는지를, `MarkTest`가 `(changes)`를 붙이라는 오류가 붙이면 풀리는 때에만 나는지를 봅니다. 58바퀴의 것은 `VocabularyLineTest`가 첫 줄의 빈칸과 명령을 모두 짝지어 오류가 하나인지를, `EveryLineTest`가 작은 진술의 줄마다 들여쓰기를 바꾸거나 글을 끼워도 말없이 통과하지 않는지를 봅니다.
+
+### 대소문자만 다른 두 엔티티와 설명 아래의 문장 번호 꼴 (C-112)
+
+`cmd`의 주석이 `C-112`로 시작하는 사례입니다. 고정 자료는 `fixtures/c112/`의 `shop`(통과하는 진술), `case`(거기에 `SHELF`를 더한 어휘), `number`(거기에 `A3:` 줄을 더한 기능)입니다. 괄호는 고치기 전(`b3dc2ad1`)의 종료 코드입니다.
+
+| 사례 | 종료 코드 | 고정하는 것 |
+| --- | --- | --- |
+| `c112-entities-differ-in-case` | 2(0) | 이름이 대소문자만 다른 두 엔티티는 뒤의 선언의 오류 하나임(결정 501) |
+| `c112-number-in-free-text` | 2(0) | `opaque` 가정에 이어 쓴 줄이 문장 번호처럼 시작하면 그 줄의 오류임(결정 502) |
+
+`test_c112_decided_lines.py`(14개)가 단위 시험입니다. `EntityCaseTest`가 대상인 엔티티와 아닌 엔티티, 앞뒤의 차례, 명령을 짝지어 오류가 하나인지를, `PluralTest`가 모음의 이름이 겹치는 두 엔티티(`Cart`와 `Carts`)의 답이 선언의 차례와 상관없는지를, `NumberLikeTest`가 막는 꼴과 막지 않는 글을 절마다 봅니다.
 
 ## 단위 시험을 조각으로 나눠 돌림
 
