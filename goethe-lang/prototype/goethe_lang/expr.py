@@ -421,8 +421,8 @@ class Parser2(Parser):
             if here == ("word", "whenever"):
                 return "word-use", {"name": here[1], "use": WORD_USES[here[1]]}
             return ("no-word", {"name": here[1]}) if here[0] == "word" and here[1] in NO_WORD else (reason, params)
-        if reason != "positional" and here[0] not in ("word", "num") or self.declared(name):
-            return reason, params
+        if reason != "positional" and (here[0] not in ("word", "num") or here[1] in self.EITHER_NAME_NEXT) or self.declared(name):
+            return reason, params      # 뒤에 연산의 낱말이 오면 이름으로 쓴 것이라, 어긋난 곳은 그 뒤다
         if name in NO_WORD:
             return "no-word", {"name": name}
         if name == "whenever":
@@ -744,7 +744,7 @@ class Parser2(Parser):
                     and self.peek(1) != ("sym", ".")):     # 괄호 없는 정의의 부름은 호출이다(결정 158)
                 self.i += 1
                 return ("var", v), "call"
-            if (v in WORD_USES or v in NO_WORD) and v not in self.bound:
+            if (v in WORD_USES or v in NO_WORD) and v not in self.bound and v not in self.enums:
                 self.word_at = self.i
             return self.path(), "path"
         self.fail("need-term")

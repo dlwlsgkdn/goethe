@@ -213,6 +213,19 @@ class WordTest(Case):
         for word in ("sum", "count", "larger"):
             self.passes(f"for every {word} in tanks: {word}.n at least 0")
 
+    def test_a_word_used_as_a_value_is_not_blamed(self):
+        """문법의 낱말과 이름이 같은 열거의 값과 함수의 입력은 이름이다. 그 뒤가 어긋나면 어긋난 곳을 말한다."""
+        sizes = (W, "  size  : one of Small, Large\n  lit", "  size  : one of Small, Large, larger, some\n  lit")
+        for word in ("larger", "some"):
+            for text, want in ((f"tank.size equals {word} and {A}", "괄호가 필요함"), (f"whenever tank.size equals {word} {A}", "':' 가 필요함")):
+                with self.subTest(text):
+                    told = self.told(text, sizes)
+                    self.assertIn(want, told)
+                    self.assertNotIn("꼴로 씀", told)
+            self.passes(f"(tank.size equals {word}) exactly when (tank.size equals {word})", sizes)
+        pick = unit("Pick", "when n equals larger n equals 0: 1\n  when not (n equals larger): 2", "n: Count, larger: Count")
+        self.assertIn("':' 가 필요함", self.one(self.go(target="pick.goethe", pick=pick)))
+
     def test_an_unknown_name_is_as_before(self):
         self.assertIn("ghost 의 인자에 이름이 필요함. 'ghost(<매개변수>: <식>)' 꼴로 씀", self.told("ghost(tank.n) at least 0"))
 
