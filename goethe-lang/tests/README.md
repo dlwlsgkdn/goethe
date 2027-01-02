@@ -2139,6 +2139,10 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 `test_c110_review_loop_56.py`가 단위 시험입니다(10개). `TagTest`가 이름을 짓는 자리 46개와 `expr.py`에서 모은 표지를 모두 짝지어 여느 이름일 때와 같은 답인지를, `WordsTest`가 `words`의 명령마다의 답과 쓰지 않는 선언의 참고를, `LimitTest`가 종료 코드와 두 안내서의 글을, `AnyTest`가 결정 500을 봅니다.
 
+### `does`가 바꾸는 필드와 부름끼리의 견주기 (C-111)
+
+도구는 바꾸지 않았고 적합성 사례는 없습니다. `test_c111_review_loop_57.py`(8개)가 안내서에 적은 것이 사실인지 봅니다. `KindsTest`가 필드의 타입마다 `does`와 사건의 효과가 그 필드를 바꿀 수 있는지를, `CallsTest`가 예·아니오를 내는 정의와 함수와 결정표의 부름을 모두 짝지어 견줄 수 있는지를 봅니다. 고정 자료는 `fixtures/c111/kinds`(필드의 타입마다 필드가 하나씩 있는 진술)입니다.
+
 ## 단위 시험을 조각으로 나눠 돌림
 
 `python3 -m unittest discover -s tests -t .`는 한 번에 돌리면 오래 걸립니다(2026-11-23에 Python 3.9에서 8분 가까이). 그래서 저장소 최상위의 전체 검사(`sh scripts/check.sh --full`)는 같은 시험을 `scripts/unit_shards.py`의 조각 다섯으로 나눠, 조각마다 따로 프로세스를 띄워 동시에 돌립니다. 조각마다 작업 트리의 사본을 따로 만들어 그 안에서 돌립니다. 도는 판은 Python 3.14 하나입니다. 조각이 모두 끝나면 모든 시험이 빠짐없이 한 번씩 돌았는지 봅니다. 시험을 줄이지 않았고 시험 코드도 그대로입니다. 손으로 돌릴 때는 위의 명령 그대로 한 번에 돌리면 됩니다. 단위 시험만 조각으로 돌리려면 저장소 최상위에서 `sh scripts/check.sh --full --only lang-unit`을 돌립니다.

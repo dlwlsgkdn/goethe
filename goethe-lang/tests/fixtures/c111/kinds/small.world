@@ -1,0 +1,5 @@
+world small
+  shelf s1: held 1, lamp On, hue Red, lit no, near s2, label rice, rice x 2
+  shelf s2: held 2, lamp Off, hue Blue, lit yes, near s1, label bean, bean x 1
+  box b1: shelf s1, held 0, lamp On, hue Red, lit no, label rice, rice x 2
+  values Count: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9

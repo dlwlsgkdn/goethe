@@ -1,0 +1,11 @@
+decision Heavy(n: Count, lamp: Lamp) : yes or no   uses Boxes  grammar: 2
+unapproved
+
+table
+  | # | n          | lamp | result |
+  | 1 | at least 2 | any  | yes    |
+  | 2 | at most 1  | On   | no     |
+  | 3 | at most 1  | Off  | no     |
+
+always
+  none

@@ -1,0 +1,29 @@
+feature PutBox                           uses Boxes  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Put
+  emitted  : Done, Kept
+  state    : Box.held
+
+reactions Box
+  | # | on  | when                 | does                                | emits  |
+  | 1 | Put | box.held less than 9 | box.held increases by 1 since guard | Done() |
+  | 2 | Put | box.held equals 9    | nothing                             | Kept() |
+  requires checked
+
+always
+  I1  for every box in boxs: box.held at most 9
+      requires checked
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none
