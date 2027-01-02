@@ -245,7 +245,7 @@ guide("negative", "`… 의 한계 … 밖입니다`, `0 으로 나눕니다`", 
        "오류 줄이 `포화된 횟수 … 을(를) 읽은 판정`이라고 하면 표와 불변식을 고치지 말고 9절의 보고에 적는다."], ["weaken-invariant"])
 guide("conflict", "`충돌 E1`", "사람이 이전에 답한 예시와 어긋난다.",
       ["멈추고 사람에게 묻는다.", "예시를 고치지 않는다.",
-       "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `새 진술에서는 확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 새 진술이 받지 않는 사건, "
+       "충돌 줄이 `expect 의 값이 정해지지 않습니다`나 `확인하지 못합니다`라고 하면 함께 적힌 까닭(나눗셈, 한계 밖의 값, 맞는 행이 없거나 둘인 걸음, 새 진술이 받지 않는 사건, "
        "새 선언과 맞지 않는 이름이나 값)을 알린다."], ["edit-examples"], "always")
 guide("mismatch", "`불일치 발견` (test)", "구현이 진술과 다르다.",
       ["구현을 고친다.", "진술이 틀렸다고 판단되면 멈추고 사람에게 묻는다.",
@@ -326,7 +326,7 @@ guide("unused-vocabulary", "`… 쓰지 않는 선언 …` (check 의 참고)",
       ["edit-human-files"], "conditional")
 guide("spec-not-checked", "`진술 자체가 check 를 통과하지 못합니다` (test, questions)",
       "진술이 check를 통과하지 못해 구현과 대조하지 않았다(test). 변이를 만들지 않았다(questions).",
-      ["check를 실행해 진술을 먼저 고친다."])
+      ["check를 실행해 진술을 먼저 고친다.", "`충돌` 줄이 함께 나오면 그 행을 따른다."])
 guide("question", "`사람이 답해야 하는 질문` (questions)", "진술과 예시가 배제하지 못한 변이다.",
       ["질문을 시나리오와 함께 그대로 사람에게 보고한다.", "답을 짐작해 예시로 적지 않는다."],
       ["edit-examples"], "always")
@@ -569,6 +569,11 @@ entry("assumption-form", "error", "오류",
       forms={"timer": "{id}: 타이머의 형식을 해석하지 못했습니다: {text!r}. 타이머는 'timer <번호> : <사건>, <사건>: only after "
                       "<사건>, at most <n> in total; if broken: <동작>'(콜론 앞의 사건은 하나 이상, n 은 0 이상의 정수)로 "
                       "적습니다. opaque 는 가정에만 씁니다",
+             "same-line": "{id}: 가정의 if broken 은 같은 줄에 적지 않습니다: {text!r}. 가정의 다음 줄에 {broken!r} 을(를) 따로 적습니다"
+                          "(같은 줄에 ; 로 이어 적는 것은 타이머입니다)",
+             # 결정 493(C-106). 예전에는 말없이 설명의 일부로 읽어, 적은 동작이 사라졌다
+             "opaque-same-line": "{id}: opaque 가정의 글에 적은 'if broken:' 은 동작으로 읽지 않습니다: {text!r}. 깨졌을 때의 동작이면 "
+                                 "가정의 다음 줄에 {broken!r} 을(를) 따로 적고, 설명이면 콜론을 뺍니다(결정 493)",
              # 결정 361의 8(C-66). 예전에는 말없이 받았다
              "opaque-empty": "{id}: opaque: 뒤에 글이 없습니다. 무엇을 믿고 넘기는지 한 문장으로 적습니다"})
 # table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)
@@ -787,6 +792,9 @@ entry("log-syntax", "error", "오류", "로그 {no}번째 줄을 해석하지 �
                            "읽지 않습니다",
              # 1단계의 사: 목록의 항목 인자는 항목의 필드를 이름으로 가진 사전이다
              "item": "사건 {event} 의 {name} 은(는) 항목의 필드 {keys} 을(를) 열쇠로 가진 사전이어야 합니다(받은 값: {value})",
+             # 범위에 이름 있는 인스턴스로도 있는 엔티티(결정 488)
+             "item-or-name": "사건 {event} 의 {name} 은(는) 인스턴스의 이름(글)이나 항목의 필드 {keys} 을(를) 열쇠로 가진 사전이어야 합니다"
+                             "(받은 값: {value})",
              # 1단계의 사: 대상만 정한 출력으로 견준 줄의 다른 엔티티 인자와 값
              "instance": "내보낸 사건 {event} 의 {name} {value} 은(는) 범위의 {entity} 인스턴스가 아닙니다",
              "value-sent": "내보낸 사건 {event} 의 {name} 값 {value} 은(는) 타입 {type} 의 값({allowed})이 아닙니다",
@@ -1013,6 +1021,10 @@ entry("expr-kind", "error", "오류", "식의 종류가 맞지 않습니다: {re
              "argument": "{name} 의 인자 {param} 에 {text} 을(를) 줍니다. 이 매개변수에는 {entity} 개체를 씁니다",
              "key": "{text} 은(는) 조회(<엔티티> of …)의 열쇠가 될 수 없습니다. 열쇠에는 조건이 아닌 값을 씁니다",
              "count": "{text} 은(는) count of 의 사건 인자가 될 수 없습니다. 사건이 가리키는 개체를 씁니다",
+             # 결정 495(C-106). 예전에는 탐색이 untracked-count 로 멈추거나, 돌 항목이 없으면 말없이 통과했다
+             "count-item": "{text} 은(는) 목록의 항목이라 이름이 없습니다. 누구의 {event} 을(를) 셀지 정해지지 않습니다(결정 495). 범위의 "
+                           "{subject} 을(를) 모두 돌려면 'for every {var} in {all}' 로 적고, 하나의 것만 세려면 이름이 있는 개체(표의 "
+                           "대상, 참조가 가리키는 개체, 예시에서는 범위의 이름)를 적습니다",
              # 평가 반복 3바퀴(C-43)의 멈춤 가: 식의 sum of, for every, for some 이 모음이 아닌 것을 돎
              "collection": "{text} 은(는) 모음이 아닙니다. sum of, for every, for some 의 in 뒤에는 '<엔티티의 복수형>', "
                            "'<엔티티의 복수형> in <상태>', '<개체>.<목록 필드>', '<목록 필드> of <모음>' 가운데 하나를 "
@@ -1288,6 +1300,10 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              # 결정 396(C-72). 예전에는 말없이 받았다
              "subject": "{name} 은(는) 행의 대상 {subject} 입니다. 행의 대상은 emits 에 적지 않습니다(결정 113). {name} 을(를) "
                         "지웁니다",
+             # 결정 492(C-106). 예전에는 말없이 받았다
+             "item": "{name} 은(는) 행의 대상 {subject} 을(를) 적는 자리인데 {text} 은(는) 목록의 항목이라 이름이 없습니다. 누구의 "
+                     "사건인지 정해지지 않습니다(결정 492). 범위의 {subject} 을(를) 모두 돌려면 'for every {var} in {all}' 로 적고, "
+                     "항목의 값을 실으려면 {name} 을(를) 지우고 사건의 값으로 싣습니다",
              "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(언어 안내서 5장)",
              # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes.
              # what 은 vocab-head 의 clash-enum 이나 clash-yesno(예·아니오 값 yes, no. 남은 질문 69, 결정 234)다
@@ -1834,6 +1850,8 @@ entry("example-conflict", "error", "충돌", "{id}  {trace_text}  ⇒  {expect}"
       forms={"undefined": "{id}  {trace_text}  ⇒  {expect} (expect 의 값이 정해지지 않습니다: {detail})",
              # C-105(결정 484): diff 가 이전 예시를 새 진술에서 다시 돌리지 못함. 예전에는 까닭 없이 충돌이라고 하거나, 그 사건을 지나치고
              # 충돌이 없다고 했다
+             # C-106(결정 486): 그 진술의 예시에 진술이 답하지 않는 걸음이 있음(check, questions, diff 의 자체 검사). 예전에는 말없이 통과했다
+             "unanswered": "{id}  {trace_text}  ⇒  {expect} (이 예시를 확인하지 못합니다: {detail})",
              "unconfirmed": "{id}  {trace_text}  ⇒  {expect} (사람이 답한 이 예시를 새 진술에서는 확인하지 못합니다: {detail}. "
                             "일부러 바꾼 것이어도 사람에게 다시 물어야 합니다)"},
       parts={"unreceived": "새 진술은 사건 {event} 을(를) 받지 않습니다(observes 의 received 에 없음. 받고 아무 일도 하지 않는 ignored 행과 다름)",
@@ -1841,15 +1859,12 @@ entry("example-conflict", "error", "충돌", "{id}  {trace_text}  ⇒  {expect}"
              "untold": "새 표가 읽는 {event} 의 값 {names} 을(를) 이 사건열이 싣지 않습니다",
              "gone": "새 어휘의 사건 {event} 에는 값 {names} 이(가) 없습니다",
              "value": "새 어휘의 사건 {event} 에서 {names} 은(는) 타입 {type} 이고, {value} 은(는) 그 타입의 값이 아닙니다",
-             # 걸음의 답이 없음: 탐색이 닿으면 오류로 보는 네 갈래(empty-cell-reached, guard, impossible-reached, negative-reached)
-             "no-row": "새 표에 {k}번째 걸음 {step} 에 맞는 행이 없습니다",
-             "overlap": "새 표에 {k}번째 걸음 {step} 에 맞는 행이 둘 이상입니다({rows})",
-             "impossible": "새 표의 #{row} 이(가) {k}번째 걸음 {step} 은(는) 일어나지 않는다고 합니다(impossible)",
-             "undefined": "{k}번째 걸음 {step} 의 값이 새 진술에서 정해지지 않습니다: {detail}"})
-# 예시의 걸음 가운데 값이 정해지지 않아(담는 자리의 한계를 넘음 따위) 상태를 바꾸지 않고 지나간 걸음. 판정은 그대로 두고
-# 주의로 적는다. 예전에는 말없이 건너뛰었다(평가 반복 9바퀴의 오류 3, C-50)
-entry("example-step-skipped", "warning", "주의",
-      "{id}: {k}번째 걸음 {step} 에서 {detail}. 그 걸음은 상태를 바꾸지 않은 것으로 보고 expect 를 판정했습니다", "silent")
+             # 걸음의 답이 없음: 탐색이 닿으면 오류로 보는 네 갈래(empty-cell-reached, guard, impossible-reached, negative-reached).
+             # diff 와 check 가 같은 말을 쓴다(결정 486)
+             "no-row": "표에 {k}번째 걸음 {step} 에 맞는 행이 없습니다",
+             "overlap": "표에 {k}번째 걸음 {step} 에 맞는 행이 둘 이상입니다({rows})",
+             "impossible": "표의 #{row} 이(가) {k}번째 걸음 {step} 은(는) 일어나지 않는다고 합니다(impossible)",
+             "undefined": "{k}번째 걸음 {step} 의 값이 정해지지 않습니다: {detail}"})
 
 
 # ───────────────────────── 구역: impl (구현 대조, 명령 test) ─────────────────────────
@@ -1941,6 +1956,9 @@ entry("open-question", "note", None, "사람이 답해야 하는 질문: {target
                             "그 값을 내는 식을 함수로 옮기면 그 함수의 예시로 남길 수 있습니다",
              "entities-only": "이 시나리오의 답은 예시로 남길 수 없습니다. 두 선택지는 내보낸 사건에 실은 개체만 다르고, expect 는 그것을 읽지 "
                               "않습니다",
+             # 가정을 깬 걸음에는 check 를 통과한 진술도 답이 없을 수 있고, 그 걸음이 든 예시는 충돌이다(결정 486의 5, C-106)
+             "unanswered": "현재 진술이 이 걸음에 답하지 않아, 진술을 고친 뒤에 답을 예시로 남길 수 있습니다",
+             "unanswered-before": "현재 진술이 {k}번째 걸음에 답하지 않아, 진술을 고친 뒤에 답을 예시로 남길 수 있습니다",
              # 함수의 requires 의 as 를 바꾼 변이(C-81)
              "outside": "이 입력을 받지 않는다는 답은 예시로 남길 수 없습니다. 예시에는 requires 가 받는 입력의 결과만 적습니다",
              # 변이 쪽이 받지 않는 입력(평가 반복 24바퀴의 오류 3, C-83). 지금 진술의 답은 예시로 남길 수 있으므로 recordable 은 두지 않는다
@@ -2086,6 +2104,8 @@ entry("tested-void", "warning", "주의", "tested 증거를 무효로 처리했�
              # C-20 증거(발견 4): 감사가 장부의 실행 기록으로 test 를 다시 돌린다
              "no-run": "테스트의 실행 인자가 장부에 기록되어 있지 않습니다",
              "failed": "구현 {path} 을(를) 다시 대조했더니 통과하지 않습니다",
+             # C-106(결정 487): 진술이 check 를 통과하지 못해 구현을 돌리지 않음. 예전에는 위의 글이라 대조한 것처럼 읽혔다
+             "refused": "진술이 check 를 통과하지 못해 구현 {path} 을(를) 다시 대조하지 않았습니다",
              "differs": "다시 대조한 결과가 장부와 다릅니다 ({statements})",
              # C-86(결정 452): 옛 검사기가 견주지 않은 문장에 적은 것
              "uncompared": "다시 대조했더니 한 번도 견주지 않는 문장입니다 ({statements})",

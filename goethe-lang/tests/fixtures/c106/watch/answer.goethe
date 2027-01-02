@@ -1,0 +1,55 @@
+feature Answer                                uses Desk  grammar: 2
+unapproved
+
+assumes
+  A1  Nudge, Hold: only after Reply, at most 3 in total
+      if broken: emit Warn
+      requires monitored
+  A2  Hold: only after Nudge, at most 2 in total
+      if broken: emit Warn
+      requires monitored
+  A3  opaque: every ticket in the tray is a real one
+      if broken: emit Page
+      requires assumed
+
+observes
+  received : File, Nudge, Hold, Close
+  emitted  : Reply, Ping, Take, Warn, Page
+  state    : Ticket.state, Ticket.tries, Tray.left
+  timer T1 : Close: only after Reply, at most 2 in total; if broken: drop, emit Page
+
+lifecycle Ticket.state                        resting: New, Done
+  | #  | in         | on          | when                                                                  | next | does                                    | emits                     |
+  | 1  | New        | File        | any                                                                   | Open | ticket.tries becomes start              | Reply()                   |
+  | 2  | Open       | Nudge       | ticket.tries less than 3                                              | Open | ticket.tries increases by 1 since guard | Ping(tries: ticket.tries) |
+  | 3  | Open       | Nudge       | (ticket.tries at least 3) and ((count of Warn(ticket)) less than 1)   | Open | nothing                                 | Warn(level: ticket.tries) |
+  | 4  | Open       | Nudge       | (ticket.tries at least 3) and ((count of Warn(ticket)) at least 1)    | Open | nothing                                 | nothing                   |
+  | 5  | Open       | Close       | ticket.tray.left at least 1                                           | Done | nothing                                 | Take(tray: ticket.tray)   |
+  | 6  | Open       | Close       | ticket.tray.left less than 1                                          | Done | nothing                                 | Reply()                   |
+  | 7  | Open       | Hold        | handled by Shelf                                                      |
+  | 8  | Done       | Nudge       | handled by Shelf                                                      |
+  | 9  | New        | Nudge, Hold | impossible since A1                                                   |
+  | 10 | New        | Close       | impossible since T1                                                   |
+  | 11 | Done       | Hold        | ignored                                                               |
+  | 12 | Open, Done | File        | ignored                                                               |
+  | 13 | Done       | Close       | ignored                                                               |
+  requires checked
+
+always
+  none
+
+within
+  L1  within 5 seconds of File(ticket): (count of Reply(ticket)) at least 1
+      requires checked, monitored
+  L2  within 10 seconds of Reply(ticket): ticket.state is one of New, Done
+      requires checked, monitored
+  L3  within 5 seconds of Nudge(ticket): whenever ticket.state is one of Done: ((count of Take(ticket)) + (count of Reply(ticket))) at least 2
+      requires checked, monitored
+  L4  within 5 seconds of File(ticket): ticket.tries at least 1
+      requires checked, monitored
+
+delegated
+  none
+
+outside
+  none

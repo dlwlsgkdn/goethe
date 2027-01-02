@@ -1,0 +1,27 @@
+feature Split                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Each
+  state    : none
+
+reactions Cart
+  | # | on | when | does    | emits                                    |
+  | 1 | Go | any  | nothing | for every x in cart.lines: Each(line: x) |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

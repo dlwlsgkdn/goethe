@@ -8,7 +8,7 @@ Goethe는 적힌 것만 읽는 언어입니다(머리말 5절). 그래도 어느
 | --- | --- | --- |
 | 1 | 한 행의 `when`, `does`, `emits`에 적은 식은 모두 사건이 오기 전의 값을 읽습니다. | `does`가 `wallet.checking decreases by amount`인 행에서 `emits`의 `wallet.checking`은 줄기 전의 값입니다. 줄어든 값을 내보내려면 `wallet.checking - amount`라고 적습니다 |
 | 2 | `does`에 적지 않은 대상의 필드는 그대로입니다. | `does`가 `nothing`이면 상태 말고는 대상의 어느 필드도 바뀌지 않습니다. 다른 엔티티의 필드는 내보낸 사건의 효과가 바꿉니다(2장) |
-| 3 | 내보내는 사건에는 대상을 적지 않고, 그 행의 대상으로 읽습니다. 적으면 읽지 못합니다. 대상과 같은 엔티티의 다른 인스턴스를 적은 사건은 그 인스턴스의 것입니다. | 꾸러미 `b1`의 행에 적은 `PickupNotice()`는 `PickupNotice(b1)`입니다. `for every other in baskets: PickupNotice(basket: other)`가 내보내는 것 가운데 `b2`의 것은 `PickupNotice(b2)`이고, `count of PickupNotice(b2)`가 셉니다 |
+| 3 | 내보내는 사건에는 대상을 적지 않고, 그 행의 대상으로 읽습니다. 적으면 읽지 못합니다. 대상과 같은 엔티티의 다른 인스턴스를 적은 사건은 그 인스턴스의 것입니다. 이름이 없는 목록의 항목은 그 자리에도, `count of`의 괄호 안에도 적지 못합니다. | 꾸러미 `b1`의 행에 적은 `PickupNotice()`는 `PickupNotice(b1)`입니다. `for every other in baskets: PickupNotice(basket: other)`가 내보내는 것 가운데 `b2`의 것은 `PickupNotice(b2)`이고, `count of PickupNotice(b2)`가 셉니다 |
 | 4 | `for every`가 같은 필드에 여러 번 닿으면 늘리고 줄인 양을 모두 더합니다. | 한 꾸러미의 두 줄이 같은 선반을 2와 1만큼 늘리면 3이 늘어납니다. `becomes`가 섞이면 오류입니다 |
 | 5 | 한 행이 내보내는 사건들의 차례에는 뜻이 없습니다. | `ItemHeld`를 `PickupNotice`보다 왼쪽에 적어도, 먼저 내보내라는 뜻이 아닙니다. `test`와 `monitor`도 차례를 보지 않습니다 |
 
@@ -39,9 +39,9 @@ Goethe는 적힌 것만 읽는 언어입니다(머리말 5절). 그래도 어느
 
 | # | 법칙 | 보기 |
 | --- | --- | --- |
-| 17 | 가정과 타이머의 `only after`와 `at most <n> in total`은 대상의 인스턴스마다 따로 셉니다. | `Collect: only after PickupNotice, at most 1 in total`은 꾸러미마다 그 꾸러미의 알림 뒤에만, 많아야 한 번이라는 뜻입니다. 다른 꾸러미의 알림은 치지 않습니다 |
+| 17 | 가정과 타이머의 `only after`와 `at most <n> in total`은 대상의 인스턴스마다 따로 셉니다. `at most`는 이 기능이 받은 것만 셉니다. | `Collect: only after PickupNotice, at most 1 in total`은 꾸러미마다 그 꾸러미의 알림 뒤에만, 많아야 한 번이라는 뜻입니다. 다른 꾸러미의 알림은 치지 않습니다 |
 | 18 | `if broken`에 `drop`을 적지 않으면, 가정을 깬 사건도 표대로 처리합니다. | `if broken: emit Alarm`이면 경보도 내고 그 사건의 행도 따릅니다. 버리려면 `drop, emit Alarm`이라고 적습니다. 그 사건의 행이 `impossible`이면 따를 것이 없어서, 경보만 내고 상태는 그대로입니다 |
-| 19 | `if broken`은 사건의 이름만 적으므로, 그 사건이 싣는 값(대상이 아닌 엔티티도)은 진술이 정하지 않습니다. 운영 로그와 어댑터의 답에 실린 값은 그 타입의 어느 값이든 진술을 지킨 것입니다. Python 클래스가 돌려주는 꼴은 12장 4절에 있습니다. | 어휘가 `event Alarm(basket, level: Level)`일 때 `if broken: emit Alarm`은 그 꾸러미의 `Alarm`이 나가야 한다는 것까지만 말합니다. `level`이 1이든 3이든 `monitor`의 답은 같습니다 |
+| 19 | `if broken`은 사건의 이름만 적으므로, 그 사건이 싣는 값(대상이 아닌 엔티티도)은 진술이 정하지 않습니다. 운영 로그와 어댑터의 답에 실린 값은 그 타입의 어느 값이든 진술을 지킨 것입니다. 목록의 항목을 실으면 그 필드의 값도 그렇고, 타입 밖의 값은 진술을 지킨 것이 아닙니다. Python 클래스가 돌려주는 꼴은 12장 4절에 있습니다. | 어휘가 `event Alarm(basket, level: Level)`일 때 `if broken: emit Alarm`은 그 꾸러미의 `Alarm`이 나가야 한다는 것까지만 말합니다. `level`이 1이든 3이든 `monitor`의 답은 같습니다 |
 
 ## 5. 어휘와 `observes`를 읽을 때
 

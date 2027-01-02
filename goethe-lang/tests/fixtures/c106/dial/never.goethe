@@ -1,0 +1,33 @@
+feature Never                                 uses Dials  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dim, Lit
+  | # | in       | on   | when            | next | does    | emits   |
+  | 1 | Dim      | Go   | got is not 7    | Lit  | nothing | nothing |
+  | 2 | Dim      | Go   | impossible since I1 |
+  | 3 | Lit      | Go   | ignored |
+  requires checked
+
+always
+  I1  for every lamp in lamps: lamp.state is one of Dim, Lit
+      requires checked
+
+within
+  none
+
+examples
+  E1  trace: Go(a, got: 7)
+      expect: a.state equals Dim
+
+delegated
+  none
+
+outside
+  none

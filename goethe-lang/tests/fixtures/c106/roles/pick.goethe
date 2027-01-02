@@ -1,0 +1,32 @@
+feature Pick                                  uses Shop  grammar: 2
+unapproved
+
+assumes
+  A1  Again: only after Check, at most 1 in total
+      if broken: drop, emit Listed
+      requires monitored
+
+observes
+  received : Check, Again
+  emitted  : Picked, Listed
+  state    : Cart.state
+
+lifecycle Cart.state                          resting: Open, Shut
+  | # | in         | on    | when                        | next | does    | emits                  |
+  | 1 | Open       | Check | cart.shelf.used at least 1  | Shut | nothing | Picked(line: cart.fav) |
+  | 2 | Open       | Check | cart.shelf.used less than 1 | Open | nothing | nothing                |
+  | 3 | Shut       | Check | ignored                     |
+  | 4 | Open, Shut | Again | ignored                     |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

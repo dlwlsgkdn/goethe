@@ -1,0 +1,2 @@
+# C-106(결정 487): c106-test-no-row 의 --json. 진단은 spec-not-checked 와 example-conflict 이고, 어긋난 예시의 진단이 conflicts 에도 있다
+test w/gap.goethe --world w/small.world --impl w/lamp_service.py --json

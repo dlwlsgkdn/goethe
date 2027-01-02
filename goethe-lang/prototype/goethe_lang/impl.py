@@ -32,16 +32,15 @@ from . import adapter
 from .closure import closure
 from .errors import GoetheError, WDViolation
 from .ledger import RUN_MAX, hashes, impl_hash, ledger_path, ledger_record, short_run
-from .explore import exploration_problems, explore, untested_notes
+from .explore import exploration_problems, explore, failing_examples, untested_notes
 from .fmt import SKIPPED, describe, fmt_em, fmt_ems, fmt_trace, json_text, skipped_line
 from .function import is_unit
 from .ir import NV, NumType, args_of, step_of
-from .lint import check_world_stocks, load
-from .model import Model, item_entities, safe_step
+from .lint import check_example_orders, check_world_stocks, load
+from .model import Model, in_type, placed, safe_step
 from .registry import diag, guard_count, part
 from .result import add, failed, finish, new, warn
-from .numeric import is_member
-from .syntax import declared_whole, need_file, rel
+from .syntax import need_file, rel
 
 
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "implhost.py")
@@ -266,8 +265,8 @@ def short(model, g):
     """구현의 출력 g(emitted 의 꼴)가 어휘에 선언된 사건의 온전한 꼴(사건, 인스턴스, 다른 엔티티의 이름이나 목록의 항목의
     필드 값…, NV(이름, 값)…)이고 그 꼴이 (사건, 인스턴스)보다 길면 (사건, 인스턴스), 아니면 None. 기록 형식 2판의 줄이
     args 의 키와 꼴을 갖추어야 (사건, 인스턴스)로도 견주는 것(monitor 의 Reader.sent)과 같다. 선언에 없는 인자나 값을 더
-    실은 것은 맞지 않는다(독립 검토의 두 번째 바퀴). 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고 값은 그 타입의
-    값이어야 한다(Reader.check_rest 와 같음, 1단계의 사). 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없는 사건(2판이
+    실은 것은 맞지 않는다(독립 검토의 두 번째 바퀴). 다른 엔티티 인자는 범위의 그 엔티티의 인스턴스이고 값과 항목의 필드는 그 타입의
+    값이어야 한다(Reader.check_rest 와 같음, 1단계의 사, 결정 491). 첫 엔티티 인자가 대상이 아니거나 엔티티 인자가 없는 사건(2판이
     아직 읽지 않는 사건. Reader.sent 의 out-params)은 물러서지 않고 진술의 꼴 그대로 견준다."""
     if not (isinstance(g, tuple) and len(g) > 2 and isinstance(g[0], str)):
         return None
@@ -276,40 +275,16 @@ def short(model, g):
     if not isinstance(d, dict):
         return None
     params, values = d.get("params", []), d.get("values", [])
-    ents = [vocab.names.lookups.get(p) for p in params]
-    if not params or ents[0] != vocab.subject:
+    if not params or vocab.names.lookups.get(params[0]) != vocab.subject or len(g) < 2 + len(values) or not isinstance(g[1], str):
         return None
-    items = item_entities(vocab)
-    widths = [len(vocab.entities[e].fields) if e in items else 1 for e in ents]
-    n = sum(widths)
-    if len(g) != 1 + n + len(values) or not isinstance(g[1], str):
+    vals = g[len(g) - len(values):]
+    if placed(vocab, model.world, g[0], g[2:len(g) - len(values)]) is None:
         return None
-    k = 2
-    for e, w in zip(ents[1:], widths[1:]):
-        got = g[k:k + w]
-        k += w
-        if e in items:
-            for (_, sp), x in zip(vocab.entities[e].fields, got):
-                if (sp[0] == "num") != (isinstance(x, int) and not isinstance(x, bool)) or \
-                        (sp[0] != "num" and not isinstance(x, str)):
-                    return None
-        elif not (isinstance(got[0], str) and got[0] in model.world.ents.get(e, {})):
-            return None
-    vals = g[1 + n:]
     if [v.name if isinstance(v, NV) else None for v in vals] != [x["name"] for x in values]:
         return None
     if not all(in_type(vocab, x["type"], v.value) for x, v in zip(values, vals)):
         return None
     return g[:2]
-
-
-def in_type(vocab, ty, x):
-    """값 x 가 타입 ty 의 값인가(수는 정수이고 한계·step·one of 안, 열거·예아니오는 그 이름, 이름 타입은 글)."""
-    t = vocab.types.get(ty)
-    if isinstance(t, NumType):
-        return isinstance(x, int) and not isinstance(x, bool) and is_member(t, x)
-    dom = declared_whole(ty, vocab)
-    return isinstance(x, str) and (dom is None or x in dom)
 
 
 def same(model, want, got, always=False):
@@ -523,15 +498,16 @@ def run_test(args):
         vocab, feat, world, ws = load(args.feature, args.world)
         warn(res, ws)
         check_world_stocks(world, vocab, feat)
+        check_example_orders(feat, world)
         model = Model(vocab, feat, world, memo={})   # 무작위 실행이 같은 상태를 거듭 지나므로 걸음을 모은다
         rep = explore(model, args.max_states)
+        sound = not closure(feat, vocab, world=world) and not exploration_problems(model, rep, notes=False)
+        lost = failing_examples(model) if sound else []     # 사람이 답한 것과 어긋난 진술로 구현의 증거를 남기지 않는다(결정 487)
     except GoetheError as e:
         return failed(res, e)
     res.update(feature=feat.name, impl=os.path.basename(args.impl), mismatch=None, evidence=None)
-    if closure(feat, vocab, world=world) or exploration_problems(model, rep, notes=False):
-        res["spec_ok"] = False
-        res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(feat.path), "role": "feature"}))
-        return finish(res, 1)
+    if not sound or lost:
+        return refused(res, {"file": rel(feat.path), "role": "feature"}, lost)
     res["spec_ok"] = True
     try:
         need_file("impl", args.impl)
@@ -555,6 +531,24 @@ def run_test(args):
     finally:
         res["impl_output"]["run"] = "".join(run.out)
         run.close()
+
+
+def refused(res, at, lost):
+    """check 를 통과하지 못하는 진술이라 구현을 돌리지 않은 test 의 결과. lost 는 예시만 어긋난 때의 그 진단들이다. 그 밖의 문제는 check 가 말한다."""
+    res["spec_ok"] = False
+    res["refusal"] = add(res, diag("spec-not-checked", at))
+    if lost:
+        res["conflicts"] = [add(res, d) for d in lost]
+    return finish(res, 1)
+
+
+def print_refused(res):
+    print(res["refusal"]["message"])
+    for d in res.get("conflicts", ()):
+        who = f"[{d['who']}] " if d["code"] == "cited-false" else ""
+        print(f"  {d['label']}  {who}{d['message']}")
+        if "actual" in d["params"]:     # 함수와 결정표의 예시. check 의 print_examples 와 같은 줄이다
+            print(f"        지금 진술: {d['params']['actual']}")
 
 
 class Runner:
@@ -804,7 +798,7 @@ def compare_all(args, res, model, rep, feat, vocab, world, run, ih):
     # 상태와 필드와 횟수가 같은 것은 처음 닿은(사건열이 가장 짧은) 상태에서 한 번만 넣는다(C-64 의 독립 검토)
     given = set()
     own = {o: ([j for j, (k, i, _) in enumerate(model.dyn) if (k, i) == (model.subject, o)],
-               [j for (_, i), j in model.cidx.items() if i == o]) for o in model.order_ids}
+               [j for (_, i), j in (*model.cidx.items(), *model.ridx.items()) if i == o]) for o in model.order_ids}
 
     def skip(m, evn, r, exhaustive):
         skipped[(r.kind, exhaustive)] += 1
@@ -1076,8 +1070,7 @@ def print_test(res):
     if "spec_ok" not in res:
         return
     if not res["spec_ok"]:
-        print(res["refusal"]["message"])
-        return
+        return print_refused(res)
     if "impl_output" not in res:
         return
     print(res["impl_output"]["load"], end="")

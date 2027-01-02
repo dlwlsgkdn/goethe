@@ -169,7 +169,8 @@ class CountArgumentTest(unittest.TestCase):
 
     def test_the_appendix_says_so(self):
         text = read(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "language", "appendix-a-grammar.md"))
-        self.assertRegex(text, r'\| "count of" 이름 "\(" 항 "\)" +\(항은 그 사건이 가리키는 개체\)')
+        # 뒤의 문장은 결정 495(C-106)가 더했다. 항목에는 이름이 없어 누구의 사건을 셀지 정해지지 않는다
+        self.assertRegex(text, r'\| "count of" 이름 "\(" 항 "\)" +\(항은 그 사건이 가리키는 개체\. 목록의 항목은 아님\)')
 
 
 AWAY = "in:Refunded@o1"         # 마당(c95/yard)의 기능이 받지 않는 사건. 효과가 없다

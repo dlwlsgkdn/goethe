@@ -29,7 +29,5 @@
 
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1)  ⇒  c1.value equals 5
-  통과  E2  Increment(c1) → Increment(c1) → Increment(c1) → Increment(c1) → Decrement(c1) → Increment(c1) → Decrement(c1) → Decrement(c1) → Increment(c1) → Decrement(c1)  ⇒  c1.value equals 2
-        주의  E2: 9번째 걸음 Increment(c1) 에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다. 그 걸음은 상태를 바꾸지 않은 것으로 보고 expect 를 판정했습니다
 
 결과: 통과. 'checked up to counter' 증거를 장부에 기록했습니다.

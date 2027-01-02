@@ -1,0 +1,15 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+
+entity Line
+  sku  : Name
+  need : Num
+
+entity Cart
+  lines : list of Line
+
+event Go(cart)
+event Fix(cart)
+event Oh(cart, line, k: Num)
+event Did(cart, k: Num)

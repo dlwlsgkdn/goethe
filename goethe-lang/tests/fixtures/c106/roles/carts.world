@@ -1,0 +1,7 @@
+world carts
+  line p: sku a, need 1
+  line q: sku b, need 0
+  shelf s: used 1
+  shelf t: used 0
+  cart c: fav p, shelf s, a x 1, b x 2
+  cart d: fav q, shelf t, b x 2

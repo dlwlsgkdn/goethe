@@ -1,0 +1,43 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+type Size is one of Small, Large
+type Flag is yes or no
+
+entity Line
+  size : Size
+  need : Num
+
+entity Mark
+  fresh : Flag
+  need  : Num
+
+entity Tag
+  hue   : one of Red, Blue
+  loose : yes or no
+
+entity Shelf
+  used : Num (changes)
+
+entity Cart
+  top   : Size
+  at    : Shelf
+  lines : list of Line
+
+entity Tray
+  marks : list of Mark
+
+entity Bag
+  tags : list of Tag
+
+event Go(cart)
+event Fix(cart)
+event Pack(cart)
+event Did(cart, k: Num)
+event Oh(cart, line, top: Size)
+event Uh(cart, mark, ok: Flag)
+event Eh(cart, tag)
+event Other(line)
+event Mine(tray, mark, size: Size)
+event Used(shelf, line)
+  effect: shelf.used increases by line.need

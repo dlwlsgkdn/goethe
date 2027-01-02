@@ -1,0 +1,28 @@
+feature Named                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Told, Asked, Packed
+  state    : none
+
+reactions Line
+  | # | on | when                  | does    | emits                                                                                    |
+  | 1 | Go | line.need at least 1  | nothing | for every x in lines: Told(line: x), for every x in line.cart.lines: Asked(need: x.need) |
+  | 2 | Go | line.need less than 1 | nothing | Told(line: line.cart.fav), for every x in line.cart.lines: Packed(cart: line.cart)       |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

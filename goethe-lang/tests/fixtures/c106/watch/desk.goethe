@@ -1,0 +1,47 @@
+vocabulary Desk                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 3 inclusive
+
+entity Tray
+  left : Num (changes)
+
+entity Ticket
+  state : one of New, Open, Done
+  tries : Num (changes)
+  tray  : Tray
+
+event File(ticket, start: Num)
+event Nudge(ticket)
+event Hold(ticket)
+event Close(ticket)
+
+event Reply(ticket)
+event Ping(ticket, tries: Num)
+event Take(ticket, tray)
+  effect: tray.left decreases by 1
+event Warn(ticket, level: Num)
+event Page(ticket)
+
+event Poke(tray)
+event Sign(ticket, level: Num)
+event Fill(tray, n: Num)
+  effect: tray.left increases by n
+event Cut(tray, ticket)
+  effect: tray.left decreases by ticket.tries
+event Bump(ticket)
+  effect: ticket.tries increases by 1
+
+entity Lamp
+  room  : Name
+  watts : Num
+
+entity Hall
+  lamps : list of Lamp
+
+event Start(lamp)
+event Ring(lamp)
+event Echo(lamp)
+event Fault(lamp)
+event Call(lamp)
+event Dim(lamp)
+event Show(hall, lamp)

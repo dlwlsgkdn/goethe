@@ -90,11 +90,11 @@ def comparable(written, f, out):
     return isinstance(out, int) or written.result == f.result or out in declared(written.result, written.vocab)
 
 
-def example_holds(f, x, written=None):
+def example_holds(f, x, written=None, got=None):
     """예시 x 가 진술 f 에서 성립하는가. written 은 예시를 적은 진술이다(없으면 f). diff 가 이전 진술의 예시를 새 진술로 볼 때 expect
     의 식은 적은 쪽의 어휘와 부른 단위로 읽는다(새 진술이 그 단위를 부르지 않을 수 있음). 결과의 타입이 달라져 견줄 수 없으면
-    성립하지 않는다."""
-    kind, out = f.answer(x["args"])
+    성립하지 않는다. got 은 그 입력의 결과 (갈래, 답)를 이미 셈했을 때의 것이다."""
+    kind, out = got or f.answer(x["args"])
     if x["refused"] is not None:
         return kind == "refused" and out == x["refused"]
     if kind != "value" or written is not None and not comparable(written, f, out):

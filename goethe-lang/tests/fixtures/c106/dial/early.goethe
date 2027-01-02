@@ -1,0 +1,36 @@
+feature Early                                 uses Dials  grammar: 2
+unapproved
+
+assumes
+  A1  Go: only after Open, at most 9 in total
+      if broken: emit Siren
+      requires monitored
+
+observes
+  received : Open, Go
+  emitted  : Siren
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dim, Lit
+  | # | in       | on   | when            | next | does    | emits   |
+  | 1 | Dim      | Go   | impossible since A1 |
+  | 2 | Lit      | Go   | any             | Lit  | nothing | nothing |
+  | 4 | Dim      | Open | any             | Lit  | nothing | nothing |
+  | 5 | Lit      | Open | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  E1  trace: Go(a, got: 7)
+      expect: (count of Siren(a)) equals 1
+
+delegated
+  none
+
+outside
+  none

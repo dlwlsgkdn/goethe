@@ -1037,6 +1037,14 @@
         }
       },
       {
+        "starts": "  A2  opaque",
+        "snippet": {
+          "base": "ch09",
+          "file": "share_basket.goethe",
+          "replace": "  A2  opaque: the on_hand of every shelf matches what is really on it\n      if broken: emit Alarm\n      requires assumed"
+        }
+      },
+      {
         "starts": "assumes",
         "snippet": {
           "base": "ch09",

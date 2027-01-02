@@ -423,6 +423,7 @@ for text in sys.stdin:
         # 사건이 싣는 값도 담는 자리다. 표가 내는 값은 check 가, 로그에 실린 값은 monitor 가 본다
         res = self.bank("w1.savings equals 300", feature=SAVE.replace("left: wallet.checking", "left: wallet.checking + 1"))
         self.assertEqual(res["exit"], 1, messages(res))
+        self.assertIn(("negative-reached", "reactions"), [(d["code"], d["location"]["section"]) for d in res["diagnostics"]], messages(res))      # 예시의 충돌(결정 486)만으로 1 인 것이 아니다
         c = Copy(self, os.listdir(ALARM), ALARM)
         for level, want in ((3, 1), (9, 2)):
             rows = [("in", "Fix", {}), ("out", "Alarm", {"level": level})]

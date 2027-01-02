@@ -1,0 +1,37 @@
+feature Late                                  uses Tank  grammar: 2
+unapproved
+
+assumes
+  A1  Fill: only after Ready, at most 3 in total
+      if broken: emit Full
+      requires monitored
+
+observes
+  received : Fill, Ready
+  emitted  : Full
+  state    : Cup.state, Cup.n
+
+lifecycle Cup.state                           resting: Open, Shut
+  | # | in         | on    | when                              | next | does            | emits   |
+  | 1 | Open       | Fill  | cup.n less than 5                 | Open | cup.n becomes 9 | nothing |
+  | 2 | Open       | Fill  | cup.n more than 5                 | Open | nothing         | Full()  |
+  | 3 | Open       | Ready | (count of Full(cup)) equals 0     | Open | cup.n becomes 0 | nothing |
+  | 4 | Open       | Ready | (count of Full(cup)) more than 0  | Shut | cup.n becomes 3 | nothing |
+  | 5 | Shut       | Fill  | ignored |
+  | 6 | Shut       | Ready | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  none
+
+delegated
+  none
+
+outside
+  none

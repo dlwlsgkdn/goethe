@@ -1,0 +1,2 @@
+# C-106(결정 495): count of 로 목록의 항목의 사건을 세면 읽을 때의 오류다. 고치기 전에는 횟수를 추적하지 않는 사건이라는 틀린 까닭으로 멈췄다
+check w/items.goethe --world w/one.world

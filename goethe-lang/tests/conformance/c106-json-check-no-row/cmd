@@ -1,0 +1,2 @@
+# C-106(결정 486): c106-check-no-row 의 --json 판. 까닭은 params.detail 에 있고 form 은 unanswered 다
+check w/gap.goethe --world w/small.world --json

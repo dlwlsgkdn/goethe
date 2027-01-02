@@ -738,16 +738,16 @@ async function main() {
       Boolean(stop.run) && stop.run.exit === 2 && spots.length === 3 && spots.slice(0, 2).every((t) => /^기능 \d+번째 줄$/.test(t)) && Boolean(no) && spots[2] === `범위 ${no[1]}번째 줄`
         && at("verdict").textContent === `${hit.textContent.trim()} · 오류 모두 3곳`,
       `종료 ${stop.run ? stop.run.exit : "없음"} · 자리 ${spots.join(", ") || "없음"} · 판정 "${at("verdict").textContent}"`);
-    // 예시가 어긋나고 그 걸음을 건너뛴 판: 검사기는 걸음의 주의를 먼저 싣고 예시의 충돌을 먼저 찍는다
+    // 예시 둘의 걸음이 모두 한계 밖의 값에 닿아 둘 다 충돌인 판: 충돌의 글에 까닭이 붙어도 저마다 제 예시의 줄로 간다
     const slip = api.sampleFiles("order", "place-order");
     slip.feature.text = slip.feature.text.replace("StockReserved(line: line)", "StockReleased(line: line)");
     api.loadFiles(slip);
     const off = await api.print(), src = slip.feature.text.split("\n");
     const homes = ["E1", "E2"].map((id) => `기능 ${src.findIndex((l) => l.trim().startsWith(id + " ")) + 1}번째 줄`);
-    const clash = spotsOf(/^ *충돌  /), warned = spotsOf(/^ *주의  E\d+: /);
-    row("실린 차례와 찍힌 차례가 다른 줄: 예시의 충돌과 건너뛴 걸음의 주의가 저마다 그 예시의 줄로 간다",
-      Boolean(off.run) && off.run.exit === 1 && clash.join() === homes.join() && warned.join() === homes.join(),
-      `종료 ${off.run ? off.run.exit : "없음"} · 예시 ${homes.join(", ")} · 충돌 ${clash.join(", ") || "없음"} · 주의 ${warned.join(", ") || "없음"}`);
+    const clash = spotsOf(/^ *충돌  .*\(이 예시를 확인하지 못합니다: 1번째 걸음 .* 의 값이 정해지지 않습니다: /);
+    row("예시의 충돌이 둘인 판: 까닭이 붙은 충돌이 저마다 그 예시의 줄로 간다",
+      Boolean(off.run) && off.run.exit === 1 && clash.join() === homes.join(),
+      `종료 ${off.run ? off.run.exit : "없음"} · 예시 ${homes.join(", ")} · 충돌 ${clash.join(", ") || "없음"}`);
     const bad = api.sampleFiles("order", "place-order");
     bad.vocab.text = bad.vocab.text.replace("vocabulary", "vocabulry");
     api.selectFrame("order", "place-order");   // 앞에서 찍은 판을 잊는다: 읽힌 판이 하나도 없는 때다

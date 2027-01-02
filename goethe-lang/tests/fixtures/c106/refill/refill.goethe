@@ -1,0 +1,37 @@
+feature Refill                                uses Tank  grammar: 2
+unapproved
+
+assumes
+  A1  Fill: only after Ready, at most 1 in total
+      if broken: emit Alarm
+      requires monitored
+
+observes
+  received : Ready, Fill
+  emitted  : Full, Alarm
+  state    : Cup.state, Cup.n
+
+lifecycle Cup.state                           resting: Open, Shut
+  | # | in         | on    | when                    | next | does                             | emits   |
+  | 1 | Open       | Fill  | (cup.n + k) at most 9   | Open | cup.n increases by k since guard | nothing |
+  | 2 | Open       | Fill  | (cup.n + k) more than 9 | Shut | nothing                          | Full()  |
+  | 3 | Shut       | Fill  | impossible since A1 |
+  | 4 | Open       | Ready | any                     | Open | cup.n becomes 1                  | nothing |
+  | 5 | Shut       | Ready | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  E1  trace: Fill(c1, k: 3)
+      expect: c1.n equals 9
+
+delegated
+  none
+
+outside
+  none

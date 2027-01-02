@@ -1,0 +1,11 @@
+vocabulary Dials                              owner: human  grammar: 2
+
+type Lev is integer, between 0 and 9 inclusive
+
+entity Lamp
+  state : one of Dim, Lit
+
+event Open(lamp)
+event Go(lamp, got: Lev)
+event Ring(lamp, sum: Lev)
+event Siren(lamp)

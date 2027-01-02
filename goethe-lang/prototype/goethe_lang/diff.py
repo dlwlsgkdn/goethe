@@ -31,14 +31,14 @@ import os
 
 from .closure import closure
 from .errors import GoetheError
-from .explore import conflict, exploration_problems, explore, run_example
+from .explore import conflict, example_steps, exploration_problems, explore, run_example
 from .fmt import describe, fmt_ev, fmt_trace
 from .formatter import WRITE, canon
 from .function import attach, is_unit, refusing_calls
 from .ir import args_of, step_of, trace_json, walk
 from .ledger import is_approval_line
 from .lint import check_example_orders, check_world_stocks, load
-from .model import Model, safe_step, sent_places
+from .model import Model, sent_places
 from .numeric import check_new_form
 from .questions import distinguish
 from .registry import diag, part
@@ -556,23 +556,6 @@ def reread_expect(vocab, feat, world, ex):
     return x["expect"], None
 
 
-def unanswered(model, trace):
-    """사건열 trace 에서 진술이 답을 정하지 않은 걸음 {걸음 번호: 까닭}. 가정이 막지 않는 걸음 가운데 탐색이 닿으면 오류로 보는 것(맞는 행이 없거나 둘
-    이상, impossible, 값이 정해지지 않음)이다. 예시를 돌릴 때는 상태를 바꾸지 않고 지나가므로, 범위의 values 밖의 값을 적은 예시는 탐색도 이
-    걸음을 알리지 못한다. ignored, handled by, 깨진 가정의 if broken 은 진술이 정한 답이다."""
-    model, out = model.uncapped(), {}
-    st = model.initial()
-    for k, item in enumerate(trace, 1):
-        r = safe_step(model, st, item[0], item[1], args_of(item))
-        kind = {"guard-error": "overlap" if r.info else "no-row", "wd": "undefined"}.get(r.kind, r.kind)
-        if kind in ("no-row", "overlap", "impossible", "undefined") and model.allowed(st, item[0], item[1]):
-            more = {"overlap": lambda: {"rows": ", ".join(f"#{x}" for x in r.info)}, "impossible": lambda: {"row": r.row},
-                    "undefined": lambda: {"detail": r.info}}.get(kind, dict)()
-            out[k] = part("example-conflict", kind, k=k, step=fmt_ev(item), **more)
-        st = r.st
-    return out
-
-
 def replays(old, before, vocab, feat, world):
     """이전 진술 old 의 예시마다 새 진술(어휘 vocab, 기능 feat)에서 범위 world 로 다시 돌린 충돌 [(예시, expect 의 값이 정해지지 않은 까닭들, 다시
     돌리지 못한 까닭)](결정 484). before 는 이전 진술의 모형이다.
@@ -586,11 +569,11 @@ def replays(old, before, vocab, feat, world):
         ready.append((ex, lost, dict(ex, trace=trace, expect=expect)))
     model = Model(vocab, feat, world, extra_tracked={n[1] for _, lost, y in ready if not lost for n in walk(y["expect"]) if n[0] == "count"})
     for ex, lost, y in ready:
-        open_, why = {} if lost else unanswered(model, y["trace"]), []
-        if open_:       # 이전 진술도 답하지 않은 걸음은 새로 잃은 답이 아니다
-            known = unanswered(before, ex["trace"])
-            lost = next((said for k, said in open_.items() if k not in known), None)
-        if lost or not run_example(model, y, why=why):
+        open_, known, why = {} if lost else example_steps(model.uncapped(), y["trace"])[1], (), []
+        if open_:       # 이전 진술도 답하지 않은 걸음은 새로 잃은 답이 아니다. 두 진술의 자체 검사가 저마다 적는다(결정 486)
+            known = example_steps(before.uncapped(), ex["trace"])[1]
+            lost = next((text for k, text in open_.items() if k not in known), None)
+        if lost or not run_example(model, y, why=why, known=known):
             out.append((ex, why, lost))
     return out
 

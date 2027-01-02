@@ -1,0 +1,2 @@
+# C-106(결정 489): 받은 Cancel 이 하나인 로그. 예전에는 내보낸 Cancel 까지 세어 가정 A1 이 깨졌다고 했다
+monitor w/loose.goethe w/day.jsonl --world w/one.world

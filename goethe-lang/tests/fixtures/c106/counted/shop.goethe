@@ -1,0 +1,10 @@
+vocabulary Shop                               owner: human  grammar: 2
+
+entity Order
+  state : one of Open, Paid, Void
+
+event Pay(order)
+event Decline(order)
+event Cancel(order)
+event Refund(order)
+event Odd(order)

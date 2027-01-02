@@ -1,0 +1,2 @@
+# C-106(결정 486): 가정 A1 을 깬 걸음이 impossible since A1 에 닿는 것은 진술이 정한 답이다. 경보를 내고 상태는 그대로다
+check w/early.goethe --world w/small.world

@@ -1,0 +1,2 @@
+# C-106(결정 493): 콜론 없이 if broken 이라고만 쓴 설명과, 다음 줄에 적은 if broken 은 전처럼 받는다
+check w/apart.goethe --world w/one.world

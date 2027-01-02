@@ -1,0 +1,2 @@
+# C-106(결정 494): 예·아니오 필드의 maybe 도 같다
+monitor w/order.goethe w/mine.jsonl --world w/one.world --json

@@ -2736,8 +2736,8 @@ class LanguageTest(unittest.TestCase):
                 total["fence"] += kinds.count("fence")
                 total["cell"] += kinds.count("cell")
                 total["item"] += items
-        self.assertEqual(total["fence"], 248)
-        self.assertEqual(total["cell"], 1329)
+        self.assertEqual(total["fence"], 249)
+        self.assertEqual(total["cell"], 1338)
         self.assertGreater(total["item"], 40)
 
     def test_contents_table_links_each_page_in_the_manuscript_s_order(self):
@@ -2767,7 +2767,7 @@ class LanguageTest(unittest.TestCase):
             got = [text_of(m) for m in re.findall(r'<p class="verdict">(.*?)</p>', self.html[self.site_name(fn)])]
             self.assertEqual(got, want, fn)
             n += len(got)
-        self.assertEqual(n, 191)
+        self.assertEqual(n, 192)
         self.assertNotIn('class="verdict">검사의', self.html["language/12-evidence.html"])
 
     def test_unknown_syntax_stops_the_build_with_its_file_and_line(self):
@@ -3658,7 +3658,7 @@ class TypesetTest(unittest.TestCase):
             "  도달 가능한 상태 648개, 전이 6012개를 모두 확인했습니다",
             "  오류  [lifecycle] 빈칸에 도달: 상태 Cancelled 에서 사건 PaymentApproved",
             "        시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)",
-            "  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1",
+            "  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1 (이 예시를 확인하지 못합니다: 표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다)",
             "결과: 실패. 위 오류를 해결해야 합니다.",
         ])
 

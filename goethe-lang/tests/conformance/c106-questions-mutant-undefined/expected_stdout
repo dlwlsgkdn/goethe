@@ -1,0 +1,39 @@
+기능 Pour: 진술을 한 군데씩 바꾼 변이 10개를 만들었습니다.
+
+검토되지 않은 문장이 기각한 변이 3개  (사람에게 묻지 않습니다)
+  - lifecycle #1 의 다음 상태: Shut → Open  ⇒  lifecycle #3 위반
+  - lifecycle #1, #2 의 조건: 조건을 뒤집음  ⇒  lifecycle #1, lifecycle #3 위반
+  - lifecycle #1 의 칸 Open, Fill: 무시(ignored)로 바꿈  ⇒  lifecycle #3 위반
+
+이 범위에서 원본과 구별되지 않는 변이 2개  (묻지 않습니다)
+  - lifecycle #1 의 does cup.n: cup.n 을(를) 바꾸지 않음
+  - lifecycle #1 의 does cup.n: increases by → decreases by
+
+이미 답한 변이 1개  (examples 가 배제합니다)
+  - lifecycle #1 의 조건 '(cup.n + k) at most 9', lifecycle #2 의 조건 '(cup.n + k) more than 9': at most → less than (이웃한 갈래도 함께 옮김)  ⇒  E1
+
+사람이 답해야 하는 질문 4개
+
+  질문 1 / 4     대상: lifecycle #1 의 emits Full
+    시나리오 : Fill(c1, k: 0)      [c1: n 7]
+    현재 진술: c1: Open → Shut, n 7 → 7, emits Full(c1)  (lifecycle #1)
+    변이     : c1: Open → Shut, n 7 → 7, emits nothing  (lifecycle #1)      (Full 을(를) 내보내지 않음)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 2 / 4     대상: lifecycle #1 의 does cup.n
+    시나리오 : Fill(c1, k: 0)      [c1: n 7]
+    현재 진술: c1: Open → Shut, n 7 → 7, emits Full(c1)  (lifecycle #1)
+    변이     : c1: Open → Shut, n 7 → 8, emits Full(c1)  (lifecycle #1)      (양 → 양 + 1)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 3 / 4     대상: lifecycle #1 의 does cup.n
+    시나리오 : Fill(c1, k: 0)      [c1: n 7]
+    현재 진술: c1: Open → Shut, n 7 → 7, emits Full(c1)  (lifecycle #1)
+    변이     : c1: Open → Shut, n 7 → 6, emits Full(c1)  (lifecycle #1)      (양 → 양 - 1)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]
+
+  질문 4 / 4     대상: lifecycle #2 의 다음 상태
+    시나리오 : Fill(c1, k: 3)      [c1: n 7]
+    현재 진술: c1: Open → Open, emits nothing  (lifecycle #2)
+    변이     : c1: Open → Shut, emits nothing  (lifecycle #2)      (Open → Shut)
+    어느 쪽이 의도입니까?   [현재 진술]   [변이]   [둘 다 아님]

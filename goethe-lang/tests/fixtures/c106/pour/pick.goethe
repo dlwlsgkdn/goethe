@@ -1,0 +1,13 @@
+decision Pick(n: Num, k: Num) : Num           uses Cups  grammar: 2
+unapproved
+
+table
+  | # | n           | k           | result                   |
+  | 1 | at most 3   | at most 3   | k                        |
+  | 2 | at most 3   | more than 3 | n                        |
+  | 3 | more than 3 | any         | smaller of (n + k) and 9 |
+always
+  none
+examples
+  E1  call: Pick(n: 7, k: 5)
+      expect: result equals 9

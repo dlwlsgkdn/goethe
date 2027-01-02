@@ -1,0 +1,2 @@
+# C-106(결정 487): 예시의 걸음에 맞는 행이 없는 진술. 구현을 불러오지 않고 어긋난 예시를 적는다. 종료 코드 1. 예전에는 통과하고 'tested 120006 cases' 증거를 남겼다(0)
+test w/gap.goethe --world w/small.world --impl w/lamp_service.py

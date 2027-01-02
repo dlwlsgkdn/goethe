@@ -1,0 +1,3 @@
+world lamp
+  lamp p: room r, watts 1
+  lamp q: room s, watts 2

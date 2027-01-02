@@ -1,0 +1,2 @@
+# C-106(결정 489): 그 칸이 ignored 이면 통과한다. 예전에는 그 행이 공허하다고 했다
+check w/loose.goethe --world w/one.world

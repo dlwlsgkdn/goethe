@@ -21,7 +21,7 @@ from .errors import GoetheError
 from .fn_examples import answer_text
 from .fn_questions import required
 from .function import examine, load, problems, recorded, recorded_line, unopened, untested_notes
-from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess, print_untested
+from .impl import CHUNK, IMPL_TIMEOUT, ImplProcess, print_refused, print_untested, refused
 from .ledger import impl_hash, ledger_path
 from .registry import clean, diag, part
 from .result import add, failed, finish, new
@@ -75,10 +75,10 @@ def run_unit_test(args):
     res["unit"] = {"kind": f.KIND, "name": f.name}
     res.update(impl=os.path.basename(args.impl), mismatch=None, evidence=None)
     got = examine(f, world)
-    if problems(got):
-        res["spec_ok"] = False
-        res["refusal"] = add(res, diag("spec-not-checked", {"file": rel(f.path), "role": "feature"}))
-        return finish(res, 1)
+    wrong = problems(got)
+    if wrong:
+        lost = [d for _, d in got["examples"] if d is not None]
+        return refused(res, {"file": rel(f.path), "role": "feature"}, lost if len(lost) == len(wrong) else [])
     res["spec_ok"] = True
     at = {"file": rel(args.impl), "role": "impl"}
     inputs = required(f, world)
@@ -162,8 +162,7 @@ def print_unit_test(res):
     if "spec_ok" not in res:
         return
     if not res["spec_ok"]:
-        print(res["refusal"]["message"])
-        return
+        return print_refused(res)
     if "impl_output" not in res:
         return
     noun = {"function": "함수", "decision": "결정표"}[res["unit"]["kind"]]

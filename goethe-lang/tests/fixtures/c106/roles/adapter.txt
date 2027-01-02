@@ -1,0 +1,36 @@
+"""tally.goethe 와 pick.goethe 의 어댑터. 인자는 줄(line)을 싣는 꼴이다: name 이면 인스턴스의 이름, dict 면 항목의 사전."""
+import json
+import sys
+
+for text in sys.stdin:
+    ask = json.loads(text)
+    answer = {"v": 2, "op": ask["op"]}
+    if ask["op"] == "reset":
+        world, checked, again = ask["world"], set(), set()
+        state = {c: "Open" for c in world["Cart"]}
+    elif ask["op"] == "handle":
+        got = ask["record"]
+        args = got["args"]
+
+        def line(name):
+            return name if KIND == "name" else world["Line"][name]
+
+        def send(event, **args):
+            return [{"v": 2, "seq": got["seq"] + 1, "t": got["t"], "dir": "out", "event": event, "args": args}]
+        cart, out = args.get("cart"), []
+        if got["event"] == "Go":
+            out = send("Done", line=line(args["line"]))
+        elif got["event"] == "Again":
+            if cart not in checked or cart in again:
+                out = send("Listed", cart=cart, line=line(world["Cart"][cart]["fav"]))
+            again |= {cart} & checked
+        else:
+            checked.add(cart)
+            mine = world["Cart"][cart]
+            if state[cart] == "Open" and world["Shelf"][mine["shelf"]]["used"] >= 1:
+                state[cart] = "Shut"
+                out = send("Picked", cart=cart, line=line(mine["fav"]))
+        answer["records"] = out
+    else:
+        answer["state"] = {"Cart.state": state}
+    print(json.dumps(answer), flush=True)

@@ -1,0 +1,12 @@
+function Top(n: Num, k: Num) : Num            uses Cups  grammar: 2
+unapproved
+
+requires
+  none
+gives
+  smaller of (n + k) and 9
+always
+  none
+examples
+  E1  call: Top(n: 7, k: 5)
+      expect: result equals 9

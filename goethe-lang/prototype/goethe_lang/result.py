@@ -130,6 +130,13 @@
     C-105 가 판을 올리지 않고 더한 것(평가 반복 44~49바퀴). deadline-missed 의 params 의 unsent(기한이 끝날 때까지 나오지 않아 횟수에 넣지 않은 출력의
     글. 그런 것이 있을 때만 있음, 결정 481). 기능의 diff 의 guarantees 의 새 진단 코드 sent-order-changed(event, before, after, 결정 483).
     기능의 diff 의 conflicts 의 params 의 form 의 새 값 unconfirmed(이전 예시를 새 진술에서 다시 돌리지 못함)와, 그 까닭인 detail(결정 484)
+    C-106 이 판을 올리지 않고 더한 것. 기능의 check, questions, diff 의 자체 검사의 example-conflict 의 params 의 form 의 새 값 unanswered(진술이 답하지 않는
+    걸음이 있어 그 예시를 확인하지 못함)와, 그 까닭인 detail(결정 486). 값이 정해지지 않는 걸음도 이 충돌이라 주의 example-step-skipped 는 더 나오지 않는다.
+    기능의 questions 의 open 의 항목에서 지금 진술이 답하지 않는 걸음을 묻는 것의 recordable(false)과 note(있을 때만 있음, 결정 486의 5).
+    예시만 어긋나 구현을 돌리지 않은 test 의 conflicts(어긋난 예시의 진단들. 그때만 있음, 결정 487). audit 의 tested-void 의 reason 의 새 글(진술이 check 를
+    통과하지 못해 구현을 다시 대조하지 않음). log-syntax 의 params 의 why 의 새 값 item-or-name(인스턴스의 이름도 항목의 사전도 아님, 결정 488).
+    assumption-form 의 params 의 form 의 새 값 same-line(if broken 을 가정과 같은 줄에 적음)과 opaque-same-line(opaque 가정의 글에 if broken: 을
+    적음, 결정 493), 그 글인 broken
 goethe.run() 의 인자 오류에는 command 가 None 이고 usage(argparse 가 표준 오류에 찍었을 글)가, --help 에는 help(도움말)가 있다.
 """
 FORMAT = 4

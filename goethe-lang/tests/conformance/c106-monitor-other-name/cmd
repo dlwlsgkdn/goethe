@@ -1,0 +1,2 @@
+# C-106(결정 488): 대상이 아닌 Line 인자를 진술대로 인스턴스의 이름으로 적은 로그. 다른 기능의 Go 와 Done 에 그 인스턴스가 있어도 읽는다
+monitor w/pick.goethe w/picked.jsonl --world w/carts.world

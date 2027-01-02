@@ -1,0 +1,4 @@
+world one
+  line p: cart c, need 1
+  line q: cart c, need 0
+  cart c: fav p, c x 1, c x 2, total 0

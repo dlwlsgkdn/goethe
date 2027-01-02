@@ -1,0 +1,22 @@
+{
+  "Gap": {
+    "spec_hash": "14e1326f406b",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small",
+        "tested": "tested 120006 cases, lamp_service.py@9307b9f8c582"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    },
+    "tested_impl": {
+      "path": "lamp_service.py",
+      "hash": "9307b9f8c582",
+      "walks": 2000,
+      "length": 60,
+      "seed": 0,
+      "max_states": 200000
+    }
+  }
+}

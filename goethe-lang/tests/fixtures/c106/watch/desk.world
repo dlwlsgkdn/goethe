@@ -1,0 +1,5 @@
+world desk
+  values Num: 1, 2
+  tray y: left 1
+  ticket a: tries 0, tray y
+  ticket b: tries 0, tray y

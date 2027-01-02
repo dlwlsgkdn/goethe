@@ -6,7 +6,7 @@
 
 판정과 종료 코드는 그대로다. 오류 1, 2는 포화된 횟수(Model.CAP)를 읽은 판정에 알림을 붙이는 것(공허함, '조건이 정확히
 하나만', 기한, test 의 불일치, monitor 의 위반, 담는 자리의 한계와 lint 의 count-over-cap), 오류 3, 4는 말없이 지나던 것의
-주의(예시의 건너뛴 걸음, monitor 의 impossible 행), 오류 5, 6, 8, 9, 10은 글, 오류 7은 예시 폴더의 시험, 오류 11은 Python
+주의(예시의 건너뛴 걸음, monitor 의 impossible 행. 앞의 것은 C-106 부터 충돌이다, 결정 486), 오류 5, 6, 8, 9, 10은 글, 오류 7은 예시 폴더의 시험, 오류 11은 Python
 클래스의 길의 두 결함(시간 제한 뒤에 남는 자식 프로세스, 대조 사이에 남는 상태로 난 죽음)이다. 발견의 목록과 처리는
 docs/reviews/2026-12-16-review-loop-9.md 에 있다. 출력째로 지키는 것은 적합성 사례 c50-* 이다. C-50의 독립 검토가 찾은
 것(포화의 알림이 빠진 자리, 빈 항목의 글, Python 클래스의 길의 시간 제한과 자식 프로세스)의 시험도 여기 있다.
@@ -51,7 +51,8 @@ def folder(test, example=None, names=(), fixture=None, more=()):
     return c
 
 
-def counter(test, fixture="counter", more=("count_up_down.goethe",)):
+def counter(test, fixture="counter-fit", more=("count_up_down.goethe",)):
+    """포화한 횟수로 값을 정하는 카운터. 예시 E2(아홉째 걸음이 한계를 넘음)까지 둔 것은 fixture="counter" 다(ExampleStepTest)."""
     return folder(test, "counter", ("counter.goethe", "counter.world"), fixture, more)
 
 
@@ -108,7 +109,8 @@ class SaturatedCellTest(unittest.TestCase):
                 c.edit("count_up_down.goethe", "assumes\n  none",
                        "assumes\n  A1  Decrement: only after Incremented, at most 2 in total\n      if broken: drop")
             res = check(c, "count_up_down.goethe", "counter.world")
-            self.assertEqual(res["exit"], 1, res["diagnostics"])     # 읽기에서 멈추지 않고 lint 와 탐색까지 갔다
+            self.assertNotEqual(res["exit"], 2, res["diagnostics"])  # 읽기에서 멈추지 않고 lint 와 탐색까지 갔다
+            self.assertTrue(res["examples"])
             return [d["location"]["row"] for d in found(res, "count-over-cap")]
         self.assertEqual(run(False), ["1", "3"])
         self.assertEqual(run(True), ["1"])
@@ -290,24 +292,27 @@ class ReviewSaturatedTest(unittest.TestCase):
                       "횟수와 다를 수 있습니다", field)
 
 class ExampleStepTest(unittest.TestCase):
-    """오류 3: 예시의 걸음이 타입의 한계를 넘으면 그 걸음을 말없이 건너뛰고 expect 를 판정했다. 그 예시의 줄에 걸음 번호와
-    값을 적은 주의를 낸다. 판정(예시의 통과)은 그대로다."""
+    """오류 3: 예시의 걸음이 타입의 한계를 넘으면 그 걸음을 말없이 건너뛰고 expect 를 판정했다. C-50 은 그 예시의 줄에 걸음
+    번호와 값을 적은 주의(example-step-skipped)를 내고 판정(예시의 통과)은 그대로 두었다. C-106(결정 486)부터는 그 까닭을
+    적은 충돌이고 종료 코드는 1 이다."""
 
-    def test_the_skipped_step(self):
-        res = check(counter(self), "count_up_down.goethe", "counter.world")
-        self.assertEqual(res["exit"], 0)
-        self.assertEqual([(e["id"], e["ok"]) for e in res["examples"]], [("E1", True), ("E2", True)])
-        (d,) = found(res, "example-step-skipped")
-        self.assertEqual(d["message"], "E2: 9번째 걸음 Increment(c1) 에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 "
-                                       "0~5 밖입니다. 그 걸음은 상태를 바꾸지 않은 것으로 보고 expect 를 판정했습니다")
-        self.assertEqual((d["who"], d["location"]["statement"]), ("E2", "E2"))
+    def test_the_step_without_a_value(self):
+        res = check(counter(self, "counter"), "count_up_down.goethe", "counter.world")
+        self.assertEqual(res["exit"], 1)
+        self.assertEqual([(e["id"], e["ok"]) for e in res["examples"]], [("E1", True), ("E2", False)])
+        (d,) = found(res, "example-conflict")
+        self.assertEqual((d["params"]["form"], d["params"]["detail"]),
+                         ("unanswered", "9번째 걸음 Increment(c1) 의 값이 정해지지 않습니다: Counter(c1).value 의 값 6 이(가) Number 의 "
+                                        "한계 0~5 밖입니다"))
+        self.assertEqual((d["severity"], d["location"]["statement"]), ("error", "E2"))
 
     def test_it_is_printed_under_the_example(self):
-        c = counter(self)
+        c = counter(self, "counter")
         code, out, _ = plain(c.dir, "check", "count_up_down.goethe", "--world", "counter.world")
-        self.assertEqual(code, 0, out)
+        self.assertEqual(code, 1, out)
         tail = out[out.index("[4/4]"):]
-        self.assertIn("⇒  c1.value equals 2\n        주의  E2: 9번째 걸음 Increment(c1) 에서 ", tail)
+        self.assertIn("⇒  c1.value equals 2 (이 예시를 확인하지 못합니다: 9번째 걸음 Increment(c1) 의 값이 정해지지 않습니다: ", tail)
+        self.assertEqual(tail.count("9번째 걸음"), 1)      # 같은 걸음을 두 번 말하지 않는다
 
 
 class ImpossibleRowTest(unittest.TestCase):

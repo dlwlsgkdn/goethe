@@ -1,0 +1,2 @@
+# C-106(결정 491): if broken 의 경보 Oh 가 실은 항목의 필드 need 99 는 타입 Num 의 값이 아니다. 예전에는 경보로 맞다고 보았다
+monitor w/alarm.goethe w/need99.jsonl --world w/one.world

@@ -1,0 +1,2 @@
+# C-106(결정 487): 결정표의 예시가 어긋난 때의 test. 글과 차례는 기능, 함수와 같다. 종료 코드 1
+test w/fee.goethe --world w/small.world --impl w/fee.py

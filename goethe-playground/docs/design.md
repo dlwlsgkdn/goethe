@@ -87,7 +87,7 @@ v1은 10절의 준비 단계와 0~6단계이고 1인 기준 81작업일이다(�
 ```
   오류  빈칸: 상태 Cancelled 에서 사건 PaymentApproved 에 대한 행이 없습니다
         시나리오: Submit(o1) → Cancel(o1) → PaymentApproved(o1)
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1 (이 예시를 확인하지 못합니다: 표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다)
 ```
 
 (`demo_output.txt:51, 58, 81`.) 교정지의 글자열은 `demo_output.txt:48-83`과 같아야 한다. 11행을 뺀 글이 `place_order_missing_row.goethe`와 바이트까지 같기 때문이다(재실행 5). 데워진 뒤의 check는 120ms다(실측). 엔진을 끝내 받지 못하면 삭제선이 되돌려지고 "검사기를 받지 못했습니다. 인쇄된 결과로 되돌렸습니다. 인터넷 연결을 확인하고 다시 누르십시오."가 뜬다. 다시 누르면 다시 받는다(3.6절).

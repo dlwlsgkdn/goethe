@@ -1,0 +1,32 @@
+feature Gap                                   uses Dials  grammar: 2
+approved: tester, 2027-01-01
+
+assumes
+  none
+
+observes
+  received : Go
+  state    : Lamp.state
+
+lifecycle Lamp.state                          resting: Dim, Lit
+  | # | in       | on   | when            | next | does    | emits   |
+  | 1 | Dim      | Go   | got at most 3   | Lit  | nothing | nothing |
+  | 2 | Dim      | Go   | got equals 9    | Dim  | nothing | nothing |
+  | 3 | Lit      | Go   | ignored |
+  requires checked
+
+always
+  none
+
+within
+  none
+
+examples
+  E1  trace: Go(a, got: 7)
+      expect: a.state equals Dim
+
+delegated
+  none
+
+outside
+  none

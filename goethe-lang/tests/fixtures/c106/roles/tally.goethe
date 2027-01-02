@@ -1,0 +1,27 @@
+feature Tally                                 uses Shop  grammar: 2
+unapproved
+
+assumes
+  none
+
+observes
+  received : Go
+  emitted  : Done
+  state    : none
+
+reactions Line
+  | # | on | when | does    | emits  |
+  | 1 | Go | any  | nothing | Done() |
+  requires checked, tested
+
+always
+  none
+
+within
+  none
+
+delegated
+  none
+
+outside
+  none

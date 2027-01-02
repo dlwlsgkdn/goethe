@@ -118,9 +118,11 @@ class CountDocsTest(unittest.TestCase):
 
     def test_the_cheatsheet(self):
         text = read(os.path.join(DOCS, "cheatsheet.md"))
-        self.assertIn("n번은 `count of`와 같은 규칙으로 셉니다. 처리로 끝나는 행이나 `ignored` 행이 처리한 사건(가정이 깨졌지만 "
-                      "`drop`이 없는 것도)은 세고, `drop`으로 버린 사건과 `impossible` 행이나 행이 없는 칸에 닿은 사건은 세지 "
-                      "않습니다. `handled by` 행에 닿은 사건은 `monitor`만 셉니다 |", text)
+        # n번은 받은 것만 센다(결정 489). "`count of`와 같은 규칙" 이라던 글은 내보낸 것도 드는 것으로 읽혔다(평가 반복 52바퀴의 52-3, C-106)
+        self.assertNotIn("n번은 `count of`와 같은 규칙으로 셉니다", text)
+        self.assertIn("n번은 이 기능이 받은 것만 셉니다. 이 기능이 내보낸 같은 이름의 사건은 세지 않습니다. 받은 것 가운데 "
+                      "처리로 끝나는 행이나 `ignored` 행이 처리한 사건(가정이 깨졌지만 `drop`이 없는 것도)은 세고, `drop`으로 버린 "
+                      "사건과 `impossible` 행이나 행이 없는 칸에 닿은 사건은 세지 않습니다. `handled by` 행에 닿은 사건은 `monitor`만 셉니다 |", text)
         self.assertIn("내보낸 사건은 내보낼 때마다 셉니다(`handled by` 행에 닿아 가정이나 타이머를 깬 걸음의 `if broken` 사건도 "
                       "예시와 `monitor`가 똑같이 `count of`와 `only after`의 판정에 넣음).", text)     # 197-1, C-57
         self.assertIn("받은 사건은 처리로 끝나는 행이나 `ignored` 행이 처리한 것(가정이 깨졌지만 `drop`이 없는 것도)만 세고, 가정을 "

@@ -78,7 +78,7 @@ $ python3 goethe.py check place_order_missing_row.goethe
 
 [4/4] 예시 (사람이 답한 판별 질문)
   통과  E1  Submit(o1)  ⇒  o1.state equals AwaitingPayment
-  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1
+  충돌  E2  Submit(o1) → PaymentTimeout(o1) → PaymentApproved(o1)  ⇒  (count of RefundRequested(o1)) equals 1 (이 예시를 확인하지 못합니다: 표에 3번째 걸음 PaymentApproved(o1) 에 맞는 행이 없습니다)
 
 결과: 실패. 위 오류를 해결해야 합니다.
 (종료 코드 1)

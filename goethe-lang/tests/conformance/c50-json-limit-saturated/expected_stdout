@@ -5,7 +5,7 @@
   "summary": {
     "result": "pass",
     "errors": 0,
-    "warnings": 6,
+    "warnings": 5,
     "notes": 0
   },
   "diagnostics": [
@@ -275,47 +275,6 @@
         ]
       },
       "ask_human": "conditional"
-    },
-    {
-      "code": "example-step-skipped",
-      "severity": "warning",
-      "label": "주의",
-      "kind": null,
-      "message": "E2: 9번째 걸음 Increment(c1) 에서 Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다. 그 걸음은 상태를 바꾸지 않은 것으로 보고 expect 를 판정했습니다",
-      "who": "E2",
-      "location": {
-        "file": "count_up_down.goethe",
-        "role": "feature",
-        "line": 39,
-        "section": "examples",
-        "row": null,
-        "statement": "E2"
-      },
-      "trace": null,
-      "params": {
-        "id": "E2",
-        "k": 9,
-        "step": "Increment(c1)",
-        "detail": "Counter(c1).value 의 값 6 이(가) Number 의 한계 0~5 밖입니다"
-      },
-      "repairs": {
-        "allowed": [
-          "주의가 가리키는 줄을 고친다.",
-          "예시에 걸린 주의는 고치지 않고 사람에게 알린다.",
-          "어휘와 범위에 걸린 주의는 사람에게 알리고, 고칠 문장은 초안으로 내어 확정을 받는다(docs/guide-ai.md 2절)."
-        ],
-        "forbidden": [
-          {
-            "id": "edit-examples",
-            "text": "사람이 답한 예시를 고치거나 지운다."
-          },
-          {
-            "id": "edit-human-files",
-            "text": "사람이 문장마다 확정하지 않은 글로 어휘 파일이나 범위 파일을 고치거나, `approved:` 줄을 승인으로 바꾼다(docs/guide-ai.md 2절)."
-          }
-        ]
-      },
-      "ask_human": "conditional"
     }
   ],
   "errors": [],
@@ -493,55 +452,6 @@
         ]
       ],
       "expect": "c1.value equals 5",
-      "diagnostic": null
-    },
-    {
-      "id": "E2",
-      "line": 39,
-      "ok": true,
-      "trace": [
-        [
-          "Increment",
-          "c1"
-        ],
-        [
-          "Increment",
-          "c1"
-        ],
-        [
-          "Increment",
-          "c1"
-        ],
-        [
-          "Increment",
-          "c1"
-        ],
-        [
-          "Decrement",
-          "c1"
-        ],
-        [
-          "Increment",
-          "c1"
-        ],
-        [
-          "Decrement",
-          "c1"
-        ],
-        [
-          "Decrement",
-          "c1"
-        ],
-        [
-          "Increment",
-          "c1"
-        ],
-        [
-          "Decrement",
-          "c1"
-        ]
-      ],
-      "expect": "c1.value equals 2",
       "diagnostic": null
     }
   ],

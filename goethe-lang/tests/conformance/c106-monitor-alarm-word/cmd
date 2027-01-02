@@ -1,0 +1,2 @@
+# C-106(결정 494): 경보 Oh 가 실은 항목의 필드 size 의 Huge 는 타입 Size 의 값이 아니다. 예전에는 경보로 맞다고 보았다
+monitor w/order.goethe w/huge.jsonl --world w/one.world

@@ -1,0 +1,27 @@
+"""alarm.goethe 의 어댑터. 경보 Oh 에 싣는 항목과 값 k 를 시험이 적는다."""
+import json
+import sys
+
+for text in sys.stdin:
+    ask = json.loads(text)
+    answer = {"v": 2, "op": ask["op"]}
+    if ask["op"] == "reset":
+        went, fixed = set(), set()
+    elif ask["op"] == "handle":
+        got = ask["record"]
+        cart = got["args"]["cart"]
+
+        def send(event, **args):
+            return [{"v": 2, "seq": got["seq"] + 1, "t": got["t"], "dir": "out", "event": event, "args": {"cart": cart, **args}}]
+        if got["event"] == "Go":
+            went.add(cart)
+            out = send("Did", k=1)
+        elif cart in went and cart not in fixed:
+            fixed.add(cart)
+            out = []
+        else:
+            out = send("Oh", line=ITEM, k=VALUE)
+        answer["records"] = out
+    else:
+        answer["state"] = {}
+    print(json.dumps(answer), flush=True)

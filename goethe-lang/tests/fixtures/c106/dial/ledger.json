@@ -1,0 +1,13 @@
+{
+  "Gap": {
+    "spec_hash": "14e1326f406b",
+    "items": {
+      "lifecycle": {
+        "checked": "checked up to small"
+      }
+    },
+    "checked_run": {
+      "max_states": 200000
+    }
+  }
+}

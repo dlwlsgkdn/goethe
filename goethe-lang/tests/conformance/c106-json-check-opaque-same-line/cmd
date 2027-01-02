@@ -1,0 +1,2 @@
+# C-106(결정 493): c106-check-opaque-same-line 의 --json 판. form 은 opaque-same-line 이고 다음 줄에 적을 글이 params.broken 에 있다
+check w/same.goethe --world w/one.world --json

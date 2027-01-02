@@ -1,0 +1,10 @@
+vocabulary Cups                               owner: human  grammar: 2
+
+type Num is integer, between 0 and 9 inclusive
+
+entity Cup
+  state : one of Open, Shut
+  n     : Num  (changes)
+
+event Fill(cup, k: Num)
+event Full(cup)

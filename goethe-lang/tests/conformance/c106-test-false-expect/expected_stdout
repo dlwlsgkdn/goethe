@@ -1,0 +1,2 @@
+진술 자체가 check 를 통과하지 못합니다. 먼저 check 를 실행해 고쳐야 합니다.
+  충돌  E1  Go(a, got: 7)  ⇒  a.state equals Lit
