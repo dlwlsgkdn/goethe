@@ -451,9 +451,10 @@ class ImplCompareTest(unittest.TestCase):
         return c.run("test", "place_order.goethe", "--impl", "order_service.py")
 
     def test_a_dict_or_nested_list_value(self):
-        """사건의 값에 사전이나 목록 안의 목록을 실어도 멈추지 않고 불일치다(예전에는 TypeError)."""
+        """사건의 값에 사전이나 목록 안의 목록을 실어도 멈추지 않고 불일치다(예전에는 TypeError). 타입이 다른 값은 JSON 으로 적는다(평가 반복
+        54바퀴의 54-3, C-107. 예전에는 Python 의 글 {'q': 2} 였다)."""
         reserve = '            out.append(("StockReserved", oid, sku, qty))\n'
-        for value, text in (('{"q": qty}', "StockReserved(o1, A, {'q': 2})"), ("[[qty]]", "StockReserved(o1, A, [[2]])")):
+        for value, text in (('{"q": qty}', 'StockReserved(o1, A, {"q": 2})'), ("[[qty]]", "StockReserved(o1, A, [[2]])")):
             with self.subTest(value=value):
                 res = self.service(reserve, reserve.replace("qty))", value + "))"))
                 self.assertIn(text, self.mismatch(res))
