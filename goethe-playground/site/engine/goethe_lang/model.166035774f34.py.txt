@@ -19,7 +19,7 @@ from .ir import ITEM, NV, NumType, walk
 from .numeric import ROUND, based, is_member, members_text, show
 from .reading import Reader, absent_error, sort_of
 from .registry import part
-from .syntax import declared_whole, rel
+from .syntax import closed_field, declared_whole, rel
 
 
 # ───────────────────────── 식의 평가 ─────────────────────────
@@ -340,6 +340,12 @@ def in_type(vocab, ty, x):
     return isinstance(x, str) and (dom is None or x in dom)
 
 
+def in_field(vocab, ent, field, x):
+    """값 x 가 엔티티 ent 의 필드의 타입의 값인가. 타입이 값을 정하지 않는 필드(이름, 다른 엔티티)는 참이다."""
+    ty, closed = vocab.field_types.get((ent, field)), closed_field(vocab, ent, field)
+    return in_type(vocab, ty, x) if ty is not None else closed is None or x in closed[1]
+
+
 def placed(vocab, world, evn, got):
     """내보낸 사건 evn 의 인스턴스 자리 뒤의 엔티티 값들 got 에 자리의 이름(sent_places)을 붙인 [(이름, 값), …]. 맞게 나눌 수 없으면 None 이다.
     목록의 항목이기도 한 엔티티의 인자는 인스턴스의 이름 하나이거나 항목의 필드마다 하나다(shown_arg. 결정 488). 필드의 값은 그 타입의 값이어야 한다(결정 491)."""
@@ -349,13 +355,13 @@ def placed(vocab, world, evn, got):
     for forms in product(*[(True, False) if e in items else (False,) for _, e in params]):
         out, k = [], 0
         for (p, e), item in zip(params, forms):
-            fields = [(f"{p}.{f}", vocab.field_types.get((e, f)), sp[0]) for f, sp in vocab.entities[e].fields] if item else [(p, None, None)]
+            fields = [(f"{p}.{f}", f, sp[0]) for f, sp in vocab.entities[e].fields] if item else [(p, None, None)]
             part_ = got[k:k + len(fields)]
             k += len(fields)
             if len(part_) < len(fields):
                 break
-            if item and not all((isinstance(x, int) and not isinstance(x, bool) if kind == "num" else isinstance(x, str)) and (ty is None or in_type(vocab, ty, x))
-                                for (_, ty, kind), x in zip(fields, part_)):
+            if item and not all((isinstance(x, int) and not isinstance(x, bool) if kind == "num" else isinstance(x, str)) and in_field(vocab, e, f, x)
+                                for (_, f, kind), x in zip(fields, part_)):
                 break
             if not item and not (isinstance(part_[0], str) and part_[0] in world.ents.get(e, {})):
                 break

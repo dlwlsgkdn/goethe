@@ -496,6 +496,12 @@ def row_stores(vocab, r, at):
             if not units.points(a, inner, want):
                 raise GoetheError("expr-kind", at, reason=part("expr-kind", "argument", name=s["event"], param=p,
                                                                entity=want, text=show(a)))
+            if want == vocab.subject and units.is_item(a, inner):
+                # 대상의 자리에 온 목록의 항목(C-106, 결정 492). 예전에는 말없이 받아, 맞는 운영 기록이 있을 수 없는 진술이 통과했다.
+                # 대상이 아닌 엔티티의 자리에는 지금처럼 항목을 싣는다
+                raise GoetheError("row-emit", at, place=f"{at['section']} #{r['id']}", event=s["event"],
+                                  reason=part("row-emit", "item", name=p, subject=want, text=show(a),
+                                              var=(s["foreach"] or ("x",))[0], all=want.lower() + "s"))
         for a in s.get("values", []):
             ty, what = a["type"], f"{s['event']} 의 값 {a['name']}"
             kind = value_kind(ty, vocab)
@@ -892,6 +898,17 @@ class Units:
             sp = self.v.entities[owner].spec(e[2]) if owner else None
             return sp[1] if sp and sp[0] == "ref" else None
         return None
+
+    def is_item(self, e, env, seen=()):
+        """식 e 의 값이 목록의 항목인가. 항목을 도는 변수와, 받은 인자를 그대로 내는 정의에 그 변수를 준 부름이다. 그 밖의 경로와 조회는
+        이름이 있는 개체를 낸다."""
+        if e[0] == "var":
+            return isinstance(env.get(e[1]), Item)
+        d = self.v.defines.get(e[1]) if e[0] == "call" else None
+        if d is None or e[1] in seen:
+            return False
+        given = zip(e[3] if len(e) > 3 else d["params"], e[2])      # 인자의 차례를 아직 놓지 않은 부름은 이름으로 짝짓는다
+        return self.is_item(d["expr"], {p: Item() for p, a in given if self.is_item(a, env, seen)}, seen + (e[1],))
 
     def coll_entity(self, c, env):
         if c[0] == "ents":

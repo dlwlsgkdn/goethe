@@ -571,6 +571,9 @@ entry("assumption-form", "error", "오류",
                       "적습니다. opaque 는 가정에만 씁니다",
              "same-line": "{id}: 가정의 if broken 은 같은 줄에 적지 않습니다: {text!r}. 가정의 다음 줄에 {broken!r} 을(를) 따로 적습니다"
                           "(같은 줄에 ; 로 이어 적는 것은 타이머입니다)",
+             # 결정 493(C-106). 예전에는 말없이 설명의 일부로 읽어, 적은 동작이 사라졌다
+             "opaque-same-line": "{id}: opaque 가정의 글에 적은 'if broken:' 은 동작으로 읽지 않습니다: {text!r}. 깨졌을 때의 동작이면 "
+                                 "가정의 다음 줄에 {broken!r} 을(를) 따로 적고, 설명이면 콜론을 뺍니다(결정 493)",
              # 결정 361의 8(C-66). 예전에는 말없이 받았다
              "opaque-empty": "{id}: opaque: 뒤에 글이 없습니다. 무엇을 믿고 넘기는지 한 문장으로 적습니다"})
 # table 은 표의 이름(lifecycle 이나 reactions)이다. reactions 표의 줄에도 lifecycle 이라 적던 것을 고쳤다(평가 반복 8바퀴의 오류 7)
@@ -1293,6 +1296,10 @@ entry("row-emit", "error", "오류", "{place}: 내보내는 사건 {event}: {rea
              # 결정 396(C-72). 예전에는 말없이 받았다
              "subject": "{name} 은(는) 행의 대상 {subject} 입니다. 행의 대상은 emits 에 적지 않습니다(결정 113). {name} 을(를) "
                         "지웁니다",
+             # 결정 492(C-106). 예전에는 말없이 받았다
+             "item": "{name} 은(는) 행의 대상 {subject} 을(를) 적는 자리인데 {text} 은(는) 목록의 항목이라 이름이 없습니다. 누구의 "
+                     "사건인지 정해지지 않습니다(결정 492). 범위의 {subject} 을(를) 모두 돌려면 'for every {var} in {all}' 로 적고, "
+                     "항목의 값을 실으려면 {name} 을(를) 지우고 사건의 값으로 싣습니다",
              "missing": "값 {name} 이(가) 없습니다. 사건이 싣는 값은 모두 이름을 붙여 적습니다(언어 안내서 5장)",
              # 1단계의 사(PR #180 남은 질문 49, 결정 227): observes 의 emitted 에만 적은 사건(결정 190)의 이름. place 는 observes.
              # what 은 vocab-head 의 clash-enum 이나 clash-yesno(예·아니오 값 yes, no. 남은 질문 69, 결정 234)다
