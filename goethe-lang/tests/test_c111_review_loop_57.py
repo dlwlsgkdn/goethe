@@ -114,6 +114,14 @@ class MarkTest(unittest.TestCase):
                 self.assertEqual(d["code"], "row-update")
                 self.assertIn(want, d["message"])
 
+    def test_an_entity_without_fields(self):
+        """머리만 남은 엔티티(필드의 줄을 내어 써서 잃은 것 따위). 있는 필드를 적을 것이 없다."""
+        c = folder(self, "kinds", "c111")
+        text = read(c.path("boxes.goethe"))
+        c.write("boxes.goethe", re.sub(r"(entity Box\n)(?:  .*\n)+", r"\1", text))
+        d, = [d for d in errors(c.check("put_box.goethe")) if d["code"] == "row-update"]
+        self.assertIn("Box 에는 필드 held 이(가) 없습니다. 어휘의 entity Box 아래에 적은 필드가 없습니다", d["message"])
+
     def test_a_type_that_is_not_declared_right(self):
         """타입의 선언이 틀렸으면 그 선언의 오류가 말한다. 그 필드가 수가 아니라고 하지 않는다."""
         for ty in ("integer", "Bad"):

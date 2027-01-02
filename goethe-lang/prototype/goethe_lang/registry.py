@@ -751,7 +751,9 @@ entry("vocabulary-form", "error", "오류", "vocabulary 줄에 이름이 없습�
       forms={"trailing": "vocabulary 줄의 글 {rest!r} 은(는) 읽지 않습니다. 이 줄에는 이름과 owner: human, grammar: 2 만 한 번씩 "
                          "적습니다: {text}",
              # 결정 371의 2(C-67). 예전에는 뒤의 이름이 앞의 것을 말없이 덮었다
-             "twice": "vocabulary 줄을 두 번 적었습니다: {text}. vocabulary 줄은 첫 줄에 한 번만 적고, 다른 어휘는 다른 파일에 적습니다"})
+             "twice": "vocabulary 줄을 두 번 적었습니다: {text}. vocabulary 줄은 첫 줄에 한 번만 적고, 다른 어휘는 다른 파일에 적습니다",
+             # 평가 반복 58바퀴의 58-1(C-111). 예전에는 말없이 버려, 이름도 한계도 없는 어휘로 읽었다
+             "indented": "vocabulary 줄은 줄의 맨 앞에서 시작합니다. 앞의 빈칸을 지웁니다: {text}"})
 # 항목의 이름 필드를 '<엔티티> of <경로>' 로 찾는 엔티티의 인스턴스가 범위에 없음. 대상이 Order, 찾는 엔티티가 Stock 이면
 # 예전 글이고, 그 밖에는 엔티티의 이름으로 적는다(form entity. 평가 반복 10바퀴의 오류 1, C-52)
 entry("unknown-stock", "error", "오류", "범위 {world} 의 주문 {order} 이(가) 범위에 없는 재고 {sku} 을(를) 가리킵니다",
@@ -1292,6 +1294,7 @@ entry("row-update", "error", "오류", "{place}: 갱신 {text!r}: {reason}", "fo
              # 필드에도 이 글이었다
              "changes": "{entity}.{field} 은(는) (changes) 필드가 아닙니다. (changes) 가 붙은 필드만 바뀝니다(언어 안내서 2장)",
              "unknown": "{entity} 에는 필드 {field} 이(가) 없습니다. {entity} 의 필드는 {fields} 입니다",
+             "no-fields": "{entity} 에는 필드 {field} 이(가) 없습니다. 어휘의 entity {entity} 아래에 적은 필드가 없습니다",
              "number": "{entity}.{field} 은(는) 수, 열거, 예·아니오 필드가 아닙니다. does 의 갱신은 지금 이 세 가지 필드만 "
                        "받습니다",
              # C-37 라(결정 177): 열거 필드와 예·아니오 필드의 갱신

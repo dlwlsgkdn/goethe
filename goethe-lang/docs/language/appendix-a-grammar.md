@@ -189,7 +189,7 @@
 | --- | --- | --- |
 | 주석, 줄 끝 공백 | `syntax.py`의 `read_lines` | 줄의 첫 `--`부터 지웁니다 |
 | 어휘 파일, 선언의 나눔 | `syntax.py`의 `parse_vocab` | 머리의 첫 낱말이 다섯 낱말 가운데 하나가 아니면 오류입니다. `entitys`처럼 그 낱말로 시작하기만 하는 머리도 오류입니다 |
-| 어휘 머리 | `syntax.py`의 `parse_vocab` | `owner:`마다 값이 `human`인지 보고, `grammar: 2`가 없으면 오류입니다 |
+| 어휘 머리 | `syntax.py`의 `parse_vocab` | `owner:`마다 값이 `human`인지 보고, `grammar: 2`가 없으면 오류입니다. 이 줄을 들여 써도 오류입니다 |
 | 타입, 한계 | `syntax.py`의 `parse_vocab`, `parse_num_type` | `integer` 뒤의 이름은 단위입니다. 수 타입은 아래와 위 한계가 다 있어야 합니다(`one of`로 값을 모두 적으면 그것이 한계입니다). 한쪽만 적거나 빼면 오류이고, `decimal`과 그 밖의 글도 오류입니다 |
 | 엔티티, 필드 타입 | `syntax.py`의 `parse_vocab`, `field_line_ok`, `field_kind` | 필드 타입 뒤에 쉼표를 두고 덧붙인 글은 오류입니다(`one of`의 값은 빼고) |
 | 정의 | `syntax.py`의 `parse_vocab`, `check_define_result` | 본문은 `is` 줄과 그 뒤 들여 쓴 줄을 이어 붙입니다. `since`도 본문의 끝으로 읽으므로 근거를 여럿 적을 수 있습니다. `guard`는 읽히지만 검사가 실패합니다. 머리줄의 이름과 여는 괄호 사이에는 정의와 사건 모두 빈칸을 두어도 됩니다(`define fits (basket)`). 인자가 없는 정의는 괄호를 빼도 되고(`define price : Won`), 부를 때도 `price`와 `price()`를 모두 받습니다 |

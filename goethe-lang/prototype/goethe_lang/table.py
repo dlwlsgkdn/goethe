@@ -137,7 +137,7 @@ def update_problem(vocab, ent, u, twice):
     field = u["field"]
     sp = ent.spec(field)
     if sp is None and field != "id":        # 선언하지 않은 id 는 인스턴스의 이름이다(결정 241). 이름 필드처럼 number 로 말한다
-        return "unknown"
+        return "unknown" if ent.fields else "no-fields"
     # 선언 없이 쓴 integer 따위는 어휘의 오류가 말한다. 수가 아니라고 하지 않는다
     num = sp is not None and sp[0] == "num" or vocab.field_words.get((ent.name, field)) in UNBOUNDED
     if not num and not word_field(vocab, ent.name, field):
